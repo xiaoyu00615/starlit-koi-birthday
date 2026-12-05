@@ -322,8 +322,11 @@ test.describe('降级路径', () => {
 
     await page.goto('/journey');
 
+    // 这个状态要等 `JourneyStage`（含 three.js）懒加载块执行完才写得出来。
+    // Vite 开发服务器按需编译，并行跑 20 个 worker 时首次转译这个块实测要 4–5s，
+    // 默认 5s 期望超时会误判。只放宽等待时间，断言的强度不变。
     const fallback = page.locator('[data-stage-status="unsupported"]');
-    await expect(fallback).toBeVisible();
+    await expect(fallback).toBeVisible({ timeout: 25_000 });
     await expect(fallback).toContainText('简化星空');
 
     // 关键：没有引擎回调，旅程也必须能走到抵达。
