@@ -39,6 +39,8 @@
   --memoria-halo: rgba(216, 165, 74, 0.24);
   --memoria-halo-soft: rgba(216, 165, 74, 0.1);
   --memoria-starlight: rgba(255, 255, 255, 0.86);
+  /* 冷色星：用于守护星这类需要与金星区分开的节点（三维引擎按需读取）。 */
+  --memoria-star-cool: #c9d6ea;
 
   /* ---------- 字体 ---------- */
   --font-display:

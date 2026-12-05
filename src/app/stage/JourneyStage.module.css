@@ -1,0 +1,74 @@
+/*
+ * 三维舞台层。
+ * z-index 与 DOM 星空层同级（0），但因为它在 DOM 里更靠后，所以覆盖在上面；
+ * 三维层正常时看不到 DOM 星空，WebGL 不可用时 DOM 星空就是兜底。
+ */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-starfield);
+  pointer-events: none;
+}
+
+.host {
+  position: absolute;
+  inset: 0;
+  /* 只有画布区域接收指针：内容层在沉浸页里设置了 pointer-events: none，
+     事件因此能落到这里，用于悬停 / 点选星辰。 */
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * 降级提示：只在 WebGL 不可用或上下文丢失时出现。
+ * 位置压在底部，避免挡住主标题与揭晓面板。
+ */
+.fallback {
+  position: absolute;
+  bottom: calc(var(--space-6) + var(--safe-bottom));
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(92vw, 34rem);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--memoria-border);
+  border-radius: var(--radius-pill);
+  background: rgba(4, 6, 12, 0.72);
+  transform: translateX(-50%);
+  pointer-events: auto;
+  backdrop-filter: blur(6px);
+}
+
+.fallbackText {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  letter-spacing: 0.04em;
+  color: var(--memoria-ink-muted);
+  text-align: center;
+}
+
+.retry {
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--memoria-border-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--memoria-champagne);
+  font: inherit;
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+
+.retry:hover {
+  background: var(--memoria-surface-raised);
+}

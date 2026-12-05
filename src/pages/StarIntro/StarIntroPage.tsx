@@ -1,44 +1,85 @@
-import { PageFrame } from '@/components/common/PageFrame';
-import { PageIntro } from '@/components/common/PageIntro';
-import { StageBadge } from '@/components/common/StageBadge';
-import { Button } from '@/components/common/Button';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
 import { paths } from '@/app/router/paths';
+import { Button } from '@/components/common/Button';
+import { ambientAudio } from '@/features/journey/audio/AudioController';
+import { useJourney } from '@/features/journey/state/useJourney';
 
 import styles from './StarIntroPage.module.css';
 
 /**
- * 星光首页（M01 起承载完整的星轨开场）。
- * 本轮是全视口骨架：不滚动、不做三维动画，只确立版式与语气。
+ * 星光首页。
+ *
+ * 它不再是一张静态海报：标题与按钮浮在真实的三维星域之上。
+ * 点击「开始探索」会先淡出文字、解锁音乐，再把镜头交给 RootLayout 上
+ * 那台一直在运行的摄像机——场景不会被重建，所以穿梭是连续的。
  */
 export function StarIntroPage() {
+  const { state, begin } = useJourney();
+  const navigate = useNavigate();
+  const [departing, setDeparting] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  const started = state.phase !== 'idle';
+
+  const handleStart = () => {
+    if (departing) {
+      return;
+    }
+
+    setDeparting(true);
+    // 必须在用户手势里解锁音频，否则浏览器会拒绝播放。
+    void ambientAudio.unlock();
+    begin();
+
+    // 给文字留出退场时间，再切到星轨页；场景是同一个，镜头不会跳。
+    timerRef.current = window.setTimeout(() => {
+      navigate(paths.journey);
+    }, 460);
+  };
+
   return (
-    <PageFrame align="center" className={styles.page}>
+    <div className={styles.page} data-departing={departing ? 'true' : undefined}>
       <div className={styles.aura} aria-hidden="true" />
-      <div className={styles.ring} aria-hidden="true" />
 
-      <PageIntro
-        size="hero"
-        align="center"
-        eyebrow="Memoria · 星域记忆"
-        title={
-          <>
-            把星光
-            <br className={styles.titleBreak} />
-            留给值得的人
-          </>
-        }
-        lede="以星域为形，收存那些值得被记住的时刻。每一次相逢，都会在这里留下一颗只属于你的星。"
-        badge={<StageBadge stage="M00" label="工程骨架" />}
-      >
-        <Button to={paths.entry}>进入银河入口</Button>
-        <Button to={paths.journey} variant="ghost">
-          先看看星轨
-        </Button>
-      </PageIntro>
+      <div className={styles.content}>
+        <p className={styles.eyebrow}>MEMORIA · 星域记忆</p>
 
-      <p className={styles.footnote}>
-        星轨引擎与开场动画将在 M01 接入，本页当前只呈现版式与氛围。
-      </p>
-    </PageFrame>
+        <h1 className={styles.title}>
+          <span className={styles.titleLine}>给记忆一个</span>
+          <span className={styles.titleLine}>永恒的坐标。</span>
+        </h1>
+
+        <p className={styles.lede}>
+          让散落在生活里的照片、声音和故事，在这里找到属于它们的位置。
+        </p>
+
+        <div className={styles.actions}>
+          {started ? (
+            <Button to={paths.journey}>继续旅程</Button>
+          ) : (
+            <Button onClick={handleStart} disabled={departing}>
+              开始探索
+            </Button>
+          )}
+          <Button to={paths.entry} variant="ghost">
+            先去银河入口
+          </Button>
+        </div>
+
+        <p className={styles.hint}>
+          {started ? '星轨已经记住你走过的位置。' : '点击开始，星轨会带你穿过七颗星。'}
+        </p>
+      </div>
+    </div>
   );
 }

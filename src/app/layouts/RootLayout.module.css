@@ -18,6 +18,20 @@
   min-width: 0;
 }
 
+/*
+ * 沉浸页（首页 / 星轨）：整屏不滚动，内容层不拦截指针。
+ * 空白区域的指针事件会落到下层画布，用于悬停与点选星辰；
+ * 面板、按钮各自显式恢复 pointer-events: auto。
+ */
+.shell[data-immersive='true'] {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.main[data-immersive='true'] {
+  pointer-events: none;
+}
+
 .main:focus {
   outline: none;
 }
