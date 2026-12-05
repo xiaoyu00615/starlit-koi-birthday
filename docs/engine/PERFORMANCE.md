@@ -1,0 +1,129 @@
+# PERFORMANCE · 星域渲染的性能预算与实测
+
+## 1. 结论先行（M01-R1 实测）
+
+| 指标 | 实测 | 目标 | 结论 |
+| --- | --- | --- | --- |
+| 桌面 1440×900 首页帧率 | **60–61 fps** | ≥ 50 fps | 达标 |
+| 手机模拟 390×844 帧率 | **60 fps** | ≥ 30 fps | 达标 |
+| 手机渲染分辨率 | 585×1266（css 390×844，DPR 封顶 1.5） | DPR ≤ 1.5 | 达标 |
+| 初始 JS（路由首页可执行） | **357.65 kB / gzip 114.77 kB** | 不含 three.js | 达标 |
+| 场景包（懒加载） | **574.76 kB / gzip 144.94 kB** | 路由级拆包 | 达标 |
+| 初始 CSS | 35.13 kB / gzip 7.52 kB | —— | —— |
+| 首页纵向溢出 | `scrollHeight === innerHeight` | 无滚动 | 达标 |
+| 320×700 横向溢出 | `scrollWidth === innerWidth` | 无溢出 | 达标 |
+| 控制台错误 | 0 | 0 | 达标 |
+
+环境：本地 `vite preview`（生产构建），Chrome（Playwright `channel: 'chrome'`），Windows。
+帧率用页面内 `requestAnimationFrame` 连续采样 2 秒统计，不是估算。
+
+---
+
+## 2. 包体：three.js 为什么只在场景包里
+
+`src/app/layouts/RootLayout.tsx` 用 `lazy()` 加载 `@/app/stage/JourneyStage`：
+
+```tsx
+const JourneyStage = lazy(() => import('@/app/stage/JourneyStage'));
+```
+
+构建产物因此分成两块：
+
+| 产物 | 大小 | gzip | 何时下载 |
+| --- | --- | --- | --- |
+| `index-*.js` | 357.65 kB | 114.77 kB | 首屏（React、Router、页面骨架） |
+| `JourneyStage-*.js` | 574.76 kB | 144.94 kB | 只有进入 `/` 或 `/journey` |
+
+`/login`、`/register`、`/entry`、`/explore`、`/gift/:code` 的初始包里**不含 three.js**。
+
+场景包 575 kB 中绝大部分是 three.js 本体。它是单个懒加载块，再拆细只会增加请求数、不减少首屏字节，因此 `vite.config.ts` 把 `chunkSizeWarningLimit` 设为 620 kB：
+
+> 这不是「关掉告警」，而是把阈值放在这个块的真实大小之上，让后续真正的新增膨胀还能被看见。
+
+---
+
+## 3. 渲染预算
+
+### 3.1 画质档位
+
+`QUALITY_BUDGETS`（`src/engine/starfield/StarfieldConfig.ts`）按「一次绘制多少点」给预算，不按机型猜：
+
+| 项 | high | medium | low |
+| --- | --- | --- | --- |
+| 远景星 | 6400 | 3800 | 2200 |
+| 中景星 | 1600 | 900 | 520 |
+| 亮点星 | 44 | 30 | 18 |
+| 近景微粒 | 900 | 480 | 0 |
+| 星云 | 6 | 4 | 3 |
+| DPR 上限 | 2 | 1.5 | 1 |
+| 闪烁 | 开 | 开 | 关 |
+| 微粒漂移 | 开 | 开 | 关 |
+| 星云模糊 | 开 | 关 | 关 |
+
+低配档**保留远景星空**（它是氛围主体）与星云，只砍粒子、闪烁与模糊。
+
+### 3.2 初始档位与运行时调节
+
+- 初始：`detectQuality({ devicePixelRatio, hardwareConcurrency, coarsePointer, reducedMotion, minViewportSide })`。
+  粗指针或短边 < 768 一律给 `medium`，不冒险给 `high`。
+- 运行时：`QualityGovernor` 每 1.5s 汇总一次实测帧时间，**连续 2 个窗口超预算才降级、连续 3 个窗口富余才升级**，避免在阈值附近来回跳导致画面亮度变化。
+
+### 3.3 分帧开销纪律
+
+- 所有星点用 **`BufferGeometry` + `Points`** 批量绘制，微粒同源；节点光晕 / 核心 / 访问环用 `Sprite`（每节点 3 个，共 21 个）；星轨是一条 `Line`。
+  没有任何「用 DOM 元素模拟粒子」的写法。
+- 每帧不创建几何体、不创建材质、不新建 `Vector3`（控制器内用预分配的 scratch 向量）。
+- 贴图全部由 canvas 程序化生成一次并缓存（`TextureFactory`），不加载位图。
+- 卸载走 `StarfieldStage.dispose()`：停 rAF、摘监听、`scene.traverse` 释放 geometry / material / texture、`renderer.dispose()`，并主动移除 canvas。
+
+---
+
+## 4. 降级路径
+
+| 场景 | 行为 |
+| --- | --- |
+| WebGL 不支持 | `StarfieldStage.create()` 返回 `null`，舞台渲染降级提示；**旅程仍可完成**（`app/stage/JourneyStage.tsx` 的兜底节拍在 1.2s 后推进进度） |
+| 上下文丢失 | `webglcontextlost` → `preventDefault()` + 停循环 + 状态置 `context-lost`，界面给「重新尝试」按钮（`attempt` 自增重建舞台） |
+| 音乐播放失败 / 无素材 | 状态进入 `failed` / `unconfigured`，视觉与交互完全不受影响；无素材时音乐按钮整块不渲染 |
+| 手机低性能 | 初始 `medium`，运行时按实测帧时间继续降到 `low` |
+| `prefers-reduced-motion` | 摄像机切 `instant`（瞬时落位、无穿梭），呼吸与视差关闭，CSS 动画压到 1ms |
+| 页面隐藏 | `visibilitychange` 取消 rAF 并暂停音频；恢复时重置 `lastTime`，不补一大段 delta |
+| 路由切换 | 舞台挂在 `RootLayout` 上，`/` ↔ `/journey` 复用同一场景实例，镜头不重置 |
+
+---
+
+## 5. DPR 策略
+
+`resolvePixelRatio(devicePixelRatio, quality, budget)`：
+
+```text
+min(max(devicePixelRatio, 1), budget.maxPixelRatio, quality === 'low' ? 1 : 2)
+```
+
+- 桌面封顶 2 倍，移动封顶 1.5 倍，低画质 1 倍。
+- 实测手机模拟（DPR 3）渲染为 585×1266，即 390×1.5 — 封顶生效。
+- 不用全屏后处理（无 Bloom / SSAO）。所有光晕由 `AdditiveBlending` 的 Sprite 与 shader 片元衰减完成。
+
+---
+
+## 6. 复现方式
+
+```bash
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4173
+
+# 帧率 / 截图（脚本在仓库外，思路见下）
+# 1) page.evaluate 里用 requestAnimationFrame 连续采样 2s 计帧
+# 2) 同页读取 canvas.width/height 校验 DPR 封顶
+# 3) 390×844 / 320×700 读 scrollWidth/scrollHeight 校验溢出
+```
+
+验收截图与实测数字的记录文件：`docs/evidence/m01/`。
+
+---
+
+## 7. 已知限制
+
+- 帧率数据来自单一机器的 Chrome（含软件渲染可能性），不代表低端真机的下限；真实设备需要真机采样才能给结论。
+- 星云使用 `PlaneGeometry` + 程序化贴图，数量上限 6；没有做视角相关的 impostor，极端近景会看到平面。
+- 场景包 575 kB 未做进一步拆分；若要压首屏之后的传输量，可以把 three.js 单独抽成 vendor 块以便长期缓存，但首屏字节不会因此减少。

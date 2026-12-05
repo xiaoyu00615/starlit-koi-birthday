@@ -1,0 +1,200 @@
+/*
+ * 揭晓面板：没有卡片的"框"，只有一层从左侧（桌面）/ 底部（手机）压过来的暗部，
+ * 让文字浮在星空上而不是盖住星空。
+ */
+.panel {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: calc(var(--topbar-height) + var(--space-10) + var(--safe-top)) var(--gutter)
+    calc(var(--space-12) + var(--safe-bottom));
+  pointer-events: none;
+  animation: revealIn 780ms var(--ease-out) both;
+  transition: opacity 200ms var(--ease-out);
+}
+
+/*
+ * 星图打开时退场。
+ * 星图目录与揭晓面板共用左侧一列，目录高约 320px，会整块盖住节点标题；
+ * 与其把两者挤在一起，不如让当前不需要的那一个先退到幕后。
+ */
+.obscured {
+  animation: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.obscured .inner {
+  pointer-events: none;
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(30rem, 42vw);
+  pointer-events: auto;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--memoria-ink-faint);
+}
+
+.index {
+  color: var(--memoria-gold);
+}
+
+.metaDivider {
+  width: 14px;
+  height: 1px;
+  background: var(--memoria-border-strong);
+}
+
+.progress {
+  color: var(--memoria-ink-muted);
+}
+
+.caption {
+  color: var(--memoria-ink-faint);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.875rem, 1.3rem + 2.4vw, 2.875rem);
+  font-weight: 400;
+  line-height: var(--leading-tight);
+  letter-spacing: 0.06em;
+  color: var(--memoria-ink);
+  text-shadow: 0 0 40px rgba(216, 165, 74, 0.22);
+}
+
+.essence {
+  margin: 0;
+  font-size: var(--text-sm);
+  letter-spacing: 0.18em;
+  color: var(--memoria-champagne);
+}
+
+.blessing {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) 0 var(--space-3) var(--space-5);
+  border-left: 1px solid var(--memoria-border-strong);
+}
+
+.blessingText {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: 1.9;
+  letter-spacing: 0.03em;
+  color: var(--memoria-ink);
+}
+
+.description {
+  margin: 0;
+  max-width: 34ch;
+  font-size: var(--text-xs);
+  line-height: var(--leading-base);
+  color: var(--memoria-ink-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-top: var(--space-3);
+}
+
+.mapLink {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--memoria-ink-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  letter-spacing: 0.14em;
+  text-decoration: underline;
+  text-decoration-color: var(--memoria-border-strong);
+  text-underline-offset: 6px;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.mapLink:hover {
+  color: var(--memoria-champagne);
+}
+
+@keyframes revealIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (max-width: 768px) {
+  .panel {
+    align-items: flex-end;
+    padding: calc(var(--topbar-height) + var(--space-6) + var(--safe-top)) var(--gutter)
+      calc(var(--space-8) + var(--safe-bottom));
+  }
+
+  .inner {
+    width: 100%;
+    gap: var(--space-2);
+    padding: var(--space-5) var(--space-4) var(--space-4);
+    border-top: 1px solid var(--memoria-border);
+    background: linear-gradient(180deg, rgba(4, 6, 12, 0.52), rgba(4, 6, 12, 0.88) 42%);
+    backdrop-filter: blur(10px);
+  }
+
+  .title {
+    font-size: clamp(1.625rem, 1.2rem + 3vw, 2.125rem);
+  }
+
+  .blessingText {
+    font-size: var(--text-base);
+    line-height: 1.85;
+  }
+
+  .description {
+    display: none;
+  }
+
+  .actions {
+    margin-top: var(--space-2);
+  }
+
+  @keyframes revealIn {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 18px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation-duration: 1ms;
+  }
+}

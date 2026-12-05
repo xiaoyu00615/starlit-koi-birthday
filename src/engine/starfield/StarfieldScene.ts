@@ -1,0 +1,162 @@
+import { Color, Scene, type Vector3 } from 'three';
+
+import { buildRouteCurve, sampleRoute, type NodeAnchor } from '../camera/CameraPath';
+import { StarNodeRenderer } from '../nodes/StarNodeRenderer';
+import type { StarNodeSpec } from '../nodes/StarNodeConfig';
+import { createParticleField, type ParticleField } from '../particles/ParticleField';
+import {
+  createNebulae,
+  createRouteTrail,
+  createStarCloud,
+  type NebulaField,
+  type RouteTrail,
+  type StarCloud,
+} from '../scene/SceneObjects';
+
+import {
+  QUALITY_BUDGETS,
+  type QualityLevel,
+  type StarfieldBudget,
+  type StarfieldPalette,
+} from './StarfieldConfig';
+
+export type StarfieldSceneInput = {
+  palette: StarfieldPalette;
+  budget: StarfieldBudget;
+  nodes: readonly StarNodeSpec[];
+};
+
+/**
+ * 场景装配。
+ *
+ * 图层顺序（由远及近）：星云 → 远景星壳 → 中景星群 → 星轨 → 节点 → 近景微粒。
+ * 所有几何体只在这里构建一次；之后每帧只推进 uniform。
+ */
+export class StarfieldScene {
+  readonly root = new Scene();
+  readonly nodeRenderer: StarNodeRenderer;
+
+  private readonly farStars: StarCloud;
+  private readonly midStars: StarCloud;
+  private readonly brightStars: StarCloud;
+  private readonly dust: ParticleField | null;
+  private readonly nebulae: NebulaField;
+  private readonly trail: RouteTrail;
+
+  private budget: StarfieldBudget;
+
+  constructor(input: StarfieldSceneInput) {
+    const { palette, budget } = input;
+
+    this.budget = budget;
+    this.root.background = new Color(palette.void);
+
+    this.nebulae = createNebulae(budget.nebulae, 'memoria-nebula', palette);
+    this.root.add(this.nebulae.group);
+
+    this.farStars = createStarCloud({
+      count: budget.farStars,
+      seed: 'memoria-far',
+      palette,
+      distribution: 'shell',
+      innerRadius: 150,
+      outerRadius: 720,
+      sizeRange: [0.8, 2.6],
+      opacityRange: [0.22, 0.95],
+      sizeBias: 1.9,
+      depthReference: 0,
+      twinkle: budget.twinkle,
+    });
+    this.root.add(this.farStars.points);
+
+    // 亮星层：几十颗大星撑起景深，比把整层星都放大更像真实星空。
+    this.brightStars = createStarCloud({
+      count: budget.brightStars,
+      seed: 'memoria-bright',
+      palette,
+      distribution: 'shell',
+      innerRadius: 90,
+      outerRadius: 540,
+      sizeRange: [5, 13],
+      opacityRange: [0.42, 0.95],
+      sizeBias: 0.55,
+      depthReference: 0,
+      twinkle: budget.twinkle,
+    });
+    this.root.add(this.brightStars.points);
+
+    this.midStars = createStarCloud({
+      count: budget.midStars,
+      seed: 'memoria-mid',
+      palette,
+      distribution: 'shell',
+      innerRadius: 42,
+      outerRadius: 160,
+      sizeRange: [1.1, 3.2],
+      opacityRange: [0.2, 0.8],
+      sizeBias: 2.2,
+      depthReference: 42,
+      twinkle: budget.twinkle,
+    });
+    this.root.add(this.midStars.points);
+
+    const anchors: NodeAnchor[] = input.nodes.map((node) => ({
+      id: node.id,
+      position: node.position,
+    }));
+
+    const routeCurve = buildRouteCurve(anchors);
+    const sampled = sampleRoute(routeCurve, 520);
+    this.trail = createRouteTrail(sampled.points, palette);
+    this.root.add(this.trail.line);
+
+    this.nodeRenderer = new StarNodeRenderer(input.nodes);
+    this.root.add(this.nodeRenderer.group);
+
+    this.dust = createParticleField(palette, undefined, budget.dust);
+    if (this.dust) {
+      this.root.add(this.dust.points);
+    }
+  }
+
+  /** 星轨亮度：首页低调，穿梭中抬亮。 */
+  setTrailIntensity(value: number): void {
+    this.trail.uniforms.uOpacity.value = value;
+  }
+
+  setViewport(pixelRatio: number, height: number): void {
+    this.farStars.setViewport(pixelRatio, height);
+    this.midStars.setViewport(pixelRatio, height);
+    this.brightStars.setViewport(pixelRatio, height);
+    this.dust?.setViewport(pixelRatio, height);
+  }
+
+  /** 运行时降级：只调粒子层与 DPR，不重建几何体（重建会掉帧并让亮度突跳）。 */
+  setQuality(level: QualityLevel): void {
+    this.budget = QUALITY_BUDGETS[level];
+    this.dust?.setVisible(this.budget.dust > 0);
+    this.nebulae.group.visible = this.budget.nebulae > 0;
+  }
+
+  update(elapsed: number, delta: number, cameraPosition?: Vector3): void {
+    this.farStars.setTime(elapsed);
+    this.midStars.setTime(elapsed);
+    this.brightStars.setTime(elapsed);
+    this.dust?.setTime(elapsed);
+
+    this.trail.uniforms.uPhase.value = (elapsed * 0.055) % 1;
+    this.nodeRenderer.update(elapsed, delta, cameraPosition);
+  }
+
+  dispose(): void {
+    this.farStars.dispose();
+    this.midStars.dispose();
+    this.brightStars.dispose();
+    this.dust?.dispose();
+    this.nebulae.dispose();
+    this.trail.dispose();
+    this.nodeRenderer.dispose();
+
+    this.root.clear();
+  }
+}

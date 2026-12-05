@@ -1,0 +1,52 @@
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--memoria-border);
+  border-radius: var(--radius-pill);
+  background: rgba(7, 10, 19, 0.5);
+  color: var(--memoria-ink-muted);
+  font: inherit;
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.toggle:hover:not(:disabled) {
+  border-color: var(--memoria-border-strong);
+  color: var(--memoria-champagne);
+}
+
+.toggle:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.icon {
+  font-size: 0.8125rem;
+  line-height: 1;
+  color: var(--memoria-gold);
+}
+
+.pulse {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--memoria-gold-bright);
+  box-shadow: 0 0 8px rgba(242, 200, 125, 0.8);
+  animation: audioPulse 2.6s var(--ease-inout) infinite;
+}
+
+@keyframes audioPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
