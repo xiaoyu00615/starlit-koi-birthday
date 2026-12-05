@@ -1,0 +1,33 @@
+.frame {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(var(--space-6), 3.6vw, var(--space-10));
+  width: 100%;
+  margin-inline: auto;
+  padding-block: clamp(var(--space-8), 8vh, var(--space-20));
+  padding-inline: calc(var(--gutter) + var(--safe-left)) calc(var(--gutter) + var(--safe-right));
+}
+
+.align_center {
+  justify-content: center;
+}
+
+.align_top {
+  justify-content: flex-start;
+}
+
+.width_content {
+  max-width: var(--content-max);
+}
+
+.width_prose {
+  max-width: var(--measure);
+}
+
+@media (max-width: 768px) {
+  .frame {
+    gap: var(--space-6);
+    padding-block: var(--space-8) calc(var(--space-10) + var(--safe-bottom));
+  }
+}

@@ -1,0 +1,116 @@
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 62ch;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--memoria-gold);
+}
+
+.eyebrow::before {
+  content: '';
+  width: 1.75rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--memoria-gold));
+}
+
+.title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+  letter-spacing: 0.015em;
+  color: var(--memoria-ink);
+  text-wrap: balance;
+}
+
+.hero {
+  /* hero 标题字重与字号都很大，不能被通用 62ch 的阅读宽度限制，
+     否则「留给值得的人」会被挤成两行。 */
+  max-width: min(100%, 46rem);
+}
+
+.hero .title {
+  font-size: var(--text-hero);
+  letter-spacing: 0.045em;
+  text-shadow: 0 0 48px rgba(216, 165, 74, 0.18);
+}
+
+.lede {
+  max-width: 46ch;
+  font-size: var(--text-lg);
+  line-height: var(--leading-base);
+  color: var(--memoria-ink-soft);
+  text-wrap: pretty;
+}
+
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.center {
+  align-items: center;
+  text-align: center;
+  margin-inline: auto;
+}
+
+.center .eyebrow::before {
+  display: none;
+}
+
+.center .lede {
+  margin-inline: auto;
+}
+
+.center .actions {
+  justify-content: center;
+}
+
+.center .badgeRow {
+  justify-content: center;
+}
+
+@media (max-width: 480px) {
+  .intro {
+    gap: var(--space-3);
+  }
+
+  .title {
+    font-size: clamp(1.625rem, 7vw, 2.125rem);
+  }
+
+  .hero .title {
+    font-size: clamp(2.5rem, 13vw, 3.5rem);
+  }
+
+  .lede {
+    font-size: var(--text-base);
+  }
+
+  .actions {
+    width: 100%;
+  }
+
+  /* 窄屏上按钮改为等宽整行，避免两个不同宽度的胶囊错落堆叠。 */
+  .actions > * {
+    flex: 1 1 100%;
+  }
+}

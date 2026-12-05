@@ -1,0 +1,65 @@
+.shell {
+  position: relative;
+  z-index: var(--z-content);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+.main {
+  position: relative;
+  /* 星空层是 position: fixed + z-index 0，必须让内容层显式压在上面，
+     否则正常流文字会被星层覆盖（只有自带合成层的元素才浮得起来）。 */
+  z-index: var(--z-content);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.main:focus {
+  outline: none;
+}
+
+.footer {
+  position: relative;
+  z-index: var(--z-content);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-5) calc(var(--gutter) + var(--safe-left))
+    calc(var(--space-6) + var(--safe-bottom)) calc(var(--gutter) + var(--safe-right));
+  font-size: 0.625rem;
+  letter-spacing: 0.16em;
+  color: var(--memoria-ink-faint);
+}
+
+.footerBrand {
+  font-family: var(--font-display);
+  letter-spacing: 0.26em;
+  color: var(--memoria-ink-muted);
+}
+
+.footerDot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--memoria-ink-faint);
+}
+
+.footerMeta {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .footer {
+    gap: var(--space-2);
+    font-size: 0.5625rem;
+    letter-spacing: 0.1em;
+  }
+}

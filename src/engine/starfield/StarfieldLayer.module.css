@@ -1,0 +1,89 @@
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-starfield);
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(9, 13, 24, 0.6), transparent 62%),
+    var(--memoria-void);
+}
+
+.stars {
+  position: absolute;
+  inset: 0;
+}
+
+.star {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--memoria-starlight);
+  box-shadow: 0 0 6px rgba(246, 241, 230, 0.45);
+  opacity: var(--star-opacity, 0.7);
+  animation-name: twinkle;
+  animation-timing-function: var(--ease-inout);
+  animation-iteration-count: infinite;
+  will-change: opacity;
+}
+
+.nebulaWarm,
+.nebulaCool {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.55;
+  animation: drift var(--dur-drift) var(--ease-inout) infinite alternate;
+}
+
+.nebulaWarm {
+  width: min(68vw, 780px);
+  aspect-ratio: 1;
+  top: -18vmax;
+  right: -12vmax;
+  background: radial-gradient(circle, rgba(216, 165, 74, 0.16), transparent 68%);
+}
+
+.nebulaCool {
+  width: min(74vw, 860px);
+  aspect-ratio: 1;
+  bottom: -24vmax;
+  left: -16vmax;
+  background: radial-gradient(circle, rgba(84, 106, 168, 0.16), transparent 70%);
+  animation-delay: -8s;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: var(--star-opacity, 0.7);
+  }
+  50% {
+    opacity: calc(var(--star-opacity, 0.7) * 0.28);
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-2.5%, 3%, 0) scale(1.08);
+  }
+}
+
+/* 系统要求减少动效：保留星空质感，去掉闪烁与漂移。 */
+.layer[data-motion='static'] .star,
+.layer[data-motion='static'] .nebulaWarm,
+.layer[data-motion='static'] .nebulaCool {
+  animation: none;
+}
+
+@media (max-width: 480px) {
+  .nebulaWarm {
+    filter: blur(44px);
+  }
+
+  .nebulaCool {
+    filter: blur(48px);
+  }
+}

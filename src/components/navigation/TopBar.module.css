@@ -1,0 +1,120 @@
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-topbar);
+  padding-top: var(--safe-top);
+  border-bottom: 1px solid var(--memoria-border);
+  background-color: rgba(4, 6, 12, 0.62);
+  backdrop-filter: blur(18px) saturate(120%);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: var(--content-max);
+  min-height: var(--topbar-height);
+  margin-inline: auto;
+  padding-inline: calc(var(--gutter) + var(--safe-left)) calc(var(--gutter) + var(--safe-right));
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--memoria-champagne);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.brand:hover {
+  color: var(--memoria-gold-bright);
+}
+
+.mark {
+  display: inline-flex;
+  color: inherit;
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  letter-spacing: 0.28em;
+  line-height: 1;
+}
+
+.navList {
+  display: flex;
+  align-items: center;
+  gap: clamp(var(--space-3), 2vw, var(--space-6));
+}
+
+.navLink {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  color: var(--memoria-ink-muted);
+  white-space: nowrap;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.navLink::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -0.35rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--memoria-gold), transparent);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.navLink:hover {
+  color: var(--memoria-ink);
+}
+
+.navLinkActive {
+  color: var(--memoria-gold-bright);
+}
+
+.navLinkActive::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+@media (max-width: 640px) {
+  .wordmark {
+    font-size: 0.8125rem;
+    letter-spacing: 0.2em;
+  }
+
+  .navLinkHome {
+    display: none;
+  }
+
+  .navList {
+    gap: var(--space-4);
+  }
+
+  .navLink {
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+  }
+}
+
+@media (max-width: 360px) {
+  .navList {
+    gap: var(--space-3);
+  }
+
+  .navLink {
+    font-size: 0.625rem;
+  }
+}

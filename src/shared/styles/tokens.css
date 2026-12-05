@@ -1,0 +1,112 @@
+/*
+ * MEMORIA Design Tokens
+ * ------------------------------------------------------------
+ * 唯一色彩 / 字体 / 间距 / 圆角 / 动效来源。
+ * 任何组件只能引用这里的变量，不允许写死色值。
+ *
+ * 断点约定（CSS 变量无法用于 media query，统一在此登记）：
+ *   --bp-sm:  480px   手机竖屏
+ *   --bp-md:  768px   平板竖屏 / 大手机横屏
+ *   --bp-lg:  1024px  平板横屏 / 小笔记本
+ *   --bp-xl:  1440px  桌面基准
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* ---------- 深空底色 ---------- */
+  --memoria-void: #04060c;
+  --memoria-void-raised: #070a13;
+  --memoria-void-veil: #0b101c;
+
+  /* ---------- 金 ---------- */
+  --memoria-gold: #d8a54a;
+  --memoria-gold-bright: #f2c87d;
+  --memoria-gold-deep: #9d7128;
+  --memoria-champagne: #e7d6b3;
+
+  /* ---------- 文字（暖白系） ---------- */
+  --memoria-ink: #f6f1e6;
+  --memoria-ink-soft: rgba(246, 241, 230, 0.78);
+  --memoria-ink-muted: rgba(246, 241, 230, 0.54);
+  --memoria-ink-faint: rgba(246, 241, 230, 0.34);
+
+  /* ---------- 面与线 ---------- */
+  --memoria-surface: rgba(255, 255, 255, 0.032);
+  --memoria-surface-raised: rgba(255, 255, 255, 0.058);
+  --memoria-border: rgba(246, 241, 230, 0.1);
+  --memoria-border-strong: rgba(231, 214, 179, 0.24);
+  --memoria-halo: rgba(216, 165, 74, 0.24);
+  --memoria-halo-soft: rgba(216, 165, 74, 0.1);
+  --memoria-starlight: rgba(255, 255, 255, 0.86);
+
+  /* ---------- 字体 ---------- */
+  --font-display:
+    'Iowan Old Style', 'Palatino Linotype', 'Songti SC', 'Noto Serif SC',
+    'Source Han Serif SC', Georgia, 'Times New Roman', serif;
+  --font-sans:
+    system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Courier New', monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: clamp(1.0625rem, 0.99rem + 0.32vw, 1.1875rem);
+  --text-xl: clamp(1.375rem, 1.22rem + 0.66vw, 1.75rem);
+  --text-2xl: clamp(1.875rem, 1.52rem + 1.6vw, 2.75rem);
+  --text-hero: clamp(2.75rem, 1.85rem + 4.9vw, 6rem);
+
+  --tracking-wide: 0.14em;
+  --tracking-wider: 0.3em;
+  --leading-tight: 1.14;
+  --leading-snug: 1.42;
+  --leading-base: 1.72;
+
+  /* ---------- 间距（4px 基准） ---------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+
+  --gutter: clamp(1.25rem, 4.2vw, 4rem);
+  --measure: 62ch;
+  --content-max: 1180px;
+
+  /* ---------- 圆角 ---------- */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 26px;
+  --radius-pill: 999px;
+
+  /* ---------- 动效 ---------- */
+  --dur-fast: 160ms;
+  --dur-base: 320ms;
+  --dur-slow: 720ms;
+  --dur-drift: 22s;
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-inout: cubic-bezier(0.65, 0.05, 0.36, 1);
+
+  /* ---------- 层级 ---------- */
+  --z-starfield: 0;
+  --z-content: 1;
+  --z-topbar: 20;
+  --z-overlay: 40;
+
+  /* ---------- 安全区（iPhone 刘海 / 底部横条） ---------- */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  /* ---------- 组件尺度 ---------- */
+  --topbar-height: 4.25rem;
+  --control-height: 2.875rem;
+}

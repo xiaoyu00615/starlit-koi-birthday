@@ -1,0 +1,41 @@
+.svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.orbitOuter,
+.orbitMid,
+.orbitInner {
+  stroke-width: 1;
+}
+
+.orbitOuter {
+  stroke: var(--memoria-border-strong);
+}
+
+.orbitMid {
+  stroke: var(--memoria-border);
+}
+
+.orbitInner {
+  stroke: rgba(231, 214, 179, 0.07);
+  stroke-dasharray: 3 9;
+}
+
+.coreGlow {
+  fill: rgba(216, 165, 74, 0.14);
+}
+
+.core {
+  fill: var(--memoria-champagne);
+}
+
+.runnerGlow {
+  fill: rgba(242, 200, 125, 0.18);
+}
+
+.runnerCore {
+  fill: var(--memoria-gold-bright);
+  filter: drop-shadow(0 0 8px rgba(242, 200, 125, 0.8));
+}

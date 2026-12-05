@@ -1,0 +1,62 @@
+.page {
+  position: relative;
+  align-items: center;
+  text-align: center;
+}
+
+.titleBreak {
+  display: block;
+}
+
+/* 标题背后的暖金辉光：纯 CSS，不占布局。 */
+.aura {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(88vw, 640px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -54%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(216, 165, 74, 0.16), rgba(216, 165, 74, 0.04) 46%, transparent 68%);
+  filter: blur(12px);
+  pointer-events: none;
+}
+
+/* 一圈极淡的轨道，暗示首页将来的星轨动线。 */
+.ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(92vw, 760px);
+  aspect-ratio: 1 / 0.62;
+  transform: translate(-50%, -52%) rotate(-9deg);
+  border-radius: 50%;
+  border: 1px solid rgba(231, 214, 179, 0.09);
+  pointer-events: none;
+}
+
+.footnote {
+  max-width: 40ch;
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  letter-spacing: 0.06em;
+  color: var(--memoria-ink-faint);
+}
+
+@media (max-width: 768px) {
+  .ring {
+    width: 118vw;
+    aspect-ratio: 1 / 0.78;
+    opacity: 0.7;
+  }
+
+  .aura {
+    width: 104vw;
+  }
+}
+
+@media (max-width: 480px) {
+  .footnote {
+    max-width: 32ch;
+  }
+}

@@ -1,0 +1,54 @@
+.card {
+  height: 100%;
+  gap: var(--space-3);
+}
+
+.tag {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--memoria-ink-faint);
+}
+
+.figure {
+  width: 100%;
+  height: auto;
+  margin-block: var(--space-2);
+  opacity: 0.9;
+}
+
+.link {
+  fill: none;
+  stroke: rgba(231, 214, 179, 0.22);
+  stroke-width: 0.5;
+  stroke-linejoin: round;
+}
+
+.node {
+  fill: var(--memoria-champagne);
+  filter: drop-shadow(0 0 3px rgba(231, 214, 179, 0.6));
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: var(--memoria-ink);
+}
+
+.description {
+  flex: 1;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--memoria-ink-muted);
+}
+
+.meta {
+  margin-top: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  color: var(--memoria-gold-deep);
+}
