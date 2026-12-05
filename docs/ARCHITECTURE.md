@@ -32,10 +32,14 @@ MEMORIA 采用「按职责分层 + 按领域切分」的结构。核心约束只
 | --- | --- | --- |
 | `app/` | 所有层 | —— |
 | `pages/` | `components` `features` `engine` `shared` `app/router/paths` | 其他 `pages` |
-| `features/` | `components` `shared` | `pages` `engine` |
+| `features/` | `components` `shared` `app/router/paths` | `pages` `engine` `app`（除 `router/paths`） |
 | `engine/` | `shared` | `app` `pages` `features` `components` |
 | `components/` | `shared` | `pages` `features` `engine` |
 | `shared/` | 无 | 其他任何层 |
+
+> M01 把「谁把引擎接进业务」这件事钉死：`features/` **不得** import `engine/`，
+> 三维场景只由 `app/stage/JourneyStage.tsx` 这一个装配点接线（它是 `app/` 层，天然可以同时依赖 `features` 与 `engine`）。
+> 这条在 M01 期间被违反过（`features/journey/stage/` 直接 import 了 `StarfieldStage`），已按矩阵归位而不是放宽矩阵。
 
 > `app/router/paths.ts` 是全站路径的唯一来源，任何页面跳转都通过它，禁止手写 `'/login'` 这类字面量。
 
@@ -80,15 +84,29 @@ src/
 │   ├── common/                      Button / Panel / PageFrame / PageIntro / StageBadge
 │   ├── navigation/                  TopBar / BrandMark
 │   └── feedback/                    EmptyState / RouteError
+├── app/
+│   └── stage/JourneyStage.tsx       三维舞台装配点（M01）：旅程状态 → 引擎，唯一 import engine 的业务侧代码
 ├── engine/
-│   └── starfield/                   generateStars（纯函数）+ StarfieldLayer（DOM 星层）
+│   ├── math/                        easing（缓动）/ vector（方向、球面插值、lookRotation）
+│   ├── camera/                      CameraConfig / CameraPath / CameraMotion / CameraRig
+│   ├── nodes/                       StarNodeConfig（视觉参数）/ StarNodeInteraction（投影+命中）/ StarNodeRenderer
+│   ├── particles/                   近景微粒（ParticleConfig / ParticleField / StarPointMaterial）
+│   ├── scene/                       TextureFactory（程序化贴图）/ SceneObjects（星云、星轨、星点云）
+│   └── starfield/                   StarfieldConfig（预算+画质判定）/ QualityGovernor / StarfieldLifecycle（rAF）
+│                                    / StarfieldRenderer / StarfieldScene / StarfieldStage（门面）
 ├── features/
+│   ├── journey/
+│   │   ├── data/                    七颗星数据、祝福模板注册表、路线生成、祝福抽取（全部纯函数）
+│   │   ├── state/                   reducer + 选择器 / sessionStorage 存档 / 种子 / Context + Provider
+│   │   ├── audio/                   AmbientAudioController + useAmbientAudio
+│   │   └── components/              JourneyHud / NodeReveal / CompletionPanel / AudioToggle / SpeedVeil
 │   ├── gift/cardCode.ts             NFC 卡码解析（纯函数，M08 复用）
 │   └── auth/AuthPreviewPanel.tsx    M04 能力预告面板
 └── shared/
     ├── styles/                      tokens.css / reset.css / global.css
     ├── hooks/useDocumentTitle.ts
-    └── utils/cx.ts
+    ├── types/geometry.ts            Vec3Tuple（引擎与业务数据共用）
+    └── utils/                       cx / random（hashSeed、mulberry32、shuffle、normalizeSeed）
 ```
 
 **刻意没有创建的目录**：`engine/orbit`、`engine/camera`、`engine/particles`、`engine/transitions`、`services/*`、`features/memories`、`features/permissions`、`features/onboarding`。它们在对应阶段产生真实代码时再建，避免空壳目录误导后来者。`features/auth` 已存在，因为登录 / 注册页确实需要一个共用的能力说明面板。
@@ -139,24 +157,86 @@ M00 登录 / 注册页**不渲染任何可提交表单**。原因是：一个视
 
 `typescript-eslint@8.74` 的 peer 范围是 `>=4.8.4 <6.1.0`，而 npm 上的 `typescript` 已到 7.x（Go 版编译器）。为了保住「lint 必须通过」这条门禁，本项目**显式锁定 `~5.9.3`**。等 typescript-eslint 支持 TS 7 后再统一升级，升级时同步改本节。
 
-## 4. 渲染与动画的后续接入路径
+### D8 · 旅程状态与镜头运动分离
 
-M01 起，`engine/` 会扩展为：
+`features/journey/state` 的 reducer 只回答「该去哪颗星」，`engine/camera` 只回答「怎么飞过去」。
+两者之间没有回调链，只有一个方向的状态映射：
 
 ```text
-engine/
-├── starfield/   静态星层（已存在）→ 动态星层（Three.js Points）
-├── orbit/       星轨曲线、采样、速度曲线（纯函数 + 渲染分离）
-├── camera/      相机路径与缓动
-├── particles/   粒子材质与生命周期
-└── transitions/ 场景切换时间轴（GSAP）
+phase === 'traveling' → stage.travelTo(focusId)
+phase === 'arrived'   → stage.snapTo(focusId)      （仅初始化/恢复时）
+引擎 onArrive(nodeId)  → dispatch({ type: 'arrive' })
+```
+
+好处是：旅程状态机可以在没有 WebGL 的 jsdom 里被完整测试（25 个用例），镜头连续性可以用纯数学断言（20 个用例）。
+代价是「抵达」有两条路径（引擎回调 / 无引擎兜底节拍），后者是 M01 后期补的降级修正。
+
+### D9 · 舞台挂在布局上，不在页面里
+
+`JourneyStage` 由 `RootLayout` 渲染并 `lazy` 加载，`/` 与 `/journey` 共享同一个 `StarfieldStage` 实例。
+
+这是「点开始探索后镜头不重置」的前提：如果场景挂在 `StarJourneyPage` 里，`/` → `/journey` 会销毁再创建，镜头必然回到开机位。
+代价是沉浸页要在 CSS 里把 `main` 设为 `pointer-events: none`，把交互让给底层 canvas（按钮与面板再各自恢复）。
+
+### D10 · 引擎只暴露门面，不暴露 three 对象
+
+业务侧只看到 `StarfieldStage` 的 7 个方法：`start / stop / showOverview / travelTo / snapTo / setVisited / setHovered / setPointer / getScreenNodes / resize / dispose`
+（以及一个只读的 `StageStatus` 回调）。`Scene`、`Renderer`、`Camera` 都不出现在 `engine/` 之外。
+
+命中测试因此也走数据而不是射线：`getScreenNodes()` 返回投影后的屏幕坐标，`features` 侧不需要 three 的 `Raycaster`，
+`pickNodeAt` 是纯函数，可以在 jsdom 里断言边界与重叠。
+
+### D11 · 随机必须是可复现的
+
+`shared/utils/random.ts` 提供 `hashSeed`（FNV-1a）+ `createRandom`（mulberry32）。
+路线顺序、祝福文案、星点位置、节点相位全部经由显式 seed。**禁止在组件里直接调 `Math.random`**。
+
+种子来源优先级：`VITE_JOURNEY_SEED`（仅测试/截图）> `sessionStorage` 已有种子 > 新生成。
+存档在 `sessionStorage['memoria.journey.v1']`，刷新保留、开新标签页换一条路线。
+
+## 4. 渲染引擎（M01 实际形态）
+
+```text
+StarfieldStage（门面：唯一对外的引擎对象）
+├── StarfieldRenderer    WebGLRenderer 创建 / 能力探测 / 色彩空间
+├── StarfieldScene       图层顺序：星云 → 远景星 → 亮点星 → 中景星 → 星轨 → 节点 → 近景微粒
+│   ├── SceneObjects     星点云（Points）/ 星云（Plane）/ 星轨（Line）
+│   ├── StarNodeRenderer 每节点 3 个 Sprite：halo / core / ring
+│   └── ParticleField    近景尘埃
+├── CameraMotion         时间驱动的位姿控制器（纯数学，可脱离 WebGL 测试）
+├── CameraRig            把位姿写进 PerspectiveCamera + 呼吸 / 指针视差
+└── StarfieldLifecycle   rAF 循环、delta 夹紧、可见性暂停、画质调度
 ```
 
 约束：
 
-1. Three.js 的 `Scene` / `Renderer` 只在 `engine/` 内出现，React 组件只拿到「场景句柄」。
-2. 任何动画都必须响应「减少动效」：偏好由装配层（`app/layouts/RootLayout`）用 `useMotionPreference()` 读取，再以 `reducedMotion` 属性传给引擎组件，降级为静态画面。**引擎层不得自行调用该 hook**（见 §1.1）。
-3. 性能预算：首页首次渲染到可交互 < 2s（本地），持续帧率 ≥ 50fps（1440×900）。超出预算时优先减粒子数，不降字体与对比度。
+1. Three.js 的 `Scene` / `Renderer` / `Camera` 只在 `engine/` 内出现（见 D10）。
+2. 任何动画都必须响应「减少动效」：偏好由 `app/layouts/RootLayout` 读取后以 `reducedMotion` 属性传入 `JourneyStage`，再传给舞台。**引擎层不得自行调用 `useMotionPreference()`**（见 §1.1）。
+3. 性能预算与实测见 `docs/engine/PERFORMANCE.md`；镜头参数与连续性论证见 `docs/engine/CAMERA-MOTION.md`；视觉方向见 `docs/design/M01-VISUAL-SPEC.md`。
+
+> `engine/starfield/StarfieldLayer.tsx`（M00 的 DOM 星层）仍然保留，作为不支持 WebGL 时的静态底。
+
+### 4.1 环境音乐
+
+音乐是一个独立控制器，与星空渲染完全无关：
+
+- `features/journey/audio/AudioController.ts`：模块级单例 `ambientAudio`，状态机 `unconfigured / idle / playing / paused / muted / failed`。
+- 只在真实用户手势里 `unlock()`（首页「开始探索」的点击回调），**不做自动播放**。
+- 页面隐藏时暂停，回前台续播；路由切换不重建播放器。
+- 素材地址来自构建期变量 `VITE_AMBIENT_AUDIO_SRC`。**未配置时按钮整块不渲染**，不做一个点了没反应的按钮。
+
+放置素材：
+
+```bash
+# 1. 把自有版权或明确授权的音频放到 public/ 下，例如
+public/audio/ambient.mp3
+
+# 2. 在 .env.local（不要提交）或部署平台环境变量里指定
+VITE_AMBIENT_AUDIO_SRC=/audio/ambient.mp3
+```
+
+构建期未设置该变量时，应用进入 `unconfigured`，视觉与交互完全不受影响。
+本仓库**不包含任何音频文件**，也不下载版权不明的音乐。
 
 ## 5. 数据层（尚未实现）
 
@@ -175,9 +255,14 @@ services/
 
 | 层级 | 工具 | 覆盖内容 | 位置 |
 | --- | --- | --- | --- |
-| 纯函数 | Vitest | 卡码解析、星点生成 | 与被测文件同目录 `*.test.ts` |
+| 纯函数 / 引擎数学 | Vitest | 缓动、球面插值、曲线采样、**镜头连续性**、命中测试、画质调节、旅程状态机、种子随机、祝福抽取、音频状态 | 与被测文件同目录 `*.test.ts` |
 | 组件 / 路由 | Vitest + jsdom + Testing Library | 全部路由渲染、404、深层参数、前进后退、`document.title` | `tests/*.test.tsx` |
-| 浏览器 | Playwright（Chromium） | 真实直达、刷新、导航历史、4 个断点无横向滚动 | `tests/e2e/` |
+| 浏览器 | Playwright（Chromium） | 真实直达、刷新、导航历史、4 个断点无横向滚动；M01 追加 20 条旅程用例（含 WebGL 降级、减少动效、无音乐、七颗走完、触摸） | `tests/e2e/` |
+
+规模（M01-R1）：**21 个单测文件 / 289 条用例**，**71 条 Playwright 用例**。
+
+> 引擎层的可测性有一条硬约束：`.tsx` 无法被 `node:test` 风格的纯数学测试 import（无 JSX 变换），
+> 所以凡是需要数值断言的逻辑都必须先抽成 `.ts` 纯模块（例：`CameraMotion.ts` / `StarNodeInteraction.ts` / `journey-machine.ts`）。
 
 测试入口 `tests/setup.ts` 提供 jsdom 缺失的 `matchMedia` 替身，并在每个用例后 `cleanup()`。
 
@@ -195,6 +280,7 @@ services/
 
 ## 8. 已知限制
 
-- 路由目前全部静态导入，单一 JS 包（gzip ≈ 107 kB）。等 M01 引入 three.js 后再按路由做 `lazy` 拆包，现在拆反而增加测试复杂度。
-- `engine/starfield` 是 DOM 星层，不是 WebGL；这是 M00 的有意选择（见 D4）。
-- 没有错误上报、没有 i18n、没有 PWA。这些都不在 M00 范围内。
+- `engine/starfield/StarfieldLayer.tsx`（DOM 星层）与 Three.js 引擎并存：前者是 M00 遗留的静态底，只在 WebGL 不可用时可见。两套星空的观感并不完全一致。
+- 场景包 575 kB（gzip 145 kB）未进一步拆分；three.js 占了绝大部分，见 `docs/engine/PERFORMANCE.md` §2。
+- 帧率数据来自单机 Chrome，不代表低端真机下限。
+- 没有错误上报、没有 i18n、没有 PWA、没有真实认证与数据库。这些都不在 M01 范围内。
