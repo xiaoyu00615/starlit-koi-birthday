@@ -11,6 +11,8 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 1 : undefined,
+  // 旅程用例要等真实镜头飞行（每段 1.5–3.4s），并行跑时默认 30s 会误判超时。
+  timeout: 60_000,
   reporter: [['list']],
   use: {
     baseURL: BASE_URL,
@@ -28,5 +30,10 @@ export default defineConfig({
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // 固定种子：路线与祝福文案在端到端测试里必须可复现，断言才能盯住具体节点。
+    env: {
+      ...(process.env as Record<string, string>),
+      VITE_JOURNEY_SEED: '20260421',
+    },
   },
 });

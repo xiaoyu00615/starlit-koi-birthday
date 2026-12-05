@@ -17,8 +17,8 @@ function renderAt(path: string) {
 }
 
 const ROUTE_CASES = [
-  { path: '/', heading: '把星光', stage: 'M00' },
-  { path: '/journey', heading: '沿着光走', stage: 'M01' },
+  { path: '/', heading: '给记忆一个', stage: 'M00' },
+  { path: '/journey', heading: '星轨穿梭', stage: 'M01' },
   { path: '/entry', heading: '从这里，进入你的星域', stage: 'M00' },
   { path: '/login', heading: '回到你的星域', stage: 'M04' },
   { path: '/register', heading: '认领一颗属于你的星', stage: 'M04' },
@@ -84,7 +84,7 @@ describe('路由骨架', () => {
     await router.navigate(-1);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('把星光');
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('给记忆一个');
     });
     expect(router.state.location.pathname).toBe('/');
   });

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 const PAGES = [
-  { path: '/', heading: '把星光' },
-  { path: '/journey', heading: '沿着光走' },
+  { path: '/', heading: '给记忆一个' },
+  { path: '/journey', heading: '星轨穿梭' },
   { path: '/entry', heading: '从这里，进入你的星域' },
   { path: '/login', heading: '回到你的星域' },
   { path: '/register', heading: '认领一颗属于你的星' },
@@ -44,7 +44,7 @@ test.describe('路由骨架', () => {
 
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('把星光');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('给记忆一个');
 
     await page.goForward();
     await expect(page).toHaveURL(/\/entry$/);

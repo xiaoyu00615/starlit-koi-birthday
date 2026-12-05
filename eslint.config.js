@@ -75,6 +75,32 @@ export default tseslint.config(
     },
   },
   {
+    // features/ 不得把渲染引擎接进业务层：三维场景只由 app/stage 的装配点接线。
+    // `app/router/paths` 是唯一例外——路径常量本来就是全站共享的唯一来源。
+    // 这里用 no-restricted-syntax 的正则而不是 patterns.group：
+    // `no-restricted-imports` 的 `!` 否定在 group 里不生效，无法表达「除 paths 之外」。
+    files: ['src/features/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: String.raw`ImportDeclaration[source.value=/^@\/(engine|pages)(\/|$)/]`,
+          message:
+            'features/ 不得依赖 engine/ 或 pages/：引擎由 app/stage 接线，页面之间互不引用。',
+        },
+        {
+          selector: String.raw`ImportDeclaration[source.value=/^@\/app\/(?!router\/paths$)/]`,
+          message:
+            'features/ 只允许从 app/ 取 router/paths：其余装配层能力（Provider / 布局 / 舞台）应由页面或布局注入。',
+        },
+        {
+          selector: String.raw`ImportExpression[source.value=/^@\/(engine|pages|app)(\/|$)/]`,
+          message: 'features/ 不得动态导入 engine/、pages/ 或 app/。',
+        },
+      ],
+    },
+  },
+  {
     // 分层边界的机器化守门：engine/ 只能向下依赖 shared/，
     // 不得反向引用装配层、页面、业务能力或通用视图。
     files: ['src/engine/**/*.{ts,tsx}'],
