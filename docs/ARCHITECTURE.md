@@ -33,11 +33,21 @@ MEMORIA 采用「按职责分层 + 按领域切分」的结构。核心约束只
 | `app/` | 所有层 | —— |
 | `pages/` | `components` `features` `engine` `shared` `app/router/paths` | 其他 `pages` |
 | `features/` | `components` `shared` | `pages` `engine` |
-| `engine/` | `shared` `app/providers` | `pages` `features` `components` |
+| `engine/` | `shared` | `app` `pages` `features` `components` |
 | `components/` | `shared` | `pages` `features` `engine` |
 | `shared/` | 无 | 其他任何层 |
 
 > `app/router/paths.ts` 是全站路径的唯一来源，任何页面跳转都通过它，禁止手写 `'/login'` 这类字面量。
+
+### 1.1 边界的执行方式
+
+矩阵不是口号，有三层实际约束：
+
+1. **代码形状**：`engine/` 内的组件只接收属性，不调用 `useContext`、不读 `useMotionPreference()`、不感知路由。例：`StarfieldLayer({ reducedMotion })`，偏好由 `app/layouts/RootLayout` 读取后传入。
+2. **ESLint 守门**：`eslint.config.js` 对 `src/engine/**/*.{ts,tsx}` 启用 `no-restricted-imports`，`@/app/**`、`@/pages/**`、`@/features/**`、`@/components/**` 一律报 error，`npm run lint` 直接失败。
+3. **测试形状**：`src/engine/starfield/StarfieldLayer.test.tsx` **不套 `AppProviders`** 渲染。如果引擎重新依赖 app 上下文，这组测试会立刻红。
+
+M00-R1 曾出现 `StarfieldLayer` 直接 import `@/app/providers/useMotionPreference` 的越界，M00-R1.1 已按上述方式修正。
 
 ## 2. 目录职责（当前实际内容）
 
@@ -140,7 +150,7 @@ engine/
 约束：
 
 1. Three.js 的 `Scene` / `Renderer` 只在 `engine/` 内出现，React 组件只拿到「场景句柄」。
-2. 任何动画都必须响应 `useMotionPreference().reducedMotion`，降级为静态画面。
+2. 任何动画都必须响应「减少动效」：偏好由装配层（`app/layouts/RootLayout`）用 `useMotionPreference()` 读取，再以 `reducedMotion` 属性传给引擎组件，降级为静态画面。**引擎层不得自行调用该 hook**（见 §1.1）。
 3. 性能预算：首页首次渲染到可交互 < 2s（本地），持续帧率 ≥ 50fps（1440×900）。超出预算时优先减粒子数，不降字体与对比度。
 
 ## 5. 数据层（尚未实现）

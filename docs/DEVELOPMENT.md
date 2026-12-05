@@ -60,6 +60,8 @@ npm run test:e2e
 - 组件 / 路由测试统一使用 `createMemoryRouter(routes)`，**复用真实路由表**；不要在测试里另写路由。
 - Playwright 使用 `npm run dev` 启动服务，端口 `4173`（`strictPort`）。若本机该端口已占用，先关掉占用进程，避免测试打到旧服务。
 - 响应式用例断言 `document.documentElement.scrollWidth <= clientWidth + 1`，允许 1px 取整误差。
+- `tests/e2e/home-viewport.spec.ts` 单独断言 `/` 在 1440×900 / 1280×800 / 390×844 / 320×700 下 `documentElement.scrollHeight <= window.innerHeight`，并真实调用一次 `scrollTo` 确认 `scrollY` 仍为 0。其他内容页允许滚动。
+- `eslint.config.js` 对 `src/engine/**` 启用 `no-restricted-imports`：`@/app/**`、`@/pages/**`、`@/features/**`、`@/components/**` 都是 error。往引擎里塞 React 上下文会在 lint 阶段就被拦下。
 
 ## 编码约定
 

@@ -51,4 +51,26 @@ export default tseslint.config(
       },
     },
   },
+  {
+    // 分层边界的机器化守门：engine/ 只能向下依赖 shared/，
+    // 不得反向引用装配层、页面、业务能力或通用视图。
+    files: ['src/engine/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/app', '@/app/**', '../app/**', '../../app/**'],
+              message: 'engine/ 不得依赖 app/：偏好、路由与上下文由装配层以属性传入。',
+            },
+            {
+              group: ['@/pages/**', '@/features/**', '@/components/**'],
+              message: 'engine/ 只能依赖 shared/：引擎不得感知页面、业务与视图层。',
+            },
+          ],
+        },
+      ],
+    },
+  },
 );
