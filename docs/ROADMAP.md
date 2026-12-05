@@ -4,7 +4,7 @@
 
 | 阶段 | 主题 | 状态 | 分支 / 证据 |
 | --- | --- | --- | --- |
-| M00 | 工程底座与路由骨架 | **已完成** | `feat/memoria-rebuild` · 本文档 §M00 |
+| M00 | 工程底座与路由骨架 | **已完成** | `feat/memoria-rebuild` + `fix/m00-engine-boundary`（R1.1 边界修正）· 本文档 §M00 |
 | M01 | 星轨引擎（Three.js + GSAP 接入） | 未开始 | —— |
 | M02 | 视觉细节与性能预算 | 未开始 | —— |
 | M03 | 银河入口与场景转场 | 未开始 | —— |
@@ -37,8 +37,10 @@
 
 1. `npm run typecheck` / `npm run lint` / `npm run test` / `npm run build` 全绿。
 2. Playwright 覆盖：8 条路由直达、404、深层路由刷新、前进后退、4 断点无横向滚动。
-3. 新增页面只需 5 步（见 `ARCHITECTURE.md` §7），不修改既有页面。
-4. 旧站 `main` 与 GitHub Pages 配置未被改动。
+3. 首页在全视口下不产生垂直滚动（1440×900 / 1280×800 / 390×844 / 320×700，M00-R1.1 补入）。
+4. 引擎层不反向依赖装配层（ESLint `no-restricted-imports` + 组件测试双守门，M00-R1.1 修正）。
+5. 新增页面只需 5 步（见 `ARCHITECTURE.md` §7），不修改既有页面。
+6. 旧站 `main` 与 GitHub Pages 配置未被改动。
 
 **明确不做**：三维动画、真实认证、Supabase、NFC 领取、小程序。
 

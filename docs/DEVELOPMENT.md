@@ -60,6 +60,9 @@ npm run test:e2e
 - 组件 / 路由测试统一使用 `createMemoryRouter(routes)`，**复用真实路由表**；不要在测试里另写路由。
 - Playwright 使用 `npm run dev` 启动服务，端口 `4173`（`strictPort`）。若本机该端口已占用，先关掉占用进程，避免测试打到旧服务。
 - 响应式用例断言 `document.documentElement.scrollWidth <= clientWidth + 1`，允许 1px 取整误差。
+- `tests/e2e/home-viewport.spec.ts` 单独断言 `/` 在 1440×900 / 1280×800 / 390×844 / 320×700 下 `documentElement.scrollHeight <= window.innerHeight`，并真实调用一次 `scrollTo` 确认 `scrollY` 仍为 0。其他内容页允许滚动。
+- `eslint.config.js` 对 `src/engine/**` 启用两条边界规则：`no-restricted-imports` 管静态 import 与 `export … from`，`no-restricted-syntax` 管动态 `import()`。两者都覆盖 `@/app` / `@/pages` / `@/features` / `@/components` 别名与任意层级相对穿越；`react` 等第三方包与 `@/shared/**` 不受影响。
+- `MotionPreferenceContext` 默认值为 `undefined`，`useMotionPreference()` 缺 Provider 会抛错（`tests/motion-preference.test.tsx` 覆盖）。这不是严格性偏好：默认值给 `false` 时，「组件不套 Provider 也能渲染」证明不了它没读 Context。
 
 ## 编码约定
 
