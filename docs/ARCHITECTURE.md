@@ -44,10 +44,15 @@ MEMORIA 采用「按职责分层 + 按领域切分」的结构。核心约束只
 矩阵不是口号，有三层实际约束：
 
 1. **代码形状**：`engine/` 内的组件只接收属性，不调用 `useContext`、不读 `useMotionPreference()`、不感知路由。例：`StarfieldLayer({ reducedMotion })`，偏好由 `app/layouts/RootLayout` 读取后传入。
-2. **ESLint 守门**：`eslint.config.js` 对 `src/engine/**/*.{ts,tsx}` 启用 `no-restricted-imports`，`@/app/**`、`@/pages/**`、`@/features/**`、`@/components/**` 一律报 error，`npm run lint` 直接失败。
-3. **测试形状**：`src/engine/starfield/StarfieldLayer.test.tsx` **不套 `AppProviders`** 渲染。如果引擎重新依赖 app 上下文，这组测试会立刻红。
+2. **ESLint 守门**（`eslint.config.js`，仅对 `src/engine/**/*.{ts,tsx}`）：
+   - `no-restricted-imports` 拦静态 `import` 与 `export … from`，覆盖 `@/app`、`@/pages`、`@/features`、`@/components` 四种别名，以及任意层级的相对路径穿越（`../../app/**`、`../../../features/**` …）。
+   - `no-restricted-syntax` 拦动态 `import()`（core 的 `no-restricted-imports` 不管动态导入），同样是别名 + 相对穿越两种写法。
+   - 允许：`react` 等第三方包、`@/shared/**`、引擎内部相对路径。
+3. **测试形状**：`MotionPreferenceContext` 默认值是 `undefined`，`useMotionPreference()` 缺 Provider 直接抛错。于是 `StarfieldLayer.test.tsx` **不套 `AppProviders`** 却能渲染成功，才真正证明它没有读取 app/ 的 Context。
 
-M00-R1 曾出现 `StarfieldLayer` 直接 import `@/app/providers/useMotionPreference` 的越界，M00-R1.1 已按上述方式修正。
+**判别力实测**（M00-R1.2）：把 `StarfieldLayer` 改成读 `useMotionPreference()` 后重跑其 4 个用例 —— 旧默认值（`{ reducedMotion: false }`）下 **1 failed / 3 passed**（只有断言 `static` 的那条碰巧抓住）；默认值改为 `undefined` 后 **4 failed / 0 passed**，每条都被 `useMotionPreference 必须位于 <MotionPreferenceProvider> 内` 打红。
+
+M00-R1 曾出现 `StarfieldLayer` 直接 import `@/app/providers/useMotionPreference` 的越界，M00-R1.1 修正代码形状，M00-R1.2 补齐 import / export / 动态导入的守门与 Context 测试判别力。
 
 ## 2. 目录职责（当前实际内容）
 

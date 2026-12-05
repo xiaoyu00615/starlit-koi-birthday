@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - feat/memoria-rebuild
+      # 修复分支（fix/m00-engine-boundary、fix/m00-engine-boundary-r2 …）
+      # 要在推送后立刻拿到远程门禁，不能只靠 PR 事件。
+      - 'fix/**'
   pull_request:
     branches:
       - feat/memoria-rebuild

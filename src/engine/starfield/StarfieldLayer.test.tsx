@@ -4,9 +4,12 @@ import { render } from '@testing-library/react';
 import { StarfieldLayer } from './StarfieldLayer';
 
 /**
- * 引擎层组件的边界契约：
- * 只接收属性，不读取 app/ 的上下文。
- * 因此这里刻意不套 AppProviders —— 组件必须能独立渲染。
+ * 引擎层组件的边界契约：只接收属性，不读取 app/ 的上下文。
+ *
+ * 这里刻意不套 AppProviders。再加上 `MotionPreferenceContext` 默认值为 undefined、
+ * `useMotionPreference()` 缺 Provider 直接抛错，「不套 Provider 仍渲染成功」才真正
+ * 证明组件没有读取 app/ 的 Context —— 若哪天引擎又想读偏好，这组用例会立刻变红。
+ * 对照实验见 tests/motion-preference.test.tsx。
  */
 describe('StarfieldLayer', () => {
   it('reducedMotion 为 true 时降级为静态星层', () => {

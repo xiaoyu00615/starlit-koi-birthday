@@ -5,6 +5,29 @@ import tseslint from 'typescript-eslint';
 
 // ESLint 扁平配置（ESLint 10 只支持 flat config）。
 // 规则只做真实约束：TS 推荐集 + React Hooks 规则 + 组件文件只导出组件。
+//
+// engine/ 的分层边界（见 docs/ARCHITECTURE.md §1.1）由两组规则共同守门：
+//   1. no-restricted-imports —— 静态 import 与 `export ... from`
+//   2. no-restricted-syntax  —— 动态 import()（core 的 no-restricted-imports 不管它）
+// 两条都覆盖「@/ 别名」与「任意层级相对路径穿越」两种写法。
+
+const ENGINE_LAYERS = ['app', 'pages', 'features', 'components'];
+
+// 别名写法：@/app、@/app/**、@/pages/** …
+const engineAliasPatterns = ENGINE_LAYERS.flatMap((layer) => [`@/${layer}`, `@/${layer}/**`]);
+
+// 相对路径穿越：../../app/**、../../../components/** …
+// `**/../<layer>` 由 ESPree 风格的路径匹配处理，`**` 可吃掉任意层 `../`。
+const engineTraversalPatterns = ENGINE_LAYERS.flatMap((layer) => [
+  `**/../${layer}`,
+  `**/../${layer}/**`,
+]);
+
+const ENGINE_LAYER_GROUP = `(?:${ENGINE_LAYERS.join('|')})`;
+
+const ENGINE_BOUNDARY_MESSAGE =
+  'engine/ 只能依赖 shared/ 与第三方包：不得引用 app/、pages/、features/、components/。';
+
 export default tseslint.config(
   {
     ignores: [
@@ -61,14 +84,27 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['@/app', '@/app/**', '../app/**', '../../app/**'],
-              message: 'engine/ 不得依赖 app/：偏好、路由与上下文由装配层以属性传入。',
+              group: engineAliasPatterns,
+              message: ENGINE_BOUNDARY_MESSAGE,
             },
             {
-              group: ['@/pages/**', '@/features/**', '@/components/**'],
-              message: 'engine/ 只能依赖 shared/：引擎不得感知页面、业务与视图层。',
+              group: engineTraversalPatterns,
+              message: ENGINE_BOUNDARY_MESSAGE,
             },
           ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          // import('@/pages/...')
+          selector: String.raw`ImportExpression[source.value=/^@\/${ENGINE_LAYER_GROUP}(?:\/|$)/]`,
+          message: `${ENGINE_BOUNDARY_MESSAGE}（动态 import 同样禁止）`,
+        },
+        {
+          // import('../../app/...')
+          selector: String.raw`ImportExpression[source.value=/^(?:\.\.\/)+${ENGINE_LAYER_GROUP}(?:\/|$)/]`,
+          message: `${ENGINE_BOUNDARY_MESSAGE}（动态 import 同样禁止）`,
         },
       ],
     },
