@@ -16,7 +16,9 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "evidence:check": "node scripts/m01fc-check-evidence.mjs",
+    "report:sanitize": "node scripts/m01fc-sanitize-report.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
