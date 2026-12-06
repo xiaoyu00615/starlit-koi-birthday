@@ -29,6 +29,11 @@ type PoseSnapshot = {
   paused: boolean;
   phase: 'idle' | 'flying' | 'igniting' | 'settled';
   activeOrbit: string[];
+  /** 入场引导线是否正在被走（此时 railU 为 null，但镜头确实在一条可见的线上）。 */
+  entryActive: boolean;
+  /** 当前**画在屏幕上**的入场引导线端点。 */
+  entryFrom: [number, number, number] | null;
+  entryTo: [number, number, number] | null;
 };
 
 async function pose(page: Page): Promise<PoseSnapshot | null> {
@@ -67,8 +72,15 @@ async function pauseDuringIgnition(page: Page): Promise<boolean> {
 
         const tick = () => {
           const stage = lookup();
+
+          // 舞台是懒加载的（583 kB），并行跑时「点开始探索 → 舞台挂载」可能
+          // 要一两秒。这里等它，而不是把「还没到」当成「测试失败」。
           if (!stage) {
-            resolve(false);
+            if (performance.now() - startedAt > 60_000) {
+              resolve(false);
+              return;
+            }
+            requestAnimationFrame(tick);
             return;
           }
 
@@ -509,5 +521,768 @@ test.describe('F06 生命周期', () => {
       () => Boolean((window as unknown as { __MEMORIA_STAGE__?: object }).__MEMORIA_STAGE__),
     );
     expect(alive).toBe(true);
+  });
+});
+
+/* ===================== M01-R1.3：P1-A / P1-B 的真实浏览器验收 ===================== */
+
+type Vec3 = [number, number, number];
+
+const distance = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/** 点到线段的最短距离（入场引导线是直线段）。 */
+const distanceToSegment = (point: Vec3, from: Vec3, to: Vec3) => {
+  const direction: Vec3 = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+  const lengthSq = direction[0] ** 2 + direction[1] ** 2 + direction[2] ** 2;
+
+  if (lengthSq < 1e-12) {
+    return distance(point, from);
+  }
+
+  const raw =
+    ((point[0] - from[0]) * direction[0] +
+      (point[1] - from[1]) * direction[1] +
+      (point[2] - from[2]) * direction[2]) /
+    lengthSq;
+  const t = Math.max(0, Math.min(1, raw));
+
+  return distance(point, [
+    from[0] + direction[0] * t,
+    from[1] + direction[1] * t,
+    from[2] + direction[2] * t,
+  ]);
+};
+
+type TrackedFrame = {
+  t: number;
+  position: Vec3;
+  entryFrom: Vec3 | null;
+  entryTo: Vec3 | null;
+  phase: string;
+  entryActive: boolean;
+  railU: number | null;
+  paused: boolean;
+  progress: number;
+};
+
+/**
+ * 在页面里逐帧记录舞台位姿（改道轨迹分析的原始数据）。
+ *
+ * 为什么不用跨进程轮询：入场段只有 1–2 秒，改道分析的「单帧位移上界」
+ * 需要每一帧；Playwright 的轮询间隔（几十毫秒）会把一整段飞行压成几个点，
+ * 瞬移就被抹平了。必须在 `goto` 之前装。
+ */
+async function trackStage(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    type Frame = {
+      t: number;
+      position: [number, number, number];
+      entryFrom: [number, number, number] | null;
+      entryTo: [number, number, number] | null;
+      phase: string;
+      entryActive: boolean;
+      railU: number | null;
+      paused: boolean;
+      progress: number;
+    };
+
+    const state: { t0: number | null; samples: Frame[] } = { t0: null, samples: [] };
+    (window as unknown as { __MEMORIA_R13__: typeof state }).__MEMORIA_R13__ = state;
+
+    const tick = () => {
+      const stage = (
+        window as unknown as {
+          __MEMORIA_STAGE__?: { getPoseSnapshot: () => Omit<Frame, 't'> };
+        }
+      ).__MEMORIA_STAGE__;
+
+      if (stage && state.t0 !== null) {
+        const snapshot = stage.getPoseSnapshot();
+        state.samples.push({
+          t: Math.round(performance.now() - state.t0),
+          position: snapshot.position,
+          entryFrom: snapshot.entryFrom,
+          entryTo: snapshot.entryTo,
+          phase: snapshot.phase,
+          entryActive: snapshot.entryActive,
+          railU: snapshot.railU,
+          paused: snapshot.paused,
+          progress: snapshot.progress,
+        });
+
+        if (state.samples.length > 6000) {
+          state.samples.shift();
+        }
+      }
+
+      requestAnimationFrame(tick);
+    };
+
+    requestAnimationFrame(tick);
+  });
+}
+
+async function markStart(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const state = (window as unknown as { __MEMORIA_R13__?: { t0: number | null } })
+      .__MEMORIA_R13__;
+    if (state) {
+      state.t0 = performance.now();
+    }
+  });
+}
+
+async function readTrack(page: Page): Promise<TrackedFrame[]> {
+  return page.evaluate(() => {
+    const state = (window as unknown as { __MEMORIA_R13__?: { samples: TrackedFrame[] } })
+      .__MEMORIA_R13__;
+    return state ? state.samples : [];
+  });
+}
+
+/**
+ * 在入场段走到 `targetProgress` 时按下暂停。
+ *
+ * 入场段只有一条可见引导线，`railU` 全程为 null，所以判据是
+ * `entryActive && progress >= target`；命中后逐帧重试点击（并行负载下
+ * 单次 click 可能被批处理吞掉），一旦 `paused` 成立立刻返回。
+ */
+async function pauseDuringEntry(page: Page, targetProgress = 0.32): Promise<boolean> {
+  return page.evaluate(
+    (target) =>
+      new Promise<boolean>((resolve) => {
+        const startedAt = performance.now();
+
+        const tick = () => {
+          const stage = (
+            window as unknown as {
+              __MEMORIA_STAGE__?: {
+                getPoseSnapshot: () => {
+                  phase: string;
+                  entryActive: boolean;
+                  progress: number;
+                  paused: boolean;
+                };
+              };
+            }
+          ).__MEMORIA_STAGE__;
+
+          const snapshot = stage?.getPoseSnapshot();
+
+          // 舞台懒加载：等它出现再判阶段（否则会把「还没挂载」误判成失败）。
+          if (!snapshot) {
+            if (performance.now() - startedAt > 60_000) {
+              resolve(false);
+              return;
+            }
+            requestAnimationFrame(tick);
+            return;
+          }
+
+          if (snapshot.paused && snapshot.phase === 'flying') {
+            resolve(true);
+            return;
+          }
+
+          if (
+            snapshot.phase === 'flying' &&
+            snapshot.entryActive &&
+            !snapshot.paused &&
+            snapshot.progress >= target
+          ) {
+            const button = document.querySelector<HTMLButtonElement>(
+              '[data-testid="journey-pause"]',
+            );
+            if (button && button.getAttribute('aria-pressed') !== 'true') {
+              button.click();
+            }
+          }
+
+          if (snapshot.phase === 'igniting' || snapshot.phase === 'settled') {
+            resolve(false);
+            return;
+          }
+
+          if (performance.now() - startedAt > 60_000) {
+            resolve(false);
+            return;
+          }
+
+          requestAnimationFrame(tick);
+        };
+
+        requestAnimationFrame(tick);
+      }),
+    targetProgress,
+  );
+}
+
+/** 等入场引导线换成新目标（`entryTo` 变了），返回换线后的第一帧快照。 */
+async function waitForEntryRetarget(page: Page, previousTo: Vec3): Promise<PoseSnapshot> {
+  await page.waitForFunction(
+    (previous) => {
+      const stage = (
+        window as unknown as {
+          __MEMORIA_STAGE__?: {
+            getPoseSnapshot: () => { entryTo: [number, number, number] | null };
+          };
+        }
+      ).__MEMORIA_STAGE__;
+      const snapshot = stage?.getPoseSnapshot();
+      if (!snapshot?.entryTo) return false;
+      const [x, y, z] = snapshot.entryTo;
+      return Math.hypot(x - previous[0], y - previous[1], z - previous[2]) > 1;
+    },
+    previousTo,
+    { timeout: 15_000, polling: 10 },
+  );
+
+  const snapshot = await pose(page);
+  expect(snapshot).not.toBeNull();
+  return snapshot!;
+}
+
+/** 关掉 WebGL：降级模式的唯一入口，必须在任何页面脚本之前生效。 */
+async function disableWebgl(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function patched(
+      this: HTMLCanvasElement,
+      contextId: string,
+      ...rest: unknown[]
+    ) {
+      if (contextId === 'webgl2' || contextId === 'webgl' || contextId === 'experimental-webgl') {
+        return null;
+      }
+      return (original as (...args: unknown[]) => unknown).call(this, contextId, ...rest);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+}
+
+type DegradedFrame = {
+  t: number;
+  path: string;
+  pause: boolean;
+  pressed: string | null;
+  ready: string | null;
+  progress: string | null;
+};
+
+/** 降级模式的逐帧时间线：路径、暂停按钮、就绪标记、进度。 */
+type DegradedMarks = { buttonAt: number | null; pausedAt: number | null };
+
+/**
+ * 降级模式的逐帧时间线 + 页面内自动按住。
+ *
+ * `autoPause` 让**页面自己**在暂停按钮出现的那一帧按住它。
+ * 为什么必须这样：`page.evaluate` 起轮询要走一次进程往返，实测能把
+ * 「按钮出现 → 真的按下」拖到 400ms 以上，那段延迟会被误读成
+ * 「预算被提前消耗」。验收要测的是产品，不是测试进程的往返时间。
+ *
+ * 为什么还要 `MutationObserver`（M01-R1.3 补）：并行压测下这个页面会被判为
+ * 不可见，`requestAnimationFrame` 先被节流到 ~6fps、随后彻底停摆——实测时间线
+ * 只剩 4 帧（114 / 266 / 449 / 582ms）就断了，而产品用 `setTimeout` + 挂钟照常工作。
+ * 于是出现「页面明明已暂停、`pausedAt` 却永远是 null」的假失败。
+ * 关键时序因此改为由 DOM 变化驱动：按钮插入即 `buttonAt`、`aria-pressed` 翻成
+ * `true` 即 `pausedAt`。rAF 只负责补时间和进度文本，断了也不影响判定。
+ */
+async function trackDegraded(page: Page, options: { autoPause?: boolean } = {}): Promise<void> {
+  await page.addInitScript((autoPause: boolean) => {
+    const state: {
+      t0: number | null;
+      samples: DegradedFrame[];
+      marks: { buttonAt: number | null; pausedAt: number | null };
+      autoPause: boolean;
+      clicks: number;
+      errors: string[];
+    } = {
+      t0: null,
+      samples: [],
+      marks: { buttonAt: null, pausedAt: null },
+      autoPause,
+      clicks: 0,
+      errors: [],
+    };
+
+    (window as unknown as { __MEMORIA_R13__: typeof state }).__MEMORIA_R13__ = state;
+
+    const clock = () =>
+      state.t0 === null ? null : Math.round(performance.now() - state.t0);
+
+    let lastSampleAt = -1;
+
+    /** 时间线采样（最多 ~125Hz）：被节流就少几帧，不影响判定。 */
+    const sampleTimeline = (t: number) => {
+      const now = performance.now();
+      if (now - lastSampleAt < 8) return;
+      lastSampleAt = now;
+
+      const button = document.querySelector<HTMLButtonElement>('[data-testid="journey-pause"]');
+      const hud = document.querySelector('[data-journey-ui-ready]');
+      const progress = document.querySelector('[data-testid="journey-progress"]');
+
+      state.samples.push({
+        t,
+        path: location.pathname,
+        pause: Boolean(button),
+        pressed: button ? button.getAttribute('aria-pressed') : null,
+        ready: hud ? hud.getAttribute('data-journey-ui-ready') : null,
+        progress: progress ? progress.textContent : null,
+      });
+      if (state.samples.length > 6000) state.samples.shift();
+    };
+
+    /**
+     * 推进 marks 并按需按住。**这一步不受采样节流影响**——它由 DOM 变化驱动，
+     * 是「按钮什么时候出现 / 什么时候真的按下」唯一的权威来源。
+     */
+    const update = () => {
+      const t = clock();
+      if (t === null) return;
+
+      const button = document.querySelector<HTMLButtonElement>('[data-testid="journey-pause"]');
+      if (button && state.marks.buttonAt === null) state.marks.buttonAt = t;
+
+      if (button && state.marks.pausedAt === null) {
+        if (button.getAttribute('aria-pressed') === 'true') {
+          state.marks.pausedAt = t;
+        } else if (state.autoPause) {
+          state.clicks += 1;
+          button.click();
+        }
+      }
+
+      sampleTimeline(t);
+    };
+
+    // 主驱动：DOM 变化。属性过滤只盯 aria-pressed / data-journey-ui-ready，
+    // 子节点变化则用来抓「按钮刚被挂载」和进度文本更新。
+    const observer = new MutationObserver(() => {
+      try {
+        update();
+      } catch (error) {
+        state.errors.push(String(error));
+      }
+    });
+    observer.observe(document, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['aria-pressed', 'data-journey-ui-ready'],
+    });
+
+    // 兜底：万一点击没送达（按钮刚挂载、React 还没接上），定时重试。
+    // 只在「按钮在、还没按上」时动作，不会出现连点把状态顶回去。
+    window.setInterval(() => {
+      try {
+        update();
+      } catch (error) {
+        state.errors.push(String(error));
+      }
+    }, 120);
+
+    // 时间线补帧。
+    const tick = () => {
+      try {
+        update();
+      } catch (error) {
+        state.errors.push(String(error));
+      } finally {
+        requestAnimationFrame(tick);
+      }
+    };
+    requestAnimationFrame(tick);
+  }, Boolean(options.autoPause));
+}
+
+/**
+ * 读时间标记。
+ *
+ * 以页面内记的 `marks` 为准，缺失时从 `samples` 反推——它和「没有提前揭晓」
+ * 那条断言用的是同一份数据，不会出现两套口径。诊断信息一并返回，
+ * 失败时能直接看出是「没测到」还是「产品真的不对」。
+ */
+async function readMarks(
+  page: Page,
+): Promise<DegradedMarks & { errors: string[]; diary: Record<string, unknown> }> {
+  return page.evaluate(() => {
+    const state = (window as unknown as {
+      __MEMORIA_R13__?: {
+        samples: DegradedFrame[];
+        errors?: string[];
+        clicks?: number;
+        marks?: DegradedMarks;
+      };
+    }).__MEMORIA_R13__;
+    if (!state) {
+      return { buttonAt: null, pausedAt: null, errors: ['no-tracker'], diary: {} };
+    }
+
+    const firstButton = state.samples.find((frame) => frame.pause);
+    const firstPressed = state.samples.find((frame) => frame.pressed === 'true');
+    const pressedValues = Array.from(new Set(state.samples.map((frame) => frame.pressed)));
+    return {
+      buttonAt: state.marks?.buttonAt ?? (firstButton ? firstButton.t : null),
+      pausedAt: state.marks?.pausedAt ?? (firstPressed ? firstPressed.t : null),
+      errors: (state.errors ?? []).slice(-5),
+      diary: {
+        samples: state.samples.length,
+        clicks: state.clicks ?? null,
+        marks: state.marks ?? null,
+        pressedValues,
+        tail: state.samples.slice(-4),
+      },
+    };
+  });
+}
+
+/** 首页点「开始探索」后，把 t0 对齐到点击那一刻（含 460ms 淡出窗口）。 */
+async function clickStartAndMark(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const state = (window as unknown as { __MEMORIA_R13__?: { t0: number | null } })
+      .__MEMORIA_R13__;
+    const mark = () => {
+      if (state && state.t0 === null) {
+        state.t0 = performance.now();
+      }
+    };
+
+    // 捕获阶段先记时刻，再交给 React 的处理函数：这样 t0 就是点击被派发的那一帧，
+    // 不受进程往返抖动影响。
+    document.addEventListener(
+      'click',
+      (event) => {
+        const target = event.target as HTMLElement | null;
+        const button = target?.closest?.('button');
+        if (button && (button.textContent ?? '').includes('开始探索')) {
+          mark();
+        }
+      },
+      { capture: true, once: true },
+    );
+  });
+}
+
+/** 暂停按钮一出现就在页面内按住，返回按钮出现 / 按住的时间戳（相对 t0）。 */
+async function pauseAsSoonAsVisible(
+  page: Page,
+): Promise<{ buttonAt: number; pausedAt: number } | null> {
+  return page.evaluate(
+    () =>
+      new Promise<{ buttonAt: number; pausedAt: number } | null>((resolve) => {
+        const startedAt = performance.now();
+        const state = (window as unknown as { __MEMORIA_R13__?: { t0: number | null } })
+          .__MEMORIA_R13__;
+        const clock = () => (state?.t0 == null ? 0 : performance.now() - state.t0);
+
+        const waitUntilPaused = (buttonAt: number, frames: number) => {
+          const button = document.querySelector<HTMLButtonElement>(
+            '[data-testid="journey-pause"]',
+          );
+          if (button?.getAttribute('aria-pressed') === 'true') {
+            resolve({ buttonAt, pausedAt: clock() });
+            return;
+          }
+          if (frames <= 0) {
+            resolve(null);
+            return;
+          }
+          requestAnimationFrame(() => waitUntilPaused(buttonAt, frames - 1));
+        };
+
+        const tick = () => {
+          const button = document.querySelector<HTMLButtonElement>(
+            '[data-testid="journey-pause"]',
+          );
+
+          if (button) {
+            const buttonAt = clock();
+            if (button.getAttribute('aria-pressed') !== 'true') {
+              button.click();
+            }
+            waitUntilPaused(buttonAt, 120);
+            return;
+          }
+
+          if (performance.now() - startedAt > 30_000) {
+            resolve(null);
+            return;
+          }
+
+          requestAnimationFrame(tick);
+        };
+
+        requestAnimationFrame(tick);
+      }),
+  );
+}
+
+/** 页面内点暂停按钮 → 等祝福揭晓，返回「从点击到揭晓」的毫秒数。 */
+async function resumeAndMeasureReveal(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const button = document.querySelector<HTMLButtonElement>('[data-testid="journey-pause"]');
+        if (!button) {
+          resolve(-2);
+          return;
+        }
+
+        button.click();
+        const startedAt = performance.now();
+
+        const tick = () => {
+          if (document.querySelector('[data-testid="node-reveal"]')) {
+            resolve(performance.now() - startedAt);
+            return;
+          }
+          if (performance.now() - startedAt > 20_000) {
+            resolve(-1);
+            return;
+          }
+          requestAnimationFrame(tick);
+        };
+
+        requestAnimationFrame(tick);
+      }),
+  );
+}
+
+test.describe('P1-A 降级模式的首跳：UI 就绪之前不消耗预算', () => {
+  test('第一跳就能暂停：按住 1.5 秒不揭晓，恢复后恰好抵达一次，第二跳正常', async ({ page }) => {
+    test.setTimeout(150_000);
+
+    await disableWebgl(page);
+    // 让页面自己在暂停按钮出现的那一帧按住它——验收要测产品，
+    // 不测测试进程 `page.evaluate` 的往返延迟。
+    await trackDegraded(page, { autoPause: true });
+
+    await page.goto('/');
+    // t0 必须在导航之后装：`goto` 会换一个 document，
+    // 之前在旧文档上挂的点击监听会随页面一起丢掉。
+    await clickStartAndMark(page);
+    await page.getByRole('button', { name: '开始探索' }).click();
+    await expect(page).toHaveURL(/\/journey$/);
+
+    // 首跳：按钮一出现就被按住。降级模式没有引擎，抵达全靠兜底节拍。
+    await expect(page.getByTestId('journey-pause')).toHaveAttribute('aria-pressed', 'true', {
+      timeout: 20_000,
+    });
+    await expect(page.locator('[data-journey-ui-ready="true"]')).toHaveCount(1);
+
+    const marks = await readMarks(page);
+    // 页面内时间线不许自己抛异常——抛了就等于「没测到」，不能当通过。
+    expect(marks.errors).toEqual([]);
+    expect(marks.buttonAt).not.toBeNull();
+    expect(marks.pausedAt, `时间线自证：${JSON.stringify(marks.diary)}`).not.toBeNull();
+
+    // ① 就绪窗口是真实存在的：从点「开始探索」到暂停按钮出现，中间有首页
+    //    460ms 的淡出 + 路由渲染。旧实现就是在这段里烧掉预算的。
+    expect(marks.buttonAt!).toBeGreaterThan(300);
+
+    // ② 就绪之前没有任何抵达（那时连进度文本都还不存在）。
+    const timeline = await page.evaluate(() => {
+      const state = (window as unknown as { __MEMORIA_R13__?: { samples: DegradedFrame[] } })
+        .__MEMORIA_R13__;
+      return state ? state.samples : [];
+    });
+    const premature = timeline.filter(
+      (frame) =>
+        frame.t < marks.buttonAt! &&
+        frame.progress !== null &&
+        frame.progress !== '— / 07',
+    );
+    expect(premature).toEqual([]);
+
+    // ③ 按住 1.5 秒（> 1200ms 预算）：不许提前揭晓，进度不动。
+    await page.waitForTimeout(1500);
+    await expect(reveal(page)).toHaveCount(0);
+    await expect(progress(page)).toHaveText('— / 07');
+
+    // ④ 恢复后必须还剩**整段预算**。
+    //
+    // 判别方式用「暂停前已消耗 + 恢复后还要走」之和，而不是单看恢复后的毫秒数：
+    // 按钮出现到真正按下之间还有一两帧（React 提交 + 一次 rAF），这段是产品
+    // 自己的开销，不该算进测试断言里。旧实现的这个和只有约 600ms
+    // （1200 减去就绪窗口），修复后应当接近 1200。
+    const resumeToReveal = await resumeAndMeasureReveal(page);
+    const consumedBeforePause = marks.pausedAt! - marks.buttonAt!;
+    expect(resumeToReveal).toBeGreaterThan(0);
+    expect(resumeToReveal + consumedBeforePause).toBeGreaterThan(1_050);
+
+    await expect(reveal(page)).toHaveAttribute('data-node-id', FIRST, { timeout: 25_000 });
+    await expect(progress(page)).toHaveText('01 / 07');
+
+    // ⑤ 第二跳仍然正常（新目标重新计时，不继承首跳的花销）。
+    await page.getByRole('button', { name: '继续探索' }).click();
+    await expect(page.getByTestId('journey-pause')).toBeVisible({ timeout: 15_000 });
+    expect(await pauseAsSoonAsVisible(page)).not.toBeNull();
+    await page.waitForTimeout(1400);
+    await expect(reveal(page)).toHaveCount(0);
+    await resumeAndMeasureReveal(page);
+    await expect(reveal(page)).toHaveAttribute('data-node-id', SECOND, { timeout: 25_000 });
+    await expect(progress(page)).toHaveText('02 / 07');
+  });
+});
+
+test.describe('P1-B 首次入场中途改道', () => {
+  test('入场 32% 暂停后从星图改选第二颗：沿新引导线飞过去，不先到第一颗', async ({ page }) => {
+    test.setTimeout(150_000);
+    await trackStage(page);
+
+    await page.goto('/');
+    await markStart(page);
+    await page.getByRole('button', { name: '开始探索' }).click();
+    await expect(page).toHaveURL(/\/journey$/);
+
+    // ① 首次入场走到约 32% 时暂停。
+    expect(await pauseDuringEntry(page, 0.3)).toBe(true);
+
+    const paused = await pose(page);
+    expect(paused).not.toBeNull();
+    expect(paused!.phase).toBe('flying');
+    expect(paused!.paused).toBe(true);
+    // 入场段没有主轨道参数：railU 必须为空，入口标记必须为真。
+    expect(paused!.railU).toBeNull();
+    expect(paused!.entryActive).toBe(true);
+
+    const pausePosition = paused!.position;
+    const oldEntryTo = paused!.entryTo!;
+
+    // ② 打开星图，改选第二颗（相遇星）。
+    await page.getByRole('button', { name: '星图' }).click();
+    await page.locator('#journey-directory').getByRole('button', { name: /相遇星/ }).click();
+
+    // ③ 引导线立刻换成「暂停位置 → 相遇星停靠位」。
+    const retargeted = await waitForEntryRetarget(page, oldEntryTo);
+    expect(distance(retargeted.entryFrom!, pausePosition)).toBeLessThan(1);
+    expect(retargeted.railU).toBeNull();
+
+    // ④ 抵达：摄像机停在新的终点上（不是第一颗星），进度只记一颗。
+    await expect(reveal(page)).toHaveAttribute('data-node-id', SECOND, { timeout: 40_000 });
+    await expect(progress(page)).toHaveText('01 / 07');
+
+    const arrived = await pose(page);
+    expect(distance(arrived!.position, retargeted.entryTo!)).toBeLessThan(0.2);
+
+    // ⑤ 轨迹分析：整段都在新引导线上、没有单帧瞬移、起点接着暂停位置。
+    const frames = await readTrack(page);
+    const onNewLine = frames.filter(
+      (frame) => frame.entryTo !== null && distance(frame.entryTo, retargeted.entryTo!) < 1e-6,
+    );
+
+    expect(onNewLine.length).toBeGreaterThan(20);
+
+    // 「没有瞬移」用**速度**判，不用「单帧位移」判：浏览器掉帧时一帧可能
+    // 覆盖 100ms，位移自然更大。入场段的瞬时上界是 maxMeanSpeed × 3 = 126，
+    // 采样时钟本身还有抖动，取 200 作为判定线——旧实现的瞬移约 15 单位/帧，
+    // 折合 900 单位/秒，隔着一条数量级。
+    let maxSpeed = 0;
+    let closestToDeparture = Number.POSITIVE_INFINITY;
+
+    for (let index = 1; index < onNewLine.length; index += 1) {
+      const previous = onNewLine[index - 1]!;
+      const current = onNewLine[index]!;
+      if (previous.paused || current.paused) continue;
+
+      const dt = (current.t - previous.t) / 1000;
+      if (dt <= 0) continue;
+
+      maxSpeed = Math.max(maxSpeed, distance(current.position, previous.position) / dt);
+    }
+
+    for (const frame of onNewLine) {
+      closestToDeparture = Math.min(closestToDeparture, distance(frame.position, oldEntryTo));
+      expect(
+        distanceToSegment(frame.position, retargeted.entryFrom!, retargeted.entryTo!),
+      ).toBeLessThan(0.5);
+    }
+
+    expect(maxSpeed).toBeLessThan(200);
+    // 也没有「先老老实实飞到第一颗星」：全程与第一颗星停靠位保持距离。
+    // 实测值写进报告；这里只守住「不是在往第一颗星上靠」这一层语义。
+    expect(closestToDeparture).toBeGreaterThan(0.5);
+
+    // ⑥ 继续探索：第一颗未访问的星（启程星）照常抵达。
+    await page.getByRole('button', { name: '继续探索' }).click();
+    await expect(reveal(page)).toHaveAttribute('data-node-id', FIRST, { timeout: 40_000 });
+    await expect(progress(page)).toHaveText('02 / 07');
+  });
+
+  test('入场途中直接点星点改道：同样从当前位置出发，不瞬移', async ({ page }) => {
+    test.setTimeout(150_000);
+    await trackStage(page);
+
+    await page.goto('/');
+    await markStart(page);
+    await page.getByRole('button', { name: '开始探索' }).click();
+    await expect(page).toHaveURL(/\/journey$/);
+
+    expect(await pauseDuringEntry(page, 0.3)).toBe(true);
+
+    const paused = await pose(page);
+    const pausePosition = paused!.position;
+    const oldEntryTo = paused!.entryTo!;
+
+    // 找一颗屏幕上的星（不是启程星），直接派发点击——不经过星图目录。
+    const target = await page.evaluate(() => {
+      const stage = (
+        window as unknown as {
+          __MEMORIA_STAGE__?: {
+            getScreenNodes: () => {
+              id: string;
+              x: number;
+              y: number;
+              radius: number;
+              visible: boolean;
+            }[];
+          };
+        }
+      ).__MEMORIA_STAGE__;
+
+      if (!stage) return null;
+      const hit = stage
+        .getScreenNodes()
+        .find((node) => node.visible && node.id !== 'departure' && node.radius > 8);
+      return hit ? { id: hit.id, x: hit.x, y: hit.y } : null;
+    });
+
+    expect(target).not.toBeNull();
+
+    const host = page.getByTestId('starfield-host');
+    const box = await host.boundingBox();
+    expect(box).not.toBeNull();
+
+    await host.dispatchEvent('click', {
+      clientX: box!.x + target!.x,
+      clientY: box!.y + target!.y,
+    });
+
+    const retargeted = await waitForEntryRetarget(page, oldEntryTo);
+    expect(distance(retargeted.entryFrom!, pausePosition)).toBeLessThan(1);
+
+    await expect(reveal(page)).toHaveAttribute('data-node-id', target!.id, { timeout: 40_000 });
+    await expect(progress(page)).toHaveText('01 / 07');
+
+    const frames = await readTrack(page);
+    const onNewLine = frames.filter(
+      (frame) => frame.entryTo !== null && distance(frame.entryTo, retargeted.entryTo!) < 1e-6,
+    );
+
+    expect(onNewLine.length).toBeGreaterThan(10);
+
+    let maxSpeed = 0;
+    for (let index = 1; index < onNewLine.length; index += 1) {
+      const previous = onNewLine[index - 1]!;
+      const current = onNewLine[index]!;
+      if (previous.paused || current.paused) continue;
+
+      const dt = (current.t - previous.t) / 1000;
+      if (dt <= 0) continue;
+
+      maxSpeed = Math.max(maxSpeed, distance(current.position, previous.position) / dt);
+    }
+
+    expect(maxSpeed).toBeLessThan(200);
   });
 });
