@@ -124,6 +124,40 @@ createEntryLeg(plan, toId, tuning = CAMERA_TUNING, from: Vector3 = plan.entry.fr
 
 真实浏览器实测（`docs/evidence/m01-r13/`，种子 `20260421`）：入场 40.1% 暂停后改选相遇星，引导线起点与暂停位置距离 `3.7e-7`、终点位移 `14.68`（默认目标 → 相遇星）、切换帧位移 `0.000000`、飞行段最大脱线 `0.000000`、最大速度 `74.11` 单位/秒、与启程星最近距离 `2.856`（没有「先飞到第一颗再瞬移」）。
 
+### 2.5 收尾段：短距离不等于已抵达（M01-FINAL-CLOSURE / F01）
+
+`createOrbitLegFromU()` 在弧长 `< MIN_LEG_LENGTH`（0.35）时返回 `null`。R1.3 及之前的 `travelTo()` 把 `null` 直接读成「已经到了」，立刻 `completeArrival()`。这个等式只在一种情况下成立——摄像机真的停在目标停靠位上。
+
+**为什么不能用「轨道参数接近」代替「位姿抵达」**：摄像机从来不在金轨上，而是带伴轨偏移（§2.2）。偏移在端点收拢、中段张开到 `midPullBack 2.2 / midRise 0.5 / midLateral 2.6`，实测能把机位甩出 7 个世界单位。所以 `uFrom ≈ uTo` 时，镜头可能正挂在偏离停靠位好几个单位的位置上，朝向也可能还朝着上一段的前进方向。
+
+现在决策被抽成纯函数 `resolveTravelDecision()`（`src/engine/orbit/leg-resolution.ts`），输出四档而不是两档：
+
+| 决策 | 条件 | 行为 |
+| --- | --- | --- |
+| `travel: 'rail'` | 能造出主轨航段 | 走主轨（原逻辑） |
+| `travel: 'entry'` | 没有主轨参考（从全景机位出发 / 首次入场） | 走可见引导线 |
+| `travel: 'settle-entry'` | 主轨航段退化为 `null`，但位姿**未**停在停靠位 | 用一条短引导线从**当前真实位置**直线收尾到停靠位 |
+| `arrive: 'at-stance'` | 位置与朝向双判据同时满足 | 才允许直接完成抵达 |
+
+抵达双判据（不是单看位置）：
+
+```ts
+STANCE_POSITION_EPS = 1e-3   // 世界单位
+STANCE_ANGLE_EPS    = 0.02   // 弧度，约 1.15°
+```
+
+三条硬约束：
+
+1. **不允许用 `snapTo()` 掩盖连续性**。收尾段是 `kind: 'entry'` 的直线段，`OrbitRenderer` 会把它画成可见引导线，逐帧位移受 `maxMeanSpeed` 约束（单测断言不超过瞬时上界 126 单位/秒）。
+2. **改道必须取消旧任务的抵达资格**。`travelTo()` 现在先 `motion.stop()`、清 `arrivedNode`、`arrivalWindow.reset()`，再解析决策——否则上一段任务的 `onArrive` 仍会把揭晓排进窗口。
+3. **收尾段长度 = 真实剩余距离**。`createSettleEntryLeg()` 的 `arcLength` 就是 `from.distanceTo(stance.position)`，时长按 `cruiseSpeed` 折算并夹在 `[0.25s, 1.2s]`，短距离不会被拉成一段夸张的长镜头。
+
+`leg-resolution.test.ts`（10 例）全部走**生产路径**构造夹具：用 `CameraMotion` + `travelOrbit` 把镜头推进到缺陷窗口再 `pause()`，不手搓位姿——手搓的位姿落在金轨上，恰好绕开了伴轨偏移这个真正的坑。
+
+`travelTo()` 同时加了重复选择守卫：目标就是 `arrivedNode`、阶段 `settled`、没有在飞、且 `isAtStance()` 成立时，只更新焦点，不重播揭晓。变异探针证明这条守卫是有效的（去掉后真实浏览器用例报出 `["igniting"×7, "settled"×8]`）。
+
+**可达性如实记录**：交互层目前被状态机短路（`focus` 同一颗星在 `arrived` 阶段直接返回原状态），所以这条缺陷分支现在只在**引擎 API 层**可达；零长度实例（同一颗星被揭晓两遍）由真实浏览器用例守住。
+
 ---
 
 ## 3. 时间、进度与暂停

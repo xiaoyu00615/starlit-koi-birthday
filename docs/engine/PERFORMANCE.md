@@ -203,6 +203,23 @@ node scripts/m01r12-metrics.mjs
 验收截图与实测数字的记录文件：`docs/evidence/m01/`（M01-R1）、`docs/evidence/m01-r11/`（M01-R1.1）与
 `docs/evidence/m01-r12/`（M01-R1.2，含 `evidence.json` 原始采样、`metrics.json` 汇总、两段 webm）。
 
+**降级时钟记账（M01-FINAL-CLOSURE / E01）**：
+
+```bash
+VITE_JOURNEY_SEED=20260421 VITE_EXPOSE_STAGE=1 npm run build
+npx vite preview --host 127.0.0.1 --port 4174 --strictPort
+node scripts/m01fc-fallback-clock.mjs   # → docs/evidence/m01-final-closure/fallback-clock.json
+```
+
+本机 Chrome 1440×900，两个场景（预算 1200ms）：
+
+| 场景 | 暂停前消耗 | 恢复后消耗 | 暂停期间墙钟 | 定时器延迟 | 渲染延迟 |
+| --- | --- | --- | --- | --- | --- |
+| 慢加载（就绪延迟 1400ms） | `null`（时钟未启动） | 1200.0 | 2963.9 | 3.1 | 8.7 |
+| 正常第二跳 | 386.9 | 813.1 | 1538.6 | 8.3 | 2.7 |
+
+两段消耗之和恰好 1200.0。第二跳从恢复点击到揭晓渲染的墙钟是 `825ms`，而当时只剩 `813.1ms` 预算——旧口径把这 `11.9ms` 差当成「预算误差」；按新口径它是 `定时器延迟 8.3 + 渲染延迟 2.7 + 点击到提交的 0.9`，预算一毫秒都没少。记账本身只在六个状态切换点各推一次数组元素，对帧时间无可测量影响。
+
 ---
 
 ## 7. 已知限制

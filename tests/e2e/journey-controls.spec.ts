@@ -1577,3 +1577,86 @@ test.describe('E01 慢加载：就绪信号晚于预算，时钟也必须等它'
     expect(second.timeline!.marks['reveal-render'], secondDiary).not.toBeNull();
   });
 });
+
+/* ===================== M01 最终验收：重开旅程 / 上下文丢失恢复 ===================== */
+
+test.describe('M01 验收：重开旅程', () => {
+  /**
+   * 「重新开始旅程」必须真的**重新开始**：进度清零、访问记录不残留、路线重抽。
+   * 这一条此前只有 reducer 单测（`restart 用新种子重建路线，并清空访问记录`），
+   * 没有端到端证据——UI 上把 `restart` 接错成 `advance`/`skip` 不会被任何用例发现。
+   */
+  test('跳过后重新开始：进度回到 01 / 07，旧访问记录不残留', async ({ page }) => {
+    test.setTimeout(150_000);
+    await startJourney(page);
+    const firstId = await reveal(page).getAttribute('data-node-id');
+    expect(firstId).toBe(FIRST);
+
+    await page.getByRole('button', { name: '继续探索' }).click();
+    await expect(reveal(page)).toHaveAttribute('data-node-id', SECOND, { timeout: 25_000 });
+    await expect(progress(page)).toHaveText('02 / 07');
+
+    await page.getByTestId('journey-skip').click();
+    const skipped = page.getByTestId('journey-skipped');
+    await expect(skipped).toBeVisible();
+    await expect(progress(page)).toHaveText('02 / 07');
+
+    await skipped.getByRole('button', { name: '重新开始旅程' }).click();
+
+    // 新的一趟：种子重抽，所以第一颗**可能**不是启程星——断言「从头开始」而不是某一颗。
+    await expect(page.getByTestId('journey-skipped')).toHaveCount(0);
+    await expect(reveal(page)).toBeVisible({ timeout: 40_000 });
+    await expect(progress(page)).toHaveText('01 / 07');
+    await expect(page.getByTestId('journey-complete')).toHaveCount(0);
+
+    // 访问记录确实清空了：星图里只有一颗是「已点亮」。
+    await page.getByRole('button', { name: '星图' }).click();
+    const directory = page.locator('#journey-directory');
+    await expect(directory).toBeVisible();
+    await expect(directory.getByRole('listitem')).toHaveCount(7);
+    await expect(directory.getByText('已点亮')).toHaveCount(1);
+    await expect(directory.getByText('未抵达')).toHaveCount(6);
+  });
+});
+
+test.describe('M01 验收：星域上下文丢失', () => {
+  /**
+   * 上下文丢失必须落在**已实现的恢复路径**上：
+   * 引擎 `preventDefault()` 但不自动恢复 → 上报 `context-lost` → 装配层给出
+   * 「重新点亮星域」，点它才重建（重新走能力探测与预算评估）。
+   *
+   * 这中间任何一环断掉，用户看到的就是一块静止的画布加一个不再前进的旅程。
+   */
+  test('上下文丢失后给出提示、不丢进度，点「重新点亮星域」能重建并继续旅程', async ({ page }) => {
+    test.setTimeout(150_000);
+    await startJourney(page);
+
+    const dispatched = await page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-stage="starfield"]');
+      if (!canvas) return false;
+      // 引擎监听的就是这个事件；`cancelable: true` 才允许 preventDefault。
+      canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+      return true;
+    });
+    expect(dispatched, '没有找到星域画布').toBe(true);
+
+    const fallback = page.locator('[data-stage-status="context-lost"]');
+    await expect(fallback).toBeVisible({ timeout: 15_000 });
+    await expect(fallback).toContainText('星域渲染已暂停');
+
+    // 不是白屏：揭晓面板与进度都还在。
+    await expect(reveal(page)).toHaveAttribute('data-node-id', FIRST);
+    await expect(progress(page)).toHaveText('01 / 07');
+
+    await page.getByRole('button', { name: '重新点亮星域' }).click();
+    // 重建成功后状态回到 ready，提示消失。
+    await expect(page.locator('[data-stage-status="context-lost"]')).toHaveCount(0, {
+      timeout: 30_000,
+    });
+
+    // 重建出来的舞台仍然接受改道：继续探索能抵达第二颗。
+    await page.getByRole('button', { name: '继续探索' }).click();
+    await expect(reveal(page)).toHaveAttribute('data-node-id', SECOND, { timeout: 30_000 });
+    await expect(progress(page)).toHaveText('02 / 07');
+  });
+});

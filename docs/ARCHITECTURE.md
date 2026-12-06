@@ -218,6 +218,45 @@ selectCanComplete = visited.length === order.length（七颗全亮才允许完�
 
 **暂停不冻结事实**（M01-R1.2）：`settleArrival` 曾经在 `paused` 时直接返回 `null`，于是「暂停中点亮的星」永远进不了 `visited`。现在抵达事件无条件落地，同时把 `paused` 归位为 `false`——暂停冻结的是时钟，不是已经发生的事。这条契约由 `journey-progress.test.ts` 的「暂停中抵达仍然落地」与负对照「暂停中收到别的节点的抵达仍然被忽略」一起守住。
 
+### D13 · 测试报告与证据不得携带进程环境（M01-FINAL-CLOSURE / S01）
+
+事故：`playwright.config.ts` 的 `webServer.env` 曾写成 `{...process.env, VITE_JOURNEY_SEED}`。Playwright 的 JSON reporter 会把**解析后的整份 config** 序列化进报告，于是整机环境变量（含 `DASHSCOPE_API_KEY` 这类凭据）随 `docs/evidence/**/*.json` 落盘并被 CI artifact 上传，最终被 GitHub Push Protection 拦下。
+
+两条必须记住的事实：
+
+1. **展开是冗余的**。Playwright 启动 webServer 时自己做 `{...DEFAULT_ENVIRONMENT_VARIABLES, ...process.env, ...webServer.env}`，子进程本来就继承整份环境。
+2. **报告会回显配置**。配置里写了什么，报告里就有什么。
+
+所以现在的规则是「白名单式写入 + 入库前扫描」：
+
+- `webServer.env` 只写必须覆盖的变量（当前只有 `VITE_JOURNEY_SEED`）。
+- `scripts/lib/report-safety.mjs` 提供字段白名单式清洗（`CONFIG_ALLOW` / `SUITE_ALLOW` / `SPEC_ALLOW` / …）与逐字符串脱敏（密钥形态 5 类 + 凭据键名后缀判定）。
+- `npm run evidence:check` 是**入库门禁**，CI 的 quality job 与 e2e artifact 上传前各跑一次；它只输出路径 / 行号 / 规则名，**不回显命中的值**。
+- `tests/security/report-safety.test.ts` 用虚构 canary 密钥做红绿对照：旧路径（展开 `process.env`）必须被扫出，新路径必须干净。真实 Playwright 进程的对照结果在 `docs/evidence/m01-final-closure/canary.json`。
+
+> 判定「整份环境」用条目阈值（`ENV_BULK_THRESHOLD = 8`）而不是「看见 `env: {` 就报」：显式白名单通常 1–3 个变量，全量复制是几十上百个。凭据则按键名后缀判（`apikey` / `key` / `token` / `secret` / `password` / `passwd` / `credential`），因为真实泄露的形态是 `DASHSCOPE_API_KEY=...`，不是抽象的「token」。
+
+### D14 · 降级时钟按八时刻记账，不拿墙钟冒充预算误差（M01-FINAL-CLOSURE / E01）
+
+无 WebGL 时抵达靠一个 1200ms 的兜底时钟。R1.3 的验收只报三个数（按钮挂载 / 按下 / 恢复后多久抵达），再拿「恢复后墙钟耗时 − 1200ms」当预算误差——这把那四件事混成了一个数：定时器调度延迟、React 提交与 DOM 更新延迟、预算真正被消耗的量、暂停期间流逝的墙钟。
+
+现在 `src/features/journey/state/fallback-timeline.ts` 记八个时刻（DOM 就绪 / 时钟启动 / 暂停点击 / 时钟冻结 / 恢复点击 / 时钟恢复 / 实际到期 / 揭晓渲染），全部用 `performance.now()` 单调时钟，`summarizeFallbackMarks()` 折成五项**互不重叠**的统计：
+
+```text
+暂停前消耗 + 恢复后消耗 = 预算（守恒）
+恢复后消耗 + 定时器延迟 = 恢复后的墙钟（互斥）
+渲染延迟 = 揭晓渲染 − 到期（独立一项）
+暂停期间 = 恢复点击 − 暂停点击（与时钟有没有跑过无关）
+```
+
+三条实现细节值得记住：
+
+- 消耗量必须**裁到剩余刻度上**（`budgetedWall()`），否则调度延迟会被重复计成预算消耗——旧口径的「误差」正是这么来的。
+- 汇总必须走「时钟运行区段」状态机，不能按 kind 各取第一次：StrictMode 会留下 `clock-start → clock-freeze → clock-start`，各取第一次会把 1ms 的记账噪声当成用户按下的暂停，读数变成「暂停前只消耗 1ms」。
+- 拆分暂停/恢复的点按**用户意图**（暂停点击 / 恢复点击）定，不按时钟自己的标注：慢加载时时钟首次启动打的是 `clock-start`，用它当分界会让「恢复后消耗」变 `null`，而那正是最该观测的路径。
+
+真实浏览器读数见 `docs/evidence/m01-final-closure/fallback-clock.json`；四个变异探针见 `e01-mutation-probes.json`。
+
 ## 4. 渲染引擎（M01 实际形态）
 
 ```text
@@ -295,7 +334,7 @@ services/
 | 组件 / 路由 | Vitest + jsdom + Testing Library | 全部路由渲染、404、深层参数、前进后退、`document.title` | `tests/*.test.tsx` |
 | 浏览器 | Playwright（Chromium） | 真实直达、刷新、导航历史、4 个断点无横向滚动；M01 追加 30 条旅程用例（含 WebGL 降级、减少动效、无音乐、七颗走完、触摸、**暂停 / 继续 / 跳过、任意顺序探索的进度、无悬停点击、反复进出无泄漏**） | `tests/e2e/` |
 
-规模（M01-R1.1）：**23 个单测文件 / 336 条用例**，**81 条 Playwright 用例**。
+规模（M01-FINAL-CLOSURE）：**30 个单测文件 / 432 条用例**，**90 条 Playwright 用例**（Chromium，桌面与移动视口模拟；真机未执行）。
 
 > 引擎层的可测性有一条硬约束：`.tsx` 无法被 `node:test` 风格的纯数学测试 import（无 JSX 变换），
 > 所以凡是需要数值断言的逻辑都必须先抽成 `.ts` 纯模块（例：`OrbitPlan.ts` / `OrbitSampler.ts` / `CameraMotion.ts` / `StarNodeInteraction.ts` / `journey-machine.ts`）。
