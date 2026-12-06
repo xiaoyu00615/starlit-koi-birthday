@@ -199,6 +199,54 @@ export function locateNode(plan: OrbitPlan, nodeId: string): OrbitStance | null 
 }
 
 /**
+ * 抵达某颗星时的机位。
+ *
+ * 为什么不能直接用 `plan.stances`：那张表是按「沿 u 增大方向抵达」定义的
+ * ——镜头后撤到轨道点的 `-tangent` 侧，看着星星。反向飞的时候，
+ * 那个位置在前进方向的**前方**：镜头会飞过星星、再回头 180° 才能看它
+ * （实测反向航向误差 173°，收尾一帧还要硬转回来）。
+ *
+ * 所以抵达位必须知道「从哪一侧来」：
+ * - 正向：`railPoint − travel·d`，即停在星星之前，看着它；
+ * - 反向：`railPoint − travel·d` 同样成立——只要 `travel = −tangent`，
+ *   眼睛自然就落在星星前进方向的这一侧。一个公式，两个方向都对。
+ *
+ * `travelDirection` 同时是「抵达瞬间镜头该朝哪」的基准（再叠加构图偏移），
+ * 因此反向抵达不需要在最后转头，它一路都在看自己前进的方向。
+ */
+export type ArrivalFrame = {
+  /** 镜头停靠位置。 */
+  position: Vector3;
+  /** 轨道上的落点（节点附近的金轨点，不含构图偏移）。 */
+  railPoint: Vector3;
+  /** 抵达时的前进方向（单位向量，已含反向）。 */
+  travelDirection: Vector3;
+  /** 该点在整条轨道上的等弧长参数。 */
+  u: number;
+};
+
+export function resolveArrivalFrame(
+  plan: OrbitPlan,
+  toId: string,
+  backward: boolean,
+  tuning: CameraTuning = CAMERA_TUNING,
+): ArrivalFrame | null {
+  const stance = plan.stances.get(toId);
+  if (!stance) return null;
+
+  const railPoint = stance.lookAt.clone();
+  const travelDirection = stance.tangent.clone();
+  if (backward) travelDirection.negate();
+
+  const position = railPoint
+    .clone()
+    .addScaledVector(travelDirection, -tuning.arrivalDistance)
+    .addScaledVector(WORLD_UP, tuning.arrivalRise);
+
+  return { position, railPoint, travelDirection, u: stance.u };
+}
+
+/**
  * 一次飞行的几何。
  *
  * 两种：
@@ -339,15 +387,16 @@ export function createSettleEntryLeg(
   toId: string,
   from: Vector3,
   tuning: CameraTuning = CAMERA_TUNING,
+  backward = false,
 ): OrbitEntryLeg | null {
-  const stance = plan.stances.get(toId);
+  const frame = resolveArrivalFrame(plan, toId, backward, tuning);
 
-  if (!stance) {
+  if (!frame) {
     return null;
   }
 
   const origin = from.clone();
-  const target = stance.position.clone();
+  const target = frame.position;
   const length = origin.distanceTo(target);
 
   if (!Number.isFinite(length) || length < 0) {
@@ -363,7 +412,7 @@ export function createSettleEntryLeg(
     toId,
     from: origin,
     to: target,
-    arrivalU: stance.u,
+    arrivalU: frame.u,
     arcLength: length,
     duration,
   };
@@ -387,15 +436,16 @@ export function createEntryLeg(
   toId: string,
   tuning: CameraTuning = CAMERA_TUNING,
   from: Vector3 = plan.entry.from,
+  backward = false,
 ): OrbitEntryLeg | null {
-  const stance = plan.stances.get(toId);
+  const frame = resolveArrivalFrame(plan, toId, backward, tuning);
 
-  if (!stance) {
+  if (!frame) {
     return null;
   }
 
   const origin = from.clone();
-  const target = stance.position.clone();
+  const target = frame.position;
   const length = origin.distanceTo(target);
 
   if (length < MIN_LEG_LENGTH) {
@@ -409,7 +459,7 @@ export function createEntryLeg(
     toId,
     from: origin,
     to: target,
-    arrivalU: stance.u,
+    arrivalU: frame.u,
     arcLength: length,
     duration: resolveDuration(length, tuning),
   };

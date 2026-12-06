@@ -448,7 +448,7 @@ describe('贴轨：摄像机与可见星轨的距离', () => {
       max = Math.max(max, distanceToRail(PLAN, sample.position, leg.uFrom, leg.uTo));
     }
 
-    expect(max).toBeLessThanOrEqual(COMPANION.maxOffset + 0.05);
+    expect(max).toBeLessThanOrEqual(COMPANION.endpointOffset + 0.05);
     // 上界不是靠「全程贴很远」凑出来的：必须真的有一段在近距离伴飞。
     expect(max).toBeGreaterThan(1);
   });
@@ -653,7 +653,7 @@ describe('贴轨距离：railOffset 必须是量出来的', () => {
     expect(motion.getRailOffset()).not.toBeNull();
     expect(motion.getRailOffset()!).toBeGreaterThan(1);
     expect(motion.getRailOffset()!).toBeCloseTo(stance.position.distanceTo(stance.lookAt), 9);
-    expect(motion.getRailOffset()!).toBeLessThanOrEqual(COMPANION.maxOffset);
+    expect(motion.getRailOffset()!).toBeLessThanOrEqual(COMPANION.endpointOffset);
   });
 
   it('没有轨道参考位置时 railOffset 为 null，而不是 0', () => {
@@ -672,7 +672,7 @@ describe('贴轨距离：railOffset 必须是量出来的', () => {
 
     for (const sample of samples) {
       expect(sample.railOffset).not.toBeNull();
-      expect(sample.railOffset!).toBeLessThanOrEqual(COMPANION.maxOffset + 1e-6);
+      expect(sample.railOffset!).toBeLessThanOrEqual(COMPANION.endpointOffset + 1e-6);
 
       // 定义式复算：railOffset = 该 u 处轨道点到摄像机的距离。
       const exact = sampleOrbitPoint(PLAN, sample.railU!, new Vector3()).distanceTo(

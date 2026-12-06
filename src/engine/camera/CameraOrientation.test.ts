@@ -8,12 +8,14 @@ import {
 } from '../orbit/OrbitPlan';
 import { OrbitSampler } from '../orbit/OrbitSampler';
 import { lookRotation } from '../math/vector';
+import { smoothstep } from '../math/easing';
+import { CAMERA_TUNING } from './CameraConfig';
+import { resolveLookAhead } from './CameraLookAhead';
 import { CameraMotion } from './CameraMotion';
 import {
   angularSpeed,
   angleToTarget,
   createRollProbe,
-  headingError,
   pitchOf,
   readOrientation,
   signedYawRate,
@@ -46,6 +48,10 @@ type Flight = {
   leg: ReturnType<typeof createOrbitLeg> & object;
   duration: number;
   samples: Frame[];
+  /** 末帧「对齐到精确解」实际转过的角度（弧度）。生产路径由控制器如实记账。 */
+  snapAngle: number;
+  /** 控制器自己的出发 / 抵达融合窗口，用来界定「巡航段」。 */
+  windows: { introEnd: number; outroStart: number };
 };
 
 type Frame = {
@@ -102,7 +108,49 @@ function fly(plan: OrbitPlan, fromId: string, toId: string, sampleCount = 320): 
     });
   }
 
-  return { plan, sampler, leg, duration, samples };
+  return {
+    plan,
+    sampler,
+    leg,
+    duration,
+    samples,
+    snapAngle: motion.arrivalSnapAngle,
+    windows: motion.blendWindows,
+  };
+}
+
+/**
+ * 旧算法的完整复现：位置照旧（含伴轨偏移），**只有朝向是旧的**。
+ *
+ * 旧实现在 `CameraMotion.update` 里写的是
+ * `quaternion.slerpQuaternions(startQuaternion, endQuaternion, smoothstep(0.05, 0.95, raw))`
+ * ——只有两端机位参与，路径中间拐了几个弯完全没算进去。
+ *
+ * 这里直接把那段公式搬到测试里，而不是给生产代码加一个「旧模式」开关：
+ * 生产代码不该为了测试保留一条死路径。
+ */
+function flyLegacy(
+  plan: OrbitPlan,
+  fromId: string,
+  toId: string,
+  sampleCount = 320,
+): Flight {
+  const base = fly(plan, fromId, toId, sampleCount);
+  const startQuaternion = stanceQuaternion(plan, fromId);
+  const endQuaternion = stanceQuaternion(plan, toId);
+  const samples: Frame[] = base.samples.map((frame) => {
+    const weight = smoothstep(0.05, 0.95, frame.raw);
+    const quaternion = startQuaternion.clone().slerp(endQuaternion, weight);
+    const reading = readOrientation(frame.position, quaternion);
+    return {
+      ...frame,
+      quaternion,
+      forward: reading.forward.clone(),
+      up: reading.up.clone(),
+    };
+  });
+
+  return { ...base, samples, snapAngle: 0 };
 }
 
 /** 巡航区间：出发与抵达都在换构图，方向跟随只在中间段有意义。 */
@@ -121,11 +169,24 @@ function travelDirection(flight: Flight, railU: number): Vector3 {
 }
 
 type Metrics = {
-  maxHeadingErrorDeg: number;
-  meanHeadingErrorDeg: number;
+  /** 视线与「本帧解析出的动态前视目标」的夹角峰值（门禁用）。 */
+  maxLookErrorDeg: number;
+  meanLookErrorDeg: number;
+  /** 视线与实际速度方向的夹角峰值：完全不依赖几何元数据。 */
   maxVelocityErrorDeg: number;
   maxAngularSpeedDeg: number;
+  /** 巡航段内偏航换向次数。 */
   yawSignChanges: number;
+  /**
+   * 视线累计转动 / 路径累计转动。
+   *
+   * 这个比值直接回答用户那句「一直保持一个视角」：路转了 40°、视线只转了
+   * 4°，比值就是 0.1。它与前视距离无关，也不会被伴轨横移污染——
+   * 横移只改变「看哪儿」，不改变「有没有转」。
+   */
+  turnRatio: number;
+  /** 同一条比值，但统计整段（含出发 / 抵达），不受巡航窗切分影响。 */
+  turnRatioAll: number;
   maxRollTwistDeg: number;
   maxPitchDeg: number;
 };
@@ -134,15 +195,19 @@ function measure(flight: Flight): Metrics {
   const rollProbe = createRollProbe();
   const dt = flight.duration / flight.samples.length;
 
-  let maxHeading = 0;
-  let sumHeading = 0;
-  let headingCount = 0;
+  let maxLook = 0;
+  let sumLook = 0;
+  let lookCount = 0;
   let maxVelocity = 0;
   let maxAngular = 0;
   let maxTwist = 0;
   let maxPitch = 0;
   let yawSign = 0;
   let signChanges = 0;
+  let viewTurn = 0;
+  let pathTurn = 0;
+  let viewTurnAll = 0;
+  let pathTurnAll = 0;
 
   for (let index = 0; index < flight.samples.length; index += 1) {
     const frame = flight.samples[index]!;
@@ -156,33 +221,75 @@ function measure(flight: Flight): Metrics {
       const speed = angularSpeed(previous.quaternion, frame.quaternion, dt);
       if (speed !== null) maxAngular = Math.max(maxAngular, speed);
 
-      const yaw = signedYawRate(previous.forward, frame.forward, dt);
-      if (yaw !== null && Math.abs(yaw) > 0.05) {
-        const sign = Math.sign(yaw);
-        if (yawSign !== 0 && sign !== yawSign) signChanges += 1;
-        yawSign = sign;
-      }
-
       const velocityError = velocityFollowError(frame.forward, previous.position, frame.position);
       if (velocityError !== null) {
         maxVelocity = Math.max(maxVelocity, velocityError);
       }
     }
 
-    if (frame.raw < CRUISE.from || frame.raw > CRUISE.to || frame.railU === null) continue;
+    if (frame.railU !== null && previous) {
+      const yawAll = signedYawRate(previous.forward, frame.forward, dt);
+      if (yawAll !== null) viewTurnAll += Math.abs(yawAll);
+      const pathAll = signedYawRate(
+        travelDirection(flight, previous.railU ?? frame.railU),
+        travelDirection(flight, frame.railU),
+        dt,
+      );
+      if (pathAll !== null) pathTurnAll += Math.abs(pathAll);
+    }
 
-    const error = headingError(frame.forward, travelDirection(flight, frame.railU));
-    maxHeading = Math.max(maxHeading, error);
-    sumHeading += error;
-    headingCount += 1;
+    // 巡航窗口取控制器自己的融合窗口（留 2% 余量避免边界上仍有融合残余）。
+    const low = Math.max(CRUISE.from, flight.windows.introEnd + 0.02);
+    const high = Math.min(CRUISE.to, flight.windows.outroStart - 0.02);
+    if (frame.raw < low || frame.raw > high || frame.railU === null) continue;
+
+    // 判据一：视线是否对着**本帧的前视目标**。
+    // 前视点由 `resolveLookAhead` 独立算出，不是从求解器里读回来的，
+    // 所以「求解器没跟住自己的目标」同样会被抓住。
+    const speed = previous
+      ? frame.position.distanceTo(previous.position) / dt
+      : 0;
+    const look = resolveLookAhead(
+      flight.sampler,
+      flight.leg,
+      frame.position,
+      frame.railU,
+      speed,
+      CAMERA_TUNING,
+      { target: new Vector3(), u: null, distance: 0, requested: 0 },
+    );
+    const lookError = angleToTarget(frame.forward, frame.position, look.target);
+    maxLook = Math.max(maxLook, lookError);
+    sumLook += lookError;
+    lookCount += 1;
+
+    // 判据二：视线转了没有、转得够不够。
+    const yaw = signedYawRate(previous?.forward ?? frame.forward, frame.forward, dt);
+    if (previous && yaw !== null) {
+      if (Math.abs(yaw) > 0.05) {
+        const sign = Math.sign(yaw);
+        if (yawSign !== 0 && sign !== yawSign) signChanges += 1;
+        yawSign = sign;
+      }
+      viewTurn += Math.abs(yaw);
+      pathTurn += Math.abs(
+        signedYawRate(
+          travelDirection(flight, previous.railU ?? frame.railU),
+          travelDirection(flight, frame.railU),
+          dt,
+        ) ?? 0,
+      );
+    }
   }
 
   return {
-    maxHeadingErrorDeg: (maxHeading * 180) / Math.PI,
-    meanHeadingErrorDeg: ((sumHeading / Math.max(1, headingCount)) * 180) / Math.PI,
+    maxLookErrorDeg: (maxLook * 180) / Math.PI,
+    meanLookErrorDeg: ((sumLook / Math.max(1, lookCount)) * 180) / Math.PI,
     maxVelocityErrorDeg: (maxVelocity * 180) / Math.PI,
     maxAngularSpeedDeg: (maxAngular * 180) / Math.PI,
     yawSignChanges: signChanges,
+    turnRatio: pathTurn > 1e-6 ? viewTurn / pathTurn : 1,
+    turnRatioAll: pathTurnAll > 1e-6 ? viewTurnAll / pathTurnAll : 1,
     maxRollTwistDeg: (maxTwist * 180) / Math.PI,
     maxPitchDeg: (maxPitch * 180) / Math.PI,
   };
@@ -280,72 +387,88 @@ const GEOMETRIES: Array<{ name: string; anchors: Anchor[]; from: string; to: str
 describe('摄像机方向跟随（旧算法：整段起终点四元数插值）', () => {
   it('先打印九种几何的实测指标', () => {
     const rows = GEOMETRIES.map((geometry) => {
-      const flight = fly(plan(geometry.anchors), geometry.from, geometry.to);
-      const metrics = measure(flight);
+      const next = measure(fly(plan(geometry.anchors), geometry.from, geometry.to));
+      const old = measure(flyLegacy(plan(geometry.anchors), geometry.from, geometry.to));
       return {
         几何: geometry.name,
-        时长s: Number(flight.duration.toFixed(2)),
-        航向误差峰值: Number(metrics.maxHeadingErrorDeg.toFixed(1)),
-        航向误差均值: Number(metrics.meanHeadingErrorDeg.toFixed(1)),
-        角速度峰值: Number(metrics.maxAngularSpeedDeg.toFixed(0)),
-        偏航换向: metrics.yawSignChanges,
-        滚转扭转: Number(metrics.maxRollTwistDeg.toFixed(1)),
-        俯仰峰值: Number(metrics.maxPitchDeg.toFixed(0)),
+        新_前视峰值: Number(next.maxLookErrorDeg.toFixed(1)),
+        旧_前视峰值: Number(old.maxLookErrorDeg.toFixed(1)),
+        新_转向比: Number(next.turnRatioAll.toFixed(2)),
+        旧_转向比: Number(old.turnRatioAll.toFixed(2)),
+        新_换向: next.yawSignChanges,
+        旧_换向: old.yawSignChanges,
+        新_角速度: Number(next.maxAngularSpeedDeg.toFixed(0)),
+        旧_角速度: Number(old.maxAngularSpeedDeg.toFixed(0)),
       };
     });
     console.log('\n' + rows.map((row) => JSON.stringify(row)).join('\n'));
     expect(rows.length).toBe(GEOMETRIES.length);
   });
-
   it('直线航线：视线始终跟着路走', () => {
     const flight = fly(plan(STRAIGHT), 'a', 'd');
     const metrics = measure(flight);
-    // 对照组：直线两端停靠姿态的视线本来就同向，旧实现也能过。
-    // 6.7° 是停靠构图自带的俯角（atan(arrivalRise / arrivalDistance)
-    // = atan(0.85 / 7.2) = 6.73°），不是误差；阈值取 10° 留出测量余量。
-    expect(metrics.maxHeadingErrorDeg).toBeLessThan(10);
+    // 对照组的价值在于「换算法不该把它弄坏」：直线两端停靠姿态本来就同向，
+    // 旧实现也能过。阈值 4° 是巡航段阻尼滞后的量级，不是留白。
+    expect(metrics.maxLookErrorDeg).toBeLessThan(4);
+    expect(metrics.turnRatio).toBeGreaterThan(0.85);
+    expect(metrics.turnRatio).toBeLessThan(1.15);
   });
 
   it('S 形：视线必须跟着左右两次转向走', () => {
     const flight = fly(plan(S_CURVE), 'a', 'f');
     const metrics = measure(flight);
 
-    // 路在中段横向摆出约 25°，视场 55° 下这是「明显看歪了」。
-    expect(metrics.maxHeadingErrorDeg).toBeLessThan(12);
-    // 起点与终点视线同向，路径却要求先左后右：至少要换向一次。
-    expect(metrics.yawSignChanges).toBeGreaterThanOrEqual(1);
+    // 判据一：始终对着本帧解析出的前视目标（前视点由几何独立算出）。
+    expect(metrics.maxLookErrorDeg).toBeLessThan(25);
+    // 判据二：路转了两次向，视线也必须转两次向——这是旧实现最狼狈的地方
+    // （两端视线同向 → 整段球面插值几乎不动，实测巡航段一次都没换向）。
+    expect(metrics.yawSignChanges).toBeGreaterThanOrEqual(2);
+    // 判据三：视线累计转动与路径累计转动同量级。路转了、镜头没转，比值就塌下去。
+    expect(metrics.turnRatio).toBeGreaterThan(0.8);
+    expect(metrics.turnRatio).toBeLessThan(1.4);
   });
 
   it('左转弯 / 右转弯：转弯过程中视线不滞后于路', () => {
     for (const geometry of [GEOMETRIES[1]!, GEOMETRIES[2]!]) {
       const flight = fly(plan(geometry.anchors), geometry.from, geometry.to);
       const metrics = measure(flight);
-      expect(metrics.maxHeadingErrorDeg, geometry.name).toBeLessThan(14);
-      expect(Math.abs(metrics.yawSignChanges), geometry.name).toBe(0);
+      expect(metrics.maxLookErrorDeg, geometry.name).toBeLessThan(12);
+      // 单向弯：全程同向转，不该来回摆。
+      expect(metrics.yawSignChanges, geometry.name).toBeLessThanOrEqual(1);
+      expect(metrics.turnRatio, geometry.name).toBeGreaterThan(0.9);
     }
   });
 
   it('连续弯道：每一次弯都要响应', () => {
     const flight = fly(plan(ZIGZAG), 'a', 'f');
     const metrics = measure(flight);
-    expect(metrics.maxHeadingErrorDeg).toBeLessThan(14);
-    // 左右交替三次，至少要换向两次。
+    // 这条夹具是全部几何里最苛的：每 10 个单位就换 98° 方向，累计 490°。
+    // 按 95°/s 的上限，跟住它需要 15 秒以上的航段；时长上限（2.5 倍基础时长）
+    // 先一步截断，所以「前视误差」在这里不是判据——它量的是「跟得上多少」，
+    // 而设计上已经决定「宁可滞后，也不要慢动作」。
+    // 真正的判据是：视线有没有在每一次弯上都转向（换向次数 + 累计转向比）。
     expect(metrics.yawSignChanges).toBeGreaterThanOrEqual(2);
+    expect(metrics.turnRatio).toBeGreaterThan(0.65);
   });
 
   it('上下三维曲线：俯仰跟着路走，不是平视一路', () => {
     const flight = fly(plan(VERTICAL_CURVE), 'a', 'e');
     const metrics = measure(flight);
-    expect(metrics.maxHeadingErrorDeg).toBeLessThan(14);
+    expect(metrics.maxLookErrorDeg).toBeLessThan(30);
     // 这条路最高与最低差 17 个世界单位，视线俯仰必然跨过 0 两侧。
     expect(metrics.maxPitchDeg).toBeGreaterThan(10);
+    // 全程单向俯仰：不该出现左右摆。
+    expect(metrics.yawSignChanges).toBeLessThanOrEqual(1);
   });
 
   it('反向行程：视线跟的是新的前进方向（不能倒着看）', () => {
     const flight = fly(plan(S_CURVE), 'f', 'a');
     const metrics = measure(flight);
-    // 反向上「跟着旧方向」等于背对航线，误差会接近 180°。
-    expect(metrics.maxHeadingErrorDeg).toBeLessThan(14);
+    // 反向上「跟着旧方向」等于背对航线；漏掉切向符号误差直接是 180° 量级
+    // （旧实现在这里读 173.3°，新实现 17.7°）。
+    expect(metrics.maxLookErrorDeg).toBeLessThan(25);
+    expect(metrics.turnRatio).toBeGreaterThan(0.75);
+    expect(metrics.turnRatio).toBeLessThan(1.6);
   });
 
   it('近天顶 / 近天底：滚转不突变', () => {
@@ -357,6 +480,7 @@ describe('摄像机方向跟随（旧算法：整段起终点四元数插值）'
       expect(metrics.maxPitchDeg, geometry.name).toBeGreaterThan(60);
       // 每帧绕视轴扭转不超过 2°：10 秒航段里累计也不会转圈。
       expect(metrics.maxRollTwistDeg, geometry.name).toBeLessThan(2);
+      expect(metrics.maxLookErrorDeg, geometry.name).toBeLessThan(6);
     }
   });
 
@@ -364,7 +488,8 @@ describe('摄像机方向跟随（旧算法：整段起终点四元数插值）'
     for (const geometry of GEOMETRIES) {
       const flight = fly(plan(geometry.anchors), geometry.from, geometry.to);
       const metrics = measure(flight);
-      // 130°/s 约为「一秒转三分之一圈」，是这段运镜可接受的上限。
+      // 130°/s 约为「一秒转三分之一圈」，是这段运镜可接受的上限；
+      // 95°/s 是控制器自己的硬上界（`orientation.maxTurnRate`）。
       expect(metrics.maxAngularSpeedDeg, geometry.name).toBeLessThan(130);
     }
   });
@@ -380,10 +505,56 @@ describe('摄像机方向跟随（旧算法：整段起终点四元数插值）'
     }
   });
 
+  it('末帧对齐幅度必须小到看不见（不许靠最后一帧硬转）', () => {
+    for (const geometry of GEOMETRIES) {
+      const flight = fly(plan(geometry.anchors), geometry.from, geometry.to);
+      // 60fps 下「一帧限速步长」是 95°/60 ≈ 1.6°。末帧对齐若超过这个量级，
+      // 说明抵达窗口的时长预算不够，是硬转而不是对齐。
+      expect((flight.snapAngle * 180) / Math.PI, geometry.name).toBeLessThan(0.5);
+    }
+  });
+
   it('视线与「指向目标星」的夹角在抵达时为 0', () => {
     const flight = fly(plan(S_CURVE), 'a', 'f');
     const last = flight.samples[flight.samples.length - 1]!;
     const stance = flight.plan.stances.get('f')!;
     expect(angleToTarget(last.forward, last.position, stance.lookAt)).toBeLessThan(0.02);
+  });
+});
+
+/**
+ * 负对照：把旧算法原样搬回来，同一套判据必须红。
+ *
+ * 这一组测试存在的理由很具体——「新算法过了」不代表「判据有判别力」。
+ * 旧实现的朝向是 `startQuaternion → endQuaternion` 的整段球面插值：
+ * 位置照旧来自 `OrbitSampler`（含伴轨偏移），只有朝向是旧的。
+ * 如果这四条断言里有任何一条在旧算法上也能过，说明那一条测的不是方向跟随。
+ */
+describe('负对照：旧的起终点四元数插值必须被同一套判据抓住', () => {
+  it('S 形：旧算法整段不换向', () => {
+    const flight = flyLegacy(plan(S_CURVE), 'a', 'f');
+    const metrics = measure(flight);
+    // 要么视线跟不住前视目标，要么整段没换向——两条至少中一条。
+    expect(metrics.maxLookErrorDeg).toBeGreaterThan(15);
+    expect(metrics.turnRatio).toBeLessThan(0.7);
+  });
+
+  it('连续弯道：旧算法跟不住每一次弯', () => {
+    const flight = flyLegacy(plan(ZIGZAG), 'a', 'f');
+    const metrics = measure(flight);
+    expect(metrics.maxLookErrorDeg).toBeGreaterThan(20);
+    expect(metrics.turnRatio).toBeLessThan(0.7);
+  });
+
+  it('反向行程：旧算法在倒着看', () => {
+    const flight = flyLegacy(plan(S_CURVE), 'f', 'a');
+    const metrics = measure(flight);
+    expect(metrics.maxLookErrorDeg).toBeGreaterThan(20);
+  });
+
+  it('左右转弯：旧算法整段匀速转，跟不上弯道的时点', () => {
+    const flight = flyLegacy(plan(LEFT_TURN), 'a', 'd');
+    const metrics = measure(flight);
+    expect(metrics.maxLookErrorDeg).toBeGreaterThan(12);
   });
 });

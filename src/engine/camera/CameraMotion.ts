@@ -1,9 +1,20 @@
 import { Quaternion, Vector3 } from 'three';
 
 import { clamp, easeInOutCubic, smoothstep } from '../math/easing';
+import { EASE_IN_OUT_CUBIC_PEAK_RATE } from '../math/easing';
 import { forwardOf, lookRotation, sameHemisphere } from '../math/vector';
 import type { OrbitLeg } from '../orbit/OrbitPlan';
-import { COMPANION, type OrbitSampler } from '../orbit/OrbitSampler';
+import type { OrbitSampler } from '../orbit/OrbitSampler';
+import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
+import { resolveLookAhead, type LookAheadResult } from './CameraLookAhead';
+import { CameraOrientationSolver } from './CameraOrientation';
+import {
+  angleBetweenQuaternions,
+  basisQuaternion,
+  minimalArcRotation,
+  orthonormalizeUp,
+} from './CameraRotation';
+import { angleBetweenDirections } from './CameraTelemetry';
 
 export type MotionFrame = {
   /** 内部复用的向量，读取时请立即复制，不要长期持有。 */
@@ -32,6 +43,31 @@ export type CameraMotionOptions = {
   instant?: boolean;
   /** 轨道采样器：位置只能来自这里，不得由外部直接写坐标。 */
   sampler: OrbitSampler;
+  /** 摄像机参数。省略时用 `CAMERA_TUNING`。 */
+  tuning?: CameraTuning;
+};
+
+/**
+ * 一次飞行因为「转身需要时间」而延长时长的记录。
+ *
+ * 为什么要把这件事说出来：加入动态朝向后，短航段（收尾段 0.25s）上可能出现
+ * 「位置几乎不动，却要转 90°」的情况。硬按 0.25 秒走完，只能靠末帧硬转，
+ * 那正是要避免的。所以选择延长时长，并把「延长了多少、为什么」记下来。
+ */
+export type DurationAdjustment = {
+  /** 几何算出来的基础时长。 */
+  base: number;
+  /** 实际使用的时长。 */
+  actual: number;
+  /** 出发融合所需的转向角（度）。 */
+  introTurnDeg: number;
+  /** 抵达融合所需的转向角（度）。 */
+  outroTurnDeg: number;
+  /** 巡航途中累计需要的转向角（度）。 */
+  cruiseTurnDeg: number;
+  /** 需求是否撞到时长的上限（撞上就意味着急弯处会有可测量的滞后）。 */
+  capped: boolean;
+  reason: 'turn' | 'none';
 };
 
 const EPS = 1e-9;
@@ -39,23 +75,54 @@ const EPS = 1e-9;
 const JOIN_WINDOW = 0.45;
 
 /**
+ * 融合窗口里角速度相对平均值的峰值倍数。
+ *
+ * 窗口内的转向不是匀速的：`smoothstep` 的导数是钟形，峰值 1.5。
+ * 只按「总角度 ÷ 角速度上限」给时长，峰值必然撞上限速——
+ * 实测近天底抵达段需要 71.5°，按均值算 0.75 秒够，实际整段贴着 95°/s
+ * 上限仍差 9.4°，只能靠末帧硬转补上。
+ */
+const BLEND_PEAK_RATE = 1.5;
+
+/** 在峰值之上再留的余量：吸收阻尼滞后与逐帧离散带来的额外需求。 */
+const BLEND_TURN_MARGIN = 1.15;
+
+/** 因转向而延长的时长上限：基础时长的 2.5 倍。 */
+const TURN_DURATION_FACTOR = 2.5;
+
+/** 因转向而延长的绝对上限（秒）：再长就成慢动作了。 */
+const MAX_TURN_DURATION = 8;
+
+/**
+ * 转 `radians` 需要多少秒，且**不撞角速度上限**。
+ *
+ * `radians / maxTurnRate` 是均值口径；乘上峰值倍数才是瞬时口径。
+ * 两个数相差 1.5 倍，正是「看起来够、实际不够」的来源。
+ */
+function turnSeconds(radians: number, maxTurnRate: number): number {
+  if (!(maxTurnRate > 0)) return 0;
+  return (radians / maxTurnRate) * BLEND_PEAK_RATE * BLEND_TURN_MARGIN;
+}
+
+/**
  * 摄像机运动控制器。
  *
- * 设计要点：
- * - 纯时间驱动：位置完全由 elapsed / duration 决定，与帧率无关。
- * - 位置来自 `OrbitSampler`（轨道 + 伴轨偏移），所以镜头永远贴着可见星轨飞。
- * - 起点永远是「当前位姿」：若它与轨道计划不一致，用一个在 45% 进度内衰减到 0
- *   的偏离量接上轨道——不会回起点，也不会瞬移。
- * - 入场段（`kind === 'entry'`）走的是被画出来的引导线，位置由引导线本身给出，
- *   偏离量恒为 0；所以开场没有「先冲到底再停住」的死等。
- * - 朝向由起止机位的四元数球面插值推导，而不是拼接关键帧，也不会在近天底
- *   掠过的航段上绕视轴自转发散，因此不会突然转头。
- * - 暂停只冻结 elapsed：位姿、轨段、目标、剩余时间、尚未触发的抵达全部原样保留。
- *   点亮动画期间的暂停不在这一层：那时位移已经结束，由 `StarfieldStage`
- *   的阶段机（flying / igniting / settled）负责冻结。
+ * 三件事各自独立、又必须同源：
+ * - **位置**来自 `OrbitSampler`（轨道 + 伴轨偏移），镜头永远贴着可见星轨飞；
+ * - **朝向**来自 `CameraOrientationSolver`（动态前视 + 平行传输 + 有界角速度），
+ *   这是 M01-CAMERA-01 的核心改动：不再插值「起点姿态 → 终点姿态」，
+ *   而是每帧看向**路的前方**；
+ * - **时间**由 `duration` 决定，必要时因为「转身需要时间」而延长（见 `DurationAdjustment`）。
+ *
+ * 起点永远是「当前位姿」：若它与轨道计划不一致，用一个在 45% 进度内衰减到 0
+ * 的偏离量接上轨道——不会回起点，也不会瞬移。
+ *
+ * 暂停只冻结 elapsed：位姿、朝向、轨段、目标、剩余时间、尚未触发的抵达全部原样保留，
+ * 连朝向求解器的标架与阻尼状态都停在原处（`update` 在 paused 分支直接返回）。
  */
 export class CameraMotion {
   private readonly sampler: OrbitSampler;
+  private readonly tuning: CameraTuning;
   private instant: boolean;
 
   private readonly position = new Vector3();
@@ -71,16 +138,42 @@ export class CameraMotion {
   private progress = 0;
   private railU: number | null = null;
   private railOffset: number | null = null;
+  private arrivalSnap = 0;
 
   private readonly startQuaternion = new Quaternion();
-  private readonly finalDirection = new Vector3();
-  private readonly finalPosition = new Vector3();
   private readonly endQuaternion = new Quaternion();
+  private readonly finalPosition = new Vector3();
+  private readonly lookTarget = new Vector3();
+
+  private readonly orientation = new CameraOrientationSolver();
+  private readonly lookAhead: LookAheadResult = {
+    target: new Vector3(),
+    u: null,
+    distance: 0,
+    requested: 0,
+  };
+
+  private introEnd = 0.18;
+  private outroStart = 0.72;
+  private adjustment: DurationAdjustment = {
+    base: 0,
+    actual: 0,
+    introTurnDeg: 0,
+    outroTurnDeg: 0,
+    cruiseTurnDeg: 0,
+    capped: false,
+    reason: 'none',
+  };
 
   /** 起点与轨道计划的差值，在 JOIN_WINDOW 内衰减到 0。 */
   private readonly deviation = new Vector3();
   private readonly scratchForward = new Vector3();
   private readonly scratchPosition = new Vector3();
+  private readonly scratchDirection = new Vector3();
+  /** 以下三个只给「抵达窗口预算」的标架模拟用，每段飞行算一次。 */
+  private readonly scratchUp = new Vector3();
+  private readonly scratchFrameForward = new Vector3();
+  private readonly scratchDesired = new Vector3();
 
   private readonly frame: MotionFrame = {
     position: this.position,
@@ -97,6 +190,7 @@ export class CameraMotion {
   constructor(options: CameraMotionOptions) {
     this.instant = options.instant ?? false;
     this.sampler = options.sampler;
+    this.tuning = options.tuning ?? CAMERA_TUNING;
   }
 
   get isTraveling(): boolean {
@@ -116,8 +210,45 @@ export class CameraMotion {
     return this.traveling ? Math.max(0, this.duration - this.elapsed) : 0;
   }
 
+  /**
+   * 最近一次抵达时，「末帧对齐」实际转过的角度（弧度）。
+   *
+   * 用途是把「有没有靠最后一帧硬转」变成可测量的数：真收敛时它应当远小于
+   * 一帧的限速步长（95°/s ÷ 60fps ≈ 1.6°）。它大于这个量级，
+   * 就说明抵达窗口的时长预算不够，而不是「对齐」。
+   */
+  get arrivalSnapAngle(): number {
+    return this.arrivalSnap;
+  }
+
+  /**
+   * 本段的融合窗口（进度位置）：出发段是「从当前真实视角转到航向」，
+   * 抵达段是「从航向转到目标构图」。中间那段才是真正的巡航。
+   *
+   * 验收要用它来定义「巡航窗口」——写死 0.18～0.82 会把反向航段的
+   * 180° 转身算进方向跟随里，那是构图融合，不是跟随。
+   */
+  get blendWindows(): { introEnd: number; outroStart: number } {
+    return { introEnd: this.introEnd, outroStart: this.outroStart };
+  }
+
   get currentRailU(): number | null {
     return this.railU;
+  }
+
+  /** 本帧动态前视目标（Camera Lab 画点用）。 */
+  get lookAheadTarget(): Vector3 {
+    return this.lookTarget;
+  }
+
+  /** 本帧路径标架的前方向（与「实际视线」对照可看出转向滞后）。 */
+  get pathForward(): Vector3 {
+    return this.orientation.pathForward;
+  }
+
+  /** 本次飞行因为转身而延长时长的记录；没有延长时为 `reason: 'none'`。 */
+  get durationAdjustment(): DurationAdjustment {
+    return this.adjustment;
   }
 
   /**
@@ -128,9 +259,9 @@ export class CameraMotion {
     return this.railOffset;
   }
 
-  /** 伴轨偏移的验收上界。 */
+  /** 伴轨偏移的验收上界（跟随 tuning）。 */
   getMaxCompanionOffset(): number {
-    return COMPANION.maxOffset;
+    return this.tuning.arrivalDistance + this.tuning.arrivalRise;
   }
 
   /**
@@ -172,6 +303,9 @@ export class CameraMotion {
     this.railU = railU;
     this.railOffset = this.sampler.distanceToRail(railU, this.position);
     this.deviation.set(0, 0, 0);
+    this.orientation.reset(quaternion);
+    forwardOf(quaternion, this.scratchForward);
+    this.lookTarget.copy(position).addScaledVector(this.scratchForward, this.tuning.lookAhead.base);
   }
 
   setInstant(instant: boolean): void {
@@ -180,36 +314,51 @@ export class CameraMotion {
 
   /**
    * 沿轨道飞一段。
-   * 返回本段时长（秒），即时模式返回 0。
+   * 返回本段实际时长（秒），即时模式返回 0。
    */
   travelOrbit(leg: OrbitLeg, endLookAt: Vector3): number {
     this.startQuaternion.copy(this.quaternion);
-    // 终点必须与这一段自己声明的终点同源：
-    // - rail 段：目标节点的停靠位（`stanceOf`）；
-    // - entry 段：引导线的终点。
+    this.orientation.reset(this.startQuaternion);
+
+    // 终点与朝向都必须与这一段**自己的**终点同源：
+    // - rail 段：抵达机位（反向时是镜像位，由 `arrivalFrame` 给出）；
+    // - entry 段：这一段的 `to`。
     // 早期 entry 段固定用 `stanceOf(leg.toId)`，而引导线端点写死第一颗星，
     // 改道后两者不是同一个点，最后一帧只能靠 `position.copy(finalPosition)` 瞬移。
-    this.finalPosition.copy(
-      leg.kind === 'entry' ? leg.to : this.sampler.stanceOf(leg.toId) ?? this.position,
-    );
-    this.finalDirection.copy(endLookAt).sub(this.finalPosition);
+    const arrival = this.sampler.arrivalFrame(leg);
+    // 兜底终点：`arrivalFrame` 对合法航段恒有值，这里只是让类型收窄，
+    // 顺便保证「万一没有」也不会落到 undefined 上。
+    const legEnd =
+      leg.kind === 'entry' ? leg.to : this.sampler.sample(leg, 1).position;
+    this.finalPosition.copy(arrival ? arrival.position : legEnd);
 
-    if (this.finalDirection.lengthSq() < 0.5) {
-      this.finalDirection.copy(forwardOf(this.quaternion, this.scratchForward));
+    this.scratchDirection.subVectors(endLookAt, this.finalPosition);
+    if (this.scratchDirection.lengthSq() < 0.5) {
+      // 视线落点几乎与机位重合（极端构图）：退回「朝向前进方向」。
+      this.scratchDirection.copy(
+        arrival
+          ? arrival.travelDirection
+          : this.scratchDirection.subVectors(legEnd, this.position),
+      );
     }
-    this.finalDirection.normalize();
-
-    this.endQuaternion.copy(lookRotation(this.finalPosition, this.finalDirection).normalize());
+    this.scratchDirection.normalize();
+    this.endQuaternion
+      .copy(lookRotation(this.finalPosition, this.scratchDirection))
+      .normalize();
     sameHemisphere(this.startQuaternion, this.endQuaternion);
 
     // 起点偏差：正常情况下为 0（摄像机就停在上一个节点的停靠位）。
     const startSample = this.sampler.sample(leg, 0);
     this.deviation.copy(this.position).sub(startSample.position);
 
+    this.resolveWindows(leg, arrival ? arrival.travelDirection : this.scratchDirection);
+
     if (this.instant) {
       this.position.copy(this.finalPosition);
       this.previousPosition.copy(this.finalPosition);
       this.quaternion.copy(this.endQuaternion);
+      this.orientation.reset(this.endQuaternion);
+      this.lookTarget.copy(this.finalPosition).addScaledVector(this.scratchDirection, this.tuning.lookAhead.base);
       this.leg = null;
       this.traveling = false;
       this.paused = false;
@@ -224,7 +373,7 @@ export class CameraMotion {
     }
 
     this.leg = leg;
-    this.duration = Math.max(EPS, leg.duration);
+    this.duration = Math.max(EPS, this.adjustment.actual);
     this.elapsed = 0;
     this.progress = 0;
     this.speed = 0;
@@ -232,6 +381,159 @@ export class CameraMotion {
     this.paused = false;
 
     return this.duration;
+  }
+
+  /**
+   * 算两个融合窗口，并据此决定是否需要延长航段时长。
+   *
+   * 需要的转向角有两处：
+   * - 出发：从当前真实视线转到本段前进方向；
+   * - 抵达：从前进方向转到目标构图。
+   *
+   * 反向航段的出发转向是 180°——这不是缺陷，是「回头」这件事实。
+   * 按 95°/s 算它需要约 1.9 秒；若基础时长不够，就把时长延长到够，
+   * 而不是让末帧硬转过去。
+   */
+  private resolveWindows(leg: OrbitLeg, endTravelDirection: Vector3): void {
+    const { orientation } = this.tuning;
+
+    // 出发方向：用本段 s=0 处的前视点推出朝向，而不是直接拿切向——
+    // 伴轨横移会让「切向」与「实际该看的方向」差十几度。
+    const startRailU = leg.kind === 'rail' ? leg.uFrom : null;
+    const startLook = resolveLookAhead(
+      this.sampler,
+      leg,
+      this.position,
+      startRailU,
+      0,
+      this.tuning,
+    );
+    const startDirection = this.scratchPosition.subVectors(startLook.target, this.position);
+    forwardOf(this.startQuaternion, this.scratchForward);
+
+    const introTurn =
+      startDirection.lengthSq() < 1e-9
+        ? 0
+        : angleBetweenDirections(this.scratchForward, startDirection.normalize());
+
+    const endForward = this.scratchDirection; // 已归一化：终点视线方向
+    const budget = this.measureTurnBudget(leg, endTravelDirection, endForward);
+    const outroTurn = budget.outro;
+
+    const introSeconds = Math.min(
+      orientation.introMax,
+      Math.max(orientation.introMin, turnSeconds(introTurn, orientation.maxTurnRate)),
+    );
+    const outroSeconds = Math.min(
+      orientation.outroMax,
+      Math.max(orientation.outroMin, turnSeconds(outroTurn, orientation.maxTurnRate)),
+    );
+
+    const base = leg.duration;
+    // 巡航段本身也要转向：真实路线的相邻航段方向差约 87°，跨多节点时
+    // 累计超过 400°。按 3.4 秒上限飞完，就是 150°/s 的均值、220°/s 的峰值
+    // ——远超 95°/s 的上限，镜头只能一路滞后。
+    // 所以时长还要被「这段路总共要转多少度」约束，而不是只看两端。
+    // 均值口径不够：转角集中在急弯处，最陡那一段的瞬时率可能是均值的三四倍。
+    // 这里用「最陡一段」定时长，并按 easing 导数峰值折算成瞬时口径。
+    const steepestSeconds = (budget.steepest / orientation.maxTurnRate) * EASE_IN_OUT_CUBIC_PEAK_RATE;
+    const cruiseSeconds = Math.max(
+      turnSeconds(budget.cruise, orientation.maxTurnRate),
+      steepestSeconds,
+    );
+    const required = introSeconds + outroSeconds + Math.max(orientation.minCruise, cruiseSeconds);
+    // 上限不是「不想等」，而是「慢到爬也不行」：航段时长超过基础时长两倍半、
+    // 或超过 8 秒之后，宁可让镜头在急弯处滞后，也不要让一次飞行变成慢动作。
+    // 触到上限的航段会被如实记进 `DurationAdjustment.capped`。
+    const ceiling = Math.max(base * TURN_DURATION_FACTOR, Math.min(base, MAX_TURN_DURATION));
+    const actual = Math.max(base, Math.min(required, ceiling));
+
+    // 窗口按实际时长折算成进度，并保证「出发窗口」永远早于「抵达窗口」。
+    // 时长延长已经保证 introSeconds + outroSeconds + minCruise ≤ actual，
+    // 所以这里两段不会相交；夹紧只是为了防御浮点边界。
+    let intro = clamp(introSeconds / Math.max(EPS, actual), 0.02, 0.6);
+    let outro = clamp(1 - outroSeconds / Math.max(EPS, actual), 0.4, 0.98);
+    if (intro > outro - 0.02) {
+      const middle = (intro + outro) / 2;
+      intro = middle - 0.01;
+      outro = middle + 0.01;
+    }
+
+    this.introEnd = intro;
+    this.outroStart = outro;
+    this.adjustment = {
+      base,
+      actual,
+      introTurnDeg: (introTurn * 180) / Math.PI,
+      outroTurnDeg: (outroTurn * 180) / Math.PI,
+      cruiseTurnDeg: (budget.cruise * 180) / Math.PI,
+      capped: required > ceiling + 1e-6,
+      reason: actual > base + 1e-6 ? 'turn' : 'none',
+    };
+  }
+
+  /**
+   * 这一段路要转多少度：两个数，都按**整个四元数**算，不按方向夹角算。
+   *
+   * - `outro`：从路径标架转到目标构图。为什么不能只比方向——抵达构图的
+   *   滚转由 `lookRotation` 定，飞行中的滚转来自平行传输标架，两者在近极点
+   *   可以差几十度（实测 47°）。只算方向夹角会把这个差当成「零转角」，
+   *   抵达窗口被压到 0.32 秒，95°/s 只够转 30°，剩下 17° 只能靠末帧硬转。
+   * - `cruise`：巡航途中的**累计**转向。真实路线相邻航段方向差约 87°，
+   *   跨多节点时累计 400° 以上；不把它算进时长，镜头只能一路滞后。
+   *
+   * 做法：沿本段取 32 个采样点，按求解器**同一条规则**（最小弧搬运上方向）
+   * 推出每个点的路径标架朝向，累加相邻方向的夹角，并取「标架 → 目标构图」
+   * 的最大四元数夹角。
+   */
+  private measureTurnBudget(
+    leg: OrbitLeg,
+    endTravelDirection: Vector3,
+    endForward: Vector3,
+  ): { outro: number; cruise: number; steepest: number } {
+    const up = this.scratchUp;
+    const forward = this.scratchFrameForward;
+    const desired = this.scratchDesired;
+    const rotation = new Quaternion();
+    const basis = new Quaternion();
+    const look: LookAheadResult = { target: new Vector3(), u: null, distance: 0, requested: 0 };
+
+    up.set(0, 1, 0).applyQuaternion(this.startQuaternion).normalize();
+    forward.set(0, 0, -1).applyQuaternion(this.startQuaternion).normalize();
+    orthonormalizeUp(forward, up, up);
+
+    const steps = 32;
+    let outro = angleBetweenDirections(endTravelDirection, endForward);
+    let cruise = 0;
+    let steepest = 0;
+
+    for (let index = 1; index <= steps; index += 1) {
+      const s = index / steps;
+      const sample = this.sampler.sample(leg, s);
+
+      resolveLookAhead(this.sampler, leg, sample.position, sample.u, 0, this.tuning, look);
+      desired.subVectors(look.target, sample.position);
+
+      if (desired.lengthSq() < 1e-12) continue;
+
+      desired.normalize();
+      const step = angleBetweenDirections(forward, desired);
+      cruise += step;
+      // 每单位进度上的转角：急弯处这一步会远大于平均值，
+      // 而「会不会撞上角速度上限」只取决于最陡的那一段。
+      steepest = Math.max(steepest, step * steps);
+      minimalArcRotation(forward, desired, rotation);
+      up.applyQuaternion(rotation);
+      orthonormalizeUp(desired, up, up);
+      forward.copy(desired);
+
+      if (s < 0.5) continue;
+
+      basisQuaternion(forward, up, basis);
+      outro = Math.max(outro, angleBetweenQuaternions(basis, this.endQuaternion));
+    }
+
+    return { outro, cruise, steepest };
   }
 
   /** 暂停：冻结时钟，其余全部保留。 */
@@ -275,6 +577,7 @@ export class CameraMotion {
 
     if (this.paused) {
       // 冻结：位置、朝向、elapsed、轨段、目标全部不动。
+      // 朝向求解器的标架与阻尼状态也一并停住——恢复后从同一帧接着走。
       this.speed = 0;
       return this.emit(false);
     }
@@ -303,26 +606,32 @@ export class CameraMotion {
     // 接轨（起点与计划不一致）的窗口里这个数会偏大，这正是复审想看到的。
     this.railOffset = sample.u === null ? null : this.position.distanceTo(sample.rail);
 
-    // 朝向 = 起止机位的一次四元数球面插值。
-    //
-    // 为什么不是「出发视线 → 前进切线 → 终点视线」的三段串联：
-    // 抵达机位都在节点后方，终点视线几乎总是指向航线纵深（同为 -Z 方向），
-    // 而反向行程（点回身后的一颗星）的切线恰好反向。把切线当中间航点，
-    // 镜头就必须先转 180° 再转回来——实测单帧转角可达 96°。
-    //
-    // 为什么也不是「视线方向 slerp + 世界向上建基」：
-    // 本项目的星体分布在很大的垂直区间里，个别航段的视线会掠过近天底
-    // （实测俯仰 -79°）。这时「世界向上」在视轴上投影几乎为零，基向量
-    // 绕视轴的自转速度发散，实测单帧转角尖峰达 29.8°（约 1700°/s），
-    // 肉眼就是镜头猛地一扭。改成直接插值四元数后，角速度只由两端夹角与
-    // 权重曲线决定，全程恒定且有界，端点与原来逐位相同。
-    //
-    // 权重按线性时间来取，不用 `eased`：`easeInOutCubic` 与 smoothstep 的
-    // 峰值都在中点，两者相乘会把角速度峰值放大到 4.5 倍——在 140° 的回头
-    // 航段上实测 8.6°/帧（约 520°/s）。改用 raw 后只剩 smoothstep 一个峰，
-    // 同段实测 2.7°/帧，转身均匀铺满整段，不再在中点甩一下。
-    const settleWeight = smoothstep(0.05, 0.95, raw);
-    this.quaternion.slerpQuaternions(this.startQuaternion, this.endQuaternion, settleWeight);
+    // 动态前视：看向「路的前方」，而不是插值两端机位。
+    const look = resolveLookAhead(
+      this.sampler,
+      leg,
+      this.position,
+      this.railU,
+      this.speed,
+      this.tuning,
+      this.lookAhead,
+    );
+    this.lookTarget.copy(look.target);
+
+    this.orientation.solve(
+      {
+        position: this.position,
+        lookTarget: this.lookTarget,
+        startQuaternion: this.startQuaternion,
+        endQuaternion: this.endQuaternion,
+        raw,
+        introEnd: this.introEnd,
+        outroStart: this.outroStart,
+        delta: dt,
+        tuning: this.tuning.orientation,
+      },
+      this.quaternion,
+    );
 
     this.speed = dt > 0 ? this.position.distanceTo(this.previousPosition) / dt : 0;
 
@@ -330,8 +639,12 @@ export class CameraMotion {
 
     if (arrived) {
       // 收尾对齐到精确解，避免累积误差让构图每段漂一点点。
+      // 「对齐」不是「硬转」：末段阻尼已经把残差收敛到零，这里量出来的角度
+      // 就是证据——它同时是测试判据（见 `arrivalSnapAngle`）。
+      this.arrivalSnap = angleBetweenQuaternions(this.quaternion, this.endQuaternion);
       this.position.copy(this.finalPosition);
       this.quaternion.copy(this.endQuaternion);
+      this.orientation.reset(this.endQuaternion);
       this.traveling = false;
       this.paused = false;
       this.progress = 1;

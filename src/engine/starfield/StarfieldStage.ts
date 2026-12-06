@@ -8,11 +8,12 @@ import { IGNITION_SECONDS, type StarNodeSpec } from '../nodes/StarNodeConfig';
 import { projectNodes, type ProjectedNode } from '../nodes/StarNodeInteraction';
 import {
   createOrbitPlan,
+  resolveArrivalFrame,
   segmentsCovering,
+  type ArrivalFrame,
   type OrbitPlan,
-  type OrbitStance,
 } from '../orbit/OrbitPlan';
-import { isAtStance, resolveTravelDecision } from '../orbit/leg-resolution';
+import { isAtArrivalFrame, resolveTravelDecision } from '../orbit/leg-resolution';
 import { OrbitSampler } from '../orbit/OrbitSampler';
 
 import { ArrivalWindow } from './ArrivalWindow';
@@ -301,7 +302,7 @@ export class StarfieldStage {
 
   private overviewQuaternion(): Quaternion {
     const overview = this.plan.overview;
-    const direction = new Vector3().subVectors(this.lookAtFor(overview), overview.position).normalize();
+    const direction = new Vector3().subVectors(this.lookAtFor(overview.lookAt), overview.position).normalize();
     return lookRotation(overview.position, direction);
   }
 
@@ -321,7 +322,7 @@ export class StarfieldStage {
       return;
     }
 
-    const endLookAt = this.lookAtFor(stance);
+    const endLookAt = this.lookAtFor(stance.lookAt);
     const pose = {
       position: this.motion.getPosition(),
       quaternion: this.motion.getQuaternion(),
@@ -329,11 +330,16 @@ export class StarfieldStage {
 
     // 重复选择同一颗已经揭晓的星：什么都不该发生。
     // 旧实现会 `arrivalWindow.reset()` 再 `arm()`，等于把祝福第二次弹出来。
+    //
+    // 判据要**两侧都试**：抵达后 `currentRailU` 恰好等于 `stance.u`，
+    // 「目标在哪一侧」这个判断会翻回 false。若只比对正向抵达位，从反方向
+    // 飞来的镜头会被判成「没到」，进而重放一次揭晓——这正是本次改动
+    // 引入的新风险，所以交给 `isAtNodeArrival` 两侧都比。
     if (
       this.arrivedNode === nodeId &&
       this.arrivalWindow.phase === 'settled' &&
       !this.motion.isTraveling &&
-      isAtStance(stance, endLookAt, pose)
+      this.isAtNodeArrival(nodeId, pose)
     ) {
       this.scene.nodeRenderer.setFocus(nodeId);
       return;
@@ -363,9 +369,10 @@ export class StarfieldStage {
     }
 
     if (decision.kind === 'arrive') {
-      // 只有位姿真的就在停靠位上（位置 ≤1e-3、朝向 ≤0.02rad）才走到这里，
+      // 只有位姿真的就在抵达位上（位置 ≤1e-3、朝向 ≤0.02rad）才走到这里，
       // 所以下面这次对齐的幅度是有界的、肉眼不可见的——不是「无条件 snapTo」。
-      this.applyStance(decision.stance);
+      // 用 `frame` 而不是 `stance`：反向抵达时位置在星星的另一侧。
+      this.applyArrivalFrame(decision.frame);
       this.completeArrival(nodeId);
       return;
     }
@@ -466,7 +473,15 @@ export class StarfieldStage {
       return;
     }
 
-    this.applyStance(stance);
+    // 刷新恢复没有「从哪边来」的信息，沿用正向抵达位（与 `plan.stances` 同一个点，
+    // 也与首次入场走同一条路径），保证深链进入的构图与飞过去时一致。
+    const frame = resolveArrivalFrame(this.plan, nodeId, false);
+
+    if (!frame) {
+      return;
+    }
+
+    this.applyArrivalFrame(frame);
     this.scene.nodeRenderer.setFocus(nodeId);
     this.scene.nodeRenderer.ignite(nodeId, this.arrivalWindow.now);
     this.scene.setTrailIntensity(0.24, 0.86);
@@ -644,17 +659,47 @@ export class StarfieldStage {
     this.canvas.remove();
   }
 
-  private lookAtFor(stance: OrbitStance): Vector3 {
+  /**
+   * 构图偏移：竖屏 / 桌面的视线落点不同。
+   *
+   * 参数是**轨道落点**而不是停靠位——因为抵达位会随方向换到星星两侧，
+   * 视线落点却始终是那颗星本身。两者分开之后，反向抵达不需要另算一套构图。
+   */
+  private lookAtFor(railPoint: Vector3): Vector3 {
     const portrait = this.camera.aspect < 1;
     const offset = portrait ? CAMERA_TUNING.portraitLookOffset : CAMERA_TUNING.desktopLookOffset;
 
-    return stance.lookAt.clone().add(new Vector3(offset[0], offset[1], offset[2]));
+    return railPoint.clone().add(new Vector3(offset[0], offset[1], offset[2]));
   }
 
-  private applyStance(stance: OrbitStance): void {
-    const direction = new Vector3().subVectors(this.lookAtFor(stance), stance.position).normalize();
-    const quaternion = lookRotation(stance.position, direction);
-    this.motion.setPose(stance.position, quaternion, stance.u);
+  /** 把镜头直接放到某个抵达位（位置 + 朝向 + 轨道参数三者同源）。 */
+  private applyArrivalFrame(frame: ArrivalFrame): void {
+    const direction = new Vector3().subVectors(this.lookAtFor(frame.railPoint), frame.position).normalize();
+    const quaternion = lookRotation(frame.position, direction);
+    this.motion.setPose(frame.position, quaternion, frame.u);
+  }
+
+  /**
+   * 位姿是否停在这颗星的抵达位上——**两个方向都试**。
+   *
+   * `plan.stances` 只定义正向抵达位；从反方向飞来时镜头停在星星另一侧，
+   * 两者相差两倍的 `arrivalDistance`。调用方（重复选择守卫）手上没有
+   * 「上次从哪边来」的记录，所以这里两侧都算一遍，命中任一侧即可。
+   * 两个 frame 都由计划确定性生成，不引入额外状态。
+   */
+  private isAtNodeArrival(nodeId: string, pose: { position: Vector3; quaternion: Quaternion }): boolean {
+    const stance = this.plan.stances.get(nodeId);
+
+    if (!stance) {
+      return false;
+    }
+
+    const lookAt = this.lookAtFor(stance.lookAt);
+
+    return [false, true].some((backward) => {
+      const frame = resolveArrivalFrame(this.plan, nodeId, backward);
+      return frame !== null && isAtArrivalFrame(frame, lookAt, pose);
+    });
   }
 
   private completeArrival(nodeId: string): void {

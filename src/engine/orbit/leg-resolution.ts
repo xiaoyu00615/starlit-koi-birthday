@@ -6,6 +6,8 @@ import {
   createEntryLeg,
   createOrbitLegFromU,
   createSettleEntryLeg,
+  resolveArrivalFrame,
+  type ArrivalFrame,
   type OrbitLeg,
   type OrbitPlan,
   type OrbitStance,
@@ -41,7 +43,7 @@ export type TravelPose = {
 };
 
 export type TravelDecision =
-  | { kind: 'arrive'; reason: 'at-stance'; stance: OrbitStance }
+  | { kind: 'arrive'; reason: 'at-stance'; stance: OrbitStance; frame: ArrivalFrame }
   | { kind: 'travel'; reason: 'rail' | 'entry' | 'settle-entry'; leg: OrbitLeg };
 
 /** 抵达该节点时镜头应有的朝向（含竖屏 / 桌面视线偏移，由调用方给定 lookAt）。 */
@@ -68,12 +70,38 @@ export function isAtStance(stance: OrbitStance, endLookAt: Vector3, pose: Travel
 }
 
 /**
+ * 镜头是否真的停在**这一侧**的抵达位上。
+ *
+ * 与 `isAtStance` 的区别只有一处：位置与朝向都取自 `ArrivalFrame`，
+ * 于是反向抵达（停在星星的前进方向一侧）也能被判对。
+ *
+ * 为什么必须区分：`plan.stances` 是按正向抵达定义的。若反向飞完仍拿它比对，
+ * 会得出「没到」——然后触发一段 14 个世界单位的绕飞，把镜头从星星前面
+ * 拽到后面去。那不是修复，是把「飞过星星」换成「绕到星星背后」。
+ */
+export function isAtArrivalFrame(
+  frame: ArrivalFrame,
+  lookAt: Vector3,
+  pose: TravelPose,
+): boolean {
+  if (pose.position.distanceTo(frame.position) > STANCE_POSITION_EPS) {
+    return false;
+  }
+  const direction = lookAt.clone().sub(frame.position);
+  if (direction.lengthSq() < 1e-9) {
+    return true;
+  }
+  const expected = lookRotation(frame.position, direction.normalize());
+  return angleBetween(expected, pose.quaternion) <= STANCE_ANGLE_EPS;
+}
+
+/**
  * 解析一次「飞向 toId」。
  *
  * 判定顺序刻意写成「先找正常航段，再逐级降级」，因为**只有最后一档才允许直接收尾**：
  *
  *   1. 有正常航段（rail / entry）→ 飞过去；
- *   2. 拿不到正常航段，但位姿确实就在停靠位上（位置 + 朝向双判据）→ `arrive`；
+ *   2. 拿不到正常航段，但位姿确实就在抵达位上（位置 + 朝向双判据）→ `arrive`；
  *   3. 拿不到正常航段，位姿还没到 → `settle-*`：一段真实存在、看得见的短途；
  *   4. 节点不存在 → `null`（保持既有语义）。
  *
@@ -97,27 +125,37 @@ export function resolveTravelDecision(
     return null;
   }
 
+  // 方向由「目标在轨道的哪一侧」决定：目标 u 落在当前位置之前就是反向。
+  // 这一位同时决定航段、抵达机位与收尾段，三处必须是同一个判断。
+  const backward = fromU !== null && stance.u < fromU;
+
   const leg =
     fromU === null
-      ? createEntryLeg(plan, toId, tuning, pose.position)
+      ? createEntryLeg(plan, toId, tuning, pose.position, backward)
       : createOrbitLegFromU(plan, fromU, toId, tuning);
 
   if (leg) {
     return { kind: 'travel', reason: leg.kind, leg };
   }
 
-  // 到这一步只说明「弧长 / 距离小于 0.35」，不说明已经站到停靠位上。
-  if (isAtStance(stance, endLookAt, pose)) {
-    return { kind: 'arrive', reason: 'at-stance', stance };
+  // 到这一步只说明「弧长 / 距离小于 0.35」，不说明已经站到抵达位上。
+  const frame = resolveArrivalFrame(plan, toId, backward, tuning);
+
+  if (frame && isAtArrivalFrame(frame, endLookAt, pose)) {
+    return { kind: 'arrive', reason: 'at-stance', stance, frame };
   }
 
   // 还没到：用一段从当前位姿出发的短途收尾，而不是凭空揭晓。
-  // 这段有真实长度、有可见时长，末帧落在停靠位上，全程连续。
-  const settle = createSettleEntryLeg(plan, toId, pose.position, tuning);
+  // 这段有真实长度、有可见时长，末帧落在抵达位上，全程连续。
+  const settle = createSettleEntryLeg(plan, toId, pose.position, tuning, backward);
 
-  if (settle) {
+  if (settle && frame) {
     return { kind: 'travel', reason: 'settle-entry', leg: settle };
   }
 
-  return { kind: 'arrive', reason: 'at-stance', stance };
+  if (frame) {
+    return { kind: 'arrive', reason: 'at-stance', stance, frame };
+  }
+
+  return null;
 }

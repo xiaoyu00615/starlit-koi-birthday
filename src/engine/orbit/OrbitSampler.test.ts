@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { CAMERA_TUNING } from '../camera/CameraConfig';
 
-import { createOrbitLeg, createOrbitPlan, type OrbitPlan } from './OrbitPlan';
+import { createOrbitLeg, createOrbitPlan, resolveArrivalFrame, type OrbitPlan } from './OrbitPlan';
 import { COMPANION, edgeWeight, OrbitSampler } from './OrbitSampler';
 
 /**
@@ -34,15 +34,22 @@ describe('端点必须等于停靠位', () => {
     expect(end.position.distanceTo(PLAN.stances.get('beta')!.position)).toBeLessThan(1e-6);
   });
 
-  it('反向 leg 的端点同样精确', () => {
+  it('反向 leg 的端点落在**反向抵达位**，不是正向停靠位', () => {
     const leg = createOrbitLeg(PLAN, 'gamma', 'alpha', CAMERA_TUNING)!;
+    const forward = PLAN.stances.get('alpha')!;
+    const backward = resolveArrivalFrame(PLAN, 'alpha', true, CAMERA_TUNING)!;
 
-    expect(
-      SAMPLER.sample(leg, 0).position.distanceTo(PLAN.stances.get('gamma')!.position),
-    ).toBeLessThan(1e-6);
-    expect(
-      SAMPLER.sample(leg, 1).position.distanceTo(PLAN.stances.get('alpha')!.position),
-    ).toBeLessThan(1e-6);
+    // 段首仍是出发机位（改道的起点就是镜头此刻所在处）。
+    expect(SAMPLER.sample(leg, 0).position.distanceTo(PLAN.stances.get('gamma')!.position))
+      .toBeLessThan(1e-6);
+
+    // 段尾是**这一侧**的抵达位。这是本次改动有意变更的契约：
+    // `plan.stances` 按「沿 u 增大方向抵达」定义，后撤到 `−tangent` 侧；
+    // 反向飞时那个位置在前进方向的**前方**，镜头会飞过星星再回头 180°。
+    // 所以反向抵达停在 `+tangent` 一侧，位置与正向停靠位相距 2 × arrivalDistance。
+    const end = SAMPLER.sample(leg, 1).position;
+    expect(end.distanceTo(backward.position)).toBeLessThan(1e-6);
+    expect(end.distanceTo(forward.position)).toBeCloseTo(CAMERA_TUNING.arrivalDistance * 2, 1);
   });
 });
 
@@ -95,12 +102,12 @@ describe('偏移上界', () => {
     const d = CAMERA_TUNING.arrivalDistance;
     const r = CAMERA_TUNING.arrivalRise;
     // 端点偏移 = √(d² + r² − 2·d·r·T.y)，|T.y| ≤ 1 时上确界是 d + r。
-    expect(COMPANION.maxOffset).toBeCloseTo(d + r, 10);
+    expect(COMPANION.endpointOffset).toBeCloseTo(d + r, 10);
 
     // 水平切向只是它的一个特例：早期版本把上界写成 √(d²+r²)，真线路上会破。
     const horizontal = Math.hypot(d, r);
-    expect(COMPANION.maxOffset).toBeGreaterThan(horizontal);
-    expect(COMPANION.maxOffset / horizontal).toBeLessThan(1.2);
+    expect(COMPANION.endpointOffset).toBeGreaterThan(horizontal);
+    expect(COMPANION.endpointOffset / horizontal).toBeLessThan(1.2);
   });
 
   it('端点偏移等于逐节点的精确解析值（不是「不超过上界」那么松）', () => {
@@ -115,7 +122,7 @@ describe('偏移上界', () => {
       );
 
       expect(SAMPLER.stanceOf(anchor.id)?.distanceTo(stance.position) ?? Infinity).toBeLessThan(1e-9);
-      expect(exact).toBeLessThanOrEqual(COMPANION.maxOffset + 1e-9);
+      expect(exact).toBeLessThanOrEqual(COMPANION.endpointOffset + 1e-9);
     }
   });
 
@@ -124,7 +131,7 @@ describe('偏移上界', () => {
 
     for (let index = 0; index <= 200; index += 1) {
       const sample = SAMPLER.sample(leg, index / 200);
-      expect(sample.offset).toBeLessThanOrEqual(COMPANION.maxOffset + 1e-6);
+      expect(sample.offset).toBeLessThanOrEqual(SAMPLER.maxOffset + 1e-6);
     }
   });
 

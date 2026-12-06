@@ -115,7 +115,7 @@ describe('停靠位：镜头停在节点前方多远', () => {
 
       expect(distance).toBeCloseTo(expected, 6);
       // 无论如何，停靠距离必须落在伴轨偏移的声明上界之内。
-      expect(distance).toBeLessThanOrEqual(COMPANION.maxOffset);
+      expect(distance).toBeLessThanOrEqual(COMPANION.endpointOffset);
     }
   });
 
