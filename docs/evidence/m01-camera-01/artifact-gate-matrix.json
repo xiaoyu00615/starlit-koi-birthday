@@ -1,0 +1,149 @@
+{
+  "generatedAt": "2026-12-06T15:08:26.790Z",
+  "commit": null,
+  "scope": "本文件记录上传**决策**在本地真实 CLI 进程上的行为；远程 upload-artifact 的实际行为由 scratch 分支的真实 CI 运行单独取证。",
+  "canary": {
+    "variable": "MEMORIA_CANARY_TOKEN",
+    "valueShape": "canary-FAKE-not-a-real-key-…（虚构值，不是真实密钥）"
+  },
+  "cases": [
+    {
+      "id": "allow-all-ready",
+      "expectation": "允许上传",
+      "signals": {
+        "browser": "failure",
+        "sanitize": "success",
+        "scan": "success"
+      },
+      "packageExit": 0,
+      "stagedCount": 2,
+      "stagedCategories": {
+        "sanitized-json": 1,
+        "text": 1,
+        "image": 1,
+        "video": 0,
+        "archive": 1,
+        "oversize": 0,
+        "unknown": 0
+      },
+      "excludedBinaries": [
+        "image",
+        "archive"
+      ],
+      "decision": {
+        "exitCode": 0,
+        "allow": "true",
+        "reason": "四项条件齐备，上传 2 个已审文件",
+        "staged": "2"
+      },
+      "passed": true
+    },
+    {
+      "id": "deny-scan-failed",
+      "expectation": "禁止上传",
+      "signals": {
+        "browser": "failure",
+        "sanitize": "success",
+        "scan": "failure"
+      },
+      "stagedCount": 2,
+      "decision": {
+        "exitCode": 0,
+        "allow": "false",
+        "reason": "产物安全扫描结果为 failure：扫描未通过或被跳过，禁止上传",
+        "staged": "2"
+      },
+      "passed": true
+    },
+    {
+      "id": "deny-sanitize-failed",
+      "expectation": "禁止上传",
+      "signals": {
+        "browser": "failure",
+        "sanitize": "failure",
+        "scan": "success"
+      },
+      "packageExit": 1,
+      "blockedFiles": [
+        {
+          "path": "playwright-report/env-dump.txt",
+          "rule": "credential-env-pair",
+          "count": 1
+        }
+      ],
+      "decision": {
+        "exitCode": 0,
+        "allow": "false",
+        "reason": "清洗步骤结果为 failure：未完成安全序列化，禁止上传",
+        "staged": "0"
+      },
+      "passed": true
+    },
+    {
+      "id": "deny-no-staged",
+      "expectation": "禁止上传",
+      "signals": {
+        "browser": "failure",
+        "sanitize": "success",
+        "scan": "success"
+      },
+      "stagedCount": 0,
+      "decision": {
+        "exitCode": 0,
+        "allow": "false",
+        "reason": "暂存目录内没有已审产物：不产生空 artifact",
+        "staged": "0"
+      },
+      "passed": true
+    },
+    {
+      "id": "deny-tests-passed",
+      "expectation": "禁止上传",
+      "signals": {
+        "browser": "success",
+        "sanitize": "success",
+        "scan": "success"
+      },
+      "decision": {
+        "exitCode": 0,
+        "allow": "false",
+        "reason": "浏览器测试通过：不产生也不上传失败报告",
+        "staged": "2"
+      },
+      "passed": true
+    },
+    {
+      "id": "deny-scan-skipped",
+      "expectation": "禁止上传",
+      "signals": {
+        "browser": "failure",
+        "sanitize": "success",
+        "scan": "skipped"
+      },
+      "decision": {
+        "exitCode": 0,
+        "allow": "false",
+        "reason": "产物安全扫描结果为 skipped：扫描未通过或被跳过，禁止上传",
+        "staged": "2"
+      },
+      "passed": true
+    },
+    {
+      "id": "deny-cancelled",
+      "expectation": "禁止上传",
+      "signals": {
+        "browser": "cancelled",
+        "sanitize": "success",
+        "scan": "success"
+      },
+      "decision": {
+        "exitCode": 0,
+        "allow": "false",
+        "reason": "浏览器测试结果为 cancelled，不等于 failure：不上传",
+        "staged": "2"
+      },
+      "passed": true
+    }
+  ],
+  "allPassed": true
+}

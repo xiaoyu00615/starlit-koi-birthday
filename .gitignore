@@ -13,6 +13,9 @@ test-results/
 blob-report/
 .playwright/
 
+# 已审证据暂存目录（CI 里由 evidence:package 生成后上传）
+artifacts/
+
 # env
 .env
 .env.*

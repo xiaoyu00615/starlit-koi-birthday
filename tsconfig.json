@@ -26,5 +26,9 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "tests"]
+  "include": ["src", "tests"],
+  // `tests/node/` 跑的是 CLI 进程（`node:fs` / `node:child_process`），
+  // 归 tsconfig.node.json 管。放进浏览器侧 program 会把 Node 全局塞进来，
+  // 反而污染 `src` 的类型环境（同一个文件在两套 lib 下编译会得出两种结论）。
+  "exclude": ["tests/node"]
 }

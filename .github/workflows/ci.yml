@@ -68,32 +68,44 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: 浏览器测试
+        id: browser
         run: npm run test:e2e
 
-      # artifact 上传前先洗一遍：Playwright 的 JSON reporter 会把整份 config
-      # （含 webServer.env）写进报告，直接上传等于把环境变量发到 Actions。
-      - name: 清洗可上传证据
+      # 打包：先洗（剥掉整份 config、逐字符串脱敏），再按白名单分类。
+      # 只有**文本可审**的产物会被拷进 artifacts/evidence；图片 / 视频 / trace
+      # 压缩包 / 超大文件一律只记录、不进暂存目录——扫描器读不了它们的字节，
+      # 「扫描通过」对它们没有意义。
+      - name: 打包已审证据
+        id: package
+        if: always()
+        run: npm run evidence:package
+
+      # 扫的是**暂存目录**，不是原始输出目录：
+      # 原始目录里的二进制本来就不该出门，扫它只会得到「跳过 40 个」的假安心。
+      - name: 证据安全检查（暂存目录）
+        id: scan
+        if: always()
+        run: npm run evidence:check -- artifacts/evidence
+
+      # 上传与否在这里显式决定。旧写法 `if: failure()` 是失败开放的：
+      # 安全扫描失败同样让 failure() 成立，于是扫描器刚判定不安全的那批文件
+      # 反而被上传。现在只有四项条件同时成立才放行。
+      - name: 上传门禁
+        id: gate
         if: always()
         run: |
-          for dir in playwright-report test-results; do
-            [ -d "$dir" ] || continue
-            find "$dir" -type f -name '*.json' -print0 | while IFS= read -r -d '' file; do
-              node scripts/m01fc-sanitize-report.mjs "$file" "$file"
-            done
-          done
+          node scripts/m01fc-artifact-gate.mjs \
+            --browser "${{ steps.browser.outcome }}" \
+            --sanitize "${{ steps.package.outcome }}" \
+            --scan "${{ steps.scan.outcome }}" \
+            --manifest artifacts/evidence/evidence-manifest.json
 
-      - name: 证据安全检查（artifact）
-        if: always()
-        run: |
-          for dir in playwright-report test-results; do
-            [ -d "$dir" ] || continue
-            node scripts/m01fc-check-evidence.mjs "$dir"
-          done
-
+      # 只上传已审暂存目录；`if-no-files-found: error` 保证不会静默产生空 artifact。
       - name: 上传失败报告
-        if: failure()
+        if: steps.gate.outputs.allow == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: playwright-report/
+          path: artifacts/evidence/
           retention-days: 7
+          if-no-files-found: error

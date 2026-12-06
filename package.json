@@ -18,6 +18,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "evidence:check": "node scripts/m01fc-check-evidence.mjs",
+    "evidence:package": "node scripts/m01fc-package-evidence.mjs",
+    "artifact:gate": "node scripts/m01fc-artifact-gate.mjs",
     "report:sanitize": "node scripts/m01fc-sanitize-report.mjs"
   },
   "dependencies": {
