@@ -1,0 +1,176 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/Workspace/projects/memoria-web[39m
+
+ [31m❯[39m src/features/journey/state/fallback-arrival.test.ts [2m([22m[2m11 tests[22m[2m | [22m[31m8 failed[39m[2m)[22m[32m 18[2mms[22m[39m
+   [31m❯[39m FallbackArrivalClock：只在 UI 就绪之后消耗时间 [2m(11)[22m
+     [32m✓[39m 没有 arm（UI 未就绪）时，墙钟怎么走都不消耗预算[32m 2[2mms[22m[39m
+[31m     [31m×[31m arm 之后按墙钟消耗[39m[32m 6[2mms[22m[39m
+[31m     [31m×[31m 暂停冻结：冻结期间墙钟再走多久，余量都不变[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 恢复 = 从剩余量继续，不是重新计时[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 多次暂停 / 恢复总量守恒：消耗的只有真正在走的时间[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 重复 pause / arm 幂等：不会重复扣时，也不会把起点重置掉[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 换目标：预算补满并停下，等新的就绪信号[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 预算被一帧走完也不会变成负数，且耗尽后不再启动[39m[32m 1[2mms[22m[39m
+     [32m✓[39m 时钟不倒退：传入比起点更早的 now 不会把余量加回去[32m 1[2mms[22m[39m
+     [32m✓[39m NaN / Infinity 不污染状态[32m 0[2mms[22m[39m
+[31m     [31m×[31m 自定义预算生效[39m[32m 1[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 8 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/features/journey/state/fallback-arrival.test.ts[2m > [22mFallbackArrivalClock：只在 UI 就绪之后消耗时间[2m > [22marm 之后按墙钟消耗
+[31m[1mAssertionError[22m: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m src/features/journey/state/fallback-arrival.test.ts:[2m29:29[22m[39m
+    [90m 27|[39m     clock[33m.[39m[34marm[39m([34m1_000[39m)[33m;[39m
+    [90m 28|[39m
+    [90m 29|[39m     [34mexpect[39m(clock[33m.[39misRunning)[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m   |[39m                             [31m^[39m
+    [90m 30|[39m     [34mexpect[39m(clock[33m.[39m[34mremainingAt[39m([34m1_400[39m))[33m.[39m[34mtoBe[39m([33mFALLBACK_ARRIVAL_MS[39m [33m-[39m [34m400[39m)[33m;[39m
+    [90m 31|[39m     expect(clock.hasElapsedAt(1_000 + FALLBACK_ARRIVAL_MS - 1)).toBe(f…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/features/journey/state/fallback-arrival.test.ts[2m > [22mFallbackArrivalClock：只在 UI 就绪之后消耗时间[2m > [22m暂停冻结：冻结期间墙钟再走多久，余量都不变
+[31m[1mAssertionError[22m: expected 1200 to be 900 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 900[39m
+[31m+ 1200[39m
+
+[36m [2m❯[22m src/features/journey/state/fallback-arrival.test.ts:[2m41:31[22m[39m
+    [90m 39|[39m
+    [90m 40|[39m     [34mexpect[39m(clock[33m.[39misRunning)[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m 41|[39m     [34mexpect[39m(clock[33m.[39mremainingMs)[33m.[39m[34mtoBe[39m([33mFALLBACK_ARRIVAL_MS[39m [33m-[39m [34m300[39m)[33m;[39m
+    [90m   |[39m                               [31m^[39m
+    [90m 42|[39m     [34mexpect[39m(clock[33m.[39m[34mremainingAt[39m([34m10_000[39m))[33m.[39m[34mtoBe[39m([33mFALLBACK_ARRIVAL_MS[39m [33m-[39m [34m300[39m)[33m;[39m
+    [90m 43|[39m     [34mexpect[39m(clock[33m.[39m[34mhasElapsedAt[39m([34m10_000[39m))[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/features/journey/state/fallback-arrival.test.ts[2m > [22mFallbackArrivalClock：只在 UI 就绪之后消耗时间[2m > [22m恢复 = 从剩余量继续，不是重新计时
+[31m[1mAssertionError[22m: expected 1200 to be 800 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 800[39m
+[31m+ 1200[39m
+
+[36m [2m❯[22m src/features/journey/state/fallback-arrival.test.ts:[2m52:39[22m[39m
+    [90m 50|[39m     clock[33m.[39m[34mresume[39m([34m10_000[39m)[33m;[39m
+    [90m 51|[39m
+    [90m 52|[39m     [34mexpect[39m(clock[33m.[39m[34mremainingAt[39m([34m10_100[39m))[33m.[39m[34mtoBe[39m([33mFALLBACK_ARRIVAL_MS[39m [33m-[39m [34m400[39m)[33m;[39m
+    [90m   |[39m                                       [31m^[39m
+    [90m 53|[39m     expect(clock.hasElapsedAt(10_000 + (FALLBACK_ARRIVAL_MS - 300) - 1…
+    [90m 54|[39m     expect(clock.hasElapsedAt(10_000 + (FALLBACK_ARRIVAL_MS - 300))).t…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/features/journey/state/fallback-arrival.test.ts[2m > [22mFallbackArrivalClock：只在 UI 就绪之后消耗时间[2m > [22m多次暂停 / 恢复总量守恒：消耗的只有真正在走的时间
+[31m[1mAssertionError[22m: expected 1200 to be 850 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 850[39m
+[31m+ 1200[39m
+
+[36m [2m❯[22m src/features/journey/state/fallback-arrival.test.ts:[2m65:38[22m[39m
+    [90m 63|[39m     clock[33m.[39m[34mresume[39m([34m5_000[39m)[33m;[39m
+    [90m 64|[39m
+    [90m 65|[39m     [34mexpect[39m(clock[33m.[39m[34mremainingAt[39m([34m5_000[39m))[33m.[39m[34mtoBe[39m([33mFALLBACK_ARRIVAL_MS[39m [33m-[39m [34m350[39m)[33m;[39m
+    [90m   |[39m                                      [31m^[39m
+    [90m 66|[39m     [34mexpect[39m(clock[33m.[39m[34mremainingAt[39m([34m5_400[39m))[33m.[39m[34mtoBe[39m([33mFALLBACK_ARRIVAL_MS[39m [33m-[39m [34m750[39m)[33m;[39m
+    [90m 67|[39m   })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/features/journey/state/fallback-arrival.test.ts[2m > [22mFallbackArrivalClock：只在 UI 就绪之后消耗时间[2m > [22m重复 pause / arm 幂等：不会重复扣时，也不会把起点重置掉
+[31m[1mAssertionError[22m: expected 1200 to be 700 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 700[39m
+[31m+ 1200[39m
+
+[36m [2m❯[22m src/features/journey/state/fallback-arrival.test.ts:[2m73:36[22m[39m
+    [90m 71|[39m     clock[33m.[39m[34marm[39m([34m0[39m)[33m;[39m
+    [90m 72|[39m     clock[33m.[39m[34marm[39m([34m500[39m)[33m;[39m [90m// 第二次 arm 不得把起点推到 500[39m
+    [90m 73|[39m     [34mexpect[39m(clock[33m.[39m[34mremainingAt[39m([34m500[39m))[33m.[39m[34mtoBe[39m([33mFALLBACK_ARRIVAL_MS[39m [33m-[39m [34m500[39m)[33m;[39m
+    [90m   |[39m                                    [31m^[39m
+    [90m 74|[39m
+    [90m 75|[39m     clock[33m.[39m[34mpause[39m([34m500[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/features/journey/state/fallback-arrival.test.ts[2m > [22mFallbackArrivalClock：只在 UI 就绪之后消耗时间[2m > [22m换目标：预算补满并停下，等新的就绪信号
+[31m[1mAssertionError[22m: expected 1200 to be 100 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 100[39m
+[31m+ 1200[39m
+
+[36m [2m❯[22m src/features/journey/state/fallback-arrival.test.ts:[2m84:31[22m[39m
+    [90m 82|[39m     clock[33m.[39m[34marm[39m([34m0[39m)[33m;[39m
+    [90m 83|[39m     clock[33m.[39m[34mpause[39m([34m1_100[39m)[33m;[39m
+    [90m 84|[39m     [34mexpect[39m(clock[33m.[39mremainingMs)[33m.[39m[34mtoBe[39m([34m100[39m)[33m;[39m
+    [90m   |[39m                               [31m^[39m
+    [90m 85|[39m
+    [90m 86|[39m     clock[33m.[39m[34mretarget[39m()[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/features/journey/state/fallback-arrival.test.ts[2m > [22mFallbackArrivalClock：只在 UI 就绪之后消耗时间[2m > [22m预算被一帧走完也不会变成负数，且耗尽后不再启动
+[31m[1mAssertionError[22m: expected 500 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 500[39m
+
+[36m [2m❯[22m src/features/journey/state/fallback-arrival.test.ts:[2m96:39[22m[39m
+    [90m 94|[39m     clock[33m.[39m[34marm[39m([34m0[39m)[33m;[39m
+    [90m 95|[39m
+    [90m 96|[39m     [34mexpect[39m(clock[33m.[39m[34mremainingAt[39m([34m10_000[39m))[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m   |[39m                                       [31m^[39m
+    [90m 97|[39m     [34mexpect[39m(clock[33m.[39m[34mhasElapsedAt[39m([34m10_000[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m 98|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/features/journey/state/fallback-arrival.test.ts[2m > [22mFallbackArrivalClock：只在 UI 就绪之后消耗时间[2m > [22m自定义预算生效
+[31m[1mAssertionError[22m: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m src/features/journey/state/fallback-arrival.test.ts:[2m131:37[22m[39m
+    [90m129|[39m     clock[33m.[39m[34marm[39m([34m0[39m)[33m;[39m
+    [90m130|[39m     [34mexpect[39m(clock[33m.[39m[34mhasElapsedAt[39m([34m249[39m))[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m131|[39m     [34mexpect[39m(clock[33m.[39m[34mhasElapsedAt[39m([34m250[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m   |[39m                                     [31m^[39m
+    [90m132|[39m   })[33m;[39m
+    [90m133|[39m })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m8 failed[39m[22m[2m | [22m[1m[32m3 passed[39m[22m[90m (11)[39m
+[2m   Start at [22m 17:14:17
+[2m   Duration [22m 2.16s[2m (environment 78%, setup 17%, transform 3%, tests 1%)[22m

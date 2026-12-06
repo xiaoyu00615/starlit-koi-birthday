@@ -1,0 +1,204 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Users\\Administrator\\.workbuddy\\binaries\\node\\versions\\22.22.2-6\\node.exe",
+      "D:\\Workspace\\projects\\memoria-web\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "tests/e2e/journey-controls.spec.ts",
+      "-g",
+      "第一跳就能暂停",
+      "--reporter=json"
+    ],
+    "configFile": "D:\\Workspace\\projects\\memoria-web\\playwright.config.ts",
+    "rootDir": "D:/Workspace/projects/memoria-web/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/Workspace/projects/memoria-web/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "D:/Workspace/projects/memoria-web/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\Workspace\\projects\\memoria-web\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "chromium",
+        "testDir": "D:\\Workspace\\projects\\memoria-web\\tests\\e2e",
+        "snapshotDir": "D:\\Workspace\\projects\\memoria-web\\tests\\e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 60000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4173",
+          "trace": "on-first-retry",
+          "screenshot": "only-on-failure",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "chromium"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.2",
+    "workers": 4,
+    "webServer": {
+      "command": "npm run dev -- --host 127.0.0.1 --port 4173 --strictPort",
+      "url": "http://127.0.0.1:4173",
+      "reuseExistingServer": true,
+      "timeout": 120000
+    }
+  },
+  "suites": [
+    {
+      "title": "journey-controls.spec.ts",
+      "file": "journey-controls.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "P1-A 降级模式的首跳：UI 就绪之前不消耗预算",
+          "file": "journey-controls.spec.ts",
+          "line": 955,
+          "column": 6,
+          "specs": [
+            {
+              "title": "第一跳就能暂停：按住 1.5 秒不揭晓，恢复后恰好抵达一次，第二跳正常",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 150000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 4969,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m1050\u001b[39m\nReceived:   \u001b[31m775.2000000476837\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m1050\u001b[39m\nReceived:   \u001b[31m775.2000000476837\u001b[39m\n    at D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts:1013:50",
+                        "location": {
+                          "file": "D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts",
+                          "column": 50,
+                          "line": 1013
+                        },
+                        "snippet": " \u001b[90m 1011 |\u001b[39m     \u001b[36mconst\u001b[39m consumedBeforePause \u001b[33m=\u001b[39m marks\u001b[33m.\u001b[39mpausedAt\u001b[33m!\u001b[39m \u001b[33m-\u001b[39m marks\u001b[33m.\u001b[39mbuttonAt\u001b[33m!\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 1012 |\u001b[39m     expect(resumeToReveal)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 1013 |\u001b[39m     expect(resumeToReveal \u001b[33m+\u001b[39m consumedBeforePause)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m1_050\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m      |\u001b[39m                                                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 1014 |\u001b[39m\n \u001b[90m 1015 |\u001b[39m     \u001b[36mawait\u001b[39m expect(reveal(page))\u001b[33m.\u001b[39mtoHaveAttribute(\u001b[32m'data-node-id'\u001b[39m\u001b[33m,\u001b[39m \u001b[33mFIRST\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m25_000\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 1016 |\u001b[39m     \u001b[36mawait\u001b[39m expect(progress(page))\u001b[33m.\u001b[39mtoHaveText(\u001b[32m'01 / 07'\u001b[39m)\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts",
+                            "column": 50,
+                            "line": 1013
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m1050\u001b[39m\nReceived:   \u001b[31m775.2000000476837\u001b[39m\n\n  1011 |     const consumedBeforePause = marks.pausedAt! - marks.buttonAt!;\n  1012 |     expect(resumeToReveal).toBeGreaterThan(0);\n> 1013 |     expect(resumeToReveal + consumedBeforePause).toBeGreaterThan(1_050);\n       |                                                  ^\n  1014 |\n  1015 |     await expect(reveal(page)).toHaveAttribute('data-node-id', FIRST, { timeout: 25_000 });\n  1016 |     await expect(progress(page)).toHaveText('01 / 07');\n    at D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts:1013:50"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-06T09:13:53.975Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "D:\\Workspace\\projects\\memoria-web\\test-results\\journey-controls-P1-A-降级模式-3d218-按住-1-5-秒不揭晓，恢复后恰好抵达一次，第二跳正常-chromium\\test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "D:\\Workspace\\projects\\memoria-web\\test-results\\journey-controls-P1-A-降级模式-3d218-按住-1-5-秒不揭晓，恢复后恰好抵达一次，第二跳正常-chromium\\error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts",
+                        "column": 50,
+                        "line": 1013
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "f07df785dfea656227de-ff40c900774555b797d2",
+              "file": "journey-controls.spec.ts",
+              "line": 956,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-06T09:13:52.637Z",
+    "duration": 8593.841,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

@@ -1,0 +1,88 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/Workspace/projects/memoria-web[39m
+
+ [31m❯[39m src/engine/orbit/OrbitEntryRetarget.test.ts [2m([22m[2m11 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[32m 36[2mms[22m[39m
+   [31m❯[39m 入场段的目标：七个节点都能构造成正确的终点 [2m(3)[22m
+     [32m✓[39m 终点严格等于该节点的停靠位，长度就是起点到停靠位的直线距离[32m 3[2mms[22m[39m
+[31m     [31m×[31m 起点与终点非常接近时返回 null（不制造一段原地飞行）[39m[32m 6[2mms[22m[39m
+     [32m✓[39m 省略起点时行为不变：仍然是全景机位 → 该节点[32m 0[2mms[22m[39m
+   [31m❯[39m 入场段的采样：s=0 是真实起点，s=1 是目标停靠位 [2m(2)[22m
+[31m     [31m×[31m sample(0) 等于改道那一刻的位置，sample(1) 等于目标停靠位[39m[32m 1[2mms[22m[39m
+     [32m✓[39m 中途的采样点全在这条直线上（引导线就是路径本身）[32m 1[2mms[22m[39m
+   [32m✓[39m 入场改道：最后一帧不许瞬移 [2m(2)[22m
+     [32m✓[39m 采样终点与摄像机抵达帧的位置一致，整段没有超过速度上界的位移[32m 3[2mms[22m[39m
+     [32m✓[39m 起点 = 摄像机当前位姿：改道瞬间位置逐位不变[32m 0[2mms[22m[39m
+   [32m✓[39m 入场连续改道：不回全景起点、不跳变 [2m(1)[22m
+     [32m✓[39m 连续改三次目标，每帧位移都在上界内，且从未回到全景机位[32m 1[2mms[22m[39m
+   [31m❯[39m 入场引导线：画出来的线与镜头走的线是同一条 [2m(3)[22m
+     [32m✓[39m 渲染器顶点与采样器逐点一致（改道后同样一致）[32m 5[2mms[22m[39m
+[31m     [31m×[31m 摄像机整段都落在这条线上（脱线距离 < 1e-6）[39m[32m 1[2mms[22m[39m
+     [32m✓[39m 反复改道不遗留旧路径：顶点数恒定、全部落在最新那条线上、不新增几何[32m 11[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 3 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/engine/orbit/OrbitEntryRetarget.test.ts[2m > [22m入场段的目标：七个节点都能构造成正确的终点[2m > [22m起点与终点非常接近时返回 null（不制造一段原地飞行）
+[31m[1mAssertionError[22m: expected { kind: 'entry', …(7) } to be null[39m
+
+[32m- Expected:[39m
+null
+
+[31m+ Received:[39m
+{
+  "arcLength": 36.05333496889953,
+  "arrivalU": 0.1429050567831282,
+  "duration": 3.135072605991263,
+  "from": Vector3 {
+    "x": -14.903564248093645,
+    "y": 2.528439966970838,
+    "z": 22.535834193225032,
+  },
+  "fromId": "camera",
+  "kind": "entry",
+  "to": Vector3 {
+    "x": 8.926760110241883,
+    "y": 1.9185046237260703,
+    "z": -4.512023064481259,
+  },
+  "toId": "encounter",
+}
+
+[36m [2m❯[22m src/engine/orbit/OrbitEntryRetarget.test.ts:[2m134:70[22m[39m
+    [90m132|[39m   [34mit[39m([32m'起点与终点非常接近时返回 null（不制造一段原地飞行）'[39m[33m,[39m () [33m=>[39m {
+    [90m133|[39m     [35mconst[39m target [33m=[39m [34mstanceOf[39m([33mPLAN[39m[33m,[39m [32m'encounter'[39m)[33m.[39mposition[33m.[39m[34mclone[39m()[33m;[39m
+    [90m134|[39m     expect(createEntryLeg(PLAN, 'encounter', CAMERA_TUNING, target)).t…
+    [90m   |[39m                                                                      [31m^[39m
+    [90m135|[39m   })[33m;[39m
+    [90m136|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/engine/orbit/OrbitEntryRetarget.test.ts[2m > [22m入场段的采样：s=0 是真实起点，s=1 是目标停靠位[2m > [22msample(0) 等于改道那一刻的位置，sample(1) 等于目标停靠位
+[31m[1mAssertionError[22m: expected 7.037054175013384 to be less than 1e-12[39m
+[36m [2m❯[22m src/engine/orbit/OrbitEntryRetarget.test.ts:[2m154:45[22m[39m
+    [90m152|[39m
+    [90m153|[39m     [35mconst[39m at0 [33m=[39m [33mSAMPLER[39m[33m.[39m[34msample[39m(leg[33m,[39m [34m0[39m)[33m;[39m
+    [90m154|[39m     [34mexpect[39m(at0[33m.[39mposition[33m.[39m[34mdistanceTo[39m(paused))[33m.[39m[34mtoBeLessThan[39m([34m1e-12[39m)[33m;[39m
+    [90m   |[39m                                             [31m^[39m
+    [90m155|[39m     [90m// 入场段没有主轨道参数，也不该报伴轨偏移。[39m
+    [90m156|[39m     [34mexpect[39m(at0[33m.[39mu)[33m.[39m[34mtoBeNull[39m()[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/engine/orbit/OrbitEntryRetarget.test.ts[2m > [22m入场引导线：画出来的线与镜头走的线是同一条[2m > [22m摄像机整段都落在这条线上（脱线距离 < 1e-6）
+[31m[1mAssertionError[22m: expected 1.292623481781302 to be less than 0.000001[39m
+[36m [2m❯[22m src/engine/orbit/OrbitEntryRetarget.test.ts:[2m296:61[22m[39m
+    [90m294|[39m
+    [90m295|[39m     [35mfor[39m ([35mconst[39m position [35mof[39m positions) {
+    [90m296|[39m       expect(distanceToSegment(position, leg.from, leg.to)).toBeLessTh…
+    [90m   |[39m                                                             [31m^[39m
+    [90m297|[39m     }
+    [90m298|[39m   })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m8 passed[39m[22m[90m (11)[39m
+[2m   Start at [22m 17:14:48
+[2m   Duration [22m 1.48s[2m (environment 65%, setup 16%, transform 10%, import 6%, tests 3%)[22m
