@@ -1,15 +1,14 @@
 import { Color, Scene, type Vector3 } from 'three';
 
-import { buildRouteCurve, sampleRoute, type NodeAnchor } from '../camera/CameraPath';
 import { StarNodeRenderer } from '../nodes/StarNodeRenderer';
 import type { StarNodeSpec } from '../nodes/StarNodeConfig';
+import { createOrbitRenderer, type OrbitRenderer } from '../orbit/OrbitRenderer';
+import type { OrbitPlan } from '../orbit/OrbitPlan';
 import { createParticleField, type ParticleField } from '../particles/ParticleField';
 import {
   createNebulae,
-  createRouteTrail,
   createStarCloud,
   type NebulaField,
-  type RouteTrail,
   type StarCloud,
 } from '../scene/SceneObjects';
 
@@ -24,6 +23,8 @@ export type StarfieldSceneInput = {
   palette: StarfieldPalette;
   budget: StarfieldBudget;
   nodes: readonly StarNodeSpec[];
+  /** 轨道计划：可见星轨与摄像机取位共用这一份几何。 */
+  plan: OrbitPlan;
 };
 
 /**
@@ -41,7 +42,7 @@ export class StarfieldScene {
   private readonly brightStars: StarCloud;
   private readonly dust: ParticleField | null;
   private readonly nebulae: NebulaField;
-  private readonly trail: RouteTrail;
+  private readonly orbit: OrbitRenderer;
 
   private budget: StarfieldBudget;
 
@@ -100,15 +101,9 @@ export class StarfieldScene {
     });
     this.root.add(this.midStars.points);
 
-    const anchors: NodeAnchor[] = input.nodes.map((node) => ({
-      id: node.id,
-      position: node.position,
-    }));
-
-    const routeCurve = buildRouteCurve(anchors);
-    const sampled = sampleRoute(routeCurve, 520);
-    this.trail = createRouteTrail(sampled.points, palette);
-    this.root.add(this.trail.line);
+    // 星轨 = 轨道计划里的那条曲线，和摄像机取位用的完全是同一份几何。
+    this.orbit = createOrbitRenderer(input.plan, palette);
+    this.root.add(this.orbit.group);
 
     this.nodeRenderer = new StarNodeRenderer(input.nodes);
     this.root.add(this.nodeRenderer.group);
@@ -120,8 +115,22 @@ export class StarfieldScene {
   }
 
   /** 星轨亮度：首页低调，穿梭中抬亮。 */
-  setTrailIntensity(value: number): void {
-    this.trail.uniforms.uOpacity.value = value;
+  setTrailIntensity(idle: number, active: number): void {
+    this.orbit.setIntensity(idle, active);
+  }
+
+  /** 高亮当前正在使用的那几段轨（与摄像机取位用同一份 u 区间）。 */
+  setActiveOrbit(uFrom: number, uTo: number): void {
+    this.orbit.setActive(uFrom, uTo);
+  }
+
+  clearActiveOrbit(): void {
+    this.orbit.clearActive();
+  }
+
+  /** 当前被点亮的轨段 id，验收时用来确认「在飞的那条线」是哪几段。 */
+  getActiveOrbit(): string[] {
+    return this.orbit.getActiveSegments();
   }
 
   setViewport(pixelRatio: number, height: number): void {
@@ -144,7 +153,7 @@ export class StarfieldScene {
     this.brightStars.setTime(elapsed);
     this.dust?.setTime(elapsed);
 
-    this.trail.uniforms.uPhase.value = (elapsed * 0.055) % 1;
+    this.orbit.update(elapsed);
     this.nodeRenderer.update(elapsed, delta, cameraPosition);
   }
 
@@ -154,7 +163,7 @@ export class StarfieldScene {
     this.brightStars.dispose();
     this.dust?.dispose();
     this.nebulae.dispose();
-    this.trail.dispose();
+    this.orbit.dispose();
     this.nodeRenderer.dispose();
 
     this.root.clear();

@@ -11,7 +11,7 @@ import {
   journeyReducer,
   normalizeRestoredState,
   selectArrivedCount,
-  selectIsFinalNode,
+  selectCanComplete,
   selectNextNodeId,
   selectProgressLabel,
 } from './journey-machine';
@@ -59,7 +59,10 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   const arrive = useCallback((nodeId: StarNodeId) => dispatch({ type: 'arrive', nodeId }), []);
   const advance = useCallback(() => dispatch({ type: 'advance' }), []);
   const focusNode = useCallback((nodeId: StarNodeId) => dispatch({ type: 'focus', nodeId }), []);
+  const pause = useCallback(() => dispatch({ type: 'pause' }), []);
+  const resume = useCallback(() => dispatch({ type: 'resume' }), []);
   const complete = useCallback(() => dispatch({ type: 'complete' }), []);
+  const skip = useCallback(() => dispatch({ type: 'skip' }), []);
   const restart = useCallback(() => {
     clearJourneyState();
     dispatch({ type: 'restart', seed: createSeed() });
@@ -84,15 +87,19 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       nextNode: nextId ? getStarNode(nextId) : null,
       progressLabel: selectProgressLabel(state),
       arrivedCount: selectArrivedCount(state),
-      isFinal: selectIsFinalNode(state),
+      canComplete: selectCanComplete(state),
+      paused: state.paused,
       begin,
       arrive,
       advance,
       focusNode,
+      pause,
+      resume,
       complete,
+      skip,
       restart,
     };
-  }, [state, begin, arrive, advance, focusNode, complete, restart]);
+  }, [state, begin, arrive, advance, focusNode, pause, resume, complete, skip, restart]);
 
   return <JourneyContext.Provider value={value}>{children}</JourneyContext.Provider>;
 }

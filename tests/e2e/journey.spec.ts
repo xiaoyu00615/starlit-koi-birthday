@@ -14,6 +14,14 @@ const SECOND = 'encounter';
 const reveal = (page: Page) => page.locator('[data-testid="node-reveal"]');
 const progress = (page: Page) => page.getByTestId('journey-progress');
 
+/**
+ * 三维舞台（含 three.js）是懒加载块，Vite 开发服务器要现场转译。
+ * 冷启动实测 4–5s，默认 5s 期望超时会误判；放宽等待，断言强度不变。
+ */
+const STAGE_TIMEOUT = 25_000;
+
+const canvas = (page: Page) => page.locator('canvas[data-stage="starfield"]');
+
 async function waitForReveal(page: Page, nodeId?: string) {
   await expect(reveal(page)).toBeVisible({ timeout: 20_000 });
   if (nodeId) {
@@ -46,7 +54,7 @@ test.describe('首页：星域入口', () => {
     await expect(button).toBeVisible();
     await expect(button).toBeEnabled();
 
-    await expect(page.locator('canvas[data-stage="starfield"]')).toBeAttached();
+    await expect(canvas(page)).toBeAttached({ timeout: STAGE_TIMEOUT });
   });
 
   test('桌面视口没有纵向滚动，星光就是整个画面', async ({ page }) => {
@@ -249,7 +257,7 @@ test.describe('导航与前进后退', () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('给记忆一个');
-    await expect(page.locator('canvas[data-stage="starfield"]')).toBeAttached();
+    await expect(canvas(page)).toBeAttached({ timeout: STAGE_TIMEOUT });
 
     await page.goForward();
     await expect(page).toHaveURL(/\/journey$/);
@@ -326,7 +334,7 @@ test.describe('降级路径', () => {
     // Vite 开发服务器按需编译，并行跑 20 个 worker 时首次转译这个块实测要 4–5s，
     // 默认 5s 期望超时会误判。只放宽等待时间，断言的强度不变。
     const fallback = page.locator('[data-stage-status="unsupported"]');
-    await expect(fallback).toBeVisible({ timeout: 25_000 });
+    await expect(fallback).toBeVisible({ timeout: STAGE_TIMEOUT });
     await expect(fallback).toContainText('简化星空');
 
     // 关键：没有引擎回调，旅程也必须能走到抵达。

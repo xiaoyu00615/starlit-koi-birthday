@@ -77,6 +77,27 @@
   color: var(--memoria-champagne);
 }
 
+/* 跳过是逃生口，不是主操作：比星图更轻，避免误点。 */
+.skipButton {
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--memoria-ink-faint);
+  font: inherit;
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.skipButton:hover {
+  color: var(--memoria-champagne);
+}
+
+.status[data-phase='paused'] {
+  color: var(--memoria-champagne);
+}
+
 .directory {
   width: 100%;
   padding: var(--space-3);

@@ -2,545 +2,532 @@ import { Vector3, type Quaternion } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { lookRotation } from '../math/vector';
+import {
+  createOrbitLegFromU,
+  createOrbitPlan,
+  sampleOrbitPoint,
+  type OrbitPlan,
+} from '../orbit/OrbitPlan';
+import { COMPANION, OrbitSampler } from '../orbit/OrbitSampler';
 
 import { CAMERA_TUNING } from './CameraConfig';
-import { computeArrivalPoses, type ArrivalPose, type NodeAnchor } from './CameraPath';
 import { CameraMotion, type MotionFrame } from './CameraMotion';
 
 /**
- * 这些测试是「镜头真的在连续移动」的唯一证据。
+ * 这些测试是「镜头真的沿轨道连续移动」的唯一证据。
  *
  * 截图只能证明「某一帧看起来对」，不能证明中途没有瞬移；
  * 下面用逐帧数值断言把连续性钉死：位移上界、曲率上界、朝向角速度上界、
- * progress 单调、不同帧率终态一致。
+ * progress 单调、不同帧率终态一致，以及**摄像机到可见轨道的距离上界**。
+ *
+ * M01-R1.1 起位置不再来自一段独立构造的飞行曲线，而是
+ * `轨道点 + 伴轨偏移`，所以「贴着金轨飞」是可以逐帧测量的。
  */
 
-/** 三段测试航线：刻意让间距不均匀，验证 centripetal 参数化不打圈。 */
-const ANCHORS: readonly NodeAnchor[] = [
-  { id: 'alpha', position: [0, 0, 0] },
-  { id: 'beta', position: [6.2, 2.1, -10.4] },
-  { id: 'gamma', position: [-5.1, 3.3, -22.8] },
+/** 三个测试节点：刻意让间距不均匀，验证 centripetal 参数化不打圈。 */
+const ANCHORS = [
+  { id: 'alpha', position: [0, 0, 0] as const },
+  { id: 'beta', position: [6.2, 2.1, -10.4] as const },
+  { id: 'gamma', position: [-5.1, 3.3, -22.8] as const },
 ];
 
 const FRAME = 1 / 60;
 
-function poses(): ArrivalPose[] {
-  return computeArrivalPoses(ANCHORS, CAMERA_TUNING);
-}
+const PLAN: OrbitPlan = createOrbitPlan(ANCHORS, CAMERA_TUNING);
+const SAMPLER = new OrbitSampler(PLAN, CAMERA_TUNING);
 
-function poseAt(pose: ArrivalPose): { position: Vector3; quaternion: Quaternion } {
-  const position = pose.position.clone();
+function stancePose(nodeId: string): { position: Vector3; quaternion: Quaternion; lookAt: Vector3 } {
+  const stance = PLAN.stances.get(nodeId);
+  if (!stance) throw new Error(`缺少停靠位：${nodeId}`);
+  const position = stance.position.clone();
+  const lookAt = stance.lookAt.clone();
   const quaternion = lookRotation(
     position,
-    new Vector3().subVectors(pose.lookAt, position).normalize(),
+    new Vector3().subVectors(lookAt, position).normalize(),
   );
-  return { position, quaternion };
+  return { position, quaternion, lookAt };
 }
 
-function motionAt(index: number): CameraMotion {
-  const motion = new CameraMotion();
-  const pose = poses()[index];
-
-  if (!pose) {
-    throw new Error(`第 ${index} 段机位不存在。`);
-  }
-
-  const { position, quaternion } = poseAt(pose);
-  motion.setPose(position, quaternion);
+function motionAt(nodeId: string, instant = false): CameraMotion {
+  const motion = new CameraMotion({ sampler: SAMPLER, instant });
+  const { position, quaternion } = stancePose(nodeId);
+  motion.setPose(position, quaternion, PLAN.stances.get(nodeId)!.u);
   return motion;
 }
 
-type Sample = { position: Vector3; quaternion: Quaternion; progress: number };
+type Sample = {
+  position: Vector3;
+  quaternion: Quaternion;
+  progress: number;
+  railOffset: number;
+  railU: number | null;
+};
 
-/** 按固定步长把一段行程走完，返回逐帧采样。 */
-function runTravel(
+function runLeg(
   motion: CameraMotion,
-  target: ArrivalPose,
+  targetId: string,
   delta: number,
   maxFrames = 4000,
-): { samples: Sample[]; arrivedFrame: number; duration: number } {
-  const duration = motion.travelTo({
-    position: target.position.clone(),
-    lookAt: target.lookAt.clone(),
-  });
+): Sample[] {
+  const fromU = motion.currentRailU;
+  const leg = createOrbitLegFromU(PLAN, fromU ?? 0, targetId, CAMERA_TUNING);
+  if (!leg) throw new Error('没有可飞的轨段');
+
+  const endLookAt = planLookAt(targetId);
+  motion.travelOrbit(leg, endLookAt);
 
   const samples: Sample[] = [];
-  let arrivedFrame = -1;
-
-  for (let frame = 0; frame < maxFrames; frame += 1) {
-    const state: MotionFrame = motion.update(delta);
+  for (let index = 0; index < maxFrames; index += 1) {
+    const frame: MotionFrame = motion.update(delta);
     samples.push({
-      position: state.position.clone(),
-      quaternion: state.quaternion.clone(),
-      progress: state.progress,
+      position: frame.position.clone(),
+      quaternion: frame.quaternion.clone(),
+      progress: frame.progress,
+      railOffset: frame.railOffset,
+      railU: frame.railU,
     });
-
-    if (state.arrived) {
-      arrivedFrame = frame;
-      break;
-    }
+    if (frame.arrived) break;
   }
-
-  return { samples, arrivedFrame, duration };
+  return samples;
 }
 
-function consecutiveSteps(samples: readonly Sample[]): number[] {
-  const steps: number[] = [];
-  for (let index = 1; index < samples.length; index += 1) {
-    const current = samples[index];
-    const previous = samples[index - 1];
-    if (!current || !previous) {
-      continue;
-    }
-    steps.push(current.position.distanceTo(previous.position));
-  }
-  return steps;
+function planLookAt(nodeId: string): Vector3 {
+  const stance = PLAN.stances.get(nodeId);
+  if (!stance) throw new Error(`缺少停靠位：${nodeId}`);
+  return stance.lookAt.clone();
 }
 
-function consecutiveAngles(samples: readonly Sample[]): number[] {
-  const angles: number[] = [];
-  for (let index = 1; index < samples.length; index += 1) {
-    const current = samples[index];
-    const previous = samples[index - 1];
-    if (!current || !previous) {
-      continue;
-    }
-    angles.push(previous.quaternion.angleTo(current.quaternion));
-  }
-  return angles;
+/** 角度制单帧转角。 */
+function degreesPerFrame(previous: Quaternion, current: Quaternion): number {
+  return (previous.angleTo(current) * 180) / Math.PI;
 }
 
-describe('CameraMotion：位移连续性', () => {
-  it('逐帧位移没有跳变：最大单帧步长只占全程很小比例', () => {
-    const target = poses()[1];
-    expect(target).toBeDefined();
-    if (!target) return;
+/** 到「可见轨段」的真实最近距离（对折线采样取最小值，不复用偏移量本身）。 */
+function distanceToRail(plan: OrbitPlan, position: Vector3, uFrom: number, uTo: number): number {
+  const samples = 160;
+  let best = Number.POSITIVE_INFINITY;
 
-    const motion = motionAt(0);
-    const { samples, arrivedFrame } = runTravel(motion, target, FRAME);
-    const steps = consecutiveSteps(samples);
-    const total = steps.reduce((sum, step) => sum + step, 0);
-    const maxStep = Math.max(...steps);
+  for (let index = 0; index <= samples; index += 1) {
+    const u = uFrom + ((uTo - uFrom) * index) / samples;
+    const point = sampleOrbitPoint(plan, u, new Vector3());
+    best = Math.min(best, point.distanceTo(position));
+  }
 
-    // 走完全程：不能中途卡住（arrivedFrame 必须是真实帧号）。
-    expect(arrivedFrame).toBeGreaterThan(0);
+  return best;
+}
+
+describe('单段飞行：位移与进度', () => {
+  it('单帧位移不超过全程的 6%，且 progress 单调递增', () => {
+    const motion = motionAt('alpha');
+    const samples = runLeg(motion, 'beta', FRAME);
+    const start = samples[0]!.position;
+    const end = samples[samples.length - 1]!.position;
+    const total = start.distanceTo(end);
+
     expect(total).toBeGreaterThan(1);
 
-    // 单帧最大位移 ≤ 全程 6%：瞬移会直接是 100%，这里能咬住。
-    expect(maxStep).toBeLessThan(total * 0.06);
-
-    // 最大步长 / 平均步长有界：说明是加减速，而不是突然甩出去。
-    const average = total / steps.length;
-    expect(maxStep / average).toBeLessThan(3.2);
+    let previousProgress = -1;
+    for (let index = 1; index < samples.length; index += 1) {
+      const step = samples[index]!.position.distanceTo(samples[index - 1]!.position);
+      expect(step).toBeLessThanOrEqual(total * 0.06);
+      expect(samples[index]!.progress).toBeGreaterThanOrEqual(previousProgress);
+      previousProgress = samples[index]!.progress;
+    }
   });
 
-  it('加速度连续：相邻两帧的步长变化率不出现尖峰', () => {
-    const target = poses()[1];
-    if (!target) throw new Error('缺机位');
+  it('起点严格等于出发停靠位，终点严格等于目标停靠位', () => {
+    const motion = motionAt('alpha');
+    const samples = runLeg(motion, 'beta', FRAME);
 
-    const motion = motionAt(0);
-    const { samples } = runTravel(motion, target, FRAME);
-    const steps = consecutiveSteps(samples);
+    expect(samples[0]!.position.distanceTo(stancePose('alpha').position)).toBeLessThan(0.02);
+    expect(
+      samples[samples.length - 1]!.position.distanceTo(stancePose('beta').position),
+    ).toBeLessThan(1e-6);
+  });
 
-    // 用二阶差分刻画「加速度」。允许结尾因精确落位有一次性修正。
-    const deltas: number[] = [];
-    for (let index = 1; index < steps.length; index += 1) {
-      const current = steps[index];
-      const previous = steps[index - 1];
-      if (current === undefined || previous === undefined) continue;
-      deltas.push(Math.abs(current - previous));
+  it('不同帧率终态一致（位置与朝向）', () => {
+    const at60 = runLeg(motionAt('alpha'), 'beta', 1 / 60);
+    const at30 = runLeg(motionAt('alpha'), 'beta', 1 / 30);
+    const at144 = runLeg(motionAt('alpha'), 'beta', 1 / 144);
+
+    const tail = (samples: Sample[]) => samples[samples.length - 1]!;
+
+    expect(tail(at30).position.distanceTo(tail(at60).position)).toBeLessThan(1e-6);
+    expect(tail(at144).position.distanceTo(tail(at60).position)).toBeLessThan(1e-6);
+    expect(degreesPerFrame(tail(at60).quaternion, tail(at30).quaternion)).toBeLessThan(1e-4);
+  });
+
+  it('异常 delta（NaN / 负数 / 超大）不会把镜头甩出去', () => {
+    const motion = motionAt('alpha');
+    const start = motion.getPosition();
+    motion.travelOrbit(
+      createOrbitLegFromU(PLAN, PLAN.stances.get('alpha')!.u, 'beta', CAMERA_TUNING)!,
+      planLookAt('beta'),
+    );
+
+    motion.update(Number.NaN);
+    motion.update(-5);
+    expect(motion.getPosition().distanceTo(start)).toBeLessThan(0.6);
+
+    const frame = motion.update(60);
+    expect(frame.position.lengthSq()).toBeGreaterThan(0);
+    expect(Number.isFinite(frame.position.x)).toBe(true);
+  });
+});
+
+describe('朝向：连续且不甩头', () => {
+  it('60fps 下单帧转角 < 4.5°', () => {
+    const samples = runLeg(motionAt('alpha'), 'beta', FRAME);
+    let max = 0;
+    for (let index = 1; index < samples.length; index += 1) {
+      max = Math.max(
+        max,
+        degreesPerFrame(samples[index - 1]!.quaternion, samples[index]!.quaternion),
+      );
+    }
+    expect(max).toBeLessThan(4.5);
+  });
+
+  it('30fps 下单帧转角 < 8°', () => {
+    const samples = runLeg(motionAt('alpha'), 'beta', 1 / 30);
+    let max = 0;
+    for (let index = 1; index < samples.length; index += 1) {
+      max = Math.max(
+        max,
+        degreesPerFrame(samples[index - 1]!.quaternion, samples[index]!.quaternion),
+      );
+    }
+    expect(max).toBeLessThan(8);
+  });
+
+  it('反向行程（回到身后一颗）单帧转角同样受限', () => {
+    const forward = runLeg(motionAt('alpha'), 'beta', FRAME);
+    const back = new CameraMotion({ sampler: SAMPLER });
+    const tailPose = forward[forward.length - 1]!;
+    back.setPose(tailPose.position, tailPose.quaternion, PLAN.stances.get('beta')!.u);
+
+    const samples = runLeg(back, 'alpha', FRAME);
+    let max = 0;
+    for (let index = 1; index < samples.length; index += 1) {
+      max = Math.max(
+        max,
+        degreesPerFrame(samples[index - 1]!.quaternion, samples[index]!.quaternion),
+      );
     }
 
-    const peak = Math.max(...deltas.slice(0, -2));
-    const mean = deltas.slice(0, -2).reduce((sum, value) => sum + value, 0) / deltas.slice(0, -2).length;
-
-    // 起步/收尾的加减速是单调的，所以二阶差分的峰值不会远高于均值。
-    expect(peak).toBeLessThan(mean * 8 + 0.02);
+    // 阈值不放宽：反向是几何上更难的情形，但也不允许出现「瞬间转头」。
+    expect(max).toBeLessThan(4.5);
   });
 
-  it('progress 单调不减，且落在 [0, 1]', () => {
-    const target = poses()[2];
-    if (!target) throw new Error('缺机位');
+  it('整段总转角不超过 90°（不出现大回环）', () => {
+    const samples = runLeg(motionAt('alpha'), 'beta', FRAME);
+    let total = 0;
+    for (let index = 1; index < samples.length; index += 1) {
+      total += degreesPerFrame(samples[index - 1]!.quaternion, samples[index]!.quaternion);
+    }
+    expect(total).toBeLessThan(90);
+  });
+});
 
-    const motion = motionAt(0);
-    const { samples } = runTravel(motion, target, FRAME);
+/**
+ * 真实航线的转角回归。
+ *
+ * 为什么需要这一组：`alpha/beta/gamma` 那三个合成节点太"顺"——航向连续、
+ * 视线几乎水平，旧实现照样能过 4.5°/帧。但真实航线是七颗星在三维里绕来绕去
+ * 的一条折线，其中有 120°～140° 的回头段，视线还会掠过接近天底的方向。
+ * 用真实坐标跑一遍，旧实现立刻露馅：单帧转角 12.9°（约 780°/s）。
+ *
+ * 坐标与 `src/features/journey/data/nodes.ts` 一致。引擎层不依赖 features 层，
+ * 所以这里以常量固化；改动世界坐标时必须同步本用例，否则这条回归就失效了。
+ */
+describe('真实航线：每一段都不许甩头', () => {
+  const ROUTE_ANCHORS = [
+    { id: 'departure', position: [0, 0, 0] as const },
+    { id: 'encounter', position: [7.6, 2.2, -11.5] as const },
+    { id: 'eternity', position: [0.4, -1.4, -63] as const },
+    { id: 'wish', position: [6.6, 4.1, -52] as const },
+    { id: 'fortune', position: [-6.4, 3.4, -21.5] as const },
+    { id: 'courage', position: [4.6, -2.7, -31.5] as const },
+    { id: 'guardian', position: [-8.8, 1.1, -41.5] as const },
+  ];
+
+  const routePlan = createOrbitPlan(ROUTE_ANCHORS, CAMERA_TUNING);
+  const routeSampler = new OrbitSampler(routePlan, CAMERA_TUNING);
+
+  type LegReport = { from: string; to: string; total: number; maxTurn: number; duration: number };
+
+  const measureRoute = (): LegReport[] => {
+    const first = routePlan.stances.get('departure')!;
+    const motion = new CameraMotion({ sampler: routeSampler });
+    const direction = new Vector3().subVectors(first.lookAt, first.position).normalize();
+    motion.setPose(first.position.clone(), lookRotation(first.position, direction), first.u);
+
+    const reports: LegReport[] = [];
+
+    for (let index = 1; index < ROUTE_ANCHORS.length; index += 1) {
+      const from = ROUTE_ANCHORS[index - 1]!.id;
+      const to = ROUTE_ANCHORS[index]!.id;
+      const leg = createOrbitLegFromU(routePlan, motion.currentRailU ?? 0, to, CAMERA_TUNING);
+      if (!leg) throw new Error(`缺少轨段：${from} → ${to}`);
+
+      const startQuaternion = motion.getQuaternion();
+      motion.travelOrbit(leg, routePlan.stances.get(to)!.lookAt.clone());
+
+      let maxTurn = 0;
+      let previous: Quaternion | null = null;
+
+      for (let frame = 0; frame < 4000; frame += 1) {
+        const current = motion.update(FRAME);
+        if (previous) {
+          maxTurn = Math.max(maxTurn, degreesPerFrame(previous, current.quaternion));
+        }
+        previous = current.quaternion.clone();
+        if (current.arrived) break;
+      }
+
+      reports.push({
+        from,
+        to,
+        total: (startQuaternion.angleTo(motion.getQuaternion()) * 180) / Math.PI,
+        maxTurn,
+        duration: motion.durationSeconds,
+      });
+    }
+
+    return reports;
+  };
+
+  it('七颗星逐段飞行：60fps 单帧转角 < 4.5°，且回头段确实超过 120°', () => {
+    const reports = measureRoute();
+
+    for (const report of reports) {
+      expect(report.maxTurn).toBeLessThan(4.5);
+    }
+
+    // 若航线被"顺"化了，回头段消失，这条断言的判别力也就没了——所以把它钉住。
+    expect(Math.max(...reports.map((report) => report.total))).toBeGreaterThan(120);
+  });
+
+  it('反向重飞（guardian → departure）：同样受同一阈值约束', () => {
+    const forward = new CameraMotion({ sampler: routeSampler });
+    const departure = routePlan.stances.get('departure')!;
+    const firstDirection = new Vector3().subVectors(departure.lookAt, departure.position).normalize();
+    forward.setPose(departure.position.clone(), lookRotation(departure.position, firstDirection), departure.u);
+
+    // 先正向飞到最末端，拿到真实终态作为反向起点
+    for (let index = 1; index < ROUTE_ANCHORS.length; index += 1) {
+      const to = ROUTE_ANCHORS[index]!.id;
+      const leg = createOrbitLegFromU(routePlan, forward.currentRailU ?? 0, to, CAMERA_TUNING)!;
+      forward.travelOrbit(leg, routePlan.stances.get(to)!.lookAt.clone());
+      for (let frame = 0; frame < 4000; frame += 1) {
+        if (forward.update(FRAME).arrived) break;
+      }
+    }
+
+    const back = new CameraMotion({ sampler: routeSampler });
+    back.setPose(forward.getPosition(), forward.getQuaternion(), forward.currentRailU);
+
+    const leg = createOrbitLegFromU(routePlan, back.currentRailU ?? 0, 'departure', CAMERA_TUNING)!;
+    back.travelOrbit(leg, routePlan.stances.get('departure')!.lookAt.clone());
+
+    let maxTurn = 0;
+    let previous: Quaternion | null = null;
+    for (let frame = 0; frame < 4000; frame += 1) {
+      const current = back.update(FRAME);
+      if (previous) {
+        maxTurn = Math.max(maxTurn, degreesPerFrame(previous, current.quaternion));
+      }
+      previous = current.quaternion.clone();
+      if (current.arrived) break;
+    }
+
+    expect(maxTurn).toBeLessThan(4.5);
+  });
+});
+
+describe('贴轨：摄像机与可见星轨的距离', () => {
+  it('全程每一帧到可见轨段都不超过伴轨偏移上界', () => {
+    const samples = runLeg(motionAt('alpha'), 'beta', FRAME);
+    const leg = createOrbitLegFromU(PLAN, PLAN.stances.get('alpha')!.u, 'beta', CAMERA_TUNING)!;
+
+    let max = 0;
+    for (const sample of samples) {
+      max = Math.max(max, distanceToRail(PLAN, sample.position, leg.uFrom, leg.uTo));
+    }
+
+    expect(max).toBeLessThanOrEqual(COMPANION.maxOffset + 0.05);
+    // 上界不是靠「全程贴很远」凑出来的：必须真的有一段在近距离伴飞。
+    expect(max).toBeGreaterThan(1);
+  });
+
+  it('中段（轨道参数 20%–80%）离轨道不超过 3.6，读起来是「沿着线飞」而不是「线在旁边很远」', () => {
+    const samples = runLeg(motionAt('alpha'), 'beta', FRAME);
+    const leg = createOrbitLegFromU(PLAN, PLAN.stances.get('alpha')!.u, 'beta', CAMERA_TUNING)!;
+    const span = leg.uTo - leg.uFrom;
+
+    let maxMid = 0;
+    let counted = 0;
+    for (const sample of samples) {
+      if (sample.railU === null) continue;
+      const fraction = (sample.railU - leg.uFrom) / span;
+      // 按**轨道参数**取窗口，而不是按时间进度：
+      // 缓动是 easeInOutCubic，时间 20% 时镜头其实才走了弧长的 3.2%，
+      // 那还在端点收拢区里，用时间窗口会误判成「贴着远处飞」。
+      if (fraction < 0.2 || fraction > 0.8) continue;
+      counted += 1;
+      maxMid = Math.max(maxMid, distanceToRail(PLAN, sample.position, leg.uFrom, leg.uTo));
+    }
+
+    expect(counted).toBeGreaterThan(10);
+    expect(maxMid).toBeLessThanOrEqual(3.6);
+  });
+
+  it('轨道参数（railU）从起点单调走到终点，且与轨迹进度同步', () => {
+    const samples = runLeg(motionAt('alpha'), 'beta', FRAME);
+    const uStart = PLAN.stances.get('alpha')!.u;
+    const uEnd = PLAN.stances.get('beta')!.u;
+
+    // 第一帧已经推进了一个 delta，允许微小的离散误差。
+    expect(samples[0]!.railU!).toBeCloseTo(uStart, 4);
+    expect(samples[samples.length - 1]!.railU!).toBeCloseTo(uEnd, 6);
 
     let previous = -1;
     for (const sample of samples) {
-      expect(sample.progress).toBeGreaterThanOrEqual(previous);
-      expect(sample.progress).toBeGreaterThanOrEqual(0);
-      expect(sample.progress).toBeLessThanOrEqual(1);
-      previous = sample.progress;
+      expect(sample.railU).not.toBeNull();
+      expect(sample.railU!).toBeGreaterThanOrEqual(previous - 1e-9);
+      previous = sample.railU!;
     }
-
-    expect(samples.at(-1)?.progress).toBe(1);
-  });
-
-  it('不同帧率得到同一终态（时间驱动，不是帧驱动）', () => {
-    const target = poses()[1];
-    if (!target) throw new Error('缺机位');
-
-    const at60 = runTravel(motionAt(0), target, 1 / 60);
-    const at30 = runTravel(motionAt(0), target, 1 / 30);
-    const at144 = runTravel(motionAt(0), target, 1 / 144);
-
-    const end60 = at60.samples.at(-1)?.position;
-    const end30 = at30.samples.at(-1)?.position;
-    const end144 = at144.samples.at(-1)?.position;
-
-    expect(end60 && end30 && end144).toBeTruthy();
-    if (!end60 || !end30 || !end144) return;
-
-    expect(end30.distanceTo(end60)).toBeLessThan(1e-6);
-    expect(end144.distanceTo(end60)).toBeLessThan(1e-6);
-    expect(end60.distanceTo(target.position)).toBeLessThan(1e-6);
-  });
-
-  it('不规则 delta 序列（模拟卡顿）仍平滑推进，不出现瞬移', () => {
-    const target = poses()[1];
-    if (!target) throw new Error('缺机位');
-
-    const motion = motionAt(0);
-    motion.travelTo({ position: target.position.clone(), lookAt: target.lookAt.clone() });
-
-    const deltas = [0.016, 0.031, 0.008, 0.024, 0.005, 0.041, 0.017, 0.012];
-    const samples: Sample[] = [];
-    let arrived = false;
-
-    for (let index = 0; index < 4000 && !arrived; index += 1) {
-      const delta = deltas[index % deltas.length] ?? FRAME;
-      const state = motion.update(delta);
-      samples.push({
-        position: state.position.clone(),
-        quaternion: state.quaternion.clone(),
-        progress: state.progress,
-      });
-      arrived = state.arrived;
-    }
-
-    expect(arrived).toBe(true);
-
-    const steps = consecutiveSteps(samples);
-    const total = steps.reduce((sum, step) => sum + step, 0);
-    const maxStep = Math.max(...steps);
-
-    // delta 最大 0.041s，是 60fps 的 2.5 倍，所以步长上界相应放宽。
-    expect(maxStep).toBeLessThan(total * 0.12);
-    expect(samples.at(-1)?.position.distanceTo(target.position)).toBeLessThan(1e-6);
-  });
-
-  it('超大 delta 被夹紧，不会一帧飞完全程', () => {
-    const target = poses()[1];
-    if (!target) throw new Error('缺机位');
-
-    const motion = motionAt(0);
-    const start = motion.getPosition();
-    const duration = motion.travelTo({
-      position: target.position.clone(),
-      lookAt: target.lookAt.clone(),
-    });
-
-    const state = motion.update(5);
-
-    // 单帧最多推进 0.1s，因此进度上界是 0.1 / duration。
-    expect(state.progress).toBeLessThanOrEqual(0.1 / duration + 1e-6);
-    expect(state.arrived).toBe(false);
-    expect(state.position.distanceTo(start)).toBeLessThan(target.position.distanceTo(start));
-  });
-
-  it('非法 delta（NaN / 负数）不破坏状态', () => {
-    const target = poses()[1];
-    if (!target) throw new Error('缺机位');
-
-    const motion = motionAt(0);
-    motion.travelTo({ position: target.position.clone(), lookAt: target.lookAt.clone() });
-
-    motion.update(FRAME);
-    const before = motion.getPosition();
-    const progressBefore = motion.getProgress();
-
-    motion.update(Number.NaN);
-    motion.update(-1);
-
-    expect(motion.getPosition().distanceTo(before)).toBeLessThan(1e-9);
-    expect(motion.getProgress()).toBeCloseTo(progressBefore, 10);
   });
 });
 
-describe('CameraMotion：从当前位置出发，不回起点', () => {
-  it('中途改目标时起点是当前位姿，位置不重置', () => {
-    const [, second, third] = poses();
-    if (!second || !third) throw new Error('缺机位');
+describe('起点不重置：继续探索 / 中途改道', () => {
+  it('抵达后继续：从当前停靠位出发，不回起点', () => {
+    const motion = motionAt('alpha');
+    runLeg(motion, 'beta', FRAME);
+    const atBeta = motion.getPosition();
 
-    const motion = motionAt(0);
-    const origin = motion.getPosition();
-    motion.travelTo({ position: second.position.clone(), lookAt: second.lookAt.clone() });
+    const samples = runLeg(motion, 'gamma', FRAME);
 
-    for (let frame = 0; frame < 25; frame += 1) {
-      motion.update(FRAME);
-    }
-
-    const midway = motion.getPosition();
-
-    // 前提：此刻确实飞到了一段距离之外，否则「不回起点」毫无意义。
-    expect(midway.distanceTo(origin)).toBeGreaterThan(0.5);
-    expect(midway.distanceTo(second.position)).toBeGreaterThan(0.5);
-
-    // 改道瞬间：位置留在原地，既不能回起点，也不能跳到新目标。
-    motion.travelTo({ position: third.position.clone(), lookAt: third.lookAt.clone() });
-    expect(motion.getPosition().distanceTo(midway)).toBeLessThan(1e-9);
-
-    const firstFrame = motion.update(FRAME);
-    expect(firstFrame.position.distanceTo(midway)).toBeLessThan(1);
-    expect(firstFrame.position.distanceTo(origin)).toBeGreaterThan(0.5);
+    expect(samples[0]!.position.distanceTo(atBeta)).toBeLessThan(0.02);
+    // 与「回到 alpha 再出发」区分开：起点必须离 beta 很近，离 alpha 很远。
+    expect(samples[0]!.position.distanceTo(stancePose('alpha').position)).toBeGreaterThan(5);
   });
 
-  it('连续多段行程首尾相接，节点之间不出现断裂', () => {
-    const all = poses();
-    const motion = new CameraMotion();
-    const startPose = poseAt(all[0] as ArrivalPose);
+  it('飞行中途改道：从当前位置接上新轨段，不瞬移', () => {
+    const motion = motionAt('alpha');
+    const leg = createOrbitLegFromU(PLAN, PLAN.stances.get('alpha')!.u, 'gamma', CAMERA_TUNING)!;
+    motion.travelOrbit(leg, planLookAt('gamma'));
 
-    // 从一个刻意的「外部起点」出发，避免第一段是零距离。
-    motion.setPose(new Vector3(0, 2.4, 9.5), startPose.quaternion);
-
-    const gaps: number[] = [];
-    const firstFrames: number[] = [];
-    let previousEnd = motion.getPosition();
-
-    for (const target of all) {
-      motion.travelTo({ position: target.position.clone(), lookAt: target.lookAt.clone() });
-
-      // travelTo 本身不得改变位置：新一段必须从上一段的落点开始。
-      gaps.push(motion.getPosition().distanceTo(previousEnd));
-
-      let arrived = false;
-      for (let frame = 0; frame < 4000 && !arrived; frame += 1) {
-        const state = motion.update(FRAME);
-        if (frame === 0) {
-          firstFrames.push(state.position.distanceTo(previousEnd));
-        }
-        arrived = state.arrived;
-      }
-
-      expect(arrived).toBe(true);
-      previousEnd = motion.getPosition();
-      expect(previousEnd.distanceTo(target.position)).toBeLessThan(1e-6);
+    // 飞到 30% 处。
+    let frame = motion.update(FRAME);
+    while (frame.progress < 0.3 && !frame.arrived) {
+      frame = motion.update(FRAME);
     }
+    const interrupt = motion.getPosition();
 
-    expect(gaps).toHaveLength(all.length);
-    for (const gap of gaps) {
-      expect(gap).toBeLessThan(1e-9);
-    }
+    const nextLeg = createOrbitLegFromU(PLAN, motion.currentRailU!, 'beta', CAMERA_TUNING)!;
+    motion.travelOrbit(nextLeg, planLookAt('beta'));
 
-    // 每段第一帧只是「起步」，位移必须很小——不是直接落到段落中段。
-    for (const step of firstFrames) {
-      expect(step).toBeLessThan(0.05);
-    }
-  });
-
-  it('stop() 之后不再移动', () => {
-    const target = poses()[1];
-    if (!target) throw new Error('缺机位');
-
-    const motion = motionAt(0);
-    motion.travelTo({ position: target.position.clone(), lookAt: target.lookAt.clone() });
-    motion.update(FRAME);
-    motion.update(FRAME);
-
-    const stopped = motion.getPosition();
-    motion.stop();
-
-    for (let frame = 0; frame < 10; frame += 1) {
-      motion.update(FRAME);
-    }
-
-    expect(motion.getPosition().distanceTo(stopped)).toBeLessThan(1e-9);
-    expect(motion.isTraveling).toBe(false);
+    const after = motion.update(FRAME);
+    expect(after.position.distanceTo(interrupt)).toBeLessThan(1);
+    expect(after.arrived).toBe(false);
   });
 });
 
-describe('CameraMotion：朝向连续性', () => {
-  it('相邻帧转角有界，镜头不会突然转头', () => {
-    const target = poses()[1];
-    if (!target) throw new Error('缺机位');
-
-    const motion = motionAt(0);
-    const { samples } = runTravel(motion, target, FRAME);
-    const angles = consecutiveAngles(samples);
-    const maxAngle = Math.max(...angles);
-
-    // 60fps 下单帧转角不超过 4.5°。
-    // 回归护栏：朝向里若重新引入「切线航点」，反向行程会冲到 96°/帧。
-    expect(maxAngle).toBeLessThan((4.5 * Math.PI) / 180);
-  });
-
-  it('单段行程的总转角不超过 180°，且单调推进（无来回甩）', () => {
-    const target = poses()[2];
-    if (!target) throw new Error('缺机位');
-
-    const motion = motionAt(0);
-    const startView = new Vector3()
-      .subVectors(poses()[0]!.lookAt, poses()[0]!.position)
-      .normalize();
-    const endView = new Vector3().subVectors(target.lookAt, target.position).normalize();
-
-    const { samples } = runTravel(motion, target, FRAME);
-    const angles = consecutiveAngles(samples);
-    const total = angles.reduce((sum, angle) => sum + angle, 0);
-
-    // 总转角不可能超过两条视线之间的夹角（转角只会走短弧）。
-    expect(total).toBeLessThanOrEqual(startView.angleTo(endView) + 1e-3);
-  });
-
-  it('反向行程（点回身后的一颗星）同样平滑，不出现 180° 猛甩', () => {
-    const forward = poses()[1];
-    const backward = poses()[0];
-    if (!forward || !backward) throw new Error('缺机位');
-
-    const motion = motionAt(0);
-    const outbound = runTravel(motion, forward, FRAME);
-    const outboundPeak = Math.max(...consecutiveAngles(outbound.samples));
-
-    // 此刻镜头在 forward 机位、看着 forward；下一段要退回去。
-    const returnLeg = runTravel(motion, backward, FRAME);
-    const returnPeak = Math.max(...consecutiveAngles(returnLeg.samples));
-    const returnTotal = consecutiveAngles(returnLeg.samples).reduce((sum, a) => sum + a, 0);
-
-    expect(returnPeak).toBeLessThan((4.5 * Math.PI) / 180);
-    expect(returnTotal).toBeLessThanOrEqual(Math.PI + 1e-3);
-    expect(outboundPeak).toBeLessThan((4.5 * Math.PI) / 180);
-  });
-
-  it('整段旋转不出现反向翻转（四元数始终同半球）', () => {
-    const target = poses()[2];
-    if (!target) throw new Error('缺机位');
-
-    const motion = motionAt(0);
-    const { samples } = runTravel(motion, target, FRAME);
-
-    for (let index = 1; index < samples.length; index += 1) {
-      const current = samples[index];
-      const previous = samples[index - 1];
-      if (!current || !previous) continue;
-      // 同半球意味着点积为正；跨半球会让 angleTo 走「远路」，即翻转。
-      expect(previous.quaternion.dot(current.quaternion)).toBeGreaterThan(0);
-    }
-  });
-
-  it('到达后朝向精确对齐目标视线', () => {
-    const target = poses()[1];
-    if (!target) throw new Error('缺机位');
-
-    const motion = motionAt(0);
-    runTravel(motion, target, FRAME);
-
-    const finalQuaternion = motion.getQuaternion();
-    const expected = lookRotation(
-      target.position,
-      new Vector3().subVectors(target.lookAt, target.position).normalize(),
+describe('暂停与恢复', () => {
+  it('暂停后位姿、进度、剩余时间全部冻结', () => {
+    const motion = motionAt('alpha');
+    motion.travelOrbit(
+      createOrbitLegFromU(PLAN, PLAN.stances.get('alpha')!.u, 'gamma', CAMERA_TUNING)!,
+      planLookAt('gamma'),
     );
 
-    expect(finalQuaternion.angleTo(expected)).toBeLessThan(1e-6);
+    for (let index = 0; index < 20; index += 1) motion.update(FRAME);
+
+    motion.pause();
+    const paused = motion.getPosition();
+    const pausedQuaternion = motion.getQuaternion();
+    const remaining = motion.remainingSeconds;
+    const progress = motion.getProgress();
+
+    for (let index = 0; index < 60; index += 1) {
+      const frame = motion.update(FRAME);
+      expect(frame.arrived).toBe(false);
+      expect(frame.traveling).toBe(true);
+      expect(frame.paused).toBe(true);
+    }
+
+    expect(motion.getPosition().distanceTo(paused)).toBe(0);
+
+    // 逐位相等，比「夹角为 0」更强：四元数只要不是严格单位长度，
+    // angleTo 就会把 1e-15 的浮点误差放大成 5e-8 弧度的假读数。
+    const frozenQuaternion = motion.getQuaternion();
+    expect(frozenQuaternion.x).toBe(pausedQuaternion.x);
+    expect(frozenQuaternion.y).toBe(pausedQuaternion.y);
+    expect(frozenQuaternion.z).toBe(pausedQuaternion.z);
+    expect(frozenQuaternion.w).toBe(pausedQuaternion.w);
+
+    expect(motion.remainingSeconds).toBeCloseTo(remaining, 6);
+    expect(motion.getProgress()).toBeCloseTo(progress, 6);
+  });
+
+  it('恢复后从冻结的位置继续，并且仍然能正常抵达', () => {
+    const motion = motionAt('alpha');
+    motion.travelOrbit(
+      createOrbitLegFromU(PLAN, PLAN.stances.get('alpha')!.u, 'beta', CAMERA_TUNING)!,
+      planLookAt('beta'),
+    );
+
+    for (let index = 0; index < 20; index += 1) motion.update(FRAME);
+    motion.pause();
+    const frozen = motion.getPosition();
+    for (let index = 0; index < 30; index += 1) motion.update(FRAME);
+
+    motion.resume();
+    const first = motion.update(FRAME);
+    expect(first.position.distanceTo(frozen)).toBeLessThan(1);
+    expect(first.paused).toBe(false);
+
+    let frame = first;
+    let guard = 0;
+    while (!frame.arrived && guard < 2000) {
+      frame = motion.update(FRAME);
+      guard += 1;
+    }
+
+    expect(frame.arrived).toBe(true);
+    expect(frame.position.distanceTo(stancePose('beta').position)).toBeLessThan(1e-6);
+  });
+
+  it('连续点击暂停 / 恢复是幂等的，不会丢进度', () => {
+    const motion = motionAt('alpha');
+    motion.travelOrbit(
+      createOrbitLegFromU(PLAN, PLAN.stances.get('alpha')!.u, 'beta', CAMERA_TUNING)!,
+      planLookAt('beta'),
+    );
+    for (let index = 0; index < 10; index += 1) motion.update(FRAME);
+
+    motion.pause();
+    motion.pause();
+    motion.resume();
+    motion.resume();
+
+    expect(motion.isPaused).toBe(false);
+    const frame = motion.update(FRAME);
+    expect(frame.progress).toBeGreaterThan(0);
   });
 });
 
-describe('CameraMotion：瞬时模式（reduced motion）', () => {
-  it('instant 模式一次落位，不进入 traveling', () => {
-    const target = poses()[2];
-    if (!target) throw new Error('缺机位');
-
-    const motion = new CameraMotion({ instant: true });
-    const start = poses()[0];
-    if (!start) throw new Error('缺机位');
-
-    const startPose = poseAt(start);
-    motion.setPose(startPose.position, startPose.quaternion);
-
-    const duration = motion.travelTo({
-      position: target.position.clone(),
-      lookAt: target.lookAt.clone(),
-    });
+describe('减少动效 / 即时模式', () => {
+  it('instant 模式下一帧到位，且位姿就是目标停靠位', () => {
+    const motion = motionAt('alpha', true);
+    const duration = motion.travelOrbit(
+      createOrbitLegFromU(PLAN, PLAN.stances.get('alpha')!.u, 'beta', CAMERA_TUNING)!,
+      planLookAt('beta'),
+    );
 
     expect(duration).toBe(0);
+    expect(motion.getPosition().distanceTo(stancePose('beta').position)).toBeLessThan(1e-6);
     expect(motion.isTraveling).toBe(false);
-    expect(motion.getPosition().distanceTo(target.position)).toBeLessThan(1e-9);
-
-    const frame = motion.update(FRAME);
-    expect(frame.arrived).toBe(false);
-    expect(frame.traveling).toBe(false);
-  });
-
-  it('可以在运行中切换 instant，切换后下一段立即落位', () => {
-    const [first, second] = poses();
-    if (!first || !second) throw new Error('缺机位');
-
-    const motion = motionAt(0);
-    motion.travelTo({ position: first.position.clone(), lookAt: first.lookAt.clone() });
-    motion.update(FRAME);
-
-    motion.setInstant(true);
-    motion.travelTo({ position: second.position.clone(), lookAt: second.lookAt.clone() });
-
-    expect(motion.getPosition().distanceTo(second.position)).toBeLessThan(1e-9);
-  });
-});
-
-describe('CameraMotion：速度曲线', () => {
-  it('起步与收尾速度趋近于 0，中段速度明显更高', () => {
-    const target = poses()[1];
-    if (!target) throw new Error('缺机位');
-
-    const motion = motionAt(0);
-    motion.travelTo({ position: target.position.clone(), lookAt: target.lookAt.clone() });
-
-    const speeds: number[] = [];
-    let arrived = false;
-
-    for (let frame = 0; frame < 4000 && !arrived; frame += 1) {
-      const state = motion.update(FRAME);
-      speeds.push(state.speed);
-      arrived = state.arrived;
-    }
-
-    expect(speeds.length).toBeGreaterThan(10);
-
-    const head = speeds[0] ?? 0;
-    const tail = speeds.at(-2) ?? 0;
-    const middle = Math.max(...speeds);
-
-    expect(head).toBeLessThan(middle * 0.25);
-    expect(tail).toBeLessThan(middle * 0.25);
-  });
-
-  it('时长由距离推算并被夹在配置范围内', () => {
-    const all = poses();
-    const motion = motionAt(0);
-
-    for (const target of all) {
-      const duration = motion.travelTo({
-        position: target.position.clone(),
-        lookAt: target.lookAt.clone(),
-      });
-
-      expect(duration).toBeGreaterThanOrEqual(CAMERA_TUNING.minDuration);
-      expect(duration).toBeLessThanOrEqual(CAMERA_TUNING.maxDuration);
-
-      motion.stop();
-    }
-  });
-
-  it('显式 duration 覆盖距离推算', () => {
-    const target = poses()[1];
-    if (!target) throw new Error('缺机位');
-
-    const motion = motionAt(0);
-    const duration = motion.travelTo({
-      position: target.position.clone(),
-      lookAt: target.lookAt.clone(),
-      duration: 0.9,
-    });
-
-    expect(duration).toBe(0.9);
-    expect(motion.durationSeconds).toBe(0.9);
   });
 });

@@ -1,16 +1,9 @@
-import { Quaternion, Vector3, type CatmullRomCurve3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 
 import { clamp, easeInOutCubic, smoothstep } from '../math/easing';
-import { forwardOf, lookRotation, sameHemisphere, slerpDirection } from '../math/vector';
-import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
-import { buildTravelCurve } from './CameraPath';
-
-export type TravelTarget = {
-  position: Vector3;
-  lookAt: Vector3;
-  /** 显式指定时长；默认按距离 / 巡航速度推算。 */
-  duration?: number;
-};
+import { forwardOf, lookRotation, sameHemisphere } from '../math/vector';
+import type { OrbitLeg } from '../orbit/OrbitPlan';
+import { COMPANION, type OrbitSampler } from '../orbit/OrbitSampler';
 
 export type MotionFrame = {
   /** 内部复用的向量，读取时请立即复制，不要长期持有。 */
@@ -21,50 +14,66 @@ export type MotionFrame = {
   /** 本帧瞬时速度（世界单位 / 秒）。 */
   speed: number;
   traveling: boolean;
+  /** 用户暂停：时钟冻结，位姿与剩余时间都保持不变。 */
+  paused: boolean;
   /** 仅在这一帧为 true：刚刚完成一段位移。 */
   arrived: boolean;
+  /** 本帧在轨道上的等弧长参数；从未上过轨道时为 null。 */
+  railU: number | null;
+  /** 本帧「摄像机到金轨的距离」，即伴轨偏移的模长。 */
+  railOffset: number;
 };
 
 export type CameraMotionOptions = {
-  tuning?: CameraTuning;
   /** 减少动效模式：位移瞬时完成，但仍保证位姿合法。 */
   instant?: boolean;
+  /** 轨道采样器：位置只能来自这里，不得由外部直接写坐标。 */
+  sampler: OrbitSampler;
 };
 
 const EPS = 1e-9;
+/** 偏离补偿的衰减窗口：在这段进度内把「起点偏差」抹平。 */
+const JOIN_WINDOW = 0.45;
 
 /**
  * 摄像机运动控制器。
  *
  * 设计要点：
  * - 纯时间驱动：位置完全由 elapsed / duration 决定，与帧率无关。
- * - 起点永远是「当前位姿」，所以行程中途改目标也不会跳变。
- * - 朝向由连续的视线方向场推导，而不是拼接关键帧，因此不会突然转头。
- * - 每帧不分配对象（除 three 内部曲线采样），避免 GC 抖动。
+ * - 位置来自 `OrbitSampler`（轨道 + 伴轨偏移），所以镜头永远贴着可见星轨飞。
+ * - 起点永远是「当前位姿」：若它与轨道计划不一致，用一个在 45% 进度内衰减到 0
+ *   的偏离量接上轨道——不会回起点，也不会瞬移。
+ * - 朝向由起止机位的四元数球面插值推导，而不是拼接关键帧，也不会在近天底
+ *   掠过的航段上绕视轴自转发散，因此不会突然转头。
+ * - 暂停只冻结 elapsed：位姿、轨段、目标、剩余时间、尚未触发的抵达全部原样保留。
  */
 export class CameraMotion {
-  private readonly tuning: CameraTuning;
+  private readonly sampler: OrbitSampler;
   private instant: boolean;
 
   private readonly position = new Vector3();
   private readonly quaternion = new Quaternion();
   private readonly previousPosition = new Vector3();
 
-  private curve: CatmullRomCurve3 | null = null;
+  private leg: OrbitLeg | null = null;
   private elapsed = 0;
   private duration = 0;
   private traveling = false;
+  private paused = false;
   private speed = 0;
   private progress = 0;
+  private railU: number | null = null;
+  private railOffset = 0;
 
-  private readonly startDirection = new Vector3(0, 0, -1);
-  private readonly finalDirection = new Vector3(0, 0, -1);
-  private readonly finalLookAt = new Vector3();
+  private readonly startQuaternion = new Quaternion();
+  private readonly finalDirection = new Vector3();
   private readonly finalPosition = new Vector3();
   private readonly endQuaternion = new Quaternion();
 
-  private readonly scratchDirection = new Vector3();
+  /** 起点与轨道计划的差值，在 JOIN_WINDOW 内衰减到 0。 */
+  private readonly deviation = new Vector3();
   private readonly scratchForward = new Vector3();
+  private readonly scratchPosition = new Vector3();
 
   private readonly frame: MotionFrame = {
     position: this.position,
@@ -72,20 +81,46 @@ export class CameraMotion {
     progress: 0,
     speed: 0,
     traveling: false,
+    paused: false,
     arrived: false,
+    railU: null,
+    railOffset: 0,
   };
 
-  constructor(options: CameraMotionOptions = {}) {
-    this.tuning = options.tuning ?? CAMERA_TUNING;
+  constructor(options: CameraMotionOptions) {
     this.instant = options.instant ?? false;
+    this.sampler = options.sampler;
   }
 
   get isTraveling(): boolean {
     return this.traveling;
   }
 
+  get isPaused(): boolean {
+    return this.paused;
+  }
+
   get durationSeconds(): number {
     return this.duration;
+  }
+
+  /** 剩余飞行时间：暂停时不再减少，恢复后从原处继续。 */
+  get remainingSeconds(): number {
+    return this.traveling ? Math.max(0, this.duration - this.elapsed) : 0;
+  }
+
+  get currentRailU(): number | null {
+    return this.railU;
+  }
+
+  /** 本帧摄像机到金轨的距离（伴轨偏移模长）。 */
+  getRailOffset(): number {
+    return this.railOffset;
+  }
+
+  /** 伴轨偏移的验收上界。 */
+  getMaxCompanionOffset(): number {
+    return COMPANION.maxOffset;
   }
 
   getProgress(): number {
@@ -101,13 +136,18 @@ export class CameraMotion {
   }
 
   /** 直接落位（首帧、恢复进度、降级模式）。 */
-  setPose(position: Vector3, quaternion: Quaternion): void {
+  setPose(position: Vector3, quaternion: Quaternion, railU: number | null = null): void {
     this.position.copy(position);
     this.previousPosition.copy(position);
     this.quaternion.copy(quaternion);
     this.traveling = false;
+    this.paused = false;
+    this.leg = null;
     this.speed = 0;
     this.progress = 1;
+    this.railU = railU;
+    this.railOffset = 0;
+    this.deviation.set(0, 0, 0);
   }
 
   setInstant(instant: boolean): void {
@@ -115,64 +155,76 @@ export class CameraMotion {
   }
 
   /**
-   * 前往目标位姿。
-   * 若不指定 duration，按曲线实际长度与巡航速度推算，并夹到 [min, max]。
-   * 返回本段行程时长（秒），即时模式返回 0。
+   * 沿轨道飞一段。
+   * 返回本段时长（秒），即时模式返回 0。
    */
-  travelTo(target: TravelTarget): number {
-    const from = this.position.clone();
-    const forward = forwardOf(this.quaternion, this.scratchForward.clone());
-
-    this.startDirection.copy(forward);
-    this.finalPosition.copy(target.position);
-    this.finalLookAt.copy(target.lookAt);
-    this.finalDirection.copy(target.lookAt).sub(target.position).normalize();
+  travelOrbit(leg: OrbitLeg, endLookAt: Vector3): number {
+    this.startQuaternion.copy(this.quaternion);
+    this.finalPosition.copy(this.sampler.stanceOf(leg.toId) ?? this.position);
+    this.finalDirection.copy(endLookAt).sub(this.finalPosition);
 
     if (this.finalDirection.lengthSq() < 0.5) {
-      this.finalDirection.copy(forward);
+      this.finalDirection.copy(forwardOf(this.quaternion, this.scratchForward));
     }
+    this.finalDirection.normalize();
 
-    const curve = buildTravelCurve(from, target.position, forward, this.tuning);
-    const distance = curve.getLength();
+    this.endQuaternion.copy(lookRotation(this.finalPosition, this.finalDirection).normalize());
+    sameHemisphere(this.startQuaternion, this.endQuaternion);
 
-    this.endQuaternion.copy(
-      lookRotation(target.position, this.finalDirection).normalize(),
-    );
-    sameHemisphere(this.quaternion, this.endQuaternion);
+    // 起点偏差：正常情况下为 0（摄像机就停在上一个节点的停靠位）。
+    const startSample = this.sampler.sample(leg, 0);
+    this.deviation.copy(this.position).sub(startSample.position);
 
     if (this.instant) {
-      this.position.copy(target.position);
-      this.previousPosition.copy(target.position);
+      this.position.copy(this.finalPosition);
+      this.previousPosition.copy(this.finalPosition);
       this.quaternion.copy(this.endQuaternion);
-      this.curve = null;
+      this.leg = null;
       this.traveling = false;
+      this.paused = false;
       this.progress = 1;
       this.speed = 0;
       this.duration = 0;
       this.elapsed = 0;
+      this.railU = leg.uTo;
+      this.railOffset = 0;
+      this.deviation.set(0, 0, 0);
       return 0;
     }
 
-    this.curve = curve;
-    this.duration =
-      target.duration ??
-      clamp(
-        distance / this.tuning.cruiseSpeed,
-        this.tuning.minDuration,
-        this.tuning.maxDuration,
-      );
+    this.leg = leg;
+    this.duration = Math.max(EPS, leg.duration);
     this.elapsed = 0;
     this.progress = 0;
     this.speed = 0;
     this.traveling = true;
+    this.paused = false;
 
     return this.duration;
+  }
+
+  /** 暂停：冻结时钟，其余全部保留。 */
+  pause(): void {
+    if (!this.traveling || this.paused) {
+      return;
+    }
+    this.paused = true;
+    this.speed = 0;
+  }
+
+  /** 恢复：从冻结的那一帧继续，不重建曲线、不回起点。 */
+  resume(): void {
+    if (!this.traveling || !this.paused) {
+      return;
+    }
+    this.paused = false;
   }
 
   /** 中断位移，停在当前位姿。 */
   stop(): void {
     this.traveling = false;
-    this.curve = null;
+    this.paused = false;
+    this.leg = null;
     this.speed = 0;
   }
 
@@ -185,7 +237,13 @@ export class CameraMotion {
 
     this.previousPosition.copy(this.position);
 
-    if (!this.traveling || this.curve === null) {
+    if (!this.traveling || this.leg === null) {
+      this.speed = 0;
+      return this.emit(false);
+    }
+
+    if (this.paused) {
+      // 冻结：位置、朝向、elapsed、轨段、目标全部不动。
       this.speed = 0;
       return this.emit(false);
     }
@@ -195,26 +253,43 @@ export class CameraMotion {
     const eased = easeInOutCubic(raw);
     this.progress = raw;
 
-    this.curve.getPointAt(eased, this.position);
+    const sample = this.sampler.sample(this.leg, eased);
 
-    // 朝向 = 出发视线 → 终点视线的一次球面插值。
+    // 偏离补偿：段首为满额（正好等于用户此刻看到的位姿），45% 后归零。
+    const join = smoothstep(0, JOIN_WINDOW, eased);
+    const residual = 1 - join;
+
+    this.scratchPosition.copy(sample.position);
+    if (residual > 0) {
+      this.scratchPosition.addScaledVector(this.deviation, residual);
+    }
+    this.position.copy(this.scratchPosition);
+
+    this.railU = sample.u;
+    // 真实距离：不是「伴轨偏移的设计值」，而是本帧镜头到轨道点的实际距离。
+    // 接轨（起点与计划不一致）的窗口里这个数会偏大，这正是复审想看到的。
+    this.railOffset = this.position.distanceTo(sample.rail);
+
+    // 朝向 = 起止机位的一次四元数球面插值。
     //
     // 为什么不是「出发视线 → 前进切线 → 终点视线」的三段串联：
-    // 七颗星的抵达机位都在节点后方，终点视线几乎总是指向航线纵深（同为 -Z 方向），
+    // 抵达机位都在节点后方，终点视线几乎总是指向航线纵深（同为 -Z 方向），
     // 而反向行程（点回身后的一颗星）的切线恰好反向。把切线当中间航点，
     // 镜头就必须先转 180° 再转回来——实测单帧转角可达 96°。
-    // 去掉这个航点后，全程转角被限制在两条视线之间（实测 ≤ 55°），单调且无折返。
     //
-    // 权重在两端为 0/1：段首与上一段末尾朝向严格衔接，段尾精确落在终点视线上。
-    const settleWeight = smoothstep(0.12, 0.92, eased);
-    slerpDirection(this.startDirection, this.finalDirection, settleWeight, this.scratchDirection);
-
-    if (this.scratchDirection.lengthSq() < 1e-10) {
-      this.scratchDirection.copy(this.finalDirection);
-    }
-
-    this.scratchDirection.normalize();
-    lookRotation(this.position, this.scratchDirection, this.quaternion);
+    // 为什么也不是「视线方向 slerp + 世界向上建基」：
+    // 本项目的星体分布在很大的垂直区间里，个别航段的视线会掠过近天底
+    // （实测俯仰 -79°）。这时「世界向上」在视轴上投影几乎为零，基向量
+    // 绕视轴的自转速度发散，实测单帧转角尖峰达 29.8°（约 1700°/s），
+    // 肉眼就是镜头猛地一扭。改成直接插值四元数后，角速度只由两端夹角与
+    // 权重曲线决定，全程恒定且有界，端点与原来逐位相同。
+    //
+    // 权重按线性时间来取，不用 `eased`：`easeInOutCubic` 与 smoothstep 的
+    // 峰值都在中点，两者相乘会把角速度峰值放大到 4.5 倍——在 140° 的回头
+    // 航段上实测 8.6°/帧（约 520°/s）。改用 raw 后只剩 smoothstep 一个峰，
+    // 同段实测 2.7°/帧，转身均匀铺满整段，不再在中点甩一下。
+    const settleWeight = smoothstep(0.05, 0.95, raw);
+    this.quaternion.slerpQuaternions(this.startQuaternion, this.endQuaternion, settleWeight);
 
     this.speed = dt > 0 ? this.position.distanceTo(this.previousPosition) / dt : 0;
 
@@ -225,8 +300,12 @@ export class CameraMotion {
       this.position.copy(this.finalPosition);
       this.quaternion.copy(this.endQuaternion);
       this.traveling = false;
+      this.paused = false;
       this.progress = 1;
       this.speed = 0;
+      this.railU = this.leg.uTo;
+      this.railOffset = 0;
+      this.deviation.set(0, 0, 0);
     }
 
     return this.emit(arrived);
@@ -236,7 +315,10 @@ export class CameraMotion {
     this.frame.progress = this.progress;
     this.frame.speed = this.speed;
     this.frame.traveling = this.traveling;
+    this.frame.paused = this.paused;
     this.frame.arrived = arrived;
+    this.frame.railU = this.railU;
+    this.frame.railOffset = this.railOffset;
     return this.frame;
   }
 }

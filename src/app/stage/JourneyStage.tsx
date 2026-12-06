@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 
 import type { StarNodeSpec } from '@/engine/nodes/StarNodeConfig';
 import { pickNodeAt } from '@/engine/nodes/StarNodeInteraction';
@@ -25,7 +25,7 @@ const FALLBACK_ARRIVAL_MS = 1200;
  * 时同一个场景、同一台摄像机会被复用——这是「穿梭不重置」的前提。
  *
  * 分工：
- *   旅程状态（features/journey/state）决定「去哪」；
+ *   旅程状态（features/journey/state）决定「去哪、要不要暂停」；
  *   舞台（engine）决定「怎么飞」；
  *   本组件只做接线，不持有动画逻辑。
  */
@@ -38,7 +38,7 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
   const [status, setStatus] = useState<StageStatus>('ready');
   const [attempt, setAttempt] = useState(0);
 
-  // 最新状态镜像：只在 effect 里写，供「重建舞台」时读取初值。
+  // 最新状态镜像：只在 effect 里写，供「重建舞台」与事件回调读取。
   // 直接写 state 依赖会让每次状态变化都重建场景，那条路径必须避免。
   const stateRef = useRef(state);
   useEffect(() => {
@@ -88,9 +88,11 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
     stageRef.current = stage;
     stage.start();
 
-    // 仅开发 / 测试环境暴露舞台，用于端到端点击星点与构图调试。
-    // 生产构建里 import.meta.env.DEV 为 false，这段会被摇掉。
-    if (import.meta.env.DEV) {
+    // 仅开发 / 测试环境暴露舞台，用于端到端点击星点、位姿采样与构图调试。
+    // 生产构建里两个条件都为假，这段会被摇掉。
+    // VITE_EXPOSE_STAGE=1 只用于「用生产包采集运动证据」，默认不设置，
+    // 因此正常的生产构建不会带上这个调试入口。
+    if (import.meta.env.DEV || import.meta.env.VITE_EXPOSE_STAGE === '1') {
       (window as unknown as { __MEMORIA_STAGE__?: StarfieldStage }).__MEMORIA_STAGE__ = stage;
     }
 
@@ -100,6 +102,9 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
       stage.snapTo(current.focusId);
     } else if (current.phase === 'traveling' && current.focusId) {
       stage.travelTo(current.focusId);
+      if (current.paused) {
+        stage.pauseTravel();
+      }
     }
 
     stage.setVisited(current.visited);
@@ -128,10 +133,29 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
       return;
     }
 
-    if (state.phase === 'idle') {
+    // 完成时镜头留在最后一颗星上（完成面板压在星图上），不回全景。
+    if (state.phase === 'idle' || state.phase === 'skipped') {
       stage.showOverview();
     }
   }, [state.phase, state.focusId]);
+
+  /**
+   * 暂停 / 恢复只调用引擎的冻结接口：
+   * 不销毁场景、不重建曲线、不回起点，位姿与剩余飞行时间都保留在引擎里。
+   */
+  useEffect(() => {
+    const stage = stageRef.current;
+
+    if (!stage) {
+      return;
+    }
+
+    if (state.paused) {
+      stage.pauseTravel();
+    } else {
+      stage.resumeTravel();
+    }
+  }, [state.paused]);
 
   useEffect(() => {
     stageRef.current?.setVisited(state.visited);
@@ -143,21 +167,34 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
    * 正常情况下「抵达」由引擎在点亮动画过半时回调；但 WebGL 不可用或上下文丢失时
    * 舞台为 null，那条回调永远不会来——旅程会永远停在「正在穿越」。
    * 降级文案写着「旅程仍然可以继续」，所以这里必须自己把进度推过去。
+   *
+   * 暂停时冻结剩余时间，恢复后从剩余量继续（没有引擎也要有可暂停的时钟）。
    */
+  const remainingRef = useRef(FALLBACK_ARRIVAL_MS);
+
+  useEffect(() => {
+    remainingRef.current = FALLBACK_ARRIVAL_MS;
+  }, [state.focusId]);
+
   useEffect(() => {
     if (status === 'ready') {
       return;
     }
 
-    if (state.phase !== 'traveling' || !state.focusId) {
+    if (state.phase !== 'traveling' || !state.focusId || state.paused) {
       return;
     }
 
     const nodeId = state.focusId;
-    const timer = window.setTimeout(() => arrive(nodeId), FALLBACK_ARRIVAL_MS);
+    const budget = remainingRef.current;
+    const startedAt = Date.now();
+    const timer = window.setTimeout(() => arrive(nodeId), budget);
 
-    return () => window.clearTimeout(timer);
-  }, [status, state.phase, state.focusId, arrive]);
+    return () => {
+      window.clearTimeout(timer);
+      remainingRef.current = Math.max(0, budget - (Date.now() - startedAt));
+    };
+  }, [status, state.phase, state.focusId, state.paused, arrive]);
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const stage = stageRef.current;
@@ -188,16 +225,36 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
     stageRef.current?.setHovered(null);
   };
 
-  const handleClick = () => {
-    const id = hoverRef.current;
-    const phase = stateRef.current.phase;
+  /**
+   * 点击命中：
+   * 用**这次点击的真实坐标**重新做命中测试，而不是读 `hoverRef`。
+   * 手机上直接轻触不会有 pointermove，读 hover 会永远点不中任何星。
+   */
+  const handleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    const stage = stageRef.current;
 
-    // 自由探索：只有已经停靠（或整段旅程结束）时才允许点星改道。
-    if (!isStarNodeId(id) || (phase !== 'arrived' && phase !== 'completed')) {
+    if (!stage) {
       return;
     }
 
-    focusNode(id);
+    const rect = event.currentTarget.getBoundingClientRect();
+    const hit = pickNodeAt(
+      stage.getScreenNodes(),
+      event.clientX - rect.left,
+      event.clientY - rect.top,
+    );
+
+    const current = stateRef.current;
+    const interactive =
+      current.phase === 'arrived' ||
+      current.phase === 'completed' ||
+      (current.phase === 'traveling' && current.paused);
+
+    if (!interactive || !isStarNodeId(hit)) {
+      return;
+    }
+
+    focusNode(hit);
   };
 
   return (

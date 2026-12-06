@@ -71,6 +71,10 @@ const ANTIPODAL_EPS = 1e-4;
  * 当 a 与 b 接近反向时，中段的和向量会穿过原点，
  * 归一化后方向在一帧内翻转 180°——视觉上就是镜头突然甩头。
  * 反向行程（用户点回身后的一颗星）恰好必然落在这种情况上。
+ *
+ * 现状：M01-R1.1 起摄像机朝向改为直接插值四元数（见 `CameraMotion`），
+ * 因为「视线球面插值 + 世界向上建基」在视线掠过近天底时会让基向量绕视轴
+ * 自转发散。本函数仍作为数学原语保留并被单元测试覆盖，不再参与摄像机运动。
  */
 export function slerpDirection(a: Vector3, b: Vector3, t: number, out = new Vector3()): Vector3 {
   if (t <= 0) {
@@ -117,10 +121,26 @@ function clampUnit(value: number): number {
 }
 
 const LOOK_MATRIX = new Matrix4();
+const LOOK_TARGET = new Vector3();
 
-/** 用视线方向构造相机朝向四元数（-Z 指向 direction）。 */
+/**
+ * 用视线方向构造相机朝向四元数（-Z 指向 direction）。
+ * 每帧调用，因此不复用临时对象：`from.clone()` 会带来稳定的 GC 压力。
+ */
 export function lookRotation(from: Vector3, direction: Vector3, out = new Quaternion()): Quaternion {
-  const target = from.clone().add(safeNormalize(direction.clone()));
-  LOOK_MATRIX.lookAt(from, target, WORLD_UP);
+  LOOK_TARGET.copy(direction);
+  safeNormalizeInPlace(LOOK_TARGET, 0, 0, -1);
+  LOOK_TARGET.add(from);
+
+  LOOK_MATRIX.lookAt(from, LOOK_TARGET, WORLD_UP);
   return out.setFromRotationMatrix(LOOK_MATRIX).normalize();
+}
+
+/** 原地归一化，零向量时写入 fallback 方向（不分配对象）。 */
+function safeNormalizeInPlace(vector: Vector3, x: number, y: number, z: number): Vector3 {
+  const lengthSq = vector.lengthSq();
+  if (lengthSq < 1e-12) {
+    return vector.set(x, y, z);
+  }
+  return vector.divideScalar(Math.sqrt(lengthSq));
 }

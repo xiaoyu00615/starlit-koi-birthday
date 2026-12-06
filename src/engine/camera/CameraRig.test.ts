@@ -11,7 +11,10 @@ function createFrame(overrides: Partial<MotionFrame> = {}): MotionFrame {
     progress: 1,
     speed: 0,
     traveling: false,
+    paused: false,
     arrived: false,
+    railU: null,
+    railOffset: 0,
     ...overrides,
   };
 }

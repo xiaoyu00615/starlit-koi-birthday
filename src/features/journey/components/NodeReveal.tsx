@@ -9,7 +9,8 @@ type NodeRevealProps = {
   node: StarNode;
   blessing: string;
   progressLabel: string;
-  isFinal: boolean;
+  /** 七颗是否全部点亮：决定按钮是「继续探索」还是「完成旅程」。 */
+  canComplete: boolean;
   onAdvance: () => void;
   onOpenMap: () => void;
   /** 星图打开时让出左侧栏位：目录与揭晓同占一列，同时出现会盖住节点标题。 */
@@ -26,7 +27,7 @@ export function NodeReveal({
   node,
   blessing,
   progressLabel,
-  isFinal,
+  canComplete,
   onAdvance,
   onOpenMap,
   obscured = false,
@@ -65,7 +66,7 @@ export function NodeReveal({
         <p className={styles.description}>{node.description}</p>
 
         <div className={styles.actions}>
-          <Button onClick={onAdvance}>{isFinal ? '完成旅程' : '继续探索'}</Button>
+          <Button onClick={onAdvance}>{canComplete ? '完成旅程' : '继续探索'}</Button>
           <button type="button" className={styles.mapLink} onClick={onOpenMap}>
             自由探索
           </button>

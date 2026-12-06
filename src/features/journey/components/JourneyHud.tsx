@@ -13,23 +13,36 @@ type JourneyHudProps = {
 };
 
 /**
- * 旅程抬头显示：进度、状态、音乐、星图。
+ * 旅程抬头显示：进度、状态、暂停/继续、音乐、星图。
  * 刻意做得很轻——沉浸页上任何"面板感"都会破坏星空。
  */
 export function JourneyHud({ mapOpen, onToggleMap, onCloseMap }: JourneyHudProps) {
-  const { state, progressLabel, arrivedCount, narrativeNodes, focusNode } = useJourney();
+  const { state, progressLabel, arrivedCount, narrativeNodes, focusNode, pause, resume, skip } =
+    useJourney();
 
   const traveling = state.phase === 'traveling';
+  const paused = state.paused;
+  const settled = state.phase === 'arrived' || state.phase === 'completed';
+  // 星图在飞行中收起；暂停时允许打开——镜头已经冻住，看地图是安全动作。
+  const canOpenMap = settled || paused;
 
   const handleSelect = (id: StarNodeId) => {
     onCloseMap();
 
-    if (state.phase !== 'arrived' && state.phase !== 'completed') {
+    if (!settled && !paused) {
       return;
     }
 
     focusNode(id);
   };
+
+  const statusText = traveling
+    ? paused
+      ? '已暂停'
+      : '正在穿越星轨'
+    : state.phase === 'skipped'
+      ? '已跳过'
+      : `已点亮 ${arrivedCount} 颗`;
 
   return (
     <div className={styles.hud}>
@@ -38,12 +51,24 @@ export function JourneyHud({ mapOpen, onToggleMap, onCloseMap }: JourneyHudProps
           {progressLabel}
         </span>
         <span className={styles.separator} aria-hidden="true" />
-        <span className={styles.status} data-phase={state.phase}>
-          {traveling ? '正在穿越星轨' : `已点亮 ${arrivedCount} 颗`}
+        <span className={styles.status} data-phase={paused ? 'paused' : state.phase}>
+          {statusText}
         </span>
       </div>
 
       <div className={styles.actions}>
+        {traveling ? (
+          <button
+            type="button"
+            className={cx(styles.mapButton, paused && styles.mapButtonActive)}
+            onClick={paused ? resume : pause}
+            data-testid="journey-pause"
+            aria-pressed={paused}
+          >
+            {paused ? '继续穿梭' : '暂停'}
+          </button>
+        ) : null}
+
         <AudioToggle />
         <button
           type="button"
@@ -51,10 +76,21 @@ export function JourneyHud({ mapOpen, onToggleMap, onCloseMap }: JourneyHudProps
           onClick={onToggleMap}
           aria-expanded={mapOpen}
           aria-controls="journey-directory"
-          disabled={traveling}
+          disabled={!canOpenMap}
         >
           星图
         </button>
+
+        {state.phase === 'traveling' || state.phase === 'arrived' ? (
+          <button
+            type="button"
+            className={styles.skipButton}
+            onClick={skip}
+            data-testid="journey-skip"
+          >
+            跳过旅程
+          </button>
+        ) : null}
       </div>
 
       {mapOpen ? (

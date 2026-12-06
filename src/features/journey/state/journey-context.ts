@@ -15,12 +15,18 @@ export type JourneyContextValue = {
   nextNode: StarNode | null;
   progressLabel: string;
   arrivedCount: number;
-  isFinal: boolean;
+  /** 七颗是否全部点亮——完成界面的唯一开关。 */
+  canComplete: boolean;
+  /** 用户是否冻住了飞行时钟。 */
+  paused: boolean;
   begin: () => void;
   arrive: (nodeId: StarNodeId) => void;
   advance: () => void;
   focusNode: (nodeId: StarNodeId) => void;
+  pause: () => void;
+  resume: () => void;
   complete: () => void;
+  skip: () => void;
   restart: () => void;
 };
 

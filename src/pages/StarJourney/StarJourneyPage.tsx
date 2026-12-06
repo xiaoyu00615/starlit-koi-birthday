@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { CompletionPanel } from '@/features/journey/components/CompletionPanel';
 import { JourneyHud } from '@/features/journey/components/JourneyHud';
+import { JourneySkipped } from '@/features/journey/components/JourneySkipped';
 import { NodeReveal } from '@/features/journey/components/NodeReveal';
 import { SpeedVeil } from '@/features/journey/components/SpeedVeil';
 import { useJourney } from '@/features/journey/state/useJourney';
@@ -16,16 +17,8 @@ import styles from './StarJourneyPage.module.css';
  * 直接打开 /journey 或刷新时会自动从当前进度继续。
  */
 export function StarJourneyPage() {
-  const {
-    state,
-    currentNode,
-    currentBlessing,
-    progressLabel,
-    isFinal,
-    begin,
-    advance,
-    complete,
-  } = useJourney();
+  const { state, currentNode, currentBlessing, progressLabel, canComplete, begin, advance, complete } =
+    useJourney();
 
   const [mapRequested, setMapRequested] = useState(false);
 
@@ -36,14 +29,19 @@ export function StarJourneyPage() {
   }, [state.phase, begin]);
 
   const traveling = state.phase === 'traveling';
+  const paused = state.paused;
 
   // 星图在飞行中恒为收起：用推导而不是「effect 里 setState」，避免多一次渲染。
-  const mapOpen = mapRequested && !traveling;
+  const mapOpen = mapRequested && (!traveling || paused);
   const liveMessage = traveling
-    ? `正在前往${currentNode?.title ?? '下一颗星'}`
+    ? paused
+      ? '已暂停'
+      : `正在前往${currentNode?.title ?? '下一颗星'}`
     : state.phase === 'arrived' && currentNode
       ? `已抵达${currentNode.title}`
-      : '';
+      : state.phase === 'skipped'
+        ? '已跳过这趟旅程'
+        : '';
 
   return (
     <div className={styles.page}>
@@ -53,7 +51,8 @@ export function StarJourneyPage() {
         {liveMessage}
       </p>
 
-      <SpeedVeil active={traveling} />
+      {/* 光幕只在真的在飞时出现：暂停时画面必须完全静止，否则「暂停」是假的。 */}
+      <SpeedVeil active={traveling && !paused} />
 
       <JourneyHud
         mapOpen={mapOpen}
@@ -66,10 +65,10 @@ export function StarJourneyPage() {
           node={currentNode}
           blessing={currentBlessing}
           progressLabel={progressLabel}
-          isFinal={isFinal}
+          canComplete={canComplete}
           onAdvance={() => {
             setMapRequested(false);
-            if (isFinal) {
+            if (canComplete) {
               complete();
             } else {
               advance();
@@ -81,6 +80,7 @@ export function StarJourneyPage() {
       ) : null}
 
       {state.phase === 'completed' ? <CompletionPanel /> : null}
+      {state.phase === 'skipped' ? <JourneySkipped /> : null}
     </div>
   );
 }

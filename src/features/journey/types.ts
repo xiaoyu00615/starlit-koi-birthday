@@ -62,19 +62,22 @@ export type StarNode = {
   routeMetadata: RouteMetadata;
 };
 
-export type JourneyPhase = 'idle' | 'traveling' | 'arrived' | 'completed';
+export type JourneyPhase = 'idle' | 'traveling' | 'arrived' | 'completed' | 'skipped';
 
 export type JourneyState = {
   /** 本次会话的随机种子，决定路线与文案。 */
   seed: number;
   /** 本次旅程的访问顺序，第一项恒为启程星。 */
   order: StarNodeId[];
-  /** 已抵达的最高序号（-1 表示还没出发）。 */
-  progress: number;
   /** 当前聚焦的节点：航行中为目标，抵达后为当前。 */
   focusId: StarNodeId | null;
   phase: JourneyPhase;
-  /** 已抵达过的节点（自由探索可能乱序）。 */
+  /** 用户是否冻住了飞行时钟。只表达意图，位姿仍在引擎里。 */
+  paused: boolean;
+  /**
+   * 已点亮的节点，按首次访问顺序排列、且去重。
+   * **它的长度就是进度**：不存在第二个「进度」字段可以与之不一致。
+   */
   visited: StarNodeId[];
   /** 每个节点已抽到的祝福，一旦确定不再变。 */
   blessings: Partial<Record<StarNodeId, string>>;
