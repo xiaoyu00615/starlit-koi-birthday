@@ -88,7 +88,8 @@ src/
 │   └── stage/JourneyStage.tsx       三维舞台装配点（M01）：旅程状态 → 引擎，唯一 import engine 的业务侧代码
 ├── engine/
 │   ├── math/                        easing（缓动）/ vector（方向、球面插值、lookRotation）
-│   ├── camera/                      CameraConfig / CameraPath / CameraMotion / CameraRig
+│   ├── camera/                      CameraConfig / CameraMotion / CameraRig
+│   ├── orbit/                       OrbitPlan（唯一轨道曲线 + 停靠位）/ OrbitSampler（伴轨偏移）/ OrbitRenderer（可见星轨）
 │   ├── nodes/                       StarNodeConfig（视觉参数）/ StarNodeInteraction（投影+命中）/ StarNodeRenderer
 │   ├── particles/                   近景微粒（ParticleConfig / ParticleField / StarPointMaterial）
 │   ├── scene/                       TextureFactory（程序化贴图）/ SceneObjects（星云、星轨、星点云）
@@ -97,9 +98,9 @@ src/
 ├── features/
 │   ├── journey/
 │   │   ├── data/                    七颗星数据、祝福模板注册表、路线生成、祝福抽取（全部纯函数）
-│   │   ├── state/                   reducer + 选择器 / sessionStorage 存档 / 种子 / Context + Provider
+│   │   ├── state/                   reducer + 选择器（进度的唯一来源是 visited）/ sessionStorage 存档 / 种子 / Context + Provider
 │   │   ├── audio/                   AmbientAudioController + useAmbientAudio
-│   │   └── components/              JourneyHud / NodeReveal / CompletionPanel / AudioToggle / SpeedVeil
+│   │   └── components/              JourneyHud / NodeReveal / CompletionPanel / JourneySkipped / AudioToggle / SpeedVeil
 │   ├── gift/cardCode.ts             NFC 卡码解析（纯函数，M08 复用）
 │   └── auth/AuthPreviewPanel.tsx    M04 能力预告面板
 └── shared/
@@ -109,7 +110,7 @@ src/
     └── utils/                       cx / random（hashSeed、mulberry32、shuffle、normalizeSeed）
 ```
 
-**刻意没有创建的目录**：`engine/orbit`、`engine/camera`、`engine/particles`、`engine/transitions`、`services/*`、`features/memories`、`features/permissions`、`features/onboarding`。它们在对应阶段产生真实代码时再建，避免空壳目录误导后来者。`features/auth` 已存在，因为登录 / 注册页确实需要一个共用的能力说明面板。
+**刻意没有创建的目录**：`engine/transitions`、`services/*`、`features/memories`、`features/permissions`、`features/onboarding`。它们在对应阶段产生真实代码时再建，避免空壳目录误导后来者。`features/auth` 已存在，因为登录 / 注册页确实需要一个共用的能力说明面板。
 
 ## 3. 关键决策
 
@@ -164,11 +165,12 @@ M00 登录 / 注册页**不渲染任何可提交表单**。原因是：一个视
 
 ```text
 phase === 'traveling' → stage.travelTo(focusId)
+phase === 'traveling' && paused → stage.pauseTravel() / stage.resumeTravel()
 phase === 'arrived'   → stage.snapTo(focusId)      （仅初始化/恢复时）
 引擎 onArrive(nodeId)  → dispatch({ type: 'arrive' })
 ```
 
-好处是：旅程状态机可以在没有 WebGL 的 jsdom 里被完整测试（25 个用例），镜头连续性可以用纯数学断言（20 个用例）。
+好处是：旅程状态机可以在没有 WebGL 的 jsdom 里被完整测试（28 个用例），镜头连续性可以用纯数学断言（19 个用例）。
 代价是「抵达」有两条路径（引擎回调 / 无引擎兜底节拍），后者是 M01 后期补的降级修正。
 
 ### D9 · 舞台挂在布局上，不在页面里
@@ -180,7 +182,7 @@ phase === 'arrived'   → stage.snapTo(focusId)      （仅初始化/恢复时�
 
 ### D10 · 引擎只暴露门面，不暴露 three 对象
 
-业务侧只看到 `StarfieldStage` 的 7 个方法：`start / stop / showOverview / travelTo / snapTo / setVisited / setHovered / setPointer / getScreenNodes / resize / dispose`
+业务侧只看到 `StarfieldStage` 的门面方法：`start / stop / showOverview / travelTo / pauseTravel / resumeTravel / isPaused / getRemainingSeconds / snapTo / setVisited / setHovered / setPointer / getScreenNodes / resize / dispose`
 （以及一个只读的 `StageStatus` 回调）。`Scene`、`Renderer`、`Camera` 都不出现在 `engine/` 之外。
 
 命中测试因此也走数据而不是射线：`getScreenNodes()` 返回投影后的屏幕坐标，`features` 侧不需要 three 的 `Raycaster`，
@@ -194,6 +196,22 @@ phase === 'arrived'   → stage.snapTo(focusId)      （仅初始化/恢复时�
 种子来源优先级：`VITE_JOURNEY_SEED`（仅测试/截图）> `sessionStorage` 已有种子 > 新生成。
 存档在 `sessionStorage['memoria.journey.v1']`，刷新保留、开新标签页换一条路线。
 
+### D12 · 旅程进度只有一个来源：已访问集合
+
+`JourneyState` **没有** `progress` 字段。进度就是 `visited.length`，`visited` 按「首次访问顺序」去重。
+
+```text
+selectNextNodeId  = 路线里第一个未访问的节点（不是「当前下标 + 1」）
+selectCanComplete = visited.length === order.length（七颗全亮才允许完成）
+```
+
+**为什么改**：M01-R1 用 `progress = max(progress, 访问下标)`，再用 `progress + 1` 决定下一颗星。随机探索时「最大下标」不等于「访问过的颗数」——访问启程星后直接从星图跳到第七颗，界面会显示 `07 / 07` 并允许完成，实际只点亮了两颗。这个缺陷无法靠 UI 层修补，只能换数据模型。
+
+**暂停与跳过**：`phase` 增加 `'skipped'`，`state` 增加 `paused`。两者语义不同——
+`paused` 只是冻结时钟，位姿与进度全部保留；`skip` 直接把旅程标记为已跳过，**不伪造任何访问记录**，因此不会出现「七星全亮但其实没走过」。
+
+`paused` 不跨会话：存档解析时恒为 `false`。刷新页面后回到「已抵达某颗星」的状态继续，而不是回到一个谁都没在飞的暂停态。
+
 ## 4. 渲染引擎（M01 实际形态）
 
 ```text
@@ -203,6 +221,8 @@ StarfieldStage（门面：唯一对外的引擎对象）
 │   ├── SceneObjects     星点云（Points）/ 星云（Plane）/ 星轨（Line）
 │   ├── StarNodeRenderer 每节点 3 个 Sprite：halo / core / ring
 │   └── ParticleField    近景尘埃
+├── OrbitPlan            唯一一条轨道曲线 + 七颗星的停靠位（可见星轨与摄像机共用）
+├── OrbitSampler         轨道取位：轨道点 + 伴轨偏移（偏移量可测、有上界）
 ├── CameraMotion         时间驱动的位姿控制器（纯数学，可脱离 WebGL 测试）
 ├── CameraRig            把位姿写进 PerspectiveCamera + 呼吸 / 指针视差
 └── StarfieldLifecycle   rAF 循环、delta 夹紧、可见性暂停、画质调度
@@ -257,12 +277,12 @@ services/
 | --- | --- | --- | --- |
 | 纯函数 / 引擎数学 | Vitest | 缓动、球面插值、曲线采样、**镜头连续性**、命中测试、画质调节、旅程状态机、种子随机、祝福抽取、音频状态 | 与被测文件同目录 `*.test.ts` |
 | 组件 / 路由 | Vitest + jsdom + Testing Library | 全部路由渲染、404、深层参数、前进后退、`document.title` | `tests/*.test.tsx` |
-| 浏览器 | Playwright（Chromium） | 真实直达、刷新、导航历史、4 个断点无横向滚动；M01 追加 20 条旅程用例（含 WebGL 降级、减少动效、无音乐、七颗走完、触摸） | `tests/e2e/` |
+| 浏览器 | Playwright（Chromium） | 真实直达、刷新、导航历史、4 个断点无横向滚动；M01 追加 30 条旅程用例（含 WebGL 降级、减少动效、无音乐、七颗走完、触摸、**暂停 / 继续 / 跳过、任意顺序探索的进度、无悬停点击、反复进出无泄漏**） | `tests/e2e/` |
 
-规模（M01-R1）：**21 个单测文件 / 289 条用例**，**71 条 Playwright 用例**。
+规模（M01-R1.1）：**23 个单测文件 / 336 条用例**，**81 条 Playwright 用例**。
 
 > 引擎层的可测性有一条硬约束：`.tsx` 无法被 `node:test` 风格的纯数学测试 import（无 JSX 变换），
-> 所以凡是需要数值断言的逻辑都必须先抽成 `.ts` 纯模块（例：`CameraMotion.ts` / `StarNodeInteraction.ts` / `journey-machine.ts`）。
+> 所以凡是需要数值断言的逻辑都必须先抽成 `.ts` 纯模块（例：`OrbitPlan.ts` / `OrbitSampler.ts` / `CameraMotion.ts` / `StarNodeInteraction.ts` / `journey-machine.ts`）。
 
 测试入口 `tests/setup.ts` 提供 jsdom 缺失的 `matchMedia` 替身，并在每个用例后 `cleanup()`。
 

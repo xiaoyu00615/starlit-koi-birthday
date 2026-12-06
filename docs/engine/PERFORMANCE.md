@@ -1,21 +1,43 @@
 # PERFORMANCE · 星域渲染的性能预算与实测
 
-## 1. 结论先行（M01-R1 实测）
+## 1. 结论先行（M01-R1.1 实测）
 
 | 指标 | 实测 | 目标 | 结论 |
 | --- | --- | --- | --- |
 | 桌面 1440×900 首页帧率 | **60–61 fps** | ≥ 50 fps | 达标 |
 | 手机模拟 390×844 帧率 | **60 fps** | ≥ 30 fps | 达标 |
 | 手机渲染分辨率 | 585×1266（css 390×844，DPR 封顶 1.5） | DPR ≤ 1.5 | 达标 |
-| 初始 JS（路由首页可执行） | **357.65 kB / gzip 114.77 kB** | 不含 three.js | 达标 |
-| 场景包（懒加载） | **574.76 kB / gzip 144.94 kB** | 路由级拆包 | 达标 |
-| 初始 CSS | 35.13 kB / gzip 7.52 kB | —— | —— |
+| 初始 JS（路由首页可执行） | **361.05 kB / gzip 115.71 kB** | 不含 three.js | 达标 |
+| 场景包（懒加载） | **579.63 kB / gzip 146.36 kB** | 路由级拆包 | 达标 |
+| 初始 CSS | 37.27 kB / gzip 7.69 kB | —— | —— |
 | 首页纵向溢出 | `scrollHeight === innerHeight` | 无滚动 | 达标 |
 | 320×700 横向溢出 | `scrollWidth === innerWidth` | 无溢出 | 达标 |
 | 控制台错误 | 0 | 0 | 达标 |
+| 反复进出旅程 10 次后的 canvas 数 | **1** | 不累积 | 达标 |
+| 反复进出旅程 10 次后的 rAF 增量 | **≤ 基线 + 30** | 不重复创建循环 | 达标 |
 
 环境：本地 `vite preview`（生产构建），Chrome（Playwright `channel: 'chrome'`），Windows。
 帧率用页面内 `requestAnimationFrame` 连续采样 2 秒统计，不是估算。
+
+> M01-R1.1 新增的两条（canvas 数 / rAF 增量）由 `tests/e2e/journey-controls.spec.ts` 的
+> 「反复进出不累积画布」「不重复创建动画循环」守住，属于**生命周期**指标而非性能预算。
+
+---
+
+## 1.1 暂停不增加任何每帧开销
+
+暂停不是一个「新状态」在渲染循环里被特殊处理，而是让 `CameraMotion.update()` 在冻结分支里提前返回：
+
+```ts
+if (this.paused) { this.speed = 0; return this.emit(false); }
+```
+
+- rAF 循环照常跑（画面仍要重绘星点闪烁），但**不做位置采样、不做四元数插值、不查弧长表**。
+- 不重建曲线、不重新分配对象：`OrbitSampler` 与 `CameraMotion` 都复用内部向量，暂停前后每帧分配量相同（`OrbitSampler.test.ts` 有一条用例锁住「同一实例反复采样返回同一个结果对象」）。
+- 因此暂停时的帧率与飞行时一致，不存在「暂停反而更卡」的情况。
+
+> 反过来也有一条纪律：**不许用销毁场景实现暂停**。那会让 `Canvas`、WebGL 上下文、纹理、rAF 全部重建，
+> 恢复时镜头必然回到初始位姿——这正是 M01-R1.1 要修掉的行为。
 
 ---
 
@@ -118,7 +140,22 @@ npm run preview -- --host 127.0.0.1 --port 4173
 # 3) 390×844 / 320×700 读 scrollWidth/scrollHeight 校验溢出
 ```
 
-验收截图与实测数字的记录文件：`docs/evidence/m01/`。
+**运动与旅程证据（可再生）**：
+
+```bash
+# 1) 生产构建，打开舞台暴露开关（仅取证用，默认不设）
+VITE_JOURNEY_SEED=20260421 VITE_EXPOSE_STAGE=1 npm run build
+npx vite preview --host 127.0.0.1 --port 4173 --strictPort
+
+# 2) 采集 11 张截图 + 一段浏览器录制 + 逐帧位姿
+node scripts/m01r11-evidence.mjs
+
+# 3) 由逐帧位姿算出连续性指标
+node scripts/m01r11-metrics.mjs
+```
+
+验收截图与实测数字的记录文件：`docs/evidence/m01/`（M01-R1）与 `docs/evidence/m01-r11/`（M01-R1.1，
+含 `evidence.json` 原始采样与 `metrics.json` 汇总）。
 
 ---
 
@@ -126,4 +163,5 @@ npm run preview -- --host 127.0.0.1 --port 4173
 
 - 帧率数据来自单一机器的 Chrome（含软件渲染可能性），不代表低端真机的下限；真实设备需要真机采样才能给结论。
 - 星云使用 `PlaneGeometry` + 程序化贴图，数量上限 6；没有做视角相关的 impostor，极端近景会看到平面。
-- 场景包 575 kB 未做进一步拆分；若要压首屏之后的传输量，可以把 three.js 单独抽成 vendor 块以便长期缓存，但首屏字节不会因此减少。
+- 场景包 580 kB 未做进一步拆分；若要压首屏之后的传输量，可以把 three.js 单独抽成 vendor 块以便长期缓存，但首屏字节不会因此减少。
+- 证据采集时的逐帧采样与渲染是两条独立 rAF 循环，录制环境下步长会抖到 11–171ms；因此指标口径用 `progress` 反推引擎步长，不拿采样间隔归一化（见 `docs/engine/CAMERA-MOTION.md` §6）。

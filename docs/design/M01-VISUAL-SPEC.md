@@ -94,6 +94,29 @@ magnitude = random() ** sizeBias   // sizeBias 越大，小星越多
 - 强度分场景调：overview 0.24 / traveling 0.62 / arrived 0.24。
   早期给到 0.8 时线过重，抢主体。
 - 星轨是**航线**的可视化，必须真的经过七颗星——不能画一条装饰性的弧线。
+- **M01-R1.1**：星轨与摄像机参考系是同一条 `OrbitPlan.curve`（见 `docs/engine/CAMERA-MOTION.md` §2）。
+  渲染侧按相邻节点预先建好 6 段高亮线，运行时只切 `visible`，不为「点亮到哪儿」重建几何。
+  镜头因此永远贴着屏幕上那条线飞，不存在「视觉轨」与「飞行轨」两套曲线。
+
+---
+
+## 5.1 旅程控制（可见性）
+
+沉浸页底部有一条状态行，三种按钮按 `phase` 切换，**同一时刻最多两个动作**：
+
+| 控件 | 出现时机 | 文案 |
+| --- | --- | --- |
+| 主按钮 | `arrived` / `completed` | 「继续探索」/「完成旅程」/「重新探索」 |
+| 星图 | `arrived` / `completed` / **`traveling && paused`** | 「星图」 |
+| 暂停 / 继续穿梭 | `traveling` | 「暂停」/「继续穿梭」（`aria-pressed` 反映状态） |
+| 跳过 | `traveling` / `arrived` | 「跳过旅程」 |
+
+约束：
+
+- 暂停时状态文案变为「已暂停」，`.status` 用低饱和平色，不闪烁、不脉冲——暂停意味着画面静止，UI 也不该动。
+- 跳过之后显示 `JourneySkipped`，**不显示七星全亮的星图**。跳过不是完成。
+- 已完成后镜头留在最后一颗星，不回全景；「重新探索」才回到入口。
+- 手机上星图目录是完整的可达路径：星点很小，但目录里的每一颗都是 44px 起的按钮。
 
 ---
 
@@ -139,6 +162,25 @@ magnitude = random() ** sizeBias   // sizeBias 越大，小星越多
 | `04-first-reveal.png` | 第一颗星揭晓 |
 | `05-star-map.png` | 多节点星图（星图目录 + 已点亮多颗） |
 | `06-complete.png` | 旅程完成 |
+
+**M01-R1.1** 的证据在 `docs/evidence/m01-r11/`，用 `scripts/m01r11-evidence.mjs` 生产（可复现）：
+
+| 文件 | 内容 |
+| --- | --- |
+| `01-home-desktop.png` | 首页桌面 1440×900，星图铺满视口无滚动 |
+| `02-home-mobile.png` | 首页手机 390×844 |
+| `03-departure.png` | 开始探索后：镜头沿金轨从全景机位推进（progress 0.445） |
+| `04-arrival-first.png` | 抵达启程星：文字在星体最亮之后出现 |
+| `05-flight-25.png` | 同一段轨迹 **progress 0.244**（暂停定格后抓帧） |
+| `06-flight-50.png` | 同一段轨迹 **progress 0.500** |
+| `07-flight-75.png` | 同一段轨迹 **progress 0.745** |
+| `08-paused.png` | 暂停中：与 1 秒前逐位一致（位移/朝向/进度全为 0） |
+| `09-resumed.png` | 恢复：从冻结位置继续飞，不回起点 |
+| `10-reverse-flight.png` | 反向探索：回到身后的启程星，镜头仍贴金轨 |
+| `11-complete.png` | 七颗全部点亮后的完成界面 |
+| `journey-run.webm` | 首页 → 开始 → 连续穿梭 → 第一颗 → 暂停/恢复 → 第二颗 → 自由探索（真实浏览器录制） |
+| `evidence.json` | 每张截图对应的位姿、轨道参数、采样时刻，以及逐帧位姿采样 |
+| `metrics.json` | 由逐帧采样算出的连续性/贴轨/暂停指标 |
 
 ---
 
