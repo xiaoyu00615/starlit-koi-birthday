@@ -1,6 +1,10 @@
+import { useLayoutEffect, useRef } from 'react';
+
 import { cx } from '@/shared/utils/cx';
 
+import { markJourneyUiReady, markJourneyUiUnready } from '../state/journey-ui-ready';
 import { useJourney } from '../state/useJourney';
+import { useJourneyUiReady } from '../state/useJourneyUiReady';
 import type { StarNodeId } from '../types';
 
 import { AudioToggle } from './AudioToggle';
@@ -26,6 +30,34 @@ export function JourneyHud({ mapOpen, onToggleMap, onCloseMap }: JourneyHudProps
   // 星图在飞行中收起；暂停时允许打开——镜头已经冻住，看地图是安全动作。
   const canOpenMap = settled || paused;
 
+  const pauseRef = useRef<HTMLButtonElement | null>(null);
+  const uiReady = useJourneyUiReady();
+
+  /**
+   * 「旅程 UI 就绪」= 暂停按钮真的挂在 DOM 里、可用、能接收点击。
+   *
+   * 为什么由这里定义：首页点「开始探索」时**先**把状态切到 `traveling`，
+   * 再等 460ms 淡出才导航到 `/journey`。那 460ms 里没有任何可交互控件，
+   * 如果让降级模式的兜底节拍从状态变化起算，预算就在用户看不见的时候
+   * 被吃掉一半（实测首跳从按钮出现到抵达只剩 699ms）。
+   *
+   * 用 `useLayoutEffect` 而不是 `useEffect`：它在 DOM 提交后、浏览器绘制前
+   * 执行，此时 ref 已经指向真实节点，信号与「按钮存在于这一帧」严格同步。
+   */
+  useLayoutEffect(() => {
+    const node = pauseRef.current;
+
+    if (!traveling || !node || !node.isConnected || node.disabled) {
+      return;
+    }
+
+    markJourneyUiReady();
+
+    return () => {
+      markJourneyUiUnready();
+    };
+  }, [traveling]);
+
   const handleSelect = (id: StarNodeId) => {
     onCloseMap();
 
@@ -45,7 +77,7 @@ export function JourneyHud({ mapOpen, onToggleMap, onCloseMap }: JourneyHudProps
       : `已点亮 ${arrivedCount} 颗`;
 
   return (
-    <div className={styles.hud}>
+    <div className={styles.hud} data-journey-ui-ready={uiReady ? 'true' : 'false'}>
       <div className={styles.row}>
         <span className={styles.progress} data-testid="journey-progress">
           {progressLabel}
@@ -59,6 +91,7 @@ export function JourneyHud({ mapOpen, onToggleMap, onCloseMap }: JourneyHudProps
       <div className={styles.actions}>
         {traveling ? (
           <button
+            ref={pauseRef}
             type="button"
             className={cx(styles.mapButton, paused && styles.mapButtonActive)}
             onClick={paused ? resume : pause}

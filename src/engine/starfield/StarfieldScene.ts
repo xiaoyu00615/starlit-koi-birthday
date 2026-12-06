@@ -133,6 +133,31 @@ export class StarfieldScene {
     this.orbit.setEntryActive(active);
   }
 
+  /**
+   * 重画入场引导线的端点。
+   *
+   * 首次入场途中改选别的星时，镜头从**当前位置**飞向新目标，
+   * 画出来的线必须同步换成这一条——否则画面上的轨迹和镜头路径分家。
+   */
+  setEntryLine(from: Vector3, to: Vector3): void {
+    this.orbit.setEntry(from, to);
+  }
+
+  /** 复原成计划里的默认引导线（全景机位 → 第一颗星）。 */
+  resetEntryLine(): void {
+    this.orbit.resetEntry();
+  }
+
+  /** 当前画出来的引导线顶点（与摄像机采样逐点一致）。 */
+  getEntryLinePoints(): [number, number, number][] {
+    return this.orbit.getEntryPoints();
+  }
+
+  /** 当前画出来的引导线端点（逐帧遥测用）。 */
+  getEntryLineEndpoints(): { from: [number, number, number]; to: [number, number, number] } {
+    return this.orbit.getEntryEndpoints();
+  }
+
   /** 当前被点亮的轨段 id，验收时用来确认「在飞的那条线」是哪几段。 */
   getActiveOrbit(): string[] {
     return this.orbit.getActiveSegments();

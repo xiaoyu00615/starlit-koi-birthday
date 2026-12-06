@@ -228,8 +228,16 @@ export type OrbitRailLeg = OrbitLegBase & {
 
 export type OrbitEntryLeg = OrbitLegBase & {
   kind: 'entry';
-  /** 引导线端点（引用 plan.entry 上的向量，不复制）。 */
+  /**
+   * 引导线起点 = **入场那一刻摄像机的真实位置**（拷贝，不引用 `plan.entry`）。
+   *
+   * 为什么要拷贝而不是引用计划里的固定端点：首次入场途中暂停、改选别的星时，
+   * 起点必须是镜头此刻所在的位置，终点必须换成新目标的停靠位。早期这里固定
+   * 引用 `plan.entry.to`（第一颗星），而 `CameraMotion` 的终点取自
+   * `stanceOf(toId)`——两者在改道后不是同一个点，最后一帧只能靠瞬移补上。
+   */
   from: Vector3;
+  /** 引导线终点 = 所选目标节点的停靠位（与 `stanceOf(toId)` 严格同一点）。 */
   to: Vector3;
   /** 抵达后接入主轨道的哪个参数。 */
   arrivalU: number;
@@ -304,17 +312,23 @@ export function createOrbitLegFromU(
 export const MIN_LEG_LENGTH = 0.35;
 
 /**
- * 从全景机位进入第一颗星的入场段。
+ * 从「摄像机此刻的位置」进入所选节点的入场段。
  *
  * 早期版本把它写成 `uFrom === uTo` 的零长度轨段，位置完全靠「起点偏差补偿」
  * 把镜头从全景机位拉到停靠位：遥测里 `railU` 全程不动、`arcLength` 为 0，
  * 时长却按「直线距离 × 0.6」算——这是自相矛盾的一份假轨道进度。
- * 现在入场段如实描述成一条直线引导线，时长按**它自己的长度**推算。
+ * 后来改成一条如实描述的直线引导线，但端点仍然写死成 `plan.entry`：
+ * **首次入场途中改选别的星时，引导线还指着第一颗星，而镜头最后要停在新目标上**，
+ * 于是最后一帧只能瞬移过去。现在起点取调用方给的真实位置，终点取目标停靠位，
+ * 两者都由这一段自己持有，改道就是「另起一条从当前位姿出发的线」。
+ *
+ * `from` 省略时用全景机位（首次入场），保持既有调用与语义不变。
  */
 export function createEntryLeg(
   plan: OrbitPlan,
   toId: string,
   tuning: CameraTuning = CAMERA_TUNING,
+  from: Vector3 = plan.entry.from,
 ): OrbitEntryLeg | null {
   const stance = plan.stances.get(toId);
 
@@ -322,8 +336,9 @@ export function createEntryLeg(
     return null;
   }
 
-  const { from, to } = plan.entry;
-  const length = from.distanceTo(to);
+  const origin = from.clone();
+  const target = stance.position.clone();
+  const length = origin.distanceTo(target);
 
   if (length < MIN_LEG_LENGTH) {
     return null;
@@ -331,10 +346,11 @@ export function createEntryLeg(
 
   return {
     kind: 'entry',
-    fromId: 'overview',
+    // 起点不是某个节点，而是「入场那一刻摄像机在哪」，所以不冒充 overview。
+    fromId: 'camera',
     toId,
-    from,
-    to,
+    from: origin,
+    to: target,
     arrivalU: stance.u,
     arcLength: length,
     duration: resolveDuration(length, tuning),

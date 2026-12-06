@@ -79,6 +79,12 @@ export type StagePoseSnapshot = {
   activeOrbit: string[];
   /** 入场引导线是否正在被走（此时 railU 为 null，但镜头确实在一条可见的线上）。 */
   entryActive: boolean;
+  /**
+   * 当前**画在屏幕上**的入场引导线端点（世界坐标）。
+   * 首次入场途中改道后它会立刻指向新目标——验收就是拿它和镜头位置对账。
+   */
+  entryFrom: [number, number, number] | null;
+  entryTo: [number, number, number] | null;
 };
 
 export type StarfieldStageOptions = {
@@ -274,6 +280,9 @@ export class StarfieldStage {
     this.scene.setTrailIntensity(0.24, 0.86);
     this.scene.clearActiveOrbit();
     this.scene.setEntryActive(false);
+    // 回到全景机位：引导线也回到「全景机位 → 第一颗星」的默认形状，
+    // 不留上一次改道画出来的那条斜线。
+    this.scene.resetEntryLine();
     this.pendingArrival = null;
     this.arrivalWindow.reset();
   }
@@ -291,8 +300,11 @@ export class StarfieldStage {
   /**
    * 前往一颗星。
    *
-   * 起点永远是「镜头此刻的轨道位置」：中途改目标时从当前 u 取到目标的 u，
-   * 因此不会回起点、不会瞬移，也不需要为「任意两颗星」再造一条曲线。
+   * 起点永远是「镜头此刻的位置」：
+   * - 已经在主轨道上（`railU` 有值）→ 从当前 u 取到目标的 u；
+   * - 不在主轨道上（全景机位 / 入场途中）→ 从当前位姿起一条新的入场引导线。
+   *
+   * 两种情况都不会回起点、不会瞬移，也不需要为「任意两颗星」再造一条曲线。
    */
   travelTo(nodeId: string): void {
     const stance = this.plan.stances.get(nodeId);
@@ -309,7 +321,9 @@ export class StarfieldStage {
     const fromU = this.motion.currentRailU;
     const leg: OrbitLeg | null =
       fromU === null
-        ? createEntryLeg(this.plan, nodeId, CAMERA_TUNING)
+        ? // 入场段的起点必须是镜头此刻的位置：首次入场时它是全景机位，
+          // 入场途中改道时它是「暂停在 35% 的那一点」。终点是新目标的停靠位。
+          createEntryLeg(this.plan, nodeId, CAMERA_TUNING, this.motion.getPosition())
         : createOrbitLegFromU(this.plan, fromU, nodeId, CAMERA_TUNING);
 
     if (!leg) {
@@ -321,7 +335,9 @@ export class StarfieldStage {
     if (leg.kind === 'entry') {
       // 入场段不在主轨道的参数区间里，所以没有任何主轨段需要高亮；
       // 取而代之的是把引导线本身抬亮——观众看到的那条路就是镜头在走的路。
+      // 改道时这条线也要跟着换终点，否则「画的线」与「飞的线」分家。
       this.scene.clearActiveOrbit();
+      this.scene.setEntryLine(leg.from, leg.to);
       this.scene.setEntryActive(true);
     } else {
       this.scene.setEntryActive(false);
@@ -415,6 +431,8 @@ export class StarfieldStage {
     this.scene.setTrailIntensity(0.24, 0.86);
     this.scene.clearActiveOrbit();
     this.scene.setEntryActive(false);
+    // 刷新恢复没有「刚走过的那条入场线」，引导线回到默认形状。
+    this.scene.resetEntryLine();
     this.pendingArrival = null;
     // 直接落位 + 直接点亮：没有点亮动画、没有倒计时，但阶段要如实报「已抵达」，
     // 否则刷新恢复后 `getStagePhase()` 会说 idle，而镜头明明停在一颗亮星旁。
@@ -442,6 +460,7 @@ export class StarfieldStage {
    */
   getPoseSnapshot(): StagePoseSnapshot {
     const railPoint = this.motion.railPoint(this.railProbe);
+    const entry = this.scene.getEntryLineEndpoints();
 
     return {
       position: [this.camera.position.x, this.camera.position.y, this.camera.position.z],
@@ -462,6 +481,35 @@ export class StarfieldStage {
       phase: this.getStagePhase(),
       activeOrbit: this.scene.getActiveOrbit(),
       entryActive: this.scene.isEntryOrbitActive(),
+      entryFrom: entry.from,
+      entryTo: entry.to,
+    };
+  }
+
+  /**
+   * 入场引导线的完整几何（顶点 + 端点 + 长度）。
+   *
+   * 与 `getPoseSnapshot()` 分开：这条折线有 65 个顶点，逐帧采样时不该复制它；
+   * 只有证据采集与单点验收才需要整条线。
+   */
+  getEntrySnapshot(): {
+    active: boolean;
+    from: [number, number, number];
+    to: [number, number, number];
+    length: number;
+    points: [number, number, number][];
+  } {
+    const { from, to } = this.scene.getEntryLineEndpoints();
+    const dx = to[0] - from[0];
+    const dy = to[1] - from[1];
+    const dz = to[2] - from[2];
+
+    return {
+      active: this.scene.isEntryOrbitActive(),
+      from,
+      to,
+      length: Math.hypot(dx, dy, dz),
+      points: this.scene.getEntryLinePoints(),
     };
   }
 
@@ -470,7 +518,14 @@ export class StarfieldStage {
     totalLength: number;
     segments: { id: string; uStart: number; uEnd: number; length: number }[];
     maxOffset: number;
+    /** 当前**画在屏幕上**的入场引导线（改道后会变）。 */
     entry: { from: [number, number, number]; to: [number, number, number]; length: number };
+    /** 计划里的默认引导线（全景机位 → 第一颗星），用于对照。 */
+    entryDefault: {
+      from: [number, number, number];
+      to: [number, number, number];
+      length: number;
+    };
     tuning: {
       cruiseSpeed: number;
       maxMeanSpeed: number;
@@ -480,6 +535,11 @@ export class StarfieldStage {
       arrivalRise: number;
     };
   } {
+    const liveEntry = this.scene.getEntryLineEndpoints();
+    const dx = liveEntry.to[0] - liveEntry.from[0];
+    const dy = liveEntry.to[1] - liveEntry.from[1];
+    const dz = liveEntry.to[2] - liveEntry.from[2];
+
     return {
       totalLength: this.plan.totalLength,
       segments: this.plan.segments.map((segment) => ({
@@ -490,6 +550,11 @@ export class StarfieldStage {
       })),
       maxOffset: this.motion.getMaxCompanionOffset(),
       entry: {
+        from: liveEntry.from,
+        to: liveEntry.to,
+        length: Math.hypot(dx, dy, dz),
+      },
+      entryDefault: {
         from: [this.plan.entry.from.x, this.plan.entry.from.y, this.plan.entry.from.z],
         to: [this.plan.entry.to.x, this.plan.entry.to.y, this.plan.entry.to.z],
         length: this.plan.entry.length,

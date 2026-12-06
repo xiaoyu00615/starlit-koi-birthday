@@ -1,4 +1,4 @@
-import { Group, Vector3, type Line } from 'three';
+import { Group, Vector3, type BufferAttribute, type Line } from 'three';
 
 import { createRouteTrail, type RouteTrail } from '../scene/SceneObjects';
 import type { StarfieldPalette } from '../starfield/StarfieldConfig';
@@ -12,6 +12,20 @@ export type OrbitRenderer = {
   clearActive: () => void;
   /** 入场引导线是否处于「正在被走」的亮度。 */
   setEntryActive: (active: boolean) => void;
+  /**
+   * 重画入场引导线的端点。
+   *
+   * 首次入场途中改选别的星时，镜头是从**当前位置**飞向新目标的，
+   * 所以画出来的线也必须换成「当前位置 → 新目标停靠位」。
+   * 只改 `CameraMotion` 的终点不够——那会让画面上的线和镜头的路径分家。
+   */
+  setEntry: (from: Vector3, to: Vector3) => void;
+  /** 复原成计划里的默认引导线（全景机位 → 第一颗星）。 */
+  resetEntry: () => void;
+  /** 当前画出来的引导线顶点（与摄像机采样逐点一致，验收用）。 */
+  getEntryPoints: () => [number, number, number][];
+  /** 当前画出来的引导线两个端点（逐帧遥测用，不分配整条折线）。 */
+  getEntryEndpoints: () => { from: [number, number, number]; to: [number, number, number] };
   /** 闲置态亮度。穿梭时由舞台抬亮被激活的那几段。 */
   setIntensity: (idle: number, active: number) => void;
   update: (elapsed: number) => void;
@@ -47,19 +61,33 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
   route.uniforms.uOpacity.value = 0.32;
   group.add(route.line);
 
-  // 入场引导线：全景机位 → 第一颗星停靠位的直线。
+  // 入场引导线：默认是「全景机位 → 第一颗星停靠位」的直线。
   // 摄像机在第一段飞行里就走这条线，所以它必须**可见**——
   // 否则观者看到的是「镜头凭空飘进来」，而不是「沿一条路进场」。
+  //
+  // 顶点数固定（ENTRY_SAMPLES + 1），改道时**原地改写这批顶点**而不是重建几何：
+  // 一来每帧零分配、没有旧几何残留；二来「反复改道」不可能留下上一条线的碎片。
   const entryPoints: Vector3[] = [];
   for (let index = 0; index <= ENTRY_SAMPLES; index += 1) {
-    entryPoints.push(
-      new Vector3().lerpVectors(plan.entry.from, plan.entry.to, index / ENTRY_SAMPLES),
-    );
+    entryPoints.push(new Vector3());
   }
   const entry = createRouteTrail(entryPoints, palette);
   entry.uniforms.uOpacity.value = 0.18;
   entry.line.renderOrder = -5;
   group.add(entry.line);
+
+  const entryAttribute = entry.line.geometry.getAttribute('position') as BufferAttribute;
+  const entryScratch = new Vector3();
+
+  const writeEntry = (from: Vector3, to: Vector3) => {
+    for (let index = 0; index <= ENTRY_SAMPLES; index += 1) {
+      entryScratch.lerpVectors(from, to, index / ENTRY_SAMPLES);
+      entryAttribute.setXYZ(index, entryScratch.x, entryScratch.y, entryScratch.z);
+    }
+    entryAttribute.needsUpdate = true;
+  };
+
+  writeEntry(plan.entry.from, plan.entry.to);
 
   const segmentTrails = new Map<string, { trail: RouteTrail; line: Line }>();
 
@@ -94,6 +122,40 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
     entryActive = active;
     applyOpacity();
   };
+
+  const setEntry = (from: Vector3, to: Vector3) => {
+    writeEntry(from, to);
+  };
+
+  const resetEntry = () => {
+    writeEntry(plan.entry.from, plan.entry.to);
+  };
+
+  const getEntryPoints = (): [number, number, number][] => {
+    const points: [number, number, number][] = [];
+
+    for (let index = 0; index <= ENTRY_SAMPLES; index += 1) {
+      points.push([
+        entryAttribute.getX(index),
+        entryAttribute.getY(index),
+        entryAttribute.getZ(index),
+      ]);
+    }
+
+    return points;
+  };
+
+  const getEntryEndpoints = (): {
+    from: [number, number, number];
+    to: [number, number, number];
+  } => ({
+    from: [entryAttribute.getX(0), entryAttribute.getY(0), entryAttribute.getZ(0)],
+    to: [
+      entryAttribute.getX(ENTRY_SAMPLES),
+      entryAttribute.getY(ENTRY_SAMPLES),
+      entryAttribute.getZ(ENTRY_SAMPLES),
+    ],
+  });
 
   const setActive = (uFrom: number, uTo: number) => {
     activeIds = segmentsCovering(plan, uFrom, uTo).map((segment) => segment.id);
@@ -139,6 +201,10 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
     setActive,
     clearActive,
     setEntryActive,
+    setEntry,
+    resetEntry,
+    getEntryPoints,
+    getEntryEndpoints,
     setIntensity,
     update,
     getActiveSegments: () => [...activeIds],

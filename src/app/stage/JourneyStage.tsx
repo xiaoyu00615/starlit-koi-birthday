@@ -6,7 +6,9 @@ import { StarfieldStage, type StageStatus } from '@/engine/starfield/StarfieldSt
 
 import { isStarNodeId } from '@/features/journey/data/node-ids';
 import { getStarNode } from '@/features/journey/data/nodes';
+import { FALLBACK_ARRIVAL_MS, FallbackArrivalClock } from '@/features/journey/state/fallback-arrival';
 import { useJourney } from '@/features/journey/state/useJourney';
+import { useJourneyUiReady } from '@/features/journey/state/useJourneyUiReady';
 
 import styles from './JourneyStage.module.css';
 
@@ -14,9 +16,6 @@ type JourneyStageProps = {
   /** 由装配层读取后下传：引擎不依赖 App Provider。 */
   reducedMotion: boolean;
 };
-
-/** 无引擎时的抵达节拍（毫秒）。比正常飞行短，不让用户干等。 */
-const FALLBACK_ARRIVAL_MS = 1200;
 
 /**
  * 三维舞台的 React 宿主。
@@ -168,33 +167,57 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
    * 舞台为 null，那条回调永远不会来——旅程会永远停在「正在穿越」。
    * 降级文案写着「旅程仍然可以继续」，所以这里必须自己把进度推过去。
    *
-   * 暂停时冻结剩余时间，恢复后从剩余量继续（没有引擎也要有可暂停的时钟）。
+   * 什么时候开始走（M01-R1.3 / P1-A）：**只在旅程 UI 就绪之后**。
+   * 首页点「开始探索」会先把状态切到 `traveling`，再等 460ms 淡出才导航，
+   * 那 460ms 里暂停按钮根本不存在；早期让倒计时从状态变化起算，等于在
+   * 用户看不见的时候烧掉一半预算（实测首跳只剩 699ms，慢机上按钮还没出现
+   * 就已经抵达）。现在这条时钟只认 `useJourneyUiReady()`。
    */
-  const remainingRef = useRef(FALLBACK_ARRIVAL_MS);
+  // 用 state 承载这个「一次创建、终身复用」的实例：render 期读 ref 会被
+  // react-hooks/refs 判为非法，而这里确实需要拿到同一个对象去接依赖数组。
+  const [fallbackClock] = useState(() => new FallbackArrivalClock(FALLBACK_ARRIVAL_MS));
+  const uiReady = useJourneyUiReady();
+
+  // 换目标：预算补满，等新的就绪 / 恢复信号。
+  useEffect(() => {
+    fallbackClock.retarget();
+  }, [fallbackClock, state.focusId]);
+
+  // 离开飞行态（抵达 / 跳过 / 重新开始）也回到满额，下一跳不继承上一跳的花销。
+  useEffect(() => {
+    if (state.phase !== 'traveling') {
+      fallbackClock.retarget();
+    }
+  }, [fallbackClock, state.phase]);
 
   useEffect(() => {
-    remainingRef.current = FALLBACK_ARRIVAL_MS;
-  }, [state.focusId]);
-
-  useEffect(() => {
-    if (status === 'ready') {
+    // 三条「不许走表」的理由，一律先冻结再说：
+    //   1) 引擎可用——抵达由引擎回调，兜底时钟完全不参与；
+    //   2) 不在飞行——已经抵达 / 跳过 / 还没开始；
+    //   3) UI 未就绪——暂停按钮还没挂载，用户此刻什么都点不到。
+    if (status === 'ready' || state.phase !== 'traveling' || !state.focusId || !uiReady) {
+      fallbackClock.pause(Date.now());
       return;
     }
 
-    if (state.phase !== 'traveling' || !state.focusId || state.paused) {
+    // 暂停：冻结余量，恢复后从余量继续（不重新计时）。
+    if (state.paused) {
+      fallbackClock.pause(Date.now());
       return;
     }
 
     const nodeId = state.focusId;
-    const budget = remainingRef.current;
-    const startedAt = Date.now();
-    const timer = window.setTimeout(() => arrive(nodeId), budget);
+    const now = Date.now();
+    fallbackClock.resume(now);
+
+    const timer = window.setTimeout(() => arrive(nodeId), fallbackClock.remainingAt(now));
 
     return () => {
       window.clearTimeout(timer);
-      remainingRef.current = Math.max(0, budget - (Date.now() - startedAt));
+      // 任何依赖变化都先把已消耗的时间记进余量，下一次从余量继续。
+      fallbackClock.pause(Date.now());
     };
-  }, [status, state.phase, state.focusId, state.paused, arrive]);
+  }, [status, state.phase, state.focusId, state.paused, uiReady, arrive, fallbackClock]);
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const stage = stageRef.current;

@@ -184,7 +184,14 @@ export class CameraMotion {
    */
   travelOrbit(leg: OrbitLeg, endLookAt: Vector3): number {
     this.startQuaternion.copy(this.quaternion);
-    this.finalPosition.copy(this.sampler.stanceOf(leg.toId) ?? this.position);
+    // 终点必须与这一段自己声明的终点同源：
+    // - rail 段：目标节点的停靠位（`stanceOf`）；
+    // - entry 段：引导线的终点。
+    // 早期 entry 段固定用 `stanceOf(leg.toId)`，而引导线端点写死第一颗星，
+    // 改道后两者不是同一个点，最后一帧只能靠 `position.copy(finalPosition)` 瞬移。
+    this.finalPosition.copy(
+      leg.kind === 'entry' ? leg.to : this.sampler.stanceOf(leg.toId) ?? this.position,
+    );
     this.finalDirection.copy(endLookAt).sub(this.finalPosition);
 
     if (this.finalDirection.lengthSq() < 0.5) {
