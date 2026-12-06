@@ -1,0 +1,113 @@
+{
+  "stats": {
+    "startTime": "2026-12-06T09:15:25.602Z",
+    "duration": 9125.271999999999,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 2,
+    "flaky": 0
+  },
+  "config": {
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "projects": [
+      {
+        "name": "chromium",
+        "testDir": "D:/Workspace/projects/memoria-web/tests/e2e",
+        "timeout": 60000
+      }
+    ],
+    "workers": 4,
+    "webServer": {
+      "url": "http://127.0.0.1:4173"
+    }
+  },
+  "suites": [
+    {
+      "title": "journey-controls.spec.ts",
+      "file": "journey-controls.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "P1-B 首次入场中途改道",
+          "file": "journey-controls.spec.ts",
+          "line": 1030,
+          "column": 6,
+          "specs": [
+            {
+              "title": "入场 32% 暂停后从星图改选第二颗：沿新引导线飞过去，不先到第一颗",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "status": "failed",
+                      "duration": 5509,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m1\u001b[39m\nReceived:   \u001b[31m3.2507650044729295\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m1\u001b[39m\nReceived:   \u001b[31m3.2507650044729295\u001b[39m\n    at D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts:1060:60",
+                        "location": {
+                          "file": "D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts",
+                          "column": 60,
+                          "line": 1060
+                        }
+                      },
+                      "retry": 0,
+                      "startTime": "2026-12-06T09:15:27.062Z"
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "file": "journey-controls.spec.ts",
+              "line": 1031,
+              "column": 3
+            },
+            {
+              "title": "入场途中直接点星点改道：同样从当前位置出发，不瞬移",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "status": "failed",
+                      "duration": 4881,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m1\u001b[39m\nReceived:   \u001b[31m3.2507650044729295\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m1\u001b[39m\nReceived:   \u001b[31m3.2507650044729295\u001b[39m\n    at D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts:1164:60",
+                        "location": {
+                          "file": "D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts",
+                          "column": 60,
+                          "line": 1164
+                        }
+                      },
+                      "retry": 0,
+                      "startTime": "2026-12-06T09:15:27.062Z"
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "file": "journey-controls.spec.ts",
+              "line": 1114,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

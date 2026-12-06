@@ -1,0 +1,736 @@
+import { PerspectiveCamera, Vector3, type Quaternion } from 'three';
+
+import { CameraRig } from '../camera/CameraRig';
+import { CameraMotion } from '../camera/CameraMotion';
+import { CAMERA_TUNING } from '../camera/CameraConfig';
+import { lookRotation } from '../math/vector';
+import { IGNITION_SECONDS, type StarNodeSpec } from '../nodes/StarNodeConfig';
+import { projectNodes, type ProjectedNode } from '../nodes/StarNodeInteraction';
+import {
+  createOrbitPlan,
+  segmentsCovering,
+  type OrbitPlan,
+  type OrbitStance,
+} from '../orbit/OrbitPlan';
+import { isAtStance, resolveTravelDecision } from '../orbit/leg-resolution';
+import { OrbitSampler } from '../orbit/OrbitSampler';
+
+import { ArrivalWindow } from './ArrivalWindow';
+import {
+  QUALITY_BUDGETS,
+  detectQuality,
+  readPalette,
+  resolvePixelRatio,
+  type QualityLevel,
+} from './StarfieldConfig';
+import { StarfieldLifecycle } from './StarfieldLifecycle';
+import { createRenderer, supportsWebGL, type RendererHandle } from './StarfieldRenderer';
+import { StarfieldScene } from './StarfieldScene';
+
+export type StageStatus = 'ready' | 'unsupported' | 'context-lost';
+
+/**
+ * 舞台自身的阶段机。
+ *
+ * 为什么不能只看 `CameraMotion.traveling`：位移结束到「祝福揭晓」之间还有
+ * `IGNITION_SECONDS × 0.55 ≈ 0.52s` 的点亮动画。这段时间里 `traveling` 已经
+ * 是 false，但旅程仍然是 `traveling` 阶段、HUD 仍然允许暂停。早期版本把
+ * 三个不同的阶段混成一个布尔量，于是「点亮期间暂停」既不冻结动画、
+ * 也不阻止抵达事件，最后可能卡在旅行中且已暂停。
+ *
+ * - `flying`   摄像机在飞（`motion.isTraveling`）
+ * - `igniting` 摄像机已停、星体正在点亮、揭晓计时中（还没有 onArrive）
+ * - `settled`  已发出 onArrive，等下一次 `travelTo`
+ * - `idle`     既没飞也没有待揭晓的抵达（全景机位 / 刚重置）
+ */
+export type StagePhase = 'idle' | 'flying' | 'igniting' | 'settled';
+
+export type StageMetrics = {
+  fps: number;
+  pixelRatio: number;
+  quality: QualityLevel;
+};
+
+/** 供端到端与证据采集读取的位姿快照（纯数值，不含 three 对象）。 */
+export type StagePoseSnapshot = {
+  position: [number, number, number];
+  quaternion: [number, number, number, number];
+  /** 当前主轨道参数（0→1 等弧长）；入场段 / 全景机位为 null。 */
+  railU: number | null;
+  /**
+   * **实际渲染的**摄像机到金轨的距离（含 CameraRig 的呼吸与指针偏移）。
+   * railU 为 null 时同样为 null：没有参考位置就不报距离。
+   */
+  railOffset: number | null;
+  /** 同一时刻「控制器位姿」到金轨的距离（不含 CameraRig）。 */
+  railOffsetMotion: number | null;
+  /** 金轨上对应点的世界坐标，供外部独立复算距离。 */
+  railPoint: [number, number, number] | null;
+  progress: number;
+  /** 剩余飞行时间（秒）；飞行中暂停时不再减少，点亮中表示剩余揭晓时间。 */
+  remaining: number;
+  traveling: boolean;
+  paused: boolean;
+  /** 当前处在哪个阶段（flying / igniting / settled / idle）。 */
+  phase: StagePhase;
+  /** 当前高亮的轨段 id。入场段不在主轨上，这里为空。 */
+  activeOrbit: string[];
+  /** 入场引导线是否正在被走（此时 railU 为 null，但镜头确实在一条可见的线上）。 */
+  entryActive: boolean;
+  /**
+   * 当前**画在屏幕上**的入场引导线端点（世界坐标）。
+   * 首次入场途中改道后它会立刻指向新目标——验收就是拿它和镜头位置对账。
+   */
+  entryFrom: [number, number, number] | null;
+  entryTo: [number, number, number] | null;
+};
+
+export type StarfieldStageOptions = {
+  /** 画布挂载容器（由装配层提供，引擎不依赖路由）。 */
+  host: HTMLElement;
+  nodes: readonly StarNodeSpec[];
+  reducedMotion: boolean;
+  onArrive?: (nodeId: string) => void;
+  onMetrics?: (metrics: StageMetrics) => void;
+  onStatusChange?: (status: StageStatus) => void;
+};
+
+/**
+ * 三维舞台。
+ *
+ * 生命周期：create() → start() → …每帧… → dispose()。
+ * 对外只暴露「前往某颗星 / 设置节点状态 / 报告屏幕坐标」，
+ * 不暴露 three 对象，页面拿不到场景图也就无法绕过轨道规划改摄像机。
+ *
+ * 轨道契约：可见星轨与摄像机取位共用同一个 `OrbitPlan`，
+ * 摄像机位置 = 轨道点 + 伴轨偏移，偏移上界见 `COMPANION.maxOffset`。
+ */
+export class StarfieldStage {
+  private readonly options: StarfieldStageOptions;
+  private readonly host: HTMLElement;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly renderer: RendererHandle;
+  private readonly scene: StarfieldScene;
+  private readonly camera: PerspectiveCamera;
+  private readonly rig: CameraRig;
+  private readonly motion: CameraMotion;
+  private readonly lifecycle: StarfieldLifecycle;
+  private readonly plan: OrbitPlan;
+
+  private quality: QualityLevel;
+  private pointerX = 0;
+  private pointerY = 0;
+  /**
+   * 抵达揭晓窗口：自带**可冻结的时钟**，点亮动画与揭晓倒计时都读它。
+   * 位移结束后 `motion.pause()` 已经没有东西可冻，暂停靠这里实现。
+   */
+  private readonly arrivalWindow = new ArrivalWindow();
+  private disposed = false;
+
+  private pendingArrival: string | null = null;
+
+  /**
+   * 最近一次「已经揭晓」的节点。
+   *
+   * `ArrivalWindow` 揭晓之后就不再暴露节点 id（`pendingNode` 变 null），
+   * 但舞台需要它来判断「用户又点了同一颗已经抵达的星」——那种情况必须
+   * 什么都不做：不重置揭晓、不再排一次倒计时、不点亮第二遍。
+   */
+  private arrivedNode: string | null = null;
+  private readonly railProbe = new Vector3();
+  private lastMetricsAt = 0;
+  private width = 1;
+  private height = 1;
+
+  private constructor(
+    options: StarfieldStageOptions,
+    canvas: HTMLCanvasElement,
+    renderer: RendererHandle,
+    scene: StarfieldScene,
+    quality: QualityLevel,
+    plan: OrbitPlan,
+  ) {
+    this.options = options;
+    this.host = options.host;
+    this.canvas = canvas;
+    this.renderer = renderer;
+    this.scene = scene;
+    this.quality = quality;
+    this.plan = plan;
+
+    const size = this.measure();
+
+    this.camera = new PerspectiveCamera(
+      CAMERA_TUNING.fov,
+      size.width / Math.max(size.height, 1),
+      CAMERA_TUNING.near,
+      CAMERA_TUNING.far,
+    );
+
+    this.rig = new CameraRig(this.camera);
+    this.motion = new CameraMotion({
+      instant: options.reducedMotion,
+      sampler: new OrbitSampler(plan),
+    });
+
+    // 初始位姿：全景机位，且不在轨道上（railU = null）。
+    this.motion.setPose(
+      plan.overview.position.clone(),
+      lookRotation(
+        plan.overview.position,
+        new Vector3().subVectors(plan.overview.lookAt, plan.overview.position).normalize(),
+      ),
+      null,
+    );
+
+    this.lifecycle = new StarfieldLifecycle({
+      quality,
+      onFrame: this.handleFrame,
+      onQualityChange: this.handleQualityChange,
+    });
+
+    this.resize();
+
+    canvas.addEventListener('webglcontextlost', this.handleContextLost, false);
+  }
+
+  static create(options: StarfieldStageOptions): StarfieldStage | null {
+    if (!supportsWebGL()) {
+      options.onStatusChange?.('unsupported');
+      return null;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'memoria-stage-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.dataset.stage = 'starfield';
+    options.host.appendChild(canvas);
+
+    const palette = readPalette();
+    const quality = StarfieldStage.resolveInitialQuality(options.reducedMotion);
+    const budget = QUALITY_BUDGETS[quality];
+    const pixelRatio = resolvePixelRatio(window.devicePixelRatio || 1, quality, budget);
+
+    const renderer = createRenderer(canvas, palette, {
+      antialias: quality === 'high',
+      pixelRatio,
+    });
+
+    if (!renderer) {
+      canvas.remove();
+      options.onStatusChange?.('unsupported');
+      return null;
+    }
+
+    // 计划在这里生成一次：之后场景画它、摄像机贴着它飞，都是同一份几何。
+    const plan = createOrbitPlan(
+      options.nodes.map((node) => ({ id: node.id, position: node.position })),
+      CAMERA_TUNING,
+    );
+
+    const scene = new StarfieldScene({ palette, budget, nodes: options.nodes, plan });
+    scene.setQuality(quality);
+
+    const stage = new StarfieldStage(options, canvas, renderer, scene, quality, plan);
+
+    stage.resize();
+    options.onStatusChange?.('ready');
+    return stage;
+  }
+
+  private static resolveInitialQuality(reducedMotion: boolean): QualityLevel {
+    const coarse = typeof window.matchMedia === 'function'
+      ? window.matchMedia('(pointer: coarse)').matches
+      : false;
+
+    return detectQuality({
+      devicePixelRatio: window.devicePixelRatio || 1,
+      hardwareConcurrency: navigator.hardwareConcurrency ?? 4,
+      coarsePointer: coarse,
+      reducedMotion,
+      minViewportSide: Math.min(window.innerWidth, window.innerHeight),
+    });
+  }
+
+  private measure(): { width: number; height: number } {
+    const width = this.host.clientWidth || window.innerWidth;
+    const height = this.host.clientHeight || window.innerHeight;
+    return { width: Math.max(1, width), height: Math.max(1, height) };
+  }
+
+  start(): void {
+    this.lifecycle.start();
+  }
+
+  stop(): void {
+    this.lifecycle.stop();
+  }
+
+  getFps(): number {
+    return this.lifecycle.fps;
+  }
+
+  getCanvas(): HTMLCanvasElement {
+    return this.canvas;
+  }
+
+  getQuality(): QualityLevel {
+    return this.quality;
+  }
+
+  /** 回到全景机位（首页 / 重新开始）。 */
+  showOverview(): void {
+    // 全景机位不在主轨道上（它在轨道起点之外），所以 railU 置空：
+    // 下一次出发必须走「入场引导线」，而不是零长度轨段。
+    this.motion.setPose(this.overviewPose(), this.overviewQuaternion(), null);
+    this.scene.nodeRenderer.setFocus(null);
+    this.scene.setTrailIntensity(0.24, 0.86);
+    this.scene.clearActiveOrbit();
+    this.scene.setEntryActive(false);
+    // 回到全景机位：引导线也回到「全景机位 → 第一颗星」的默认形状，
+    // 不留上一次改道画出来的那条斜线。
+    this.scene.resetEntryLine();
+    this.pendingArrival = null;
+    this.arrivedNode = null;
+    this.arrivalWindow.reset();
+  }
+
+  private overviewPose(): Vector3 {
+    return this.plan.overview.position.clone();
+  }
+
+  private overviewQuaternion(): Quaternion {
+    const overview = this.plan.overview;
+    const direction = new Vector3().subVectors(this.lookAtFor(overview), overview.position).normalize();
+    return lookRotation(overview.position, direction);
+  }
+
+  /**
+   * 前往一颗星。
+   *
+   * 起点永远是「镜头此刻的位置」：
+   * - 已经在主轨道上（`railU` 有值）→ 从当前 u 取到目标的 u；
+   * - 不在主轨道上（全景机位 / 入场途中）→ 从当前位姿起一条新的入场引导线。
+   *
+   * 两种情况都不会回起点、不会瞬移，也不需要为「任意两颗星」再造一条曲线。
+   */
+  travelTo(nodeId: string): void {
+    const stance = this.plan.stances.get(nodeId);
+
+    if (!stance) {
+      return;
+    }
+
+    const endLookAt = this.lookAtFor(stance);
+    const pose = {
+      position: this.motion.getPosition(),
+      quaternion: this.motion.getQuaternion(),
+    };
+
+    // 重复选择同一颗已经揭晓的星：什么都不该发生。
+    // 旧实现会 `arrivalWindow.reset()` 再 `arm()`，等于把祝福第二次弹出来。
+    if (
+      this.arrivedNode === nodeId &&
+      this.arrivalWindow.phase === 'settled' &&
+      !this.motion.isTraveling &&
+      isAtStance(stance, endLookAt, pose)
+    ) {
+      this.scene.nodeRenderer.setFocus(nodeId);
+      return;
+    }
+
+    this.pendingArrival = nodeId;
+    this.arrivedNode = null;
+    this.arrivalWindow.reset();
+    this.scene.nodeRenderer.setFocus(nodeId);
+    this.scene.setTrailIntensity(0.3, 0.92);
+
+    // 改道 = 作废旧任务。`stop()` 只停时间轴（保留当前位姿与 railU），
+    // 位置一点不动；但它让上一段飞行不再具备「抵达」的资格。
+    // 少了这一句，暂停中改道会出现「UI 说已抵达、按继续镜头却继续飞旧目标」。
+    this.motion.stop();
+
+    const decision = resolveTravelDecision(
+      this.plan,
+      this.motion.currentRailU,
+      nodeId,
+      pose,
+      endLookAt,
+    );
+
+    if (!decision) {
+      return;
+    }
+
+    if (decision.kind === 'arrive') {
+      // 只有位姿真的就在停靠位上（位置 ≤1e-3、朝向 ≤0.02rad）才走到这里，
+      // 所以下面这次对齐的幅度是有界的、肉眼不可见的——不是「无条件 snapTo」。
+      this.applyStance(decision.stance);
+      this.completeArrival(nodeId);
+      return;
+    }
+
+    const leg = decision.leg;
+
+    if (leg.kind === 'entry') {
+      // 入场段不在主轨道的参数区间里，所以没有任何主轨段需要高亮；
+      // 取而代之的是把引导线本身抬亮——观众看到的那条路就是镜头在走的路。
+      // 改道时这条线也要跟着换终点，否则「画的线」与「飞的线」分家。
+      // 短途收尾段同样是入场形状，因此也画出来，保持「线即路径」。
+      this.scene.clearActiveOrbit();
+      this.scene.setEntryLine(leg.from, leg.to);
+      this.scene.setEntryActive(true);
+    } else {
+      this.scene.setEntryActive(false);
+      const covered = segmentsCovering(this.plan, leg.uFrom, leg.uTo);
+      if (covered.length > 0) {
+        this.scene.setActiveOrbit(leg.uFrom, leg.uTo);
+      } else {
+        this.scene.clearActiveOrbit();
+      }
+    }
+
+    const duration = this.motion.travelOrbit(leg, endLookAt);
+
+    if (duration === 0) {
+      this.completeArrival(nodeId);
+    }
+  }
+
+  /**
+   * 暂停穿梭。
+   *
+   * 三件事分开做，而不是一律 `motion.pause()`：
+   * - 位移中：冻结 `elapsed`（位姿、轨段、目标、剩余时间全部保留）；
+   * - 点亮中：冻结舞台时钟 —— 点亮动画停在当前亮度、揭晓倒计时停住、
+   *   尚未触发的 `onArrive` 留在队列里；
+   * - 已揭晓：没有可暂停的东西，什么也不做（HUD 也不会给出这个按钮）。
+   */
+  pauseTravel(): void {
+    if (this.motion.isTraveling) {
+      this.motion.pause();
+      return;
+    }
+
+    this.arrivalWindow.pause();
+  }
+
+  /** 恢复：从冻结的那一帧继续，不重建曲线、不回起点、不重放点亮。 */
+  resumeTravel(): void {
+    if (this.motion.isPaused) {
+      this.motion.resume();
+      return;
+    }
+
+    this.arrivalWindow.resume();
+  }
+
+  /** 是否处于暂停态（位移中或点亮中都算）。 */
+  isPaused(): boolean {
+    return this.arrivalWindow.isPaused || this.motion.isPaused;
+  }
+
+  /** 当前阶段：flying / igniting / settled / idle。 */
+  getStagePhase(): StagePhase {
+    const arrival = this.arrivalWindow.phase;
+    if (arrival !== 'idle') {
+      return arrival;
+    }
+    return this.motion.isTraveling ? 'flying' : 'idle';
+  }
+
+  /**
+   * 剩余时间（秒）。
+   * 位移中 = 剩余飞行时间；点亮中 = 剩余揭晓倒计时；其余为 0。
+   * 暂停时两者都不减少。
+   */
+  getRemainingSeconds(): number {
+    if (this.motion.isTraveling) {
+      return this.motion.remainingSeconds;
+    }
+    return this.arrivalWindow.remainingSeconds();
+  }
+
+  setVisited(ids: readonly string[]): void {
+    this.scene.nodeRenderer.setVisited(ids);
+  }
+
+  /**
+   * 直接落位到某颗星（刷新恢复 / 深链进入）。
+   * 这是唯一允许「瞬移」的入口，且只用于初始化，不参与任何交互过程。
+   */
+  snapTo(nodeId: string): void {
+    const stance = this.plan.stances.get(nodeId);
+
+    if (!stance) {
+      return;
+    }
+
+    this.applyStance(stance);
+    this.scene.nodeRenderer.setFocus(nodeId);
+    this.scene.nodeRenderer.ignite(nodeId, this.arrivalWindow.now);
+    this.scene.setTrailIntensity(0.24, 0.86);
+    this.scene.clearActiveOrbit();
+    this.scene.setEntryActive(false);
+    // 刷新恢复没有「刚走过的那条入场线」，引导线回到默认形状。
+    this.scene.resetEntryLine();
+    this.pendingArrival = null;
+    // 刷新恢复后同样视为「已抵达」：再次点击同一颗星不该重放揭晓。
+    this.arrivedNode = nodeId;
+    // 直接落位 + 直接点亮：没有点亮动画、没有倒计时，但阶段要如实报「已抵达」，
+    // 否则刷新恢复后 `getStagePhase()` 会说 idle，而镜头明明停在一颗亮星旁。
+    this.arrivalWindow.markSettled(nodeId);
+  }
+
+  setHovered(nodeId: string | null): void {
+    this.scene.nodeRenderer.setHovered(nodeId);
+  }
+
+  setPointer(normalizedX: number, normalizedY: number): void {
+    this.pointerX = Math.max(-1, Math.min(1, normalizedX));
+    this.pointerY = Math.max(-1, Math.min(1, normalizedY));
+  }
+
+  getScreenNodes(): ProjectedNode[] {
+    return projectNodes(this.camera, this.scene.nodeRenderer.getAnchors(), this.width, this.height);
+  }
+
+  /**
+   * 实际写进 PerspectiveCamera 的位姿快照。
+   * 注意读的是 `camera` 而不是 `motion`：验收要的是「屏幕上真正渲染的位姿」，
+   * 包含 CameraRig 的呼吸与指针偏移。`railOffset` 因此也用 `camera.position`
+   * 去量，而 `railOffsetMotion` 保留控制器视角，两者之差就是 Rig 的位移。
+   */
+  getPoseSnapshot(): StagePoseSnapshot {
+    const railPoint = this.motion.railPoint(this.railProbe);
+    const entry = this.scene.getEntryLineEndpoints();
+
+    return {
+      position: [this.camera.position.x, this.camera.position.y, this.camera.position.z],
+      quaternion: [
+        this.camera.quaternion.x,
+        this.camera.quaternion.y,
+        this.camera.quaternion.z,
+        this.camera.quaternion.w,
+      ],
+      railU: this.motion.currentRailU,
+      railOffset: railPoint ? this.camera.position.distanceTo(railPoint) : null,
+      railOffsetMotion: this.motion.getRailOffset(),
+      railPoint: railPoint ? [railPoint.x, railPoint.y, railPoint.z] : null,
+      progress: this.motion.getProgress(),
+      remaining: this.getRemainingSeconds(),
+      traveling: this.motion.isTraveling,
+      paused: this.isPaused(),
+      phase: this.getStagePhase(),
+      activeOrbit: this.scene.getActiveOrbit(),
+      entryActive: this.scene.isEntryOrbitActive(),
+      entryFrom: entry.from,
+      entryTo: entry.to,
+    };
+  }
+
+  /**
+   * 入场引导线的完整几何（顶点 + 端点 + 长度）。
+   *
+   * 与 `getPoseSnapshot()` 分开：这条折线有 65 个顶点，逐帧采样时不该复制它；
+   * 只有证据采集与单点验收才需要整条线。
+   */
+  getEntrySnapshot(): {
+    active: boolean;
+    from: [number, number, number];
+    to: [number, number, number];
+    length: number;
+    points: [number, number, number][];
+  } {
+    const { from, to } = this.scene.getEntryLineEndpoints();
+    const dx = to[0] - from[0];
+    const dy = to[1] - from[1];
+    const dz = to[2] - from[2];
+
+    return {
+      active: this.scene.isEntryOrbitActive(),
+      from,
+      to,
+      length: Math.hypot(dx, dy, dz),
+      points: this.scene.getEntryLinePoints(),
+    };
+  }
+
+  /** 轨道参数（供证据采集：可见轨段、入场引导线端点、速度语义参数）。 */
+  getOrbitSnapshot(): {
+    totalLength: number;
+    segments: { id: string; uStart: number; uEnd: number; length: number }[];
+    maxOffset: number;
+    /** 当前**画在屏幕上**的入场引导线（改道后会变）。 */
+    entry: { from: [number, number, number]; to: [number, number, number]; length: number };
+    /** 计划里的默认引导线（全景机位 → 第一颗星），用于对照。 */
+    entryDefault: {
+      from: [number, number, number];
+      to: [number, number, number];
+      length: number;
+    };
+    tuning: {
+      cruiseSpeed: number;
+      maxMeanSpeed: number;
+      minDuration: number;
+      maxDuration: number;
+      arrivalDistance: number;
+      arrivalRise: number;
+    };
+  } {
+    const liveEntry = this.scene.getEntryLineEndpoints();
+    const dx = liveEntry.to[0] - liveEntry.from[0];
+    const dy = liveEntry.to[1] - liveEntry.from[1];
+    const dz = liveEntry.to[2] - liveEntry.from[2];
+
+    return {
+      totalLength: this.plan.totalLength,
+      segments: this.plan.segments.map((segment) => ({
+        id: segment.id,
+        uStart: segment.uStart,
+        uEnd: segment.uEnd,
+        length: segment.length,
+      })),
+      maxOffset: this.motion.getMaxCompanionOffset(),
+      entry: {
+        from: liveEntry.from,
+        to: liveEntry.to,
+        length: Math.hypot(dx, dy, dz),
+      },
+      entryDefault: {
+        from: [this.plan.entry.from.x, this.plan.entry.from.y, this.plan.entry.from.z],
+        to: [this.plan.entry.to.x, this.plan.entry.to.y, this.plan.entry.to.z],
+        length: this.plan.entry.length,
+      },
+      tuning: {
+        cruiseSpeed: CAMERA_TUNING.cruiseSpeed,
+        maxMeanSpeed: CAMERA_TUNING.maxMeanSpeed,
+        minDuration: CAMERA_TUNING.minDuration,
+        maxDuration: CAMERA_TUNING.maxDuration,
+        arrivalDistance: CAMERA_TUNING.arrivalDistance,
+        arrivalRise: CAMERA_TUNING.arrivalRise,
+      },
+    };
+  }
+
+  /** 视口变化：重算投影、像素比与点云尺寸补偿。 */
+  resize(): void {
+    if (this.disposed) {
+      return;
+    }
+
+    const { width, height } = this.measure();
+    this.width = width;
+    this.height = height;
+
+    const budget = QUALITY_BUDGETS[this.quality];
+    const pixelRatio = resolvePixelRatio(window.devicePixelRatio || 1, this.quality, budget);
+
+    this.rig.resize(width, height);
+    this.renderer.setSize(width, height, pixelRatio);
+    this.scene.setViewport(pixelRatio, height);
+  }
+
+  dispose(): void {
+    if (this.disposed) {
+      return;
+    }
+    this.disposed = true;
+
+    this.canvas.removeEventListener('webglcontextlost', this.handleContextLost, false);
+    this.lifecycle.dispose();
+    this.scene.dispose();
+    this.renderer.dispose();
+    this.canvas.remove();
+  }
+
+  private lookAtFor(stance: OrbitStance): Vector3 {
+    const portrait = this.camera.aspect < 1;
+    const offset = portrait ? CAMERA_TUNING.portraitLookOffset : CAMERA_TUNING.desktopLookOffset;
+
+    return stance.lookAt.clone().add(new Vector3(offset[0], offset[1], offset[2]));
+  }
+
+  private applyStance(stance: OrbitStance): void {
+    const direction = new Vector3().subVectors(this.lookAtFor(stance), stance.position).normalize();
+    const quaternion = lookRotation(stance.position, direction);
+    this.motion.setPose(stance.position, quaternion, stance.u);
+  }
+
+  private completeArrival(nodeId: string): void {
+    this.pendingArrival = null;
+    this.arrivedNode = nodeId;
+    this.scene.nodeRenderer.ignite(nodeId, this.arrivalWindow.now);
+    this.scene.setTrailIntensity(0.24, 0.86);
+    this.scene.nodeRenderer.setFocus(nodeId);
+    this.scene.clearActiveOrbit();
+    this.scene.setEntryActive(false);
+
+    // 文字不早于「星体最亮」出现：等点亮动画走完一半再通知上层。
+    // 时刻按**可冻结的舞台时钟**记账，所以暂停时它走不完——
+    // 「点亮期间暂停不会提前揭晓」是这条时钟的机制，不是靠 HUD 藏按钮。
+    this.arrivalWindow.arm(nodeId, IGNITION_SECONDS * 0.55);
+  }
+
+  private handleFrame = (delta: number): void => {
+    if (this.disposed) {
+      return;
+    }
+
+    // 冻结判定发生在推进任何时钟之前：暂停期间舞台时间、点亮动画、
+    // 揭晓倒计时、呼吸 / 缓动一律不动，画面就是同一帧。
+    const frozen = this.isPaused();
+    const step = frozen ? 0 : delta;
+    const announce = this.arrivalWindow.advance(delta, frozen);
+
+    const frame = this.motion.update(delta);
+
+    this.rig.apply(frame, {
+      delta: step,
+      elapsed: this.arrivalWindow.now,
+      pointerX: this.pointerX,
+      pointerY: this.pointerY,
+      reducedMotion: this.options.reducedMotion,
+    });
+
+    this.scene.update(this.arrivalWindow.now, step, this.camera.position);
+
+    if (frame.arrived && this.pendingArrival) {
+      this.completeArrival(this.pendingArrival);
+    }
+
+    if (announce !== null) {
+      this.options.onArrive?.(announce);
+    }
+
+    this.renderer.renderer.render(this.scene.root, this.camera);
+
+    const now = this.arrivalWindow.now;
+    if (now - this.lastMetricsAt > 1) {
+      this.lastMetricsAt = now;
+      this.options.onMetrics?.({
+        fps: this.lifecycle.fps,
+        pixelRatio: this.renderer.renderer.getPixelRatio(),
+        quality: this.quality,
+      });
+    }
+  };
+
+  private handleQualityChange = (level: QualityLevel): void => {
+    this.quality = level;
+    this.scene.setQuality(level);
+
+    const budget = QUALITY_BUDGETS[level];
+    const pixelRatio = resolvePixelRatio(window.devicePixelRatio || 1, level, budget);
+    this.renderer.setPixelRatio(pixelRatio);
+    this.scene.setViewport(pixelRatio, this.height);
+  };
+
+  private handleContextLost = (event: Event): void => {
+    // 阻止默认行为，浏览器才会在之后触发 restored；这里不自动恢复，
+    // 交由装配层卸载并重建（重新走一次能力探测与预算评估更稳）。
+    event.preventDefault();
+    this.lifecycle.stop();
+    this.options.onStatusChange?.('context-lost');
+  };
+}

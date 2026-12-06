@@ -1,0 +1,91 @@
+{
+  "generatedAt": "2026-12-06T09:45:24.585Z",
+  "seed": "20260421",
+  "degradedFirstHop": {
+    "budgetMs": 1200,
+    "buttonAt": 555,
+    "readyAt": 555,
+    "pausedAt": 750,
+    "consumedBeforePause": 195,
+    "clicks": 1,
+    "trackerErrors": 0,
+    "holdMs": 1500,
+    "revealsDuringHold": 0,
+    "progressDuringHold": "— / 07",
+    "resumeToRevealMs": 1220,
+    "revealId": "departure",
+    "progressAfterResume": "01 / 07",
+    "budgetDeltaMs": 20,
+    "prematureRevealFrames": 0,
+    "readyWithoutButtonFrames": 0,
+    "advancedBeforePauseFrames": 0,
+    "secondHop": {
+      "buttonAt": 8,
+      "pausedAt": 35,
+      "holdMs": 1400,
+      "revealsDuringHold": 0,
+      "resumeToRevealMs": 1074,
+      "consumedBeforePause": 27,
+      "revealId": "encounter",
+      "progress": "02 / 07"
+    },
+    "totalFrames": 410
+  },
+  "entryRetarget": {
+    "pauseProgress": 0.4006204348076501,
+    "pausePosition": [
+      -12.07800446756428,
+      1.8028941462757857,
+      18.26543809495662
+    ],
+    "defaultEntryTarget": [
+      -3.9216091632843018,
+      -0.2852853834629059,
+      5.930607795715332
+    ],
+    "retargetEntryFrom": [
+      -12.078004837036133,
+      1.802894115447998,
+      18.265438079833984
+    ],
+    "retargetEntryTo": [
+      6.0110297203063965,
+      2.7025671005249023,
+      -4.463456153869629
+    ],
+    "railU": null,
+    "lineOriginShift": 3.710640055818833e-7,
+    "lineTargetShift": 14.684043824708224,
+    "lineSwitch": {
+      "frameIndex": 100,
+      "atMs": 5137,
+      "positionDelta": 0,
+      "beforeEntryTo": [
+        -3.9216091632843018,
+        -0.2852853834629059,
+        5.930607795715332
+      ],
+      "afterEntryTo": [
+        6.0110297203063965,
+        2.7025671005249023,
+        -4.463456153869629
+      ]
+    },
+    "onNewLineFrames": 142,
+    "totalFrames": 242,
+    "maxSpeed": 74.11410589638149,
+    "maxSpeedAt": 6193,
+    "maxStep": 1.4634868904218543,
+    "maxDeviationAll": 0.056022205618256785,
+    "maxDeviationAllAt": 8611,
+    "maxDeviationFlight": 2.9947679238050233e-7,
+    "maxDeviationFlightAt": 5137,
+    "closestToDeparture": 2.855828994644751,
+    "departureClosestAt": 6338,
+    "arrival": {
+      "revealId": "encounter",
+      "progressText": "01 / 07",
+      "distanceToEntryTo": 0.05569184617910915
+    }
+  }
+}

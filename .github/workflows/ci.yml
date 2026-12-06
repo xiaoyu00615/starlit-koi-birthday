@@ -37,6 +37,12 @@ jobs:
       - name: ESLint
         run: npm run lint
 
+      # M01 曾被 Push Protection 拦下：报告里带着整份 process.env。
+      # 这道门禁扫已入库的证据与报告，任何「整份环境复制块 / 凭据字段 / 密钥形态」
+      # 都会让构建失败（只输出文件、行号、规则名，不输出原文）。
+      - name: 证据安全检查
+        run: npm run evidence:check
+
       - name: Vitest
         run: npm run test
 
@@ -63,6 +69,26 @@ jobs:
 
       - name: 浏览器测试
         run: npm run test:e2e
+
+      # artifact 上传前先洗一遍：Playwright 的 JSON reporter 会把整份 config
+      # （含 webServer.env）写进报告，直接上传等于把环境变量发到 Actions。
+      - name: 清洗可上传证据
+        if: always()
+        run: |
+          for dir in playwright-report test-results; do
+            [ -d "$dir" ] || continue
+            find "$dir" -type f -name '*.json' -print0 | while IFS= read -r -d '' file; do
+              node scripts/m01fc-sanitize-report.mjs "$file" "$file"
+            done
+          done
+
+      - name: 证据安全检查（artifact）
+        if: always()
+        run: |
+          for dir in playwright-report test-results; do
+            [ -d "$dir" ] || continue
+            node scripts/m01fc-check-evidence.mjs "$dir"
+          done
 
       - name: 上传失败报告
         if: failure()

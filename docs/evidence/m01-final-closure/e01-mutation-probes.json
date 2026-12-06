@@ -1,0 +1,78 @@
+{
+  "task": "M01-FINAL-CLOSURE / E01",
+  "purpose": "证明降级时钟验收测试具备判别力：把被测行为分别改坏，用例必须各自变红；回退后必须转绿。",
+  "method": "每个探针只改一处、跑对应套件、记录真实失败信息，然后**完整回退**再进入下一个探针。回退后统一重跑全绿（见 finalGate）。",
+  "probes": [
+    {
+      "id": "E01-P1",
+      "target": "src/app/stage/JourneyStage.tsx",
+      "mutation": "把兜底时钟的冻结条件里的 `!uiReady` 删掉（时钟不再等就绪信号）",
+      "command": "npx playwright test --grep \"E01 慢加载\"",
+      "expected": "慢加载用例变红：就绪之前时钟已经启动并消耗预算",
+      "actual": {
+        "status": "failed",
+        "assertion": "expect(afterReady.timeline!.marks['clock-start']).toBeNull()",
+        "received": 1074.5999999996275,
+        "interpretation": "就绪信号被推迟 1400ms 的这段时间里，时钟已经吃掉 1074.6ms 预算——这正是 E01 要钉住的缺陷形态"
+      },
+      "verdict": "有效"
+    },
+    {
+      "id": "E01-P2",
+      "target": "src/features/journey/state/fallback-timeline.ts",
+      "mutation": "`budgetedWall()` 不再把墙钟裁到剩余预算上（`Math.min` 改回不裁）",
+      "command": "npx vitest run src/features/journey/state/fallback-timeline.test.ts",
+      "expected": "「预算消耗」重新把调度延迟灌进去，互斥关系与守恒关系同时破裂",
+      "actual": {
+        "status": "failed",
+        "failedTests": 3,
+        "assertions": [
+          "expected 1287 to be 1200（定时器延迟被算成预算消耗）",
+          "expected 950 to be 600（恢复段整段墙钟被当成预算）",
+          "expected 1220 to be 1200（慢加载恢复段多算 20ms 调度延迟）"
+        ],
+        "interpretation": "旧口径「恢复后墙钟减 1200 = 预算误差」的机制就是这样来的：调度延迟被重复计一次"
+      },
+      "verdict": "有效"
+    },
+    {
+      "id": "E01-P3",
+      "target": "src/features/journey/state/fallback-timeline.ts",
+      "mutation": "暂停/恢复的拆分点从「恢复点击」改回只看 `clock-resume`",
+      "command": "npx vitest run src/features/journey/state/fallback-timeline.test.ts",
+      "expected": "慢加载那一跳没有 `clock-resume`（时钟首次启动），拆分失效",
+      "actual": {
+        "status": "failed",
+        "failedTests": 1,
+        "assertion": "expected 1200 to be null（恢复后消耗应为整段，却被算成「暂停前消耗」）",
+        "interpretation": "恰好是最该被观测的路径（就绪晚于预算）失去分界"
+      },
+      "verdict": "有效"
+    },
+    {
+      "id": "E01-P4",
+      "target": "src/features/journey/state/fallback-timeline.ts",
+      "mutation": "`walkClockSegments()` 不再把 `clock-freeze` 当作区段结束（冻结不闭合区段）",
+      "command": "npx vitest run src/features/journey/state/fallback-timeline.test.ts",
+      "expected": "暂停期间被并进「时钟运行」区间，三段划分与预算守恒同时破裂",
+      "actual": {
+        "status": "failed",
+        "failedTests": 3,
+        "assertions": [
+          "expected null to be 500（暂停前消耗消失）",
+          "expected null to be 600（互斥统计失效）",
+          "expected 1 to be +0（StrictMode 噪声段被并进真实段）"
+        ],
+        "interpretation": "`clock-freeze` 是唯一能把「暂停期间」从预算里切出去的时刻，不能被当成可选打点"
+      },
+      "verdict": "有效"
+    }
+  ],
+  "finalGate": {
+    "note": "四个探针全部回退后重跑，结果见下方各套件的当轮读数",
+    "typecheck": "pass",
+    "lint": "pass",
+    "unit": "429 -> 432 passed / 0 failed",
+    "e2eSlowLoad": "1 passed (11.7s)"
+  }
+}

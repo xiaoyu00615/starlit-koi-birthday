@@ -1,0 +1,542 @@
+{
+  "generatedAt": "2026-12-06T03:39:16.485Z",
+  "source": "docs\\evidence\\m01-r11\\evidence.json",
+  "samples": 1000,
+  "spanMs": 33536,
+  "samplingIntervalMs": {
+    "count": 999,
+    "min": 6,
+    "mean": 33.569569569569566,
+    "p50": 17,
+    "p95": 36,
+    "max": 2380
+  },
+  "legs": 8,
+  "engineDtMs": {
+    "count": 763,
+    "min": 13.600000000005675,
+    "mean": 19.415727391874174,
+    "p50": 16.69999999999716,
+    "p95": 33.400000000001405,
+    "max": 100.00000000000014
+  },
+  "hitches": 13,
+  "speedUnitsPerSecond": {
+    "count": 763,
+    "min": 0,
+    "mean": 17.218372798400818,
+    "p50": 16.922259639083773,
+    "p95": 42.26202835906824,
+    "max": 71.01006150824855
+  },
+  "turnDegPerFrame60": {
+    "count": 763,
+    "min": 0,
+    "mean": 0.6139371822391557,
+    "p50": 0.3623780778834157,
+    "p95": 2.5731196258365996,
+    "max": 3.0122001059437675
+  },
+  "turnRateDegPerSecond": {
+    "count": 763,
+    "min": 0,
+    "mean": 36.83623093434934,
+    "p50": 21.74268467300494,
+    "p95": 154.38717755019596,
+    "max": 180.73200635662604
+  },
+  "railOffsetMaxAfterJoin": 7.815,
+  "railOffsetMax": 27.133,
+  "teleports": 1,
+  "pauseFreeze": {
+    "positionDelta": 0,
+    "quaternionDelta": 0,
+    "progressDelta": 0,
+    "remainingDelta": 0,
+    "railUDelta": 0,
+    "bitIdentical": true,
+    "heldMs": 1000
+  },
+  "pauseCalibrations": [
+    {
+      "label": "departure",
+      "target": 0.45,
+      "tolerance": 0.012,
+      "ok": true,
+      "endProgress": 0.4451333333333362,
+      "progressError": -0.004866666666663799,
+      "bias": 0,
+      "hops": [
+        {
+          "goal": 0.42733333333333334,
+          "triggerAt": 0.4451333333333362,
+          "landed": 0.4451333333333362,
+          "error": 0.004866666666663799,
+          "latencyFrames": 1
+        }
+      ]
+    },
+    {
+      "label": "flight-25",
+      "target": 0.25,
+      "tolerance": 0.012,
+      "ok": true,
+      "endProgress": 0.24446666666666717,
+      "progressError": -0.005533333333332835,
+      "bias": 0,
+      "hops": [
+        {
+          "goal": 0.22733333333333333,
+          "triggerAt": 0.22253333333333283,
+          "landed": 0.22253333333333283,
+          "error": 0.027466666666667167,
+          "latencyFrames": 1
+        },
+        {
+          "goal": 0.25,
+          "triggerAt": 0.24446666666666717,
+          "landed": 0.24446666666666717,
+          "error": 0.005533333333332835,
+          "latencyFrames": 1
+        }
+      ]
+    },
+    {
+      "label": "flight-50",
+      "target": 0.5,
+      "tolerance": 0.012,
+      "ok": true,
+      "endProgress": 0.4999333333333343,
+      "progressError": -0.00006666666666571563,
+      "bias": 0,
+      "hops": [
+        {
+          "goal": 0.47733333333333333,
+          "triggerAt": 0.47773333333333484,
+          "landed": 0.47773333333333484,
+          "error": 0.022266666666665158,
+          "latencyFrames": 1
+        },
+        {
+          "goal": 0.5,
+          "triggerAt": 0.4999333333333343,
+          "landed": 0.4999333333333343,
+          "error": 0.00006666666666571563,
+          "latencyFrames": 1
+        }
+      ]
+    },
+    {
+      "label": "flight-75",
+      "target": 0.75,
+      "tolerance": 0.012,
+      "ok": true,
+      "endProgress": 0.7448666666666686,
+      "progressError": -0.005133333333331436,
+      "bias": 0,
+      "hops": [
+        {
+          "goal": 0.7273333333333333,
+          "triggerAt": 0.7222666666666676,
+          "landed": 0.7222666666666676,
+          "error": 0.02773333333333239,
+          "latencyFrames": 1
+        },
+        {
+          "goal": 0.75,
+          "triggerAt": 0.7448666666666686,
+          "landed": 0.7448666666666686,
+          "error": 0.005133333333331436,
+          "latencyFrames": 1
+        }
+      ]
+    },
+    {
+      "label": "reverse-flight",
+      "target": 0.5,
+      "tolerance": 0.012,
+      "ok": true,
+      "endProgress": 0.500866666666666,
+      "progressError": 0.0008666666666660161,
+      "bias": 0,
+      "hops": [
+        {
+          "goal": 0.47733333333333333,
+          "triggerAt": 0.4785999999999984,
+          "landed": 0.4785999999999984,
+          "error": 0.021400000000001584,
+          "latencyFrames": 1
+        },
+        {
+          "goal": 0.5,
+          "triggerAt": 0.500866666666666,
+          "landed": 0.500866666666666,
+          "error": -0.0008666666666660161,
+          "latencyFrames": 1
+        }
+      ]
+    }
+  ],
+  "legDetail": [
+    {
+      "index": 0,
+      "frames": 87,
+      "durationMs": 1500,
+      "fromRailU": 0,
+      "toRailU": 0,
+      "reachedProgress": 0.9791,
+      "engineDtMs": {
+        "count": 53,
+        "min": 15.299999999999148,
+        "mean": 25.179245283018872,
+        "p50": 16.700000000000827,
+        "p95": 83.3999999999978,
+        "max": 100.00000000000001
+      },
+      "hitches": 5,
+      "speedUnitsPerSecond": {
+        "count": 53,
+        "min": 0,
+        "mean": 10.507259239379719,
+        "p50": 1.0592691607251583,
+        "p95": 37.97175822218465,
+        "max": 71.01006150824855
+      },
+      "turnDegPerFrame60": {
+        "count": 53,
+        "min": 0,
+        "mean": 0.09442995439915697,
+        "p50": 0.10348491861117289,
+        "p95": 0.1564643340058986,
+        "max": 0.1566837494391364
+      },
+      "turnRateDegPerSecond": {
+        "count": 53,
+        "min": 0,
+        "mean": 5.665797263949419,
+        "p50": 6.209095116670372,
+        "p95": 9.387860040353914,
+        "max": 9.401024966348183
+      },
+      "maxTurnDeg": 0.75,
+      "railOffsetMax": 27.133,
+      "railOffsetMaxAfterJoin": 7.116,
+      "teleports": 1
+    },
+    {
+      "index": 1,
+      "frames": 232,
+      "durationMs": 1500,
+      "fromRailU": 0,
+      "toRailU": 0.0951,
+      "reachedProgress": 0.9896,
+      "engineDtMs": {
+        "count": 69,
+        "min": 14.200000000000767,
+        "mean": 19.5695652173914,
+        "p50": 16.799999999999148,
+        "p95": 33.3999999999979,
+        "max": 49.50000000000004
+      },
+      "hitches": 0,
+      "speedUnitsPerSecond": {
+        "count": 69,
+        "min": 0.0203030507716126,
+        "mean": 14.261323079654119,
+        "p50": 13.79565054962776,
+        "p95": 39.85460835707878,
+        "max": 43.29710948476394
+      },
+      "turnDegPerFrame60": {
+        "count": 69,
+        "min": 0,
+        "mean": 0.2541342387469187,
+        "p50": 0.28758299848538893,
+        "p95": 0.41271689620404056,
+        "max": 0.4157668550054355
+      },
+      "turnRateDegPerSecond": {
+        "count": 69,
+        "min": 0,
+        "mean": 15.248054324815119,
+        "p50": 17.254979909123335,
+        "p95": 24.76301377224243,
+        "max": 24.94601130032613
+      },
+      "maxTurnDeg": 0.9,
+      "railOffsetMax": 7.209,
+      "railOffsetMaxAfterJoin": 7.209,
+      "teleports": 0
+    },
+    {
+      "index": 2,
+      "frames": 105,
+      "durationMs": 1500,
+      "fromRailU": 0.0952,
+      "toRailU": 0,
+      "reachedProgress": 0.9903,
+      "engineDtMs": {
+        "count": 71,
+        "min": 15.899999999997833,
+        "mean": 19.512676056338,
+        "p50": 16.70000000000073,
+        "p95": 33.49999999999997,
+        "max": 33.90000000000147
+      },
+      "hitches": 0,
+      "speedUnitsPerSecond": {
+        "count": 71,
+        "min": 0.02869466932058118,
+        "mean": 14.093324730803952,
+        "p50": 13.795914304643837,
+        "p95": 39.199553248381015,
+        "max": 42.926739489556844
+      },
+      "turnDegPerFrame60": {
+        "count": 71,
+        "min": 0,
+        "mean": 0.2513306868459369,
+        "p50": 0.28638301355925827,
+        "p95": 0.41084626783023975,
+        "max": 0.4157461244268017
+      },
+      "turnRateDegPerSecond": {
+        "count": 71,
+        "min": 0,
+        "mean": 15.079841210756213,
+        "p50": 17.182980813555496,
+        "p95": 24.65077606981438,
+        "max": 24.944767465608102
+      },
+      "maxTurnDeg": 0.83,
+      "railOffsetMax": 7.209,
+      "railOffsetMaxAfterJoin": 7.116,
+      "teleports": 0
+    },
+    {
+      "index": 3,
+      "frames": 178,
+      "durationMs": 3400,
+      "fromRailU": 0,
+      "toRailU": 0.4475,
+      "reachedProgress": 0.9962,
+      "engineDtMs": {
+        "count": 177,
+        "min": 13.600000000005675,
+        "mean": 19.136723163841793,
+        "p50": 16.699999999997118,
+        "p95": 33.400000000001405,
+        "max": 83.5
+      },
+      "hitches": 2,
+      "speedUnitsPerSecond": {
+        "count": 177,
+        "min": 0.08377995945805328,
+        "mean": 21.537260089680206,
+        "p50": 18.915592741062703,
+        "p95": 52.16060858475638,
+        "max": 57.751578514381826
+      },
+      "turnDegPerFrame60": {
+        "count": 177,
+        "min": 0,
+        "mean": 0.24340283678990268,
+        "p50": 0.27239248467283594,
+        "p95": 0.40276173427638223,
+        "max": 0.40414971882737594
+      },
+      "turnRateDegPerSecond": {
+        "count": 177,
+        "min": 0,
+        "mean": 14.604170207394155,
+        "p50": 16.343549080370156,
+        "p95": 24.165704056582936,
+        "max": 24.248983129642557
+      },
+      "maxTurnDeg": 1.51,
+      "railOffsetMax": 7.116,
+      "railOffsetMaxAfterJoin": 7.05,
+      "teleports": 0
+    },
+    {
+      "index": 4,
+      "frames": 73,
+      "durationMs": 1500,
+      "fromRailU": 0.4475,
+      "toRailU": 0.5437,
+      "reachedProgress": 0.9897,
+      "engineDtMs": {
+        "count": 72,
+        "min": 16.09999999999856,
+        "mean": 20.619444444444518,
+        "p50": 16.69999999999716,
+        "p95": 33.29999999999564,
+        "max": 100.00000000000014
+      },
+      "hitches": 3,
+      "speedUnitsPerSecond": {
+        "count": 72,
+        "min": 0.041031132616329034,
+        "mean": 18.62103926255339,
+        "p50": 20.42378816452389,
+        "p95": 39.90903406364022,
+        "max": 45.243630828584145
+      },
+      "turnDegPerFrame60": {
+        "count": 72,
+        "min": 0,
+        "mean": 1.6091430862920764,
+        "p50": 1.9361590366601704,
+        "p95": 2.5916319528282235,
+        "max": 2.600893795779415
+      },
+      "turnRateDegPerSecond": {
+        "count": 72,
+        "min": 0,
+        "mean": 96.54858517752456,
+        "p50": 116.16954219961022,
+        "p95": 155.4979171696934,
+        "max": 156.0536277467649
+      },
+      "maxTurnDeg": 11.57,
+      "railOffsetMax": 7.067,
+      "railOffsetMaxAfterJoin": 7.067,
+      "teleports": 0
+    },
+    {
+      "index": 5,
+      "frames": 157,
+      "durationMs": 2929,
+      "fromRailU": 0.5437,
+      "toRailU": 0.7699,
+      "reachedProgress": 0.9968,
+      "engineDtMs": {
+        "count": 156,
+        "min": 16.19999999999687,
+        "mean": 18.714102564102554,
+        "p50": 16.699999999997143,
+        "p95": 32.80000000000298,
+        "max": 100.00000000000014
+      },
+      "hitches": 2,
+      "speedUnitsPerSecond": {
+        "count": 156,
+        "min": 0.027503338331106974,
+        "mean": 15.793420852474314,
+        "p50": 15.872593114741463,
+        "p95": 31.14107058465571,
+        "max": 34.652429198889145
+      },
+      "turnDegPerFrame60": {
+        "count": 156,
+        "min": 0,
+        "mean": 0.4017930011121644,
+        "p50": 0.47732035897171465,
+        "p95": 0.6721221407498884,
+        "max": 0.6745096334482583
+      },
+      "turnRateDegPerSecond": {
+        "count": 156,
+        "min": 0,
+        "mean": 24.107580066729877,
+        "p50": 28.639221538302877,
+        "p95": 40.3273284449933,
+        "max": 40.470578006895494
+      },
+      "maxTurnDeg": 4.02,
+      "railOffsetMax": 7.815,
+      "railOffsetMaxAfterJoin": 7.815,
+      "teleports": 0
+    },
+    {
+      "index": 6,
+      "frames": 89,
+      "durationMs": 1500,
+      "fromRailU": 0.7699,
+      "toRailU": 0.8824,
+      "reachedProgress": 0.99,
+      "engineDtMs": {
+        "count": 88,
+        "min": 16.200000000004376,
+        "mean": 16.875000000000004,
+        "p50": 16.69999999999716,
+        "p95": 16.800000000002978,
+        "max": 33.299999999995634
+      },
+      "hitches": 0,
+      "speedUnitsPerSecond": {
+        "count": 88,
+        "min": 0.13054386734695253,
+        "mean": 20.2868611604378,
+        "p50": 21.928378042770692,
+        "p95": 38.17474662401277,
+        "max": 42.26202835906824
+      },
+      "turnDegPerFrame60": {
+        "count": 88,
+        "min": 0,
+        "mean": 1.8483604141654197,
+        "p50": 2.158003124801164,
+        "p95": 3.0014888357990586,
+        "max": 3.0122001059437675
+      },
+      "turnRateDegPerSecond": {
+        "count": 88,
+        "min": 0,
+        "mean": 110.90162484992517,
+        "p50": 129.48018748806984,
+        "p95": 180.08933014794349,
+        "max": 180.73200635662604
+      },
+      "maxTurnDeg": 3.02,
+      "railOffsetMax": 7.817,
+      "railOffsetMaxAfterJoin": 7.362,
+      "teleports": 0
+    },
+    {
+      "index": 7,
+      "frames": 78,
+      "durationMs": 1523,
+      "fromRailU": 0.8824,
+      "toRailU": 1,
+      "reachedProgress": 0.9637,
+      "engineDtMs": {
+        "count": 77,
+        "min": 16.199999999997072,
+        "mean": 19.062337662337594,
+        "p50": 16.699999999997093,
+        "p95": 33.49999999999999,
+        "max": 100.00000000000006
+      },
+      "hitches": 1,
+      "speedUnitsPerSecond": {
+        "count": 77,
+        "min": 0.3951532724424335,
+        "mean": 15.509728041918668,
+        "p50": 16.53290543003048,
+        "p95": 32.39677299180188,
+        "max": 36.55993518146246
+      },
+      "turnDegPerFrame60": {
+        "count": 77,
+        "min": 0,
+        "mean": 0.5684871724782418,
+        "p50": 0.6421095733398396,
+        "p95": 0.8620346997547274,
+        "max": 0.8644384395200931
+      },
+      "turnRateDegPerSecond": {
+        "count": 77,
+        "min": 0,
+        "mean": 34.1092303486945,
+        "p50": 38.526574400390366,
+        "p95": 51.72208198528362,
+        "max": 51.866306371205575
+      },
+      "maxTurnDeg": 3.99,
+      "railOffsetMax": 7.358,
+      "railOffsetMaxAfterJoin": 7.06,
+      "teleports": 0
+    }
+  ]
+}

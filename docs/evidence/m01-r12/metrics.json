@@ -1,0 +1,397 @@
+{
+  "generatedAt": "2026-12-06T05:55:15.892Z",
+  "source": "docs\\evidence\\m01-r12\\evidence.json",
+  "samples": 372,
+  "spanMs": 13062,
+  "legs": 3,
+  "speed": {
+    "measuredPeak": {
+      "count": 122,
+      "min": 0,
+      "mean": 10,
+      "p50": 5.29,
+      "p95": 31.32,
+      "max": 42.69
+    },
+    "perLegPeak": [
+      {
+        "index": 0,
+        "kind": "entry",
+        "peak": 33.52
+      },
+      {
+        "index": 1,
+        "kind": "rail",
+        "peak": 0.03
+      },
+      {
+        "index": 2,
+        "kind": "rail",
+        "peak": 42.69
+      }
+    ],
+    "declared": {
+      "cruiseSpeed": 11.5,
+      "maxMeanSpeed": 42,
+      "instantaneousLimit": 126
+    }
+  },
+  "turn": {
+    "degPerFrame60": {
+      "count": 122,
+      "min": 0,
+      "mean": 0.13,
+      "p50": 0.1,
+      "p95": 0.4,
+      "max": 0.42
+    }
+  },
+  "railOffset": {
+    "max": 7.21,
+    "min": 3.38,
+    "atArrival": [
+      {
+        "index": 1,
+        "value": 7.092
+      },
+      {
+        "index": 2,
+        "value": 7.198
+      }
+    ],
+    "declaredMaxOffset": 8.05
+  },
+  "entry": {
+    "frames": 143,
+    "durationMs": 1748,
+    "distanceToLine": {
+      "count": 142,
+      "min": 0,
+      "mean": 0,
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+    },
+    "speedPeak": 33.52,
+    "railU": "null（入场段没有主轨道参数）",
+    "length": 20.105
+  },
+  "ignitionPause": {
+    "ok": true,
+    "reason": null,
+    "state": {
+      "position": [
+        6.064895048411167,
+        2.7052830791279017,
+        -4.463456034038433
+      ],
+      "quaternion": [
+        -0.053853723668220686,
+        -0.015418717765442746,
+        -0.0009694469166348292,
+        0.998429316357554
+      ],
+      "railU": 0.09515009520468826,
+      "railOffset": 7.197822371648078,
+      "railOffsetMotion": 7.2092760435268035,
+      "railPoint": [
+        7.595157190753669,
+        2.198942904474792,
+        -11.478480217677657
+      ],
+      "progress": 1,
+      "remaining": 0.5225,
+      "traveling": false,
+      "paused": true,
+      "phase": "igniting",
+      "activeOrbit": [],
+      "entryActive": false
+    }
+  },
+  "ignitionFreeze": {
+    "revealAtPause": 0,
+    "stillNoReveal": 0,
+    "heldMs": 1500,
+    "phaseA": "igniting",
+    "phaseB": "igniting",
+    "remainingA": 0.5225,
+    "remainingB": 0.5225,
+    "remainingDelta": 0,
+    "progressDelta": 0,
+    "positionDelta": 0
+  },
+  "shots": [
+    {
+      "file": "01-entry-35.png",
+      "note": "入场段（实际 36.2%）：镜头在可见引导线上",
+      "phase": "flying",
+      "progress": 0.36229723501879674,
+      "railOffset": null,
+      "entryActive": true,
+      "entryDistance": 2.220446049250313e-16
+    },
+    {
+      "file": "02-entry-55.png",
+      "note": "入场段（实际 55.3%）：镜头在可见引导线上",
+      "phase": "flying",
+      "progress": 0.553112450683891,
+      "railOffset": null,
+      "entryActive": true,
+      "entryDistance": 2.220446049250313e-16
+    },
+    {
+      "file": "03-entry-85.png",
+      "note": "入场段（实际 84.9%）：镜头在可见引导线上",
+      "phase": "flying",
+      "progress": 0.8487158783089529,
+      "railOffset": null,
+      "entryActive": true,
+      "entryDistance": 3.580361673049448e-15
+    },
+    {
+      "file": "04-arrival-first.png",
+      "note": "抵达启程星：揭晓之后，镜头停在停靠位",
+      "phase": "settled",
+      "progress": 1,
+      "railOffset": 7.088562435712953,
+      "entryActive": false,
+      "entryDistance": null
+    },
+    {
+      "file": "05-flight-50.png",
+      "note": "飞行中 50%：railOffset 是镜头到金轨的实际距离",
+      "phase": "flying",
+      "progress": 0.4892666666666665,
+      "railOffset": 3.3814595857126672,
+      "entryActive": false,
+      "entryDistance": null
+    },
+    {
+      "file": "06-ignition-paused.png",
+      "note": "点亮动画中暂停：星体停在当前亮度，揭晓未出现",
+      "phase": "igniting",
+      "progress": 1,
+      "railOffset": 7.197822371648078,
+      "entryActive": false,
+      "entryDistance": null
+    },
+    {
+      "file": "07-ignition-hold.png",
+      "note": "点亮中暂停 1.5 秒后：进度、剩余倒计时、亮度都不动",
+      "phase": "igniting",
+      "progress": 1,
+      "railOffset": 7.197822371648078,
+      "entryActive": false,
+      "entryDistance": null
+    },
+    {
+      "file": "08-reveal-after-resume.png",
+      "note": "恢复后：祝福正常揭晓，进度只加一次",
+      "phase": "settled",
+      "progress": 1,
+      "railOffset": 7.1988850937246625,
+      "entryActive": false,
+      "entryDistance": null
+    },
+    {
+      "file": "09-snap-restore.png",
+      "note": "刷新恢复（snapTo）：位姿落回停靠位，距离仍是量出来的",
+      "phase": "settled",
+      "progress": 1,
+      "railOffset": 7.205436401296715,
+      "entryActive": false,
+      "entryDistance": null
+    }
+  ],
+  "calibrations": [
+    {
+      "label": "entry-35",
+      "target": 0.35,
+      "actual": 0.36229723501879674,
+      "error": 0.01229723501879676,
+      "ok": true
+    },
+    {
+      "label": "entry-55",
+      "target": 0.55,
+      "actual": 0.553112450683891,
+      "error": 0.0031124506838909882,
+      "ok": true
+    },
+    {
+      "label": "entry-85",
+      "target": 0.85,
+      "actual": 0.8487158783089529,
+      "error": -0.0012841216910470798,
+      "ok": true
+    },
+    {
+      "label": "flight-50",
+      "target": 0.5,
+      "actual": 0.4892666666666665,
+      "error": -0.010733333333333483,
+      "ok": true
+    }
+  ],
+  "legDetail": [
+    {
+      "index": 0,
+      "kind": "entry",
+      "frames": 143,
+      "durationMs": 1748,
+      "progressSpan": 0.9915,
+      "fromRailU": null,
+      "toRailU": null,
+      "reachedProgress": 0.9915,
+      "engineDtMs": {
+        "count": 40,
+        "min": 15.8,
+        "mean": 36.69,
+        "p50": 33.3,
+        "p95": 67.8,
+        "max": 100
+      },
+      "hitches": 6,
+      "speedUnitsPerSecond": {
+        "count": 40,
+        "min": 0.12,
+        "mean": 12.71,
+        "p50": 10.48,
+        "p95": 30.51,
+        "max": 33.52
+      },
+      "turnDegPerFrame60": {
+        "count": 40,
+        "min": 0,
+        "mean": 0.09,
+        "p50": 0.1,
+        "p95": 0.13,
+        "max": 0.13
+      },
+      "turnRateDegPerSecond": {
+        "count": 40,
+        "min": 0,
+        "mean": 5.24,
+        "p50": 6.06,
+        "p95": 8.03,
+        "max": 8.06
+      },
+      "entryDistance": {
+        "count": 142,
+        "min": 0,
+        "mean": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "railOffset": null,
+      "railOffsetAtEnd": null
+    },
+    {
+      "index": 1,
+      "kind": "rail",
+      "frames": 18,
+      "durationMs": null,
+      "progressSpan": 0,
+      "fromRailU": 0,
+      "toRailU": 0,
+      "reachedProgress": 1,
+      "engineDtMs": {
+        "count": 17,
+        "min": 15,
+        "mean": 29.65,
+        "p50": 24,
+        "p95": 47,
+        "max": 63
+      },
+      "hitches": 1,
+      "speedUnitsPerSecond": {
+        "count": 17,
+        "min": 0,
+        "mean": 0.02,
+        "p50": 0.01,
+        "p95": 0.03,
+        "max": 0.03
+      },
+      "turnDegPerFrame60": {
+        "count": 17,
+        "min": 0,
+        "mean": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "turnRateDegPerSecond": {
+        "count": 17,
+        "min": 0.01,
+        "mean": 0.04,
+        "p50": 0.03,
+        "p95": 0.08,
+        "max": 0.08
+      },
+      "entryDistance": null,
+      "railOffset": {
+        "count": 17,
+        "min": 7.09,
+        "mean": 7.09,
+        "p50": 7.09,
+        "p95": 7.1,
+        "max": 7.1
+      },
+      "railOffsetAtEnd": 7.092
+    },
+    {
+      "index": 2,
+      "kind": "rail",
+      "frames": 211,
+      "durationMs": 1500,
+      "progressSpan": 1,
+      "fromRailU": 0,
+      "toRailU": 0.0952,
+      "reachedProgress": 1,
+      "engineDtMs": {
+        "count": 65,
+        "min": 12,
+        "mean": 29.01,
+        "p50": 32.8,
+        "p95": 46,
+        "max": 66.4
+      },
+      "hitches": 1,
+      "speedUnitsPerSecond": {
+        "count": 65,
+        "min": 0.01,
+        "mean": 10.95,
+        "p50": 6.53,
+        "p95": 34.43,
+        "max": 42.69
+      },
+      "turnDegPerFrame60": {
+        "count": 65,
+        "min": 0,
+        "mean": 0.19,
+        "p50": 0.2,
+        "p95": 0.41,
+        "max": 0.42
+      },
+      "turnRateDegPerSecond": {
+        "count": 65,
+        "min": 0,
+        "mean": 11.37,
+        "p50": 11.73,
+        "p95": 24.65,
+        "max": 24.94
+      },
+      "entryDistance": null,
+      "railOffset": {
+        "count": 210,
+        "min": 3.38,
+        "mean": 6.08,
+        "p50": 7.2,
+        "p95": 7.2,
+        "max": 7.21
+      },
+      "railOffsetAtEnd": 7.198
+    }
+  ]
+}

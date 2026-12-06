@@ -1,0 +1,79 @@
+{
+  "stats": {
+    "startTime": "2026-12-06T09:13:52.637Z",
+    "duration": 8593.841,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  },
+  "config": {
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "projects": [
+      {
+        "name": "chromium",
+        "testDir": "D:/Workspace/projects/memoria-web/tests/e2e",
+        "timeout": 60000
+      }
+    ],
+    "workers": 4,
+    "webServer": {
+      "url": "http://127.0.0.1:4173"
+    }
+  },
+  "suites": [
+    {
+      "title": "journey-controls.spec.ts",
+      "file": "journey-controls.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "P1-A 降级模式的首跳：UI 就绪之前不消耗预算",
+          "file": "journey-controls.spec.ts",
+          "line": 955,
+          "column": 6,
+          "specs": [
+            {
+              "title": "第一跳就能暂停：按住 1.5 秒不揭晓，恢复后恰好抵达一次，第二跳正常",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "status": "failed",
+                      "duration": 4969,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m1050\u001b[39m\nReceived:   \u001b[31m775.2000000476837\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m1050\u001b[39m\nReceived:   \u001b[31m775.2000000476837\u001b[39m\n    at D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts:1013:50",
+                        "location": {
+                          "file": "D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts",
+                          "column": 50,
+                          "line": 1013
+                        }
+                      },
+                      "retry": 0,
+                      "startTime": "2026-12-06T09:13:53.975Z"
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "file": "journey-controls.spec.ts",
+              "line": 956,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

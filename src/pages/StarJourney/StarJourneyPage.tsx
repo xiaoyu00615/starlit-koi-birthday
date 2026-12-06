@@ -1,51 +1,86 @@
-import { PageFrame } from '@/components/common/PageFrame';
-import { PageIntro } from '@/components/common/PageIntro';
-import { StageBadge } from '@/components/common/StageBadge';
-import { Button } from '@/components/common/Button';
-import { paths } from '@/app/router/paths';
+import { useEffect, useState } from 'react';
 
-import { OrbitPreview } from './OrbitPreview';
+import { CompletionPanel } from '@/features/journey/components/CompletionPanel';
+import { JourneyHud } from '@/features/journey/components/JourneyHud';
+import { JourneySkipped } from '@/features/journey/components/JourneySkipped';
+import { NodeReveal } from '@/features/journey/components/NodeReveal';
+import { SpeedVeil } from '@/features/journey/components/SpeedVeil';
+import { useJourney } from '@/features/journey/state/useJourney';
+
 import styles from './StarJourneyPage.module.css';
 
-const JOURNEY_NOTES = [
-  { term: '惯性漂移', detail: '星层随指针与滚动缓慢滞后，制造深度。' },
-  { term: '视差星图', detail: '远景星尘、近景光斑分层渲染，避免平面感。' },
-  { term: '场景转场', detail: '从首页到银河入口的一次连续运镜。' },
-];
-
 /**
- * 星轨穿梭（M01）。
- * 本轮只交付页面骨架与示意图，不接入 Three.js / GSAP。
+ * 星轨穿梭。
+ *
+ * 页面本身不画任何星体：三维场景由 RootLayout 上的舞台负责，
+ * 这里只呈现「状态」——正在去哪、到了哪、剩下几颗。
+ * 直接打开 /journey 或刷新时会自动从当前进度继续。
  */
 export function StarJourneyPage() {
+  const { state, currentNode, currentBlessing, progressLabel, canComplete, begin, advance, complete } =
+    useJourney();
+
+  const [mapRequested, setMapRequested] = useState(false);
+
+  useEffect(() => {
+    if (state.phase === 'idle') {
+      begin();
+    }
+  }, [state.phase, begin]);
+
+  const traveling = state.phase === 'traveling';
+  const paused = state.paused;
+
+  // 星图在飞行中恒为收起：用推导而不是「effect 里 setState」，避免多一次渲染。
+  const mapOpen = mapRequested && (!traveling || paused);
+  const liveMessage = traveling
+    ? paused
+      ? '已暂停'
+      : `正在前往${currentNode?.title ?? '下一颗星'}`
+    : state.phase === 'arrived' && currentNode
+      ? `已抵达${currentNode.title}`
+      : state.phase === 'skipped'
+        ? '已跳过这趟旅程'
+        : '';
+
   return (
-    <PageFrame align="center" className={styles.page}>
-      <div className={styles.layout}>
-        <PageIntro
-          eyebrow="Star Trail · 星轨穿梭"
-          title="沿着光走，别急着抵达"
-          lede="星轨是 MEMORIA 的过渡语汇：它把一次访问变成一段旅程，让进入星域之前先有一段可以呼吸的路。"
-          badge={<StageBadge stage="M01" label="待接入引擎" />}
-        >
-          <Button to={paths.entry}>继续前往银河入口</Button>
-          <Button to={paths.home} variant="ghost">
-            回到首页
-          </Button>
-        </PageIntro>
+    <div className={styles.page}>
+      <h1 className="memoria-visually-hidden">星轨穿梭</h1>
 
-        <div className={styles.visual}>
-          <OrbitPreview />
-        </div>
-      </div>
+      <p className="memoria-visually-hidden" aria-live="polite">
+        {liveMessage}
+      </p>
 
-      <dl className={styles.notes}>
-        {JOURNEY_NOTES.map((note) => (
-          <div key={note.term} className={styles.note}>
-            <dt className={styles.term}>{note.term}</dt>
-            <dd className={styles.detail}>{note.detail}</dd>
-          </div>
-        ))}
-      </dl>
-    </PageFrame>
+      {/* 光幕只在真的在飞时出现：暂停时画面必须完全静止，否则「暂停」是假的。 */}
+      <SpeedVeil active={traveling && !paused} />
+
+      <JourneyHud
+        mapOpen={mapOpen}
+        onToggleMap={() => setMapRequested((open) => !open)}
+        onCloseMap={() => setMapRequested(false)}
+      />
+
+      {state.phase === 'arrived' && currentNode && currentBlessing ? (
+        <NodeReveal
+          node={currentNode}
+          blessing={currentBlessing}
+          progressLabel={progressLabel}
+          canComplete={canComplete}
+          onAdvance={() => {
+            setMapRequested(false);
+            if (canComplete) {
+              complete();
+            } else {
+              advance();
+            }
+          }}
+          onOpenMap={() => setMapRequested(true)}
+          obscured={mapOpen}
+        />
+      ) : null}
+
+      {state.phase === 'completed' ? <CompletionPanel /> : null}
+      {state.phase === 'skipped' ? <JourneySkipped /> : null}
+    </div>
   );
 }
