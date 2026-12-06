@@ -286,7 +286,7 @@ React 提交与 DOM 更新延迟、预算真正被消耗的量、暂停期间流
 | `npx playwright test` | **90 passed**（基线 86 例，本轮 +4） |
 | `npm run build` | pass（`index` 361.76 kB / `JourneyStage` 586.68 kB，gzip 116.02 / 148.15） |
 | `git diff --check` | clean |
-| `npm run evidence:check` | 27 个文本文件 / 跳过 40 个，**0 命中** |
+| `npm run evidence:check` | 27 个文本文件 / 跳过 40 个，**0 命中**（本报告入库后为 28 个，同样 0 命中） |
 
 覆盖强度**只增不减**：无任何断言被放宽或删除；E01 反而把原来「差 20ms 算通过」的模糊判据换成
 `∈ [1190, 1200]` 的预算守恒断言。首次失败与变异探针结果全部留在
@@ -308,6 +308,18 @@ React 提交与 DOM 更新延迟、预算真正被消耗的量、暂停期间流
 整轮 **success**（两个 job 全绿）。quality job 内已包含本轮新增的「证据安全检查」
 （`npm run evidence:check`），Playwright job 内含「清洗可上传证据」与「artifact 入库前门禁」两步，
 因此这两道新门禁是**在 CI 上真的跑过并通过**的，不只是本地通过。
+
+分支上触发过的全部运行（`push` 与 `pull_request` 各一次，PR 提交时旧运行会被并发策略取消）：
+
+| 运行 | 头部 SHA | 事件 | 结论 |
+| --- | --- | --- | --- |
+| [47657161916](https://github.com/xiaoyu00615/starlit-koi-birthday/actions/runs/47657161916) | `b7c9b3f` | push | **success** |
+| [47657424454](https://github.com/xiaoyu00615/starlit-koi-birthday/actions/runs/47657424454) | `b7c9b3f` | pull_request | cancelled（被同一 PR 的新推送取代，非失败） |
+| [47657896536](https://github.com/xiaoyu00615/starlit-koi-birthday/actions/runs/47657896536) | `fae67ac` | push | **success** |
+| [47657901425](https://github.com/xiaoyu00615/starlit-koi-birthday/actions/runs/47657901425) | `fae67ac` | pull_request | **success** |
+
+`fae67ac` 是本报告的提交（docs-only）。其后若再补 CI 记录，只会产生同样的 docs-only 提交，
+门禁结果不变——代码与证据在 `b7c9b3f` 就已经定格。
 
 ---
 
