@@ -1,107 +1,25 @@
 {
+  "stats": {
+    "startTime": "2026-12-06T09:15:25.602Z",
+    "duration": 9125.271999999999,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 2,
+    "flaky": 0
+  },
   "config": {
-    "argv": [
-      "C:\\Users\\Administrator\\.workbuddy\\binaries\\node\\versions\\22.22.2-6\\node.exe",
-      "D:\\Workspace\\projects\\memoria-web\\node_modules\\@playwright\\test\\cli.js",
-      "test",
-      "tests/e2e/journey-controls.spec.ts",
-      "-g",
-      "首次入场中途改道",
-      "--reporter=json"
-    ],
-    "configFile": "D:\\Workspace\\projects\\memoria-web\\playwright.config.ts",
-    "rootDir": "D:/Workspace/projects/memoria-web/tests/e2e",
-    "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": true,
-    "globalSetup": null,
-    "globalTeardown": null,
-    "globalTimeout": 0,
-    "grep": {},
-    "grepInvert": null,
-    "maxFailures": 0,
-    "metadata": {
-      "actualWorkers": 2
-    },
-    "preserveOutput": "always",
     "projects": [
       {
-        "outputDir": "D:/Workspace/projects/memoria-web/test-results",
-        "repeatEach": 1,
-        "retries": 0,
-        "metadata": {
-          "actualWorkers": 2
-        },
-        "id": "chromium",
         "name": "chromium",
         "testDir": "D:/Workspace/projects/memoria-web/tests/e2e",
-        "testIgnore": [],
-        "testMatch": [
-          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
-        ],
         "timeout": 60000
       }
     ],
-    "filteredProjects": [
-      {
-        "grep": {},
-        "grepInvert": null,
-        "outputDir": "D:\\Workspace\\projects\\memoria-web\\test-results",
-        "repeatEach": 1,
-        "retries": 0,
-        "metadata": {
-          "actualWorkers": 2
-        },
-        "name": "chromium",
-        "testDir": "D:\\Workspace\\projects\\memoria-web\\tests\\e2e",
-        "snapshotDir": "D:\\Workspace\\projects\\memoria-web\\tests\\e2e",
-        "testIgnore": [],
-        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
-        "timeout": 60000,
-        "use": {
-          "baseURL": "http://127.0.0.1:4173",
-          "trace": "on-first-retry",
-          "screenshot": "only-on-failure",
-          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
-          "viewport": {
-            "width": 1280,
-            "height": 720
-          },
-          "screen": {
-            "width": 1920,
-            "height": 1080
-          },
-          "deviceScaleFactor": 1,
-          "isMobile": false,
-          "hasTouch": false,
-          "defaultBrowserType": "chromium"
-        },
-        "dependencies": [],
-        "ignoreSnapshots": false,
-        "__projectId": "chromium"
-      }
-    ],
-    "quiet": false,
-    "reporter": [
-      [
-        "json"
-      ]
-    ],
-    "reportSlowTests": {
-      "max": 5,
-      "threshold": 300000
-    },
-    "shard": null,
-    "tags": [],
-    "updateSnapshots": "default",
-    "updateSourceMethod": "patch",
-    "version": "1.65.2",
     "workers": 4,
     "webServer": {
-      "command": "npm run dev -- --host 127.0.0.1 --port 4173 --strictPort",
-      "url": "http://127.0.0.1:4173",
-      "reuseExistingServer": true,
-      "timeout": 120000
+      "url": "http://127.0.0.1:4173"
     }
   },
   "suites": [
@@ -124,15 +42,12 @@
               "tags": [],
               "tests": [
                 {
-                  "timeout": 150000,
                   "annotations": [],
                   "expectedStatus": "passed",
-                  "projectId": "chromium",
                   "projectName": "chromium",
                   "results": [
                     {
                       "workerIndex": 0,
-                      "parallelIndex": 0,
                       "status": "failed",
                       "duration": 5509,
                       "error": {
@@ -142,47 +57,15 @@
                           "file": "D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts",
                           "column": 60,
                           "line": 1060
-                        },
-                        "snippet": " \u001b[90m 1058 |\u001b[39m     \u001b[90m// ③ 引导线立刻换成「暂停位置 → 相遇星停靠位」。\u001b[39m\n \u001b[90m 1059 |\u001b[39m     \u001b[36mconst\u001b[39m retargeted \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m waitForEntryRetarget(page\u001b[33m,\u001b[39m oldEntryTo)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 1060 |\u001b[39m     expect(distance(retargeted\u001b[33m.\u001b[39mentryFrom\u001b[33m!\u001b[39m\u001b[33m,\u001b[39m pausePosition))\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m1\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m      |\u001b[39m                                                            \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 1061 |\u001b[39m     expect(retargeted\u001b[33m.\u001b[39mrailU)\u001b[33m.\u001b[39mtoBeNull()\u001b[33m;\u001b[39m\n \u001b[90m 1062 |\u001b[39m\n \u001b[90m 1063 |\u001b[39m     \u001b[90m// ④ 抵达：摄像机停在新的终点上（不是第一颗星），进度只记一颗。\u001b[39m"
+                        }
                       },
-                      "errors": [
-                        {
-                          "location": {
-                            "file": "D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts",
-                            "column": 60,
-                            "line": 1060
-                          },
-                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m1\u001b[39m\nReceived:   \u001b[31m3.2507650044729295\u001b[39m\n\n  1058 |     // ③ 引导线立刻换成「暂停位置 → 相遇星停靠位」。\n  1059 |     const retargeted = await waitForEntryRetarget(page, oldEntryTo);\n> 1060 |     expect(distance(retargeted.entryFrom!, pausePosition)).toBeLessThan(1);\n       |                                                            ^\n  1061 |     expect(retargeted.railU).toBeNull();\n  1062 |\n  1063 |     // ④ 抵达：摄像机停在新的终点上（不是第一颗星），进度只记一颗。\n    at D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts:1060:60"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-06T09:15:27.062Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "D:\\Workspace\\projects\\memoria-web\\test-results\\journey-controls-P1-B-首次入场-f1284-暂停后从星图改选第二颗：沿新引导线飞过去，不先到第一颗-chromium\\test-failed-1.png"
-                        },
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "D:\\Workspace\\projects\\memoria-web\\test-results\\journey-controls-P1-B-首次入场-f1284-暂停后从星图改选第二颗：沿新引导线飞过去，不先到第一颗-chromium\\error-context.md"
-                        }
-                      ],
-                      "errorLocation": {
-                        "file": "D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts",
-                        "column": 60,
-                        "line": 1060
-                      }
+                      "startTime": "2026-12-06T09:15:27.062Z"
                     }
                   ],
                   "status": "unexpected"
                 }
               ],
-              "id": "f07df785dfea656227de-71f12bd24921addd7920",
               "file": "journey-controls.spec.ts",
               "line": 1031,
               "column": 3
@@ -193,15 +76,12 @@
               "tags": [],
               "tests": [
                 {
-                  "timeout": 150000,
                   "annotations": [],
                   "expectedStatus": "passed",
-                  "projectId": "chromium",
                   "projectName": "chromium",
                   "results": [
                     {
                       "workerIndex": 1,
-                      "parallelIndex": 1,
                       "status": "failed",
                       "duration": 4881,
                       "error": {
@@ -211,47 +91,15 @@
                           "file": "D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts",
                           "column": 60,
                           "line": 1164
-                        },
-                        "snippet": " \u001b[90m 1162 |\u001b[39m\n \u001b[90m 1163 |\u001b[39m     \u001b[36mconst\u001b[39m retargeted \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m waitForEntryRetarget(page\u001b[33m,\u001b[39m oldEntryTo)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 1164 |\u001b[39m     expect(distance(retargeted\u001b[33m.\u001b[39mentryFrom\u001b[33m!\u001b[39m\u001b[33m,\u001b[39m pausePosition))\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m1\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m      |\u001b[39m                                                            \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 1165 |\u001b[39m\n \u001b[90m 1166 |\u001b[39m     \u001b[36mawait\u001b[39m expect(reveal(page))\u001b[33m.\u001b[39mtoHaveAttribute(\u001b[32m'data-node-id'\u001b[39m\u001b[33m,\u001b[39m target\u001b[33m!\u001b[39m\u001b[33m.\u001b[39mid\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m40_000\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 1167 |\u001b[39m     \u001b[36mawait\u001b[39m expect(progress(page))\u001b[33m.\u001b[39mtoHaveText(\u001b[32m'01 / 07'\u001b[39m)\u001b[33m;\u001b[39m"
+                        }
                       },
-                      "errors": [
-                        {
-                          "location": {
-                            "file": "D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts",
-                            "column": 60,
-                            "line": 1164
-                          },
-                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m1\u001b[39m\nReceived:   \u001b[31m3.2507650044729295\u001b[39m\n\n  1162 |\n  1163 |     const retargeted = await waitForEntryRetarget(page, oldEntryTo);\n> 1164 |     expect(distance(retargeted.entryFrom!, pausePosition)).toBeLessThan(1);\n       |                                                            ^\n  1165 |\n  1166 |     await expect(reveal(page)).toHaveAttribute('data-node-id', target!.id, { timeout: 40_000 });\n  1167 |     await expect(progress(page)).toHaveText('01 / 07');\n    at D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts:1164:60"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-06T09:15:27.062Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "D:\\Workspace\\projects\\memoria-web\\test-results\\journey-controls-P1-B-首次入场中途改道-入场途中直接点星点改道：同样从当前位置出发，不瞬移-chromium\\test-failed-1.png"
-                        },
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "D:\\Workspace\\projects\\memoria-web\\test-results\\journey-controls-P1-B-首次入场中途改道-入场途中直接点星点改道：同样从当前位置出发，不瞬移-chromium\\error-context.md"
-                        }
-                      ],
-                      "errorLocation": {
-                        "file": "D:\\Workspace\\projects\\memoria-web\\tests\\e2e\\journey-controls.spec.ts",
-                        "column": 60,
-                        "line": 1164
-                      }
+                      "startTime": "2026-12-06T09:15:27.062Z"
                     }
                   ],
                   "status": "unexpected"
                 }
               ],
-              "id": "f07df785dfea656227de-fb9884e65027239c5e53",
               "file": "journey-controls.spec.ts",
               "line": 1114,
               "column": 3
@@ -261,13 +109,5 @@
       ]
     }
   ],
-  "errors": [],
-  "stats": {
-    "startTime": "2026-12-06T09:15:25.602Z",
-    "duration": 9125.271999999999,
-    "expected": 0,
-    "skipped": 0,
-    "unexpected": 2,
-    "flaky": 0
-  }
+  "errors": []
 }

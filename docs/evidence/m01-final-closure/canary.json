@@ -1,0 +1,77 @@
+{
+  "generatedAt": "2026-12-06T12:17:45.075Z",
+  "canary": {
+    "variable": "MEMORIA_CANARY_TOKEN",
+    "valueShape": "canary-FAKE-…（虚构，非真实凭据）"
+  },
+  "legacy": {
+    "description": "修复前形状：webServer.env 展开 process.env",
+    "leakedEnvVariables": 301,
+    "canaryPresentInRawReport": true,
+    "textScan": {
+      "count": 17,
+      "rules": [
+        "ark-key",
+        "bearer",
+        "credential-env-pair",
+        "env-block:bulk",
+        "sk-key"
+      ],
+      "where": [
+        "legacy-raw.json:98",
+        "legacy-raw.json:98",
+        "legacy-raw.json:169",
+        "legacy-raw.json:180",
+        "legacy-raw.json:222",
+        "legacy-raw.json:222"
+      ]
+    },
+    "structuralScan": {
+      "count": 17,
+      "rules": [
+        "credential-field",
+        "credential-value",
+        "env-block:bulk"
+      ],
+      "where": [
+        "legacy-raw.json#$.config.webServer.env:0",
+        "legacy-raw.json#$.config.webServer.env.AGNES_API_KEY:0",
+        "legacy-raw.json#$.config.webServer.env.AGNES_API_KEY:0",
+        "legacy-raw.json#$.config.webServer.env.CODEBUDDY_DOCUMENT_TOKEN:0",
+        "legacy-raw.json#$.config.webServer.env.CODEBUDDY_MCP_CONFIG:0",
+        "legacy-raw.json#$.config.webServer.env.DASHSCOPE_API_KEY:0"
+      ]
+    }
+  },
+  "current": {
+    "description": "当前 playwright.config.ts：webServer.env 只写 VITE_JOURNEY_SEED",
+    "leakedEnvVariables": 1,
+    "canaryPresentInRawReport": false,
+    "textScan": {
+      "count": 0,
+      "rules": [],
+      "where": []
+    },
+    "structuralScan": {
+      "count": 0,
+      "rules": [],
+      "where": []
+    }
+  },
+  "sanitized": {
+    "canaryPresent": false,
+    "removedFields": 291,
+    "redactions": [],
+    "residualFindings": {
+      "count": 0,
+      "rules": [],
+      "where": []
+    },
+    "keptTestTitles": 5
+  },
+  "verdict": {
+    "redReproduced": true,
+    "greenOnCurrentConfig": true,
+    "sanitizerRemovesCanary": true
+  }
+}
