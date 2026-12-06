@@ -128,9 +128,19 @@ export class StarfieldScene {
     this.orbit.clearActive();
   }
 
+  /** 入场引导线是否正在被走（第一段飞行时抬亮）。 */
+  setEntryActive(active: boolean): void {
+    this.orbit.setEntryActive(active);
+  }
+
   /** 当前被点亮的轨段 id，验收时用来确认「在飞的那条线」是哪几段。 */
   getActiveOrbit(): string[] {
     return this.orbit.getActiveSegments();
+  }
+
+  /** 入场引导线是否正在被走（入场段没有主轨参数，只能这样报）。 */
+  isEntryOrbitActive(): boolean {
+    return this.orbit.isEntryActive();
   }
 
   setViewport(pixelRatio: number, height: number): void {

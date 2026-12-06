@@ -267,15 +267,47 @@ describe('暂停与恢复：状态层只记录意图', () => {
     expect(resumed.visited).toEqual(traveling.visited);
   });
 
-  it('抵达时清掉暂停标记，避免下段行程一出发就是暂停态', () => {
+  /**
+   * 契约修正（M01-R1.2 / P1）。
+   *
+   * 上一版在这里断言「暂停中抵达事件被忽略」。那是**错误的行为预期**：
+   * 摄像机停稳之后还有 0.5225 秒的点亮窗口，HUD 在这段时间里仍然允许暂停；
+   * 引擎把抵达事件推迟一帧送到时，reducer 一丢，用户就永远卡在
+   * traveling + paused —— 祝福不出来，也回不到已抵达。
+   *
+   * 正确契约：抵达是**已经发生的物理事件**，暂停不会让它不存在。
+   * 冻结属于引擎（舞台时钟），不属于状态层；状态层只负责落地并归位暂停标记。
+   * 去重与「不重抽祝福」由 settleArrival 保证，所以重复投递仍然只记一次。
+   */
+  it('暂停中抵达仍然落地：事件不丢、只记一次、暂停标记归位', () => {
     const traveling = journeyReducer(fresh(), { type: 'begin' });
     const paused = journeyReducer(traveling, { type: 'pause' });
-    const arrived = arriveCurrent({ ...paused, paused: false });
-    const pausedThenArrive = arriveCurrent(paused);
+    const focusId = paused.focusId as StarNodeId;
+    const arrived = arriveCurrent(paused);
 
+    expect(arrived.phase).toBe('arrived');
     expect(arrived.paused).toBe(false);
-    // arrive 不接受暂停态：暂停中抵达事件被忽略（引擎恢复后才可能抵达）。
-    expect(pausedThenArrive).toBe(paused);
+    expect(arrived.focusId).toBe(focusId);
+    expect(arrived.visited).toEqual([...paused.visited, focusId]);
+    expect(arrived.blessings[focusId]).toBeTruthy();
+
+    // 负对照：同一颗星重复投递不会变成两颗，也不会换文案。
+    const again = arriveCurrent(arrived);
+    expect(again).toBe(arrived);
+    expect(again.visited).toHaveLength(arrived.visited.length);
+    expect(again.blessings).toEqual(arrived.blessings);
+  });
+
+  it('暂停中收到别的节点的抵达事件仍然被忽略（负对照）', () => {
+    const traveling = journeyReducer(fresh(), { type: 'begin' });
+    const paused = journeyReducer(traveling, { type: 'pause' });
+    const other = STAR_NODE_IDS.find((id) => id !== paused.focusId);
+
+    expect(other).toBeDefined();
+    expect(journeyReducer(paused, { type: 'arrive', nodeId: other! })).toBe(paused);
+    expect(journeyReducer(paused, { type: 'arrive', nodeId: other! }).visited).toEqual(
+      paused.visited,
+    );
   });
 
   it('idle 状态下不允许暂停', () => {

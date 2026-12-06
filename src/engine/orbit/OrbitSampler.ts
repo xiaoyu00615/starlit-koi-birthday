@@ -46,15 +46,15 @@ export function edgeWeight(s: number): number {
 }
 
 export type OrbitCameraSample = {
-  /** 轨道点（可见星轨上的一点）。 */
+  /** 轨道点（可见星轨上的一点）。入场段时就是引导线上的点。 */
   rail: Vector3;
-  /** 轨道切向。 */
+  /** 路径切向。 */
   tangent: Vector3;
   /** 摄像机应该在的位置 = rail + 伴轨偏移。 */
   position: Vector3;
-  /** 本帧对应的等弧长参数。 */
-  u: number;
-  /** 伴轨偏移的模长，用于验收与调试。 */
+  /** 本帧对应的主轨道等弧长参数；入场段没有主轨道参数，为 null。 */
+  u: number | null;
+  /** 伴轨偏移的设计模长（入场段恒为 0：位置就在引导线上）。 */
   offset: number;
 };
 
@@ -73,6 +73,11 @@ export class OrbitSampler {
   private readonly position = new Vector3();
   private readonly lateral = new Vector3();
   private readonly offset = new Vector3();
+  /** 供 `distanceToRail` 使用的独立临时量，避免覆盖 result.rail。 */
+  private readonly probe = new Vector3();
+  /** 供 `tangentAt` 复用的两个采样点（three 的 getTangent 内部会各建一个）。 */
+  private readonly tangentA = new Vector3();
+  private readonly tangentB = new Vector3();
 
   private readonly result: OrbitCameraSample = {
     rail: this.rail,
@@ -90,17 +95,30 @@ export class OrbitSampler {
   /** 取 s ∈ [0,1] 处的摄像机位姿（不含偏离补偿）。 */
   sample(leg: OrbitLeg, s: number): OrbitCameraSample {
     const clamped = clamp01(s);
+
+    if (leg.kind === 'entry') {
+      // 入场段：位置就在**被画出来的**引导线上，因此没有主轨道参数。
+      // 这里不借用 `uFrom/uTo` 伪造一个固定的 u——那正是「镜头与可见轨迹
+      // 脱节」的来源：遥测里 u 不动，画面上却走了二十多个世界单位。
+      this.rail.lerpVectors(leg.from, leg.to, clamped);
+      this.tangent.subVectors(leg.to, leg.from).normalize();
+      this.position.copy(this.rail);
+      this.result.u = null;
+      this.result.offset = 0;
+      return this.result;
+    }
+
     const u = leg.uFrom + (leg.uTo - leg.uFrom) * clamped;
 
     this.plan.curve.getPointAt(u, this.rail);
-    this.plan.curve.getTangentAt(u, this.tangent);
+    this.tangentAt(u, this.tangent);
 
     const weight = edgeWeight(clamped);
     const pullBack = lerp(COMPANION.midPullBack, this.tuning.arrivalDistance, weight);
     const rise = lerp(COMPANION.midRise, this.tuning.arrivalRise, weight);
     const lateralAmount = COMPANION.midLateral * (1 - weight);
 
-    // 水平垂线自带竖直退化保护，不再二次归一化（省掉每帧一次分配）。
+    // 水平垂线自带竖直退化保护，也不分配临时对象（每帧调用）。
     horizontalPerpendicular(this.tangent, this.lateral);
 
     this.offset
@@ -115,6 +133,48 @@ export class OrbitSampler {
     this.result.offset = this.offset.length();
 
     return this.result;
+  }
+
+  /** 轨道参数 u 处的轨道点（可见星轨上的点）；u 越界夹紧。 */
+  railPointAt(u: number, out = new Vector3()): Vector3 {
+    return this.plan.curve.getPointAt(clamp01(u), out);
+  }
+
+  /**
+   * 轨道参数 u 处的切向，**数学上与 `curve.getTangentAt(u, out)` 完全一致**，
+   * 但每帧零分配。
+   *
+   * three 的 `Curve#getTangent` 用 `getPoint(t1)` / `getPoint(t2)` 各建一个
+   * Vector3（没传 target），每帧采一次就是两个临时对象、60fps 下 120 个/秒。
+   * 这里把同样的有限差分写在两个常驻临时量上：同一个 delta、同一段 t 夹紧、
+   * 同一个归一化，结果逐位相同（`OrbitSampler.test.ts` 用 1e-12 对账）。
+   */
+  tangentAt(u: number, out = new Vector3()): Vector3 {
+    const curve = this.plan.curve;
+    // @types/three 把第二参标成必填，但实现里是 `if (distance) … else u * total`；
+    // 传 NaN（falsy）走的就是 u 分支，与 `getTangentAt` 内部的调用逐位等价。
+    const t = curve.getUtoTmapping(clamp01(u), Number.NaN);
+    const delta = 1e-4;
+    const t1 = Math.max(0, t - delta);
+    const t2 = Math.min(1, t + delta);
+
+    curve.getPoint(t1, this.tangentA);
+    curve.getPoint(t2, this.tangentB);
+
+    return out.copy(this.tangentB).sub(this.tangentA).normalize();
+  }
+
+  /**
+   * 某个位置到轨道参数 u 处轨道点的**真实距离**。
+   *
+   * u 为 null 表示「当前没有主轨道参考位置」（入场段 / 全景机位），
+   * 此时返回 null 而不是 0——不存在的距离不能被伪造成 0。
+   */
+  distanceToRail(u: number | null, position: Vector3): number | null {
+    if (u === null) {
+      return null;
+    }
+    return this.railPointAt(u, this.probe).distanceTo(position);
   }
 
   /** 某个节点停靠位姿是否与计划严格一致（供测试与调试使用）。 */

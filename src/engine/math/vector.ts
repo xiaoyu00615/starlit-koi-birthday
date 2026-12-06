@@ -25,15 +25,22 @@ export function rightOf(quaternion: Quaternion, target = new Vector3()): Vector3
   return target.set(1, 0, 0).applyQuaternion(quaternion).normalize();
 }
 
-/** 水平面内与 dir 垂直的单位向量；dir 接近竖直时退回 X 轴，保证总有确定解。 */
+/**
+ * 水平面内与 dir 垂直的单位向量；dir 接近竖直时退回 X 轴，保证总有确定解。
+ *
+ * 每帧路径（`OrbitSampler.sample`）会调用它，因此**不分配任何临时对象**：
+ * 交叉积、归一化、退化处理全部写在调用方给的 `target` 上。
+ * 调用方必须保证 `target` 与 `direction` 不是同一个对象。
+ */
 export function horizontalPerpendicular(direction: Vector3, target = new Vector3()): Vector3 {
-  const cross = new Vector3().crossVectors(WORLD_UP, direction);
+  target.crossVectors(WORLD_UP, direction);
 
-  if (cross.lengthSq() < 1e-8) {
+  const lengthSq = target.lengthSq();
+  if (lengthSq < 1e-8) {
     return target.set(1, 0, 0);
   }
 
-  return target.copy(cross).normalize();
+  return target.divideScalar(Math.sqrt(lengthSq));
 }
 
 export function safeNormalize(vector: Vector3, fallback = new Vector3(0, 0, -1)): Vector3 {

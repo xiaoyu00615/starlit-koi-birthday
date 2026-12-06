@@ -1,4 +1,4 @@
-import type { Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { CAMERA_TUNING } from '../camera/CameraConfig';
@@ -43,6 +43,36 @@ describe('端点必须等于停靠位', () => {
     expect(
       SAMPLER.sample(leg, 1).position.distanceTo(PLAN.stances.get('alpha')!.position),
     ).toBeLessThan(1e-6);
+  });
+});
+
+describe('切向：零分配实现与 three 逐位一致', () => {
+  it('tangentAt 与 curve.getTangentAt 结果相同（1e-12）', () => {
+    const out = new Vector3();
+
+    for (const u of [0, 0.013, 0.25, 0.5, 0.6667, 0.9, 0.999, 1]) {
+      const reference = PLAN.curve.getTangentAt(u, new Vector3());
+      const actual = SAMPLER.tangentAt(u, out);
+
+      expect(actual).toBe(out);
+      expect(actual.distanceTo(reference)).toBeLessThan(1e-12);
+    }
+  });
+
+  it('越界 u 被夹紧，不会读到曲线之外', () => {
+    const low = SAMPLER.tangentAt(-3, new Vector3());
+    const high = SAMPLER.tangentAt(4, new Vector3());
+
+    expect(low.distanceTo(PLAN.curve.getTangentAt(0, new Vector3()))).toBeLessThan(1e-12);
+    expect(high.distanceTo(PLAN.curve.getTangentAt(1, new Vector3()))).toBeLessThan(1e-12);
+  });
+
+  it('连续调用复用同一批临时量：结果不累积、不残留', () => {
+    const out = new Vector3();
+    const first = SAMPLER.tangentAt(0.3, out).clone();
+    SAMPLER.tangentAt(0.8, out);
+
+    expect(SAMPLER.tangentAt(0.3, out).distanceTo(first)).toBeLessThan(1e-12);
   });
 });
 

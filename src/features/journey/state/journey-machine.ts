@@ -39,17 +39,14 @@ function hasVisited(state: JourneyState, nodeId: StarNodeId): boolean {
  *
  * 已访问过的星不重新抽文案——它的祝福在第一次点亮时就定下了，
  * 反复来访必须看到同一句话，否则「永恒」这件事就不成立了。
+ *
+ * 关于暂停：抵达是**已经发生的物理事件**，暂停不会让它不存在。
+ * 上一版在这里写 `if (state.paused) return null`，于是「点亮动画期间暂停」
+ * 一旦让抵达事件晚一帧到，就被静默丢掉，旅程永远卡在 traveling + paused。
+ * 冻结必须发生在引擎侧（`StarfieldStage` 的舞台时钟），而不是在这里丢事件；
+ * 这里只负责「到了就到了」，并把 `paused` 归位（位移已经结束，没有可暂停的东西）。
  */
-function settleArrival(
-  state: JourneyState,
-  nodeId: StarNodeId,
-  options: { ignorePaused?: boolean } = {},
-): JourneyState | null {
-  if (!options.ignorePaused && state.paused) {
-    // 时钟被用户冻住时不该有抵达事件；真发生了说明调用方搞错了顺序，忽略即可。
-    return null;
-  }
-
+function settleArrival(state: JourneyState, nodeId: StarNodeId): JourneyState {
   const node = getStarNode(nodeId);
   const alreadyVisited = hasVisited(state, nodeId);
   const existing = state.blessings[nodeId];
@@ -103,7 +100,7 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
         return state;
       }
 
-      return settleArrival(state, action.nodeId) ?? state;
+      return settleArrival(state, action.nodeId);
     }
 
     case 'advance': {
@@ -299,16 +296,14 @@ export function normalizeRestoredState(state: JourneyState): JourneyState {
         return repair({ ...base, phase: 'idle' });
       }
       // 落到目标节点：这一颗本来就该到，计入访问是诚实的。
-      return repair(settleArrival(base, focusId, { ignorePaused: true }) ?? base);
+      return repair(settleArrival(base, focusId));
     }
 
     case 'arrived': {
       if (!focusId) {
         return repair({ ...base, phase: 'idle' });
       }
-      return repair(
-        settleArrival({ ...base, phase: 'traveling' }, focusId, { ignorePaused: true }) ?? base,
-      );
+      return repair(settleArrival({ ...base, phase: 'traveling' }, focusId));
     }
 
     case 'completed': {
@@ -317,9 +312,7 @@ export function normalizeRestoredState(state: JourneyState): JourneyState {
         if (!focusId) {
           return repair({ ...base, phase: 'idle' });
         }
-        return repair(
-          settleArrival({ ...base, phase: 'traveling' }, focusId, { ignorePaused: true }) ?? base,
-        );
+        return repair(settleArrival({ ...base, phase: 'traveling' }, focusId));
       }
       return repair({ ...base, phase: 'completed' });
     }

@@ -18,8 +18,17 @@ export type CameraTuning = {
   maxDuration: number;
   /** 巡航速度（世界单位 / 秒），决定时长。 */
   cruiseSpeed: number;
-  /** 最大速度：跨整条轨道的大跳不能一秒钟飞完，用这个反算时长下限。 */
-  maxSpeed: number;
+  /**
+   * 最大**平均**速度（世界单位 / 秒）：跨整条轨道的大跳不能一秒钟飞完，
+   * 用 `length / maxMeanSpeed` 反算时长下限。
+   *
+   * 注意这不是瞬时速度上限。位移进度用 `easeInOutCubic`，其导数峰值是 3
+   * （见 `EASE_IN_OUT_CUBIC_PEAK_RATE`），所以**瞬时峰值速度的解析上界
+   * 是 `maxMeanSpeed × 3`**。字段名带 `Mean` 就是为了不再被读成瞬时值；
+   * 需要瞬时上界时用 `instantaneousSpeedLimit()`，需要单段平均值时用
+   * `legMeanSpeed()`（都在 `engine/orbit/OrbitPlan`）。
+   */
+  maxMeanSpeed: number;
   /** 曲线采样精度，影响 getPointAt 的等弧长精度。 */
   arcLengthDivisions: number;
   /** 桌面端视线偏移：让星体偏离正中，给左侧文字留位置。 */
@@ -37,7 +46,7 @@ export const CAMERA_TUNING: CameraTuning = {
   minDuration: 1.5,
   maxDuration: 3.4,
   cruiseSpeed: 11.5,
-  maxSpeed: 42,
+  maxMeanSpeed: 42,
   arcLengthDivisions: 320,
   desktopLookOffset: [-1.35, -0.28, 0],
   portraitLookOffset: [0, -0.95, 0],

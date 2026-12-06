@@ -62,6 +62,28 @@ describe('horizontalPerpendicular', () => {
     const side = horizontalPerpendicular(new Vector3(0, 1, 0));
     expect(side.toArray()).toEqual([1, 0, 0]);
   });
+
+  it('结果写进调用方给的对象，且不改动输入（每帧路径不允许分配/污染）', () => {
+    const direction = new Vector3(0.3, 0.2, -0.95).normalize();
+    const before = direction.clone();
+    const target = new Vector3(9, 9, 9);
+
+    const returned = horizontalPerpendicular(direction, target);
+
+    // 同一个对象被返回：否则每帧都会多一个临时 Vector3。
+    expect(returned).toBe(target);
+    expect(direction.toArray()).toEqual(before.toArray());
+    expect(target.dot(direction)).toBeCloseTo(0, 10);
+    expect(target.length()).toBeCloseTo(1, 10);
+  });
+
+  it('退化时同样复用 target，而不是返回新建向量', () => {
+    const target = new Vector3(9, 9, 9);
+    const returned = horizontalPerpendicular(new Vector3(0, -1, 0), target);
+
+    expect(returned).toBe(target);
+    expect(target.toArray()).toEqual([1, 0, 0]);
+  });
 });
 
 describe('safeNormalize', () => {

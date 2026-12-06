@@ -18,10 +18,13 @@ export type MotionFrame = {
   paused: boolean;
   /** 仅在这一帧为 true：刚刚完成一段位移。 */
   arrived: boolean;
-  /** 本帧在轨道上的等弧长参数；从未上过轨道时为 null。 */
+  /** 本帧在轨道上的等弧长参数；不在主轨道上（入场段 / 全景机位）时为 null。 */
   railU: number | null;
-  /** 本帧「摄像机到金轨的距离」，即伴轨偏移的模长。 */
-  railOffset: number;
+  /**
+   * 本帧「摄像机到金轨的真实距离」。
+   * railU 为 null 时同样为 null —— 没有参考位置就不报距离，不伪造成 0。
+   */
+  railOffset: number | null;
 };
 
 export type CameraMotionOptions = {
@@ -43,9 +46,13 @@ const JOIN_WINDOW = 0.45;
  * - 位置来自 `OrbitSampler`（轨道 + 伴轨偏移），所以镜头永远贴着可见星轨飞。
  * - 起点永远是「当前位姿」：若它与轨道计划不一致，用一个在 45% 进度内衰减到 0
  *   的偏离量接上轨道——不会回起点，也不会瞬移。
+ * - 入场段（`kind === 'entry'`）走的是被画出来的引导线，位置由引导线本身给出，
+ *   偏离量恒为 0；所以开场没有「先冲到底再停住」的死等。
  * - 朝向由起止机位的四元数球面插值推导，而不是拼接关键帧，也不会在近天底
  *   掠过的航段上绕视轴自转发散，因此不会突然转头。
  * - 暂停只冻结 elapsed：位姿、轨段、目标、剩余时间、尚未触发的抵达全部原样保留。
+ *   点亮动画期间的暂停不在这一层：那时位移已经结束，由 `StarfieldStage`
+ *   的阶段机（flying / igniting / settled）负责冻结。
  */
 export class CameraMotion {
   private readonly sampler: OrbitSampler;
@@ -63,7 +70,7 @@ export class CameraMotion {
   private speed = 0;
   private progress = 0;
   private railU: number | null = null;
-  private railOffset = 0;
+  private railOffset: number | null = null;
 
   private readonly startQuaternion = new Quaternion();
   private readonly finalDirection = new Vector3();
@@ -84,7 +91,7 @@ export class CameraMotion {
     paused: false,
     arrived: false,
     railU: null,
-    railOffset: 0,
+    railOffset: null,
   };
 
   constructor(options: CameraMotionOptions) {
@@ -113,14 +120,25 @@ export class CameraMotion {
     return this.railU;
   }
 
-  /** 本帧摄像机到金轨的距离（伴轨偏移模长）。 */
-  getRailOffset(): number {
+  /**
+   * 本帧摄像机到金轨的**真实距离**（不是伴轨偏移的设计值）。
+   * railU 为 null 时返回 null。
+   */
+  getRailOffset(): number | null {
     return this.railOffset;
   }
 
   /** 伴轨偏移的验收上界。 */
   getMaxCompanionOffset(): number {
     return COMPANION.maxOffset;
+  }
+
+  /**
+   * 当前轨道参数处的金轨点；没有轨道参数（入场段 / 全景机位）时返回 null。
+   * 供上层用**实际渲染的**摄像机位置复算贴轨距离。
+   */
+  railPoint(out: Vector3): Vector3 | null {
+    return this.railU === null ? null : this.sampler.railPointAt(this.railU, out);
   }
 
   getProgress(): number {
@@ -135,7 +153,13 @@ export class CameraMotion {
     return this.quaternion.clone();
   }
 
-  /** 直接落位（首帧、恢复进度、降级模式）。 */
+  /**
+   * 直接落位（首帧、恢复进度、降级模式）。
+   *
+   * railU 给出时必须同时算出**真实**的贴轨距离：抵达停靠位离金轨是
+   * `arrivalDistance` 量级，不是 0。早期这里硬写 0，等于伪造了一个
+   * 「镜头就在金轨上」的距离。
+   */
   setPose(position: Vector3, quaternion: Quaternion, railU: number | null = null): void {
     this.position.copy(position);
     this.previousPosition.copy(position);
@@ -146,7 +170,7 @@ export class CameraMotion {
     this.speed = 0;
     this.progress = 1;
     this.railU = railU;
-    this.railOffset = 0;
+    this.railOffset = this.sampler.distanceToRail(railU, this.position);
     this.deviation.set(0, 0, 0);
   }
 
@@ -186,8 +210,8 @@ export class CameraMotion {
       this.speed = 0;
       this.duration = 0;
       this.elapsed = 0;
-      this.railU = leg.uTo;
-      this.railOffset = 0;
+      this.railU = leg.kind === 'entry' ? leg.arrivalU : leg.uTo;
+      this.railOffset = this.sampler.distanceToRail(this.railU, this.position);
       this.deviation.set(0, 0, 0);
       return 0;
     }
@@ -248,12 +272,14 @@ export class CameraMotion {
       return this.emit(false);
     }
 
+    const leg = this.leg;
+
     this.elapsed = Math.min(this.elapsed + dt, this.duration);
     const raw = this.duration > EPS ? this.elapsed / this.duration : 1;
     const eased = easeInOutCubic(raw);
     this.progress = raw;
 
-    const sample = this.sampler.sample(this.leg, eased);
+    const sample = this.sampler.sample(leg, eased);
 
     // 偏离补偿：段首为满额（正好等于用户此刻看到的位姿），45% 后归零。
     const join = smoothstep(0, JOIN_WINDOW, eased);
@@ -268,7 +294,7 @@ export class CameraMotion {
     this.railU = sample.u;
     // 真实距离：不是「伴轨偏移的设计值」，而是本帧镜头到轨道点的实际距离。
     // 接轨（起点与计划不一致）的窗口里这个数会偏大，这正是复审想看到的。
-    this.railOffset = this.position.distanceTo(sample.rail);
+    this.railOffset = sample.u === null ? null : this.position.distanceTo(sample.rail);
 
     // 朝向 = 起止机位的一次四元数球面插值。
     //
@@ -303,8 +329,9 @@ export class CameraMotion {
       this.paused = false;
       this.progress = 1;
       this.speed = 0;
-      this.railU = this.leg.uTo;
-      this.railOffset = 0;
+      this.railU = leg.kind === 'entry' ? leg.arrivalU : leg.uTo;
+      // 抵达时镜头停在停靠位，离金轨仍是 arrivalDistance 量级——如实报出来。
+      this.railOffset = this.sampler.distanceToRail(this.railU, this.finalPosition);
       this.deviation.set(0, 0, 0);
     }
 

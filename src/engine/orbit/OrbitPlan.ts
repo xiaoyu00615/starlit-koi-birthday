@@ -1,6 +1,7 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 
 import { toVector3, WORLD_UP, type Vec3Tuple } from '../math/vector';
+import { EASE_IN_OUT_CUBIC_PEAK_RATE } from '../math/easing';
 import { CAMERA_TUNING, type CameraTuning } from '../camera/CameraConfig';
 
 export type OrbitAnchor = {
@@ -34,6 +35,25 @@ export type OrbitSegment = {
   length: number;
 };
 
+/**
+ * 入场引导线：全景机位到第一颗星停靠位的直线段。
+ *
+ * 它是**可见的**（`OrbitRenderer` 会把它画出来），摄像机也确实沿它飞，
+ * 所以「镜头与画面里的轨迹脱节」这件事在入场段不再成立。
+ */
+export type OrbitEntry = {
+  fromId: 'overview';
+  toId: string;
+  /** 起点 = 全景机位。 */
+  from: Vector3;
+  /** 终点 = 第一颗星的停靠位（随后接到主轨道的 `arrivalU`）。 */
+  to: Vector3;
+  /** 视线方向（单位向量）。 */
+  direction: Vector3;
+  /** 直线长度（世界单位）。 */
+  length: number;
+};
+
 export type OrbitPlan = {
   anchors: readonly OrbitAnchor[];
   /**
@@ -47,6 +67,19 @@ export type OrbitPlan = {
   segments: OrbitSegment[];
   /** 首页全景机位：退到轨道起点之后，沿轨道看向纵深。 */
   overview: OrbitStance;
+  /**
+   * 入场引导线：全景机位 → 第一颗星停靠位的**直线**。
+   *
+   * 为什么需要它：全景机位在轨道起点之外（`u` 不存在），所以第一段飞行
+   * 无法用主轨道的参数区间描述。早期版本把它伪装成「uFrom === uTo 的零长度
+   * 轨段」，于是遥测里 `railU` 一动不动却走了二十多个世界单位，
+   * 观者看到的是「镜头和可见轨迹脱节」。
+   *
+   * 现在入场段有自己的、**被真正画出来**的引导线：摄像机沿这条线飞，
+   * 遥测里 `railU` 为空（没有主轨道参数），抵达后才接到主轨道的 `u`。
+   * 这是一次显式的电影式入场，不是伪装的轨道运动。
+   */
+  entry: OrbitEntry;
 };
 
 const LENGTH_DIVISIONS = 640;
@@ -148,7 +181,16 @@ export function createOrbitPlan(
     u: 0,
   };
 
-  return { anchors, curve, totalLength, stances, segments, overview };
+  const entry: OrbitEntry = {
+    fromId: 'overview',
+    toId: first.id,
+    from: overview.position,
+    to: firstStance.position,
+    direction: new Vector3().subVectors(firstStance.position, overview.position).normalize(),
+    length: overview.position.distanceTo(firstStance.position),
+  };
+
+  return { anchors, curve, totalLength, stances, segments, overview, entry };
 }
 
 /** 节点在轨道上的等弧长参数；节点不在本次计划里时返回 null。 */
@@ -157,21 +199,40 @@ export function locateNode(plan: OrbitPlan, nodeId: string): OrbitStance | null 
 }
 
 /**
- * 一次飞行的几何：轨道上从 uFrom 到 uTo 的一段。
+ * 一次飞行的几何。
  *
- * 任意两颗星之间都能取到一段（相邻是短段，跨行是长段），
- * 因此自由探索不需要另一套曲线——这是「镜头永远贴着同一条星轨」的来源。
+ * 两种：
+ * - `rail`：沿主轨道从 uFrom 到 uTo 的一段。任意两颗星之间都能取到
+ *   （相邻是短段，跨行是长段），因此自由探索不需要另一套曲线——
+ *   这是「镜头永远贴着同一条星轨」的来源。
+ * - `entry`：首页全景机位 → 第一颗星，沿 `plan.entry` 那条**被画出来的**
+ *   引导线。它没有主轨道参数，所以 `railU` 为空，而不是伪造一个固定值。
  */
-export type OrbitLeg = {
+export type OrbitLeg = OrbitRailLeg | OrbitEntryLeg;
+
+type OrbitLegBase = {
   fromId: string;
   toId: string;
+  /** 这一段要走的路径长度（rail 段为弧长，entry 段为直线长度）。 */
+  arcLength: number;
+  duration: number;
+};
+
+export type OrbitRailLeg = OrbitLegBase & {
+  kind: 'rail';
   uFrom: number;
   uTo: number;
-  /** 轨道上的弧长（非负）。 */
-  arcLength: number;
   /** 是否反向（uTo < uFrom）。 */
   backward: boolean;
-  duration: number;
+};
+
+export type OrbitEntryLeg = OrbitLegBase & {
+  kind: 'entry';
+  /** 引导线端点（引用 plan.entry 上的向量，不复制）。 */
+  from: Vector3;
+  to: Vector3;
+  /** 抵达后接入主轨道的哪个参数。 */
+  arrivalU: number;
 };
 
 export function createOrbitLeg(
@@ -179,7 +240,7 @@ export function createOrbitLeg(
   fromId: string,
   toId: string,
   tuning: CameraTuning = CAMERA_TUNING,
-): OrbitLeg | null {
+): OrbitRailLeg | null {
   const from = plan.stances.get(fromId);
   const to = plan.stances.get(toId);
 
@@ -190,6 +251,7 @@ export function createOrbitLeg(
   const arcLength = Math.abs(to.u - from.u) * plan.totalLength;
 
   return {
+    kind: 'rail',
     fromId,
     toId,
     uFrom: from.u,
@@ -211,7 +273,7 @@ export function createOrbitLegFromU(
   uFrom: number,
   toId: string,
   tuning: CameraTuning = CAMERA_TUNING,
-): OrbitLeg | null {
+): OrbitRailLeg | null {
   const stance = plan.stances.get(toId);
 
   if (!stance) {
@@ -227,6 +289,7 @@ export function createOrbitLegFromU(
   }
 
   return {
+    kind: 'rail',
     fromId: `u:${from.toFixed(4)}`,
     toId,
     uFrom: from,
@@ -240,42 +303,86 @@ export function createOrbitLegFromU(
 /** 小于这个弧长的行程不构成一次飞行（已经停在那儿了）。 */
 export const MIN_LEG_LENGTH = 0.35;
 
-/** 从全景机位进入轨道起点的第一段。 */export function createEntryLeg(
+/**
+ * 从全景机位进入第一颗星的入场段。
+ *
+ * 早期版本把它写成 `uFrom === uTo` 的零长度轨段，位置完全靠「起点偏差补偿」
+ * 把镜头从全景机位拉到停靠位：遥测里 `railU` 全程不动、`arcLength` 为 0，
+ * 时长却按「直线距离 × 0.6」算——这是自相矛盾的一份假轨道进度。
+ * 现在入场段如实描述成一条直线引导线，时长按**它自己的长度**推算。
+ */
+export function createEntryLeg(
   plan: OrbitPlan,
   toId: string,
   tuning: CameraTuning = CAMERA_TUNING,
-): OrbitLeg | null {
-  const to = plan.stances.get(toId);
-  const first = plan.anchors[0];
+): OrbitEntryLeg | null {
+  const stance = plan.stances.get(toId);
 
-  if (!to || !first) {
+  if (!stance) {
     return null;
   }
 
-  const arcLength = Math.abs(to.u) * plan.totalLength;
-  const distance = plan.overview.position.distanceTo(to.position);
+  const { from, to } = plan.entry;
+  const length = from.distanceTo(to);
+
+  if (length < MIN_LEG_LENGTH) {
+    return null;
+  }
 
   return {
+    kind: 'entry',
     fromId: 'overview',
     toId,
-    uFrom: to.u,
-    uTo: to.u,
-    arcLength,
-    backward: false,
-    duration: resolveDuration(Math.max(distance * 0.6, arcLength), tuning),
+    from,
+    to,
+    arrivalU: stance.u,
+    arcLength: length,
+    duration: resolveDuration(length, tuning),
   };
 }
 
 /**
- * 时长 = 弧长 / 巡航速度，并夹在 [min, max] 之间。
- * 跨整条轨道的大跳会超出 max，此时改用最大速度反算下限，
+ * 时长 = 路径长度 / 巡航速度，并夹在 [min, max] 之间。
+ *
+ * 长段会超出 `maxDuration`，此时改用**最大平均速度**反算时长下限，
  * 避免「一秒钟飞完两百个世界单位」的观感。
+ *
+ * 语义边界（M01-R1.2 明确）：这里约束的是**平均速度**。
+ * 位移进度用 `easeInOutCubic`，其导数峰值是 3，所以实际瞬时峰值
+ * 是平均值的 3 倍 —— 见 `instantaneousSpeedLimit` 与 `legPeakSpeed`。
+ * 不要把 `maxMeanSpeed` 当成「瞬时速度上限」来读。
  */
 export function resolveDuration(length: number, tuning: CameraTuning = CAMERA_TUNING): number {
   const natural = length / tuning.cruiseSpeed;
   const clamped = Math.min(tuning.maxDuration, Math.max(tuning.minDuration, natural));
-  const speedFloor = length / tuning.maxSpeed;
+  const speedFloor = length / tuning.maxMeanSpeed;
   return Math.max(clamped, speedFloor);
+}
+
+/**
+ * **轨道参考点**的瞬时速度上界（世界单位 / 秒）。
+ *
+ * = 最大平均速度 × `easeInOutCubic` 的导数峰值。可证：轨道点速度
+ * = 弧长 × |deased/dt| / 时长 ≤ 弧长 / 时长 × 3 ≤ `maxMeanSpeed × 3`。
+ *
+ * 它约束的是「镜头在轨道上的参考点跑多快」，**不含伴轨偏移自身的摆动**：
+ * 偏移在段两端是 `arrivalDistance` 量级、中段收到 `midPullBack`，所以短航段
+ * 上镜头实际走的路径比轨道弧长更长（实测一段 1.4 单位的 hop 横移约 10 单位，
+ * 摄像机峰值 43.3 而轨道点峰值只有 27.7）。真正逐帧测量摄像机时请对照
+ * 「实测上界」，本函数只保证轨道那一层。
+ */
+export function instantaneousSpeedLimit(tuning: CameraTuning = CAMERA_TUNING): number {
+  return tuning.maxMeanSpeed * EASE_IN_OUT_CUBIC_PEAK_RATE;
+}
+
+/**
+ * 某一段飞行的**平均**速度（世界单位 / 秒），即 `路径长度 / 时长`。
+ *
+ * rail 段的路径长度是轨道弧长，entry 段是引导线长度。这也是
+ * `resolveDuration` 用来压住速度的量 —— 它**不是**瞬时峰值。
+ */
+export function legMeanSpeed(leg: OrbitLeg): number {
+  return leg.duration > 0 ? leg.arcLength / leg.duration : 0;
 }
 
 /** 沿轨道等弧长取点（可见星轨的采样，也是摄像机的参考点）。 */

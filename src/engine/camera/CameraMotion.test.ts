@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { lookRotation } from '../math/vector';
 import {
+  createEntryLeg,
   createOrbitLegFromU,
   createOrbitPlan,
   sampleOrbitPoint,
@@ -59,7 +60,7 @@ type Sample = {
   position: Vector3;
   quaternion: Quaternion;
   progress: number;
-  railOffset: number;
+  railOffset: number | null;
   railU: number | null;
 };
 
@@ -104,7 +105,22 @@ function degreesPerFrame(previous: Quaternion, current: Quaternion): number {
 
 /** 到「可见轨段」的真实最近距离（对折线采样取最小值，不复用偏移量本身）。 */
 function distanceToRail(plan: OrbitPlan, position: Vector3, uFrom: number, uTo: number): number {
-  const samples = 160;
+  return distanceToRailWith(plan, position, uFrom, uTo, 160);
+}
+
+/**
+ * 同上，但采样更密。
+ *
+ * 折线近似会**高估**最近距离（弦在弧的内侧），160 段时误差可达 0.07；
+ * 要和遥测做 0.01 级的逐帧对账，必须把插值误差压到远小于这个量级。
+ */
+function distanceToRailWith(
+  plan: OrbitPlan,
+  position: Vector3,
+  uFrom: number,
+  uTo: number,
+  samples: number,
+): number {
   let best = Number.POSITIVE_INFINITY;
 
   for (let index = 0; index <= samples; index += 1) {
@@ -345,6 +361,83 @@ describe('真实航线：每一段都不许甩头', () => {
   });
 });
 
+/**
+ * 真实航线的速度回归（M01-R1.2 / P5）。
+ *
+ * `maxMeanSpeed = 42` 约束的是平均速度；瞬时峰值可以到它的 3 倍（126）。
+ * 这里用逐帧差分把**实测**峰值钉住，顺便把「入场 71.0」这个旧数字变成
+ * 一条会失败的断言：入场现在沿引导线缓动，峰值只有 34 上下。
+ */
+describe('真实航线：速度', () => {
+  const ROUTE = [
+    { id: 'departure', position: [0, 0, 0] as const },
+    { id: 'encounter', position: [7.6, 2.2, -11.5] as const },
+    { id: 'eternity', position: [0.4, -1.4, -63] as const },
+    { id: 'wish', position: [6.6, 4.1, -52] as const },
+    { id: 'fortune', position: [-6.4, 3.4, -21.5] as const },
+    { id: 'courage', position: [4.6, -2.7, -31.5] as const },
+    { id: 'guardian', position: [-8.8, 1.1, -41.5] as const },
+  ];
+
+  const plan = createOrbitPlan(ROUTE, CAMERA_TUNING);
+  const sampler = new OrbitSampler(plan, CAMERA_TUNING);
+
+  const peakSpeedOf = (motion: CameraMotion): number => {
+    let previous = motion.getPosition();
+    let peak = 0;
+    for (let frame = 0; frame < 6000; frame += 1) {
+      const current = motion.update(FRAME);
+      peak = Math.max(peak, current.position.distanceTo(previous) / FRAME);
+      previous = current.position.clone();
+      if (current.arrived) break;
+    }
+    return peak;
+  };
+
+  it('入场段：沿引导线，峰值 < 最大平均速度（旧实现 71.0）', () => {
+    const motion = new CameraMotion({ sampler });
+    const overview = plan.overview;
+    const direction = new Vector3().subVectors(plan.entry.to, overview.position).normalize();
+    motion.setPose(overview.position.clone(), lookRotation(overview.position, direction), null);
+
+    const leg = createEntryLeg(plan, 'departure', CAMERA_TUNING)!;
+    motion.travelOrbit(leg, plan.stances.get('departure')!.lookAt.clone());
+
+    const peak = peakSpeedOf(motion);
+    expect(peak).toBeLessThan(CAMERA_TUNING.maxMeanSpeed);
+    expect(peak).toBeGreaterThan(CAMERA_TUNING.cruiseSpeed);
+  });
+
+  it('七个航段：逐帧峰值不超过 50（实测最高 45.9），且平均速度不超限', () => {
+    let at = 'departure';
+    let u = plan.stances.get('departure')!.u;
+    const peaks: string[] = [];
+
+    for (let index = 1; index < ROUTE.length; index += 1) {
+      const to = ROUTE[index]!.id;
+      const leg = createOrbitLegFromU(plan, u, to, CAMERA_TUNING)!;
+
+      const motion = new CameraMotion({ sampler });
+      const stance = plan.stances.get(at)!;
+      const direction = new Vector3().subVectors(stance.lookAt, stance.position).normalize();
+      motion.setPose(stance.position.clone(), lookRotation(stance.position, direction), stance.u);
+      motion.travelOrbit(leg, plan.stances.get(to)!.lookAt.clone());
+
+      const peak = peakSpeedOf(motion);
+      peaks.push(`${at}->${to} ${peak.toFixed(1)}`);
+      expect(leg.arcLength / leg.duration).toBeLessThanOrEqual(
+        CAMERA_TUNING.maxMeanSpeed + 1e-6,
+      );
+      expect(peak, `${at}->${to}`).toBeLessThan(50);
+
+      u = plan.stances.get(to)!.u;
+      at = to;
+    }
+
+    expect(peaks).toHaveLength(6);
+  });
+});
+
 describe('贴轨：摄像机与可见星轨的距离', () => {
   it('全程每一帧到可见轨段都不超过伴轨偏移上界', () => {
     const samples = runLeg(motionAt('alpha'), 'beta', FRAME);
@@ -529,5 +622,217 @@ describe('减少动效 / 即时模式', () => {
     expect(duration).toBe(0);
     expect(motion.getPosition().distanceTo(stancePose('beta').position)).toBeLessThan(1e-6);
     expect(motion.isTraveling).toBe(false);
+  });
+
+  it('即时落位后 railOffset 也是真实距离（不是 0）', () => {
+    const motion = motionAt('alpha', true);
+    motion.travelOrbit(
+      createOrbitLegFromU(PLAN, PLAN.stances.get('alpha')!.u, 'beta', CAMERA_TUNING)!,
+      planLookAt('beta'),
+    );
+
+    const beta = PLAN.stances.get('beta')!;
+    expect(motion.currentRailU).toBeCloseTo(beta.u, 9);
+    expect(motion.getRailOffset()).not.toBeNull();
+    expect(motion.getRailOffset()!).toBeCloseTo(beta.position.distanceTo(beta.lookAt), 9);
+  });
+});
+
+/**
+ * 贴轨距离语义（M01-R1.2 / P2）。
+ *
+ * 上一版在 `setPose` / instant / arrived 三处把 `railOffset` 硬写成 0，
+ * 而抵达时镜头停在停靠位，离金轨其实是 `arrivalDistance` 量级 ——
+ * 等于把不存在的距离伪造成 0。这组用例盯住「字面为真」。
+ */
+describe('贴轨距离：railOffset 必须是量出来的', () => {
+  it('落到停靠位（snapTo / 刷新恢复）时，railOffset = 停靠位到金轨的真实距离', () => {
+    const stance = PLAN.stances.get('alpha')!;
+    const motion = motionAt('alpha');
+
+    expect(motion.getRailOffset()).not.toBeNull();
+    expect(motion.getRailOffset()!).toBeGreaterThan(1);
+    expect(motion.getRailOffset()!).toBeCloseTo(stance.position.distanceTo(stance.lookAt), 9);
+    expect(motion.getRailOffset()!).toBeLessThanOrEqual(COMPANION.maxOffset);
+  });
+
+  it('没有轨道参考位置时 railOffset 为 null，而不是 0', () => {
+    const motion = new CameraMotion({ sampler: SAMPLER });
+    const overview = PLAN.overview;
+    const direction = new Vector3().subVectors(overview.lookAt, overview.position).normalize();
+    motion.setPose(overview.position.clone(), lookRotation(overview.position, direction), null);
+
+    expect(motion.currentRailU).toBeNull();
+    expect(motion.getRailOffset()).toBeNull();
+  });
+
+  it('飞行中每帧的 railOffset 与几何复算逐位一致，且不超过伴轨偏移上界', () => {
+    const leg = createOrbitLegFromU(PLAN, PLAN.stances.get('alpha')!.u, 'beta', CAMERA_TUNING)!;
+    const samples = runLeg(motionAt('alpha'), 'beta', FRAME);
+
+    for (const sample of samples) {
+      expect(sample.railOffset).not.toBeNull();
+      expect(sample.railOffset!).toBeLessThanOrEqual(COMPANION.maxOffset + 1e-6);
+
+      // 定义式复算：railOffset = 该 u 处轨道点到摄像机的距离。
+      const exact = sampleOrbitPoint(PLAN, sample.railU!, new Vector3()).distanceTo(
+        sample.position,
+      );
+      expect(Math.abs(sample.railOffset! - exact)).toBeLessThan(1e-9);
+
+      // 与「到整条轨道的最近点距离」对比：伴轨偏移带一个很大的**切向**后撤分量，
+      // 所以最近点总在摄像机的后方，最近距离只会更小（实测尾段可差 4.2）。
+      // 这里钉的是不变量而不是差值上界：最近距离永远不可能大于「到参考点的距离」，
+      // 一旦遥测报的是别的 u 处的点，这条断言会立刻翻。
+      const nearest = distanceToRailWith(PLAN, sample.position, leg.uFrom, leg.uTo, 2000);
+      expect(nearest).toBeLessThanOrEqual(sample.railOffset! + 1e-6);
+    }
+  });
+
+  it('偏心量始终只是「横向 + 抬升」，主体是沿轨后撤：镜头在轨道的切向管里', () => {
+    const samples = runLeg(motionAt('alpha'), 'beta', FRAME);
+
+    // 垂直于轨道的分量上界：sqrt(midLateral² + rise²)。
+    // 后撤分量再大也只是「在轨道上游一点」，不会把镜头甩出轨道所在的管。
+    const lateralBound = Math.hypot(COMPANION.midLateral, CAMERA_TUNING.arrivalRise);
+
+    for (const sample of samples) {
+      const rail = sampleOrbitPoint(PLAN, sample.railU!, new Vector3());
+      const tangent = PLAN.curve.getTangentAt(sample.railU!, new Vector3());
+      const offset = sample.position.clone().sub(rail);
+      const along = offset.dot(tangent);
+      const perpendicular = offset.clone().addScaledVector(tangent, -along).length();
+
+      expect(perpendicular).toBeLessThanOrEqual(lateralBound + 1e-6);
+      // 后撤分量为负（在轨道上游），且中段被收到 midPullBack 附近。
+      expect(along).toBeLessThanOrEqual(1e-6);
+    }
+  });
+
+  it('抵达的那一帧 railOffset 是停靠距离，不是 0', () => {
+    const samples = runLeg(motionAt('alpha'), 'beta', FRAME);
+    const tail = samples[samples.length - 1]!;
+    const beta = PLAN.stances.get('beta')!;
+
+    expect(tail.railU).toBeCloseTo(beta.u, 6);
+    expect(tail.railOffset).toBeCloseTo(beta.position.distanceTo(beta.lookAt), 6);
+    expect(tail.railOffset!).toBeGreaterThan(1);
+  });
+
+  it('暂停期间 railOffset 一并冻结', () => {
+    const motion = motionAt('alpha');
+    motion.travelOrbit(
+      createOrbitLegFromU(PLAN, PLAN.stances.get('alpha')!.u, 'gamma', CAMERA_TUNING)!,
+      planLookAt('gamma'),
+    );
+    for (let index = 0; index < 20; index += 1) motion.update(FRAME);
+
+    motion.pause();
+    const frozen = motion.getRailOffset();
+    expect(frozen).not.toBeNull();
+
+    for (let index = 0; index < 30; index += 1) motion.update(FRAME);
+    expect(motion.getRailOffset()).toBe(frozen);
+  });
+});
+
+/**
+ * 入场段（M01-R1.2 / P6）。
+ *
+ * 旧实现把入场写成 `uFrom === uTo` 的零长度轨段：`railU` 全程不动，
+ * 位移完全来自「起点偏差补偿」。观者看到的是镜头和可见轨迹脱节。
+ * 现在入场走一条**被画出来**的引导线，遥测里没有主轨道参数。
+ */
+describe('入场段：沿可见引导线进场', () => {
+  const entryMotion = (): CameraMotion => {
+    const motion = new CameraMotion({ sampler: SAMPLER });
+    const overview = PLAN.overview;
+    const direction = new Vector3().subVectors(PLAN.entry.to, overview.position).normalize();
+    motion.setPose(overview.position.clone(), lookRotation(overview.position, direction), null);
+    return motion;
+  };
+
+  const runEntry = (): { samples: Sample[]; leg: ReturnType<typeof createEntryLeg> } => {
+    const motion = entryMotion();
+    const leg = createEntryLeg(PLAN, 'alpha', CAMERA_TUNING)!;
+    motion.travelOrbit(leg, planLookAt('alpha'));
+
+    const samples: Sample[] = [];
+    for (let index = 0; index < 4000; index += 1) {
+      const frame = motion.update(FRAME);
+      samples.push({
+        position: frame.position.clone(),
+        quaternion: frame.quaternion.clone(),
+        progress: frame.progress,
+        railOffset: frame.railOffset,
+        railU: frame.railU,
+      });
+      if (frame.arrived) break;
+    }
+
+    return { samples, leg };
+  };
+
+  /** 点到入场引导线的距离（引导线是直线，投影即可）。 */
+  const distanceToEntryLine = (position: Vector3): number => {
+    const origin = PLAN.entry.from;
+    const direction = PLAN.entry.direction;
+    const projected = new Vector3().subVectors(position, origin).dot(direction);
+    const clamped = Math.max(0, Math.min(PLAN.entry.length, projected));
+    const closest = origin.clone().addScaledVector(direction, clamped);
+    return closest.distanceTo(position);
+  };
+
+  it('飞行中不在主轨道上：railU 与 railOffset 都是 null', () => {
+    const { samples } = runEntry();
+    const airborne = samples.filter((sample) => sample.progress < 0.999);
+
+    expect(airborne.length).toBeGreaterThan(30);
+    for (const sample of airborne) {
+      expect(sample.railU).toBeNull();
+      expect(sample.railOffset).toBeNull();
+    }
+  });
+
+  it('位置严格贴在引导线上（脱轨距离 < 1e-6）', () => {
+    const { samples } = runEntry();
+
+    for (const sample of samples) {
+      expect(distanceToEntryLine(sample.position)).toBeLessThan(1e-6);
+    }
+  });
+
+  it('起点就是全景机位、终点就是停靠位：不靠偏差补偿硬拖', () => {
+    const { samples } = runEntry();
+
+    expect(samples[0]!.position.distanceTo(PLAN.overview.position)).toBeLessThan(0.6);
+    expect(
+      samples[samples.length - 1]!.position.distanceTo(stancePose('alpha').position),
+    ).toBeLessThan(1e-6);
+  });
+
+  it('进度单调、且不会「提前到站」后干等：到达终点的时间与时长一致', () => {
+    const { samples, leg } = runEntry();
+    const expectedFrames = Math.ceil(leg!.duration / FRAME);
+
+    // 旧实现 45% 进度就把镜头拉到位，剩下 55% 原地不动（实测）。
+    expect(samples.length).toBeLessThanOrEqual(expectedFrames + 1);
+    expect(samples.length).toBeGreaterThanOrEqual(expectedFrames - 1);
+
+    let previous = -1;
+    for (const sample of samples) {
+      expect(sample.progress).toBeGreaterThanOrEqual(previous);
+      previous = sample.progress;
+    }
+  });
+
+  it('抵达后接回主轨道：railU = 目标节点的 u，railOffset 是真实停靠距离', () => {
+    const { samples } = runEntry();
+    const tail = samples[samples.length - 1]!;
+    const alpha = PLAN.stances.get('alpha')!;
+
+    expect(tail.railU).toBeCloseTo(alpha.u, 6);
+    expect(tail.railOffset).not.toBeNull();
+    expect(tail.railOffset!).toBeCloseTo(alpha.position.distanceTo(alpha.lookAt), 6);
   });
 });

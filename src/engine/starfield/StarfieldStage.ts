@@ -17,6 +17,7 @@ import {
 } from '../orbit/OrbitPlan';
 import { OrbitSampler } from '../orbit/OrbitSampler';
 
+import { ArrivalWindow } from './ArrivalWindow';
 import {
   QUALITY_BUDGETS,
   detectQuality,
@@ -30,6 +31,22 @@ import { StarfieldScene } from './StarfieldScene';
 
 export type StageStatus = 'ready' | 'unsupported' | 'context-lost';
 
+/**
+ * 舞台自身的阶段机。
+ *
+ * 为什么不能只看 `CameraMotion.traveling`：位移结束到「祝福揭晓」之间还有
+ * `IGNITION_SECONDS × 0.55 ≈ 0.52s` 的点亮动画。这段时间里 `traveling` 已经
+ * 是 false，但旅程仍然是 `traveling` 阶段、HUD 仍然允许暂停。早期版本把
+ * 三个不同的阶段混成一个布尔量，于是「点亮期间暂停」既不冻结动画、
+ * 也不阻止抵达事件，最后可能卡在旅行中且已暂停。
+ *
+ * - `flying`   摄像机在飞（`motion.isTraveling`）
+ * - `igniting` 摄像机已停、星体正在点亮、揭晓计时中（还没有 onArrive）
+ * - `settled`  已发出 onArrive，等下一次 `travelTo`
+ * - `idle`     既没飞也没有待揭晓的抵达（全景机位 / 刚重置）
+ */
+export type StagePhase = 'idle' | 'flying' | 'igniting' | 'settled';
+
 export type StageMetrics = {
   fps: number;
   pixelRatio: number;
@@ -40,17 +57,28 @@ export type StageMetrics = {
 export type StagePoseSnapshot = {
   position: [number, number, number];
   quaternion: [number, number, number, number];
-  /** 当前轨道参数（0→1 等弧长）。 */
+  /** 当前主轨道参数（0→1 等弧长）；入场段 / 全景机位为 null。 */
   railU: number | null;
-  /** 摄像机到金轨的距离。 */
-  railOffset: number;
+  /**
+   * **实际渲染的**摄像机到金轨的距离（含 CameraRig 的呼吸与指针偏移）。
+   * railU 为 null 时同样为 null：没有参考位置就不报距离。
+   */
+  railOffset: number | null;
+  /** 同一时刻「控制器位姿」到金轨的距离（不含 CameraRig）。 */
+  railOffsetMotion: number | null;
+  /** 金轨上对应点的世界坐标，供外部独立复算距离。 */
+  railPoint: [number, number, number] | null;
   progress: number;
-  /** 剩余飞行时间（秒）；暂停时不再减少。 */
+  /** 剩余飞行时间（秒）；飞行中暂停时不再减少，点亮中表示剩余揭晓时间。 */
   remaining: number;
   traveling: boolean;
   paused: boolean;
-  /** 当前高亮的轨段 id。 */
+  /** 当前处在哪个阶段（flying / igniting / settled / idle）。 */
+  phase: StagePhase;
+  /** 当前高亮的轨段 id。入场段不在主轨上，这里为空。 */
   activeOrbit: string[];
+  /** 入场引导线是否正在被走（此时 railU 为 null，但镜头确实在一条可见的线上）。 */
+  entryActive: boolean;
 };
 
 export type StarfieldStageOptions = {
@@ -88,11 +116,15 @@ export class StarfieldStage {
   private quality: QualityLevel;
   private pointerX = 0;
   private pointerY = 0;
-  private elapsed = 0;
+  /**
+   * 抵达揭晓窗口：自带**可冻结的时钟**，点亮动画与揭晓倒计时都读它。
+   * 位移结束后 `motion.pause()` 已经没有东西可冻，暂停靠这里实现。
+   */
+  private readonly arrivalWindow = new ArrivalWindow();
   private disposed = false;
 
   private pendingArrival: string | null = null;
-  private pendingAnnounce: { id: string; at: number; done: boolean } | null = null;
+  private readonly railProbe = new Vector3();
   private lastMetricsAt = 0;
   private width = 1;
   private height = 1;
@@ -235,14 +267,15 @@ export class StarfieldStage {
 
   /** 回到全景机位（首页 / 重新开始）。 */
   showOverview(): void {
-    // 全景机位不在这条轨道上（它是轨道起点的延长线），
-    // 所以把 railU 置空：下一次出发必须走「入口段」，而不是零长度轨段。
+    // 全景机位不在主轨道上（它在轨道起点之外），所以 railU 置空：
+    // 下一次出发必须走「入场引导线」，而不是零长度轨段。
     this.motion.setPose(this.overviewPose(), this.overviewQuaternion(), null);
     this.scene.nodeRenderer.setFocus(null);
     this.scene.setTrailIntensity(0.24, 0.86);
     this.scene.clearActiveOrbit();
+    this.scene.setEntryActive(false);
     this.pendingArrival = null;
-    this.pendingAnnounce = null;
+    this.arrivalWindow.reset();
   }
 
   private overviewPose(): Vector3 {
@@ -269,7 +302,7 @@ export class StarfieldStage {
     }
 
     this.pendingArrival = nodeId;
-    this.pendingAnnounce = null;
+    this.arrivalWindow.reset();
     this.scene.nodeRenderer.setFocus(nodeId);
     this.scene.setTrailIntensity(0.3, 0.92);
 
@@ -285,11 +318,19 @@ export class StarfieldStage {
       return;
     }
 
-    const covered = segmentsCovering(this.plan, leg.uFrom, leg.uTo);
-    if (covered.length > 0) {
-      this.scene.setActiveOrbit(leg.uFrom, leg.uTo);
-    } else {
+    if (leg.kind === 'entry') {
+      // 入场段不在主轨道的参数区间里，所以没有任何主轨段需要高亮；
+      // 取而代之的是把引导线本身抬亮——观众看到的那条路就是镜头在走的路。
       this.scene.clearActiveOrbit();
+      this.scene.setEntryActive(true);
+    } else {
+      this.scene.setEntryActive(false);
+      const covered = segmentsCovering(this.plan, leg.uFrom, leg.uTo);
+      if (covered.length > 0) {
+        this.scene.setActiveOrbit(leg.uFrom, leg.uTo);
+      } else {
+        this.scene.clearActiveOrbit();
+      }
     }
 
     const duration = this.motion.travelOrbit(leg, this.lookAtFor(stance));
@@ -299,23 +340,58 @@ export class StarfieldStage {
     }
   }
 
-  /** 暂停穿梭：不销毁场景、不重建曲线、不改当前位置。 */
+  /**
+   * 暂停穿梭。
+   *
+   * 三件事分开做，而不是一律 `motion.pause()`：
+   * - 位移中：冻结 `elapsed`（位姿、轨段、目标、剩余时间全部保留）；
+   * - 点亮中：冻结舞台时钟 —— 点亮动画停在当前亮度、揭晓倒计时停住、
+   *   尚未触发的 `onArrive` 留在队列里；
+   * - 已揭晓：没有可暂停的东西，什么也不做（HUD 也不会给出这个按钮）。
+   */
   pauseTravel(): void {
-    this.motion.pause();
+    if (this.motion.isTraveling) {
+      this.motion.pause();
+      return;
+    }
+
+    this.arrivalWindow.pause();
   }
 
-  /** 恢复穿梭：从冻结的那一帧继续。 */
+  /** 恢复：从冻结的那一帧继续，不重建曲线、不回起点、不重放点亮。 */
   resumeTravel(): void {
-    this.motion.resume();
+    if (this.motion.isPaused) {
+      this.motion.resume();
+      return;
+    }
+
+    this.arrivalWindow.resume();
   }
 
+  /** 是否处于暂停态（位移中或点亮中都算）。 */
   isPaused(): boolean {
-    return this.motion.isPaused;
+    return this.arrivalWindow.isPaused || this.motion.isPaused;
   }
 
-  /** 剩余飞行时间（秒）。暂停时不变。 */
+  /** 当前阶段：flying / igniting / settled / idle。 */
+  getStagePhase(): StagePhase {
+    const arrival = this.arrivalWindow.phase;
+    if (arrival !== 'idle') {
+      return arrival;
+    }
+    return this.motion.isTraveling ? 'flying' : 'idle';
+  }
+
+  /**
+   * 剩余时间（秒）。
+   * 位移中 = 剩余飞行时间；点亮中 = 剩余揭晓倒计时；其余为 0。
+   * 暂停时两者都不减少。
+   */
   getRemainingSeconds(): number {
-    return this.motion.remainingSeconds;
+    if (this.motion.isTraveling) {
+      return this.motion.remainingSeconds;
+    }
+    return this.arrivalWindow.remainingSeconds();
   }
 
   setVisited(ids: readonly string[]): void {
@@ -335,11 +411,14 @@ export class StarfieldStage {
 
     this.applyStance(stance);
     this.scene.nodeRenderer.setFocus(nodeId);
-    this.scene.nodeRenderer.ignite(nodeId, this.elapsed);
+    this.scene.nodeRenderer.ignite(nodeId, this.arrivalWindow.now);
     this.scene.setTrailIntensity(0.24, 0.86);
     this.scene.clearActiveOrbit();
+    this.scene.setEntryActive(false);
     this.pendingArrival = null;
-    this.pendingAnnounce = null;
+    // 直接落位 + 直接点亮：没有点亮动画、没有倒计时，但阶段要如实报「已抵达」，
+    // 否则刷新恢复后 `getStagePhase()` 会说 idle，而镜头明明停在一颗亮星旁。
+    this.arrivalWindow.markSettled(nodeId);
   }
 
   setHovered(nodeId: string | null): void {
@@ -358,9 +437,12 @@ export class StarfieldStage {
   /**
    * 实际写进 PerspectiveCamera 的位姿快照。
    * 注意读的是 `camera` 而不是 `motion`：验收要的是「屏幕上真正渲染的位姿」，
-   * 包含 CameraRig 的呼吸与指针偏移。
+   * 包含 CameraRig 的呼吸与指针偏移。`railOffset` 因此也用 `camera.position`
+   * 去量，而 `railOffsetMotion` 保留控制器视角，两者之差就是 Rig 的位移。
    */
   getPoseSnapshot(): StagePoseSnapshot {
+    const railPoint = this.motion.railPoint(this.railProbe);
+
     return {
       position: [this.camera.position.x, this.camera.position.y, this.camera.position.z],
       quaternion: [
@@ -370,20 +452,33 @@ export class StarfieldStage {
         this.camera.quaternion.w,
       ],
       railU: this.motion.currentRailU,
-      railOffset: this.motion.getRailOffset(),
+      railOffset: railPoint ? this.camera.position.distanceTo(railPoint) : null,
+      railOffsetMotion: this.motion.getRailOffset(),
+      railPoint: railPoint ? [railPoint.x, railPoint.y, railPoint.z] : null,
       progress: this.motion.getProgress(),
-      remaining: this.motion.remainingSeconds,
+      remaining: this.getRemainingSeconds(),
       traveling: this.motion.isTraveling,
-      paused: this.motion.isPaused,
+      paused: this.isPaused(),
+      phase: this.getStagePhase(),
       activeOrbit: this.scene.getActiveOrbit(),
+      entryActive: this.scene.isEntryOrbitActive(),
     };
   }
 
-  /** 轨道参数（供证据采集：可见轨段的 u 区间）。 */
+  /** 轨道参数（供证据采集：可见轨段、入场引导线端点、速度语义参数）。 */
   getOrbitSnapshot(): {
     totalLength: number;
     segments: { id: string; uStart: number; uEnd: number; length: number }[];
     maxOffset: number;
+    entry: { from: [number, number, number]; to: [number, number, number]; length: number };
+    tuning: {
+      cruiseSpeed: number;
+      maxMeanSpeed: number;
+      minDuration: number;
+      maxDuration: number;
+      arrivalDistance: number;
+      arrivalRise: number;
+    };
   } {
     return {
       totalLength: this.plan.totalLength,
@@ -394,6 +489,19 @@ export class StarfieldStage {
         length: segment.length,
       })),
       maxOffset: this.motion.getMaxCompanionOffset(),
+      entry: {
+        from: [this.plan.entry.from.x, this.plan.entry.from.y, this.plan.entry.from.z],
+        to: [this.plan.entry.to.x, this.plan.entry.to.y, this.plan.entry.to.z],
+        length: this.plan.entry.length,
+      },
+      tuning: {
+        cruiseSpeed: CAMERA_TUNING.cruiseSpeed,
+        maxMeanSpeed: CAMERA_TUNING.maxMeanSpeed,
+        minDuration: CAMERA_TUNING.minDuration,
+        maxDuration: CAMERA_TUNING.maxDuration,
+        arrivalDistance: CAMERA_TUNING.arrivalDistance,
+        arrivalRise: CAMERA_TUNING.arrivalRise,
+      },
     };
   }
 
@@ -443,51 +551,54 @@ export class StarfieldStage {
 
   private completeArrival(nodeId: string): void {
     this.pendingArrival = null;
-    this.scene.nodeRenderer.ignite(nodeId, this.elapsed);
+    this.scene.nodeRenderer.ignite(nodeId, this.arrivalWindow.now);
     this.scene.setTrailIntensity(0.24, 0.86);
     this.scene.nodeRenderer.setFocus(nodeId);
+    this.scene.clearActiveOrbit();
+    this.scene.setEntryActive(false);
 
     // 文字不早于「星体最亮」出现：等点亮动画走完一半再通知上层。
-    this.pendingAnnounce = {
-      id: nodeId,
-      at: this.elapsed + IGNITION_SECONDS * 0.55,
-      done: false,
-    };
+    // 时刻按**可冻结的舞台时钟**记账，所以暂停时它走不完——
+    // 「点亮期间暂停不会提前揭晓」是这条时钟的机制，不是靠 HUD 藏按钮。
+    this.arrivalWindow.arm(nodeId, IGNITION_SECONDS * 0.55);
   }
 
-  private handleFrame = (delta: number, elapsed: number): void => {
+  private handleFrame = (delta: number): void => {
     if (this.disposed) {
       return;
     }
 
-    this.elapsed = elapsed;
+    // 冻结判定发生在推进任何时钟之前：暂停期间舞台时间、点亮动画、
+    // 揭晓倒计时、呼吸 / 缓动一律不动，画面就是同一帧。
+    const frozen = this.isPaused();
+    const step = frozen ? 0 : delta;
+    const announce = this.arrivalWindow.advance(delta, frozen);
 
     const frame = this.motion.update(delta);
 
     this.rig.apply(frame, {
-      delta,
-      elapsed,
+      delta: step,
+      elapsed: this.arrivalWindow.now,
       pointerX: this.pointerX,
       pointerY: this.pointerY,
       reducedMotion: this.options.reducedMotion,
     });
 
-    this.scene.update(elapsed, delta, this.camera.position);
+    this.scene.update(this.arrivalWindow.now, step, this.camera.position);
 
     if (frame.arrived && this.pendingArrival) {
       this.completeArrival(this.pendingArrival);
     }
 
-    if (this.pendingAnnounce && !this.pendingAnnounce.done && elapsed >= this.pendingAnnounce.at) {
-      const { id } = this.pendingAnnounce;
-      this.pendingAnnounce.done = true;
-      this.options.onArrive?.(id);
+    if (announce !== null) {
+      this.options.onArrive?.(announce);
     }
 
     this.renderer.renderer.render(this.scene.root, this.camera);
 
-    if (elapsed - this.lastMetricsAt > 1) {
-      this.lastMetricsAt = elapsed;
+    const now = this.arrivalWindow.now;
+    if (now - this.lastMetricsAt > 1) {
+      this.lastMetricsAt = now;
       this.options.onMetrics?.({
         fps: this.lifecycle.fps,
         pixelRatio: this.renderer.renderer.getPixelRatio(),

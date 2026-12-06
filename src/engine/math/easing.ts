@@ -21,6 +21,15 @@ export function smoothstep(edge0: number, edge1: number, value: number): number 
   return t * t * (3 - 2 * t);
 }
 
+/**
+ * `easeInOutCubic` 的导数峰值，出现在 t = 0.5。
+ *
+ * 位移进度 = easeInOutCubic(时间进度)，所以**瞬时速度 = 平均速度 × 导数**，
+ * 峰值就是平均速度的 3 倍。任何声称「最大速度」的上界都必须乘上它，
+ * 否则写下来的数字只约束了平均值。见 `CAMERA_TUNING.maxMeanSpeed`。
+ */
+export const EASE_IN_OUT_CUBIC_PEAK_RATE = 3;
+
 /** 三次缓入缓出：两端速度为 0，中段最快，用于位移进度。 */
 export function easeInOutCubic(t: number): number {
   const x = clamp01(t);
