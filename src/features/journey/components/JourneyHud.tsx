@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 
 import { cx } from '@/shared/utils/cx';
 
+import { recordFallbackMark } from '../state/fallback-timeline';
 import { markJourneyUiReady, markJourneyUiUnready } from '../state/journey-ui-ready';
 import { useJourney } from '../state/useJourney';
 import { useJourneyUiReady } from '../state/useJourneyUiReady';
@@ -51,9 +52,33 @@ export function JourneyHud({ mapOpen, onToggleMap, onCloseMap }: JourneyHudProps
       return;
     }
 
-    markJourneyUiReady();
+    // 确定性慢加载：E2E 用 `window.__MEMORIA_UI_DELAY_MS__` 模拟「首帧迟迟不出现」。
+    // 这里延迟的是**就绪信号**而不是 DOM —— 按钮已经挂载、用户其实能按，但时钟
+    // 仍然必须等信号才能走。相比「把首帧拖慢」，这是更严的判据：慢的是信号本身。
+    const requested = Number(
+      (window as unknown as { __MEMORIA_UI_DELAY_MS__?: number }).__MEMORIA_UI_DELAY_MS__ ?? 0,
+    );
+    // 和 `__MEMORIA_STAGE__` 用同一个开关：证据构建（生产包 + VITE_EXPOSE_STAGE=1）
+    // 也要能复现慢加载，否则这条证据只能在 dev 包上采集，而那并不是验收的那棵树。
+    const canSimulate = import.meta.env.DEV || import.meta.env.VITE_EXPOSE_STAGE === '1';
+    const delay = canSimulate && Number.isFinite(requested) && requested > 0 ? requested : 0;
+
+    if (delay === 0) {
+      recordFallbackMark('ui-ready');
+      markJourneyUiReady();
+
+      return () => {
+        markJourneyUiUnready();
+      };
+    }
+
+    const timer = window.setTimeout(() => {
+      recordFallbackMark('ui-ready');
+      markJourneyUiReady();
+    }, delay);
 
     return () => {
+      window.clearTimeout(timer);
       markJourneyUiUnready();
     };
   }, [traveling]);
@@ -94,7 +119,16 @@ export function JourneyHud({ mapOpen, onToggleMap, onCloseMap }: JourneyHudProps
             ref={pauseRef}
             type="button"
             className={cx(styles.mapButton, paused && styles.mapButtonActive)}
-            onClick={paused ? resume : pause}
+            onClick={() => {
+              // 「按下」和「时钟真的冻住」是两个时刻：前者是用户意图，后者是
+              // 状态落定。两者之差就是 React 提交延迟，E01 要求分开记账。
+              recordFallbackMark(paused ? 'resume-click' : 'pause-click');
+              if (paused) {
+                resume();
+              } else {
+                pause();
+              }
+            }}
             data-testid="journey-pause"
             aria-pressed={paused}
           >

@@ -1,6 +1,9 @@
+import { useLayoutEffect } from 'react';
+
 import { Button } from '@/components/common/Button';
 import { cx } from '@/shared/utils/cx';
 
+import { recordFallbackMark } from '../state/fallback-timeline';
 import type { StarNode } from '../types';
 
 import styles from './NodeReveal.module.css';
@@ -33,6 +36,12 @@ export function NodeReveal({
   obscured = false,
 }: NodeRevealProps) {
   const index = String(node.routeMetadata.step).padStart(2, '0');
+
+  // 「揭晓渲染」是第 8 个时刻：DOM 提交完成、浏览器即将绘制。
+  // 与 `due`（定时器到期）的差即 React 提交 + DOM 更新延迟，单独统计。
+  useLayoutEffect(() => {
+    recordFallbackMark('reveal-render');
+  }, [node.id]);
 
   return (
     <section

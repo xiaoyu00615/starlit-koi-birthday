@@ -1347,3 +1347,233 @@ test.describe('F01 已经在停靠位上时，不允许出现「第二次抵达�
     await expect(progress(page)).toHaveText('01 / 07');
   });
 });
+
+/* ===================== M01-FINAL-CLOSURE：E01 降级时钟验收证据 ===================== */
+
+type FallbackMarkKind =
+  | 'ui-ready'
+  | 'clock-start'
+  | 'pause-click'
+  | 'clock-freeze'
+  | 'resume-click'
+  | 'clock-resume'
+  | 'due'
+  | 'reveal-render';
+
+type FallbackMark = { kind: FallbackMarkKind; t: number; remainingMs?: number };
+
+type FallbackTimeline = {
+  marks: Record<FallbackMarkKind, number | null>;
+  consumedBeforePauseMs: number | null;
+  consumedAfterResumeMs: number | null;
+  pausedWallMs: number | null;
+  timerDelayMs: number | null;
+  revealRenderDelayMs: number | null;
+  budgetMs: number;
+};
+
+type FallbackProbe = {
+  /** 有没有拿到记账接口。false 意味着「没测到」，绝不能当通过。 */
+  present: boolean;
+  marks: FallbackMark[];
+  timeline: FallbackTimeline | null;
+  /** 相对「开始探索」点击的毫秒数，便于和 R1.3 的逐帧时间线对齐。 */
+  buttonAt: number | null;
+  pausedAt: number | null;
+};
+
+/** 读降级时钟的八时刻与五项统计（全部来自应用内部同一份单调时钟）。 */
+async function probeFallback(page: Page, budgetMs = 1200): Promise<FallbackProbe> {
+  return page.evaluate((budget) => {
+    const api = (
+      window as unknown as {
+        __MEMORIA_FALLBACK__?: {
+          read: () => FallbackMark[];
+          summarize: (b: number) => FallbackTimeline;
+        };
+      }
+    ).__MEMORIA_FALLBACK__;
+
+    const r13 = (window as unknown as { __MEMORIA_R13__?: { marks?: DegradedMarks } }).__MEMORIA_R13__;
+
+    if (!api) {
+      return {
+        present: false,
+        marks: [],
+        timeline: null,
+        buttonAt: r13?.marks?.buttonAt ?? null,
+        pausedAt: r13?.marks?.pausedAt ?? null,
+      };
+    }
+
+    return {
+      present: true,
+      marks: api.read(),
+      timeline: api.summarize(budget),
+      buttonAt: r13?.marks?.buttonAt ?? null,
+      pausedAt: r13?.marks?.pausedAt ?? null,
+    };
+  }, budgetMs);
+}
+
+/** 在页面内点暂停按钮（避免 `page.click` 的进程往返污染时刻）。 */
+async function tapPauseInPage(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    document.querySelector<HTMLButtonElement>('[data-testid="journey-pause"]')?.click();
+  });
+}
+
+test.describe('E01 慢加载：就绪信号晚于预算，时钟也必须等它', () => {
+  /**
+   * 确定性慢加载：把「旅程 UI 就绪信号」推迟 1400ms（> 1200ms 预算），
+   * 且故意**不**延迟 DOM——暂停按钮照常挂载、用户其实按得动。
+   * 这比「把首帧拖慢」更严：慢的是信号本身。
+   *
+   * 旧口径（恢复后墙钟直接减 1200）在这条路径上会得出「预算误差 0～几十毫秒」的
+   * 结论，而真正的问题被掩盖：恢复后墙钟里本来就混着定时器延迟与渲染延迟。
+   * 现在五项统计各自独立，`consumedBeforePauseMs + consumedAfterResumeMs`
+   * 才是预算守恒的唯一判据。
+   */
+  test('就绪延迟 1.4 秒：就绪前不抵达、按住 1.5 秒不揭晓、恢复后仍剩整段预算', async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+
+    await disableWebgl(page);
+    await page.addInitScript(() => {
+      (window as unknown as { __MEMORIA_UI_DELAY_MS__?: number }).__MEMORIA_UI_DELAY_MS__ = 1400;
+    });
+    // autoPause：按钮出现的那一帧就按住——测产品，不测测试进程的往返延迟。
+    await trackDegraded(page, { autoPause: true });
+
+    await page.goto('/');
+    await clickStartAndMark(page);
+    await page.getByRole('button', { name: '开始探索' }).click();
+    await expect(page).toHaveURL(/\/journey$/);
+
+    // ① 按住发生在就绪信号之前。
+    await expect(page.getByTestId('journey-pause')).toHaveAttribute('aria-pressed', 'true', {
+      timeout: 20_000,
+    });
+
+    // ② 等到就绪信号出现（它被推迟了 1400ms），再一次性核对时刻关系。
+    await expect
+      .poll(async () => (await probeFallback(page)).marks.filter((m) => m.kind === 'ui-ready').length)
+      .toBeGreaterThan(0);
+
+    const afterReady = await probeFallback(page);
+    expect(afterReady.present, '没有拿到记账接口 = 没测到，不是通过').toBe(true);
+
+    const uiReady = afterReady.marks.find((mark) => mark.kind === 'ui-ready');
+    expect(uiReady).toBeDefined();
+    expect(afterReady.buttonAt).not.toBeNull();
+    expect(afterReady.pausedAt).not.toBeNull();
+
+    // 就绪信号相对「开始探索」点击的位置：必须真的晚了（> 预算）。
+    const t0 = await page.evaluate(() => {
+      // `__MEMORIA_R13__` 与记账共用 `performance.now()`，两者可以直接相减。
+      return (window as unknown as { __MEMORIA_R13__?: { t0: number | null } }).__MEMORIA_R13__
+        ?.t0 ?? null;
+    });
+    expect(t0).not.toBeNull();
+    const uiReadyRel = uiReady!.t - t0!;
+    expect(uiReadyRel, `就绪信号应当在 1400ms 附近，实际 ${Math.round(uiReadyRel)}ms`).toBeGreaterThan(1_200);
+
+    // 按钮先出现、再被按住、最后才轮到就绪信号 —— 顺序必须是这样。
+    expect(afterReady.buttonAt!).toBeLessThan(uiReadyRel);
+    expect(afterReady.pausedAt!).toBeLessThan(uiReadyRel);
+
+    // ③ 就绪之前一分预算都没动：时钟根本没启动过（暂停分支先命中），
+    //    更没有任何 `due` / 揭晓。这是「不提前抵达」最硬的证据。
+    expect(afterReady.timeline!.marks['clock-start']).toBeNull();
+    expect(afterReady.timeline!.marks.due).toBeNull();
+    expect(afterReady.timeline!.marks['reveal-render']).toBeNull();
+    expect(afterReady.timeline!.consumedBeforePauseMs).toBeNull();
+    expect(await reveal(page).count()).toBe(0);
+    await expect(progress(page)).toHaveText('— / 07');
+
+    // ④ 就绪之后再按住 1.5 秒（> 1200ms 预算）：依然不许揭晓。
+    await page.waitForTimeout(1_500);
+    expect(await reveal(page).count()).toBe(0);
+    await expect(progress(page)).toHaveText('— / 07');
+
+    const held = await probeFallback(page);
+    expect(held.timeline!.marks.due).toBeNull();
+    // 冻结点确认：时钟从头到尾没跑过，暂停期间当然不消耗预算。
+    expect(held.timeline!.consumedBeforePauseMs).toBeNull();
+
+    // ⑤ 恢复：只剩整段预算可走。
+    const wallFromResume = await resumeAndMeasureReveal(page);
+    expect(wallFromResume).toBeGreaterThan(0);
+    await expect(reveal(page)).toHaveAttribute('data-node-id', FIRST, { timeout: 25_000 });
+    await expect(progress(page)).toHaveText('01 / 07');
+
+    const done = await probeFallback(page);
+    const timeline = done.timeline!;
+    const diary = JSON.stringify(timeline);
+
+    // 预算一分没少：恢复段真正消耗的就是满额 1200ms（裁到刻度后不会超出）。
+    expect(timeline.consumedAfterResumeMs, diary).toBeGreaterThanOrEqual(1_190);
+    expect(timeline.consumedAfterResumeMs, diary).toBeLessThanOrEqual(1_200);
+    // 暂停期间墙钟走了不少于 1.5 秒，一毫秒预算都没花。
+    expect(timeline.pausedWallMs ?? 0, diary).toBeGreaterThanOrEqual(1_400);
+    // 恢复后墙钟 ≈ 1200 + 调度延迟 + 渲染延迟。把三项分开记，不再混成一个「误差」。
+    expect(timeline.timerDelayMs ?? -1, diary).toBeGreaterThanOrEqual(0);
+    expect(timeline.timerDelayMs ?? 99_999, diary).toBeLessThan(1_000);
+    expect(timeline.revealRenderDelayMs ?? -1, diary).toBeGreaterThanOrEqual(0);
+    expect(timeline.revealRenderDelayMs ?? 99_999, diary).toBeLessThan(1_000);
+    expect(timeline.budgetMs).toBe(1_200);
+
+    // ⑥ 第二跳照常：换目标重新计时，不继承首跳的花销。
+    //    先把慢加载关掉——第二跳要验的是「正常运行」。
+    await page.evaluate(() => {
+      (window as unknown as { __MEMORIA_UI_DELAY_MS__?: number }).__MEMORIA_UI_DELAY_MS__ = 0;
+      const api = (window as unknown as { __MEMORIA_FALLBACK__?: { reset: () => void } })
+        .__MEMORIA_FALLBACK__;
+      api?.reset();
+    });
+
+    await page.getByRole('button', { name: '继续探索' }).click();
+    await expect(page.getByTestId('journey-pause')).toBeVisible({ timeout: 15_000 });
+
+    // 等时钟真的开始走再暂停，这样「暂停前消耗」是一个有意义的正数。
+    await expect
+      .poll(async () => (await probeFallback(page)).marks.some((m) => m.kind === 'clock-start'), {
+        timeout: 15_000,
+      })
+      .toBe(true);
+
+    await page.waitForTimeout(350);
+    await tapPauseInPage(page);
+    await expect(page.getByTestId('journey-pause')).toHaveAttribute('aria-pressed', 'true');
+
+    // 按住超过预算：不揭晓。
+    await page.waitForTimeout(1_300);
+    expect(await reveal(page).count()).toBe(0);
+
+    const midJump = await probeFallback(page);
+    const beforePause = midJump.timeline!.consumedBeforePauseMs;
+    expect(beforePause, JSON.stringify(midJump.timeline)).not.toBeNull();
+    expect(beforePause!).toBeGreaterThan(0);
+    expect(beforePause!).toBeLessThan(1_200);
+
+    // 恢复 → 第二颗揭晓。
+    await resumeAndMeasureReveal(page);
+    await expect(reveal(page)).toHaveAttribute('data-node-id', SECOND, { timeout: 25_000 });
+    await expect(progress(page)).toHaveText('02 / 07');
+
+    const second = await probeFallback(page);
+    const secondDiary = JSON.stringify(second.timeline);
+    const consumed = (second.timeline!.consumedBeforePauseMs ?? 0) + (second.timeline!.consumedAfterResumeMs ?? 0);
+
+    // 预算守恒：两段加起来必须是整段 1200ms（不是「恢复后墙钟减 1200」）。
+    expect(consumed, secondDiary).toBeGreaterThanOrEqual(1_150);
+    expect(consumed, secondDiary).toBeLessThanOrEqual(1_200);
+    // 恢复段拿的是「1200 减去暂停前已经走掉的」，不是重新计时。
+    expect(second.timeline!.consumedAfterResumeMs ?? 0, secondDiary).toBeLessThanOrEqual(
+      1_200 - beforePause!,
+    );
+    expect(second.timeline!.pausedWallMs ?? 0, secondDiary).toBeGreaterThanOrEqual(1_200);
+    expect(second.timeline!.marks['reveal-render'], secondDiary).not.toBeNull();
+  });
+});

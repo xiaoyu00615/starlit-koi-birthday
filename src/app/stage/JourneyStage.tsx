@@ -7,6 +7,11 @@ import { StarfieldStage, type StageStatus } from '@/engine/starfield/StarfieldSt
 import { isStarNodeId } from '@/features/journey/data/node-ids';
 import { getStarNode } from '@/features/journey/data/nodes';
 import { FALLBACK_ARRIVAL_MS, FallbackArrivalClock } from '@/features/journey/state/fallback-arrival';
+import {
+  exposeFallbackTimeline,
+  monotonicNow,
+  recordFallbackMark,
+} from '@/features/journey/state/fallback-timeline';
 import { useJourney } from '@/features/journey/state/useJourney';
 import { useJourneyUiReady } from '@/features/journey/state/useJourneyUiReady';
 
@@ -178,6 +183,13 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
   const [fallbackClock] = useState(() => new FallbackArrivalClock(FALLBACK_ARRIVAL_MS));
   const uiReady = useJourneyUiReady();
 
+  // 记账接口挂到 window：验收要读的八个时刻都在这里（仅开发 / 证据构建）。
+  useEffect(() => {
+    if (import.meta.env.DEV || import.meta.env.VITE_EXPOSE_STAGE === '1') {
+      exposeFallbackTimeline(window);
+    }
+  }, []);
+
   // 换目标：预算补满，等新的就绪 / 恢复信号。
   useEffect(() => {
     fallbackClock.retarget();
@@ -196,26 +208,43 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
     //   2) 不在飞行——已经抵达 / 跳过 / 还没开始；
     //   3) UI 未就绪——暂停按钮还没挂载，用户此刻什么都点不到。
     if (status === 'ready' || state.phase !== 'traveling' || !state.focusId || !uiReady) {
-      fallbackClock.pause(Date.now());
+      if (fallbackClock.isRunning) {
+        recordFallbackMark('clock-freeze');
+      }
+      fallbackClock.pause(monotonicNow());
       return;
     }
 
     // 暂停：冻结余量，恢复后从余量继续（不重新计时）。
     if (state.paused) {
-      fallbackClock.pause(Date.now());
+      if (fallbackClock.isRunning) {
+        recordFallbackMark('clock-freeze');
+      }
+      fallbackClock.pause(monotonicNow());
       return;
     }
 
     const nodeId = state.focusId;
-    const now = Date.now();
+    const now = monotonicNow();
+    // 第一次启动与「暂停后再启动」是两件事：前者绑 UI 就绪，后者绑恢复点击。
+    const restarting = fallbackClock.isRunning || fallbackClock.remainingMs < FALLBACK_ARRIVAL_MS;
     fallbackClock.resume(now);
+    recordFallbackMark(restarting ? 'clock-resume' : 'clock-start', fallbackClock.remainingMs);
 
-    const timer = window.setTimeout(() => arrive(nodeId), fallbackClock.remainingAt(now));
+    const remaining = fallbackClock.remainingAt(now);
+    const timer = window.setTimeout(() => {
+      // 到期是一个时刻，「揭晓渲染」是另一个时刻——两者之差就是 React 提交 + DOM 更新。
+      recordFallbackMark('due');
+      arrive(nodeId);
+    }, remaining);
 
     return () => {
       window.clearTimeout(timer);
       // 任何依赖变化都先把已消耗的时间记进余量，下一次从余量继续。
-      fallbackClock.pause(Date.now());
+      if (fallbackClock.isRunning) {
+        recordFallbackMark('clock-freeze');
+      }
+      fallbackClock.pause(monotonicNow());
     };
   }, [status, state.phase, state.focusId, state.paused, uiReady, arrive, fallbackClock]);
 

@@ -1,0 +1,98 @@
+{
+  "capturedAt": "2026-12-06T13:26:02.389Z",
+  "commit": "65315f50a7dfec4c7fbece74b7e5c725920a4cbc",
+  "base": "http://127.0.0.1:4174",
+  "build": {
+    "note": "生产包（VITE_EXPOSE_STAGE=1 打开引擎与记账接口），vite preview 服务",
+    "slowUiDelayMs": 1400,
+    "holdMs": 1500
+  },
+  "timingSource": "performance.now()（单调时钟）",
+  "scenarios": {
+    "slowLoad": {
+      "description": "禁用 WebGL；就绪信号延迟 1400ms（> 1200ms 预算）；按钮出现即按住；按住 1.5s；恢复后必须仍有整段预算",
+      "marks": {
+        "ui-ready": 3017.2000000001863,
+        "clock-start": 4581.399999999441,
+        "pause-click": 1616.5999999996275,
+        "clock-freeze": 5793.200000000186,
+        "resume-click": 4580.5,
+        "clock-resume": null,
+        "due": 5784.5,
+        "reveal-render": 5793.200000000186
+      },
+      "marksRelativeToStartClick": {
+        "ui-ready": 1879,
+        "clock-start": 3444,
+        "pause-click": 479,
+        "clock-freeze": 4655,
+        "resume-click": 3443,
+        "clock-resume": null,
+        "due": 4647,
+        "reveal-render": 4655,
+        "reveal-observed": 4656
+      },
+      "stats": {
+        "consumedBeforePauseMs": null,
+        "consumedAfterResumeMs": 1200,
+        "pausedWallMs": 2963.9000000003725,
+        "timerDelayMs": 3.1000000005587935,
+        "revealRenderDelayMs": 8.700000000186265,
+        "budgetMs": 1200
+      },
+      "observations": {
+        "revealBeforeHold": 0,
+        "revealWhileHeld": 0,
+        "progressWhileHeld": "— / 07",
+        "clockStartedBeforePause": false,
+        "dueBeforeResume": false,
+        "noBudgetBeforeReady": true,
+        "budgetPreserved": true
+      },
+      "autoPauseClicks": 1,
+      "rawMarkCount": 7,
+      "errors": []
+    },
+    "secondJump": {
+      "description": "关掉慢加载；时钟启动 350ms 后暂停；按住 1.5s；恢复后从余量继续",
+      "marks": {
+        "ui-ready": 7156.299999999814,
+        "clock-start": 7158.799999999814,
+        "pause-click": 7545.200000000186,
+        "clock-freeze": 7545.700000000186,
+        "resume-click": 9083.799999999814,
+        "clock-resume": 9084.299999999814,
+        "due": 9905.700000000186,
+        "reveal-render": 9908.399999999441
+      },
+      "marksRelativeToStartClick": {
+        "ui-ready": 6018,
+        "clock-start": 6021,
+        "pause-click": 6407,
+        "clock-freeze": 6408,
+        "resume-click": 7946,
+        "clock-resume": 7946,
+        "due": 8768,
+        "reveal-render": 8771,
+        "reveal-observed": 8771
+      },
+      "stats": {
+        "consumedBeforePauseMs": 386.90000000037253,
+        "consumedAfterResumeMs": 813.0999999996275,
+        "pausedWallMs": 1538.5999999996275,
+        "timerDelayMs": 8.300000000745058,
+        "revealRenderDelayMs": 2.699999999254942,
+        "budgetMs": 1200
+      },
+      "budgetConservation": 0,
+      "observations": {
+        "revealWhileHeld": 0,
+        "dueBeforeResume": false,
+        "revealedNode": "encounter",
+        "progressAfterSecond": "02 / 07"
+      },
+      "rawMarkCount": 9,
+      "errors": []
+    }
+  }
+}
