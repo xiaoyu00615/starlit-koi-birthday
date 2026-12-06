@@ -1,4 +1,4 @@
-import { Quaternion, Vector3 } from 'three';
+import { Vector3, type Quaternion } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -293,7 +293,6 @@ describe('摄像机方向跟随（旧算法：整段起终点四元数插值）'
         俯仰峰值: Number(metrics.maxPitchDeg.toFixed(0)),
       };
     });
-    // eslint-disable-next-line no-console
     console.log('\n' + rows.map((row) => JSON.stringify(row)).join('\n'));
     expect(rows.length).toBe(GEOMETRIES.length);
   });

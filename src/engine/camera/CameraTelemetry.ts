@@ -22,7 +22,12 @@ export type OrientationReading = {
   right: Vector3;
 };
 
-const READING_TMP = { forward: new Vector3(), up: new Vector3(), right: new Vector3() };
+const READING_TMP: OrientationReading = {
+  position: new Vector3(),
+  forward: new Vector3(),
+  up: new Vector3(),
+  right: new Vector3(),
+};
 
 /** 从位姿读出前 / 上 / 右三个正交方向（相机约定：-Z 为前）。 */
 export function readOrientation(
@@ -30,9 +35,9 @@ export function readOrientation(
   quaternion: Quaternion,
   out: OrientationReading = READING_TMP,
 ): OrientationReading {
-  out.position = position;
+  out.position.copy(position);
   out.forward = forwardOf(quaternion, out.forward);
-  out.up = new Vector3(0, 1, 0).applyQuaternion(quaternion).normalize();
+  out.up.set(0, 1, 0).applyQuaternion(quaternion).normalize();
   out.right = rightOf(quaternion, out.right);
   return out;
 }
