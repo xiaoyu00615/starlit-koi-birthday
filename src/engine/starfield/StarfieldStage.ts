@@ -1,8 +1,8 @@
-import { PerspectiveCamera, Vector3, type Quaternion } from 'three';
+import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 
 import { CameraRig } from '../camera/CameraRig';
 import { CameraMotion } from '../camera/CameraMotion';
-import { CAMERA_TUNING } from '../camera/CameraConfig';
+import { CAMERA_TUNING, type CameraTuning } from '../camera/CameraConfig';
 import { lookRotation } from '../math/vector';
 import { IGNITION_SECONDS, type StarNodeSpec } from '../nodes/StarNodeConfig';
 import { projectNodes, type ProjectedNode } from '../nodes/StarNodeInteraction';
@@ -14,6 +14,12 @@ import {
   type OrbitPlan,
 } from '../orbit/OrbitPlan';
 import { isAtArrivalFrame, resolveTravelDecision } from '../orbit/leg-resolution';
+import {
+  angularSpeed,
+  angleToTarget,
+  headingError,
+  readOrientation,
+} from '../camera/CameraTelemetry';
 import { OrbitSampler } from '../orbit/OrbitSampler';
 
 import { ArrivalWindow } from './ArrivalWindow';
@@ -44,6 +50,40 @@ export type StageStatus = 'ready' | 'unsupported' | 'context-lost';
  * - `settled`  已发出 onArrive，等下一次 `travelTo`
  * - `idle`     既没飞也没有待揭晓的抵达（全景机位 / 刚重置）
  */
+/**
+ * 摄像机朝向的可测量快照（Camera Lab 与验收采样共用）。
+ *
+ * 角度字段一律以**度**给出，只有 `durationAdjustment` 内的角度也是度；
+ * 这样面板、报告与断言读的是同一个数，不用在每处再乘 180/π。
+ */
+export type CameraSnapshot = {
+  phase: StagePhase;
+  traveling: boolean;
+  paused: boolean;
+  position: [number, number, number];
+  forward: [number, number, number];
+  up: [number, number, number];
+  lookTarget: [number, number, number];
+  pathForward: [number, number, number];
+  travelDirection: [number, number, number] | null;
+  lookErrorDeg: number;
+  headingErrorDeg: number | null;
+  angularSpeedDeg: number | null;
+  speed: number;
+  progress: number;
+  railU: number | null;
+  durationAdjustment: {
+    base: number;
+    actual: number;
+    introTurnDeg: number;
+    outroTurnDeg: number;
+    cruiseTurnDeg: number;
+    capped: boolean;
+    reason: 'turn' | 'none';
+  };
+  arrivalSnapDeg: number;
+};
+
 export type StagePhase = 'idle' | 'flying' | 'igniting' | 'settled';
 
 export type StageMetrics = {
@@ -139,6 +179,13 @@ export class StarfieldStage {
    */
   private arrivedNode: string | null = null;
   private readonly railProbe = new Vector3();
+  private readonly sampler: OrbitSampler;
+  private lastTravel: { fromId: string; toId: string } | null = null;
+  /** 朝向快照用的临时量：每帧最多读一次，复用不分配。 */
+  private readonly travelProbe = new Vector3();
+  private readonly projectProbe = new Vector3();
+  private readonly previousQuaternion = new Quaternion();
+  private lastDelta = 0;
   private lastMetricsAt = 0;
   private width = 1;
   private height = 1;
@@ -169,9 +216,10 @@ export class StarfieldStage {
     );
 
     this.rig = new CameraRig(this.camera);
+    this.sampler = new OrbitSampler(plan);
     this.motion = new CameraMotion({
       instant: options.reducedMotion,
-      sampler: new OrbitSampler(plan),
+      sampler: this.sampler,
     });
 
     // 初始位姿：全景机位，且不在轨道上（railU = null）。
@@ -265,6 +313,65 @@ export class StarfieldStage {
 
   stop(): void {
     this.lifecycle.stop();
+  }
+
+  /**
+   * 换摄像机参数（**只允许开发模式的 Camera Lab 调用**）。
+   *
+   * 不重建轨道计划：计划里的停靠位几何不会变。需要几何重建的参数由面板
+   * 明确标注「刷新后生效」，并存进本地存储，下次创建舞台时生效。
+   */
+  setCameraTuning(tuning: CameraTuning): void {
+    this.motion.setTuning(tuning);
+    this.sampler.setTuning(tuning);
+  }
+
+  /** 最近一次飞行的起止（Camera Lab 用来重播这一段）。 */
+  getLastTravel(): { fromId: string; toId: string } | null {
+    return this.lastTravel;
+  }
+
+  /**
+   * 重播一段：先落位到起点，再起飞。
+   *
+   * 只给 Camera Lab 用。`snapTo` 是唯一允许瞬移的入口，所以重播的起点
+   * 一定是某个节点的停靠位——不是「上次停在半路的那个点」。
+   * `fromId` 为 `overview` 时回到全景机位。
+   */
+  replayTravel(fromId: string, toId: string): void {
+    if (fromId === 'overview') {
+      this.showOverview();
+    } else {
+      this.snapTo(fromId);
+    }
+    this.arrivalWindow.reset();
+    this.arrivedNode = null;
+    this.travelTo(toId);
+  }
+
+  /** 视口尺寸（Camera Lab 的 2D 叠加层要按这个比例画）。 */
+  getViewport(): { width: number; height: number } {
+    return { width: this.width, height: this.height };
+  }
+
+  /**
+   * 世界坐标 → 屏幕像素（Camera Lab 叠加层用）。
+   *
+   * 与 `getScreenNodes()` 同一条投影路径，所以叠加层画出来的点与星点重合。
+   * 落在相机背后的点返回 null——不做「背后翻折」，那是另一种假象。
+   */
+  projectWorldPoint(point: readonly [number, number, number]): [number, number] | null {
+    this.camera.updateMatrixWorld();
+    this.camera.matrixWorldInverse.copy(this.camera.matrixWorld).invert();
+
+    const world = this.projectProbe.set(point[0], point[1], point[2]);
+    // 相机看向 -Z：视图空间 z 必须为负，否则这个点在身后（投影会翻折到屏幕上）。
+    if (world.clone().applyMatrix4(this.camera.matrixWorldInverse).z > -this.camera.near) {
+      return null;
+    }
+
+    world.project(this.camera);
+    return [((world.x + 1) / 2) * this.width, ((1 - world.y) / 2) * this.height];
   }
 
   getFps(): number {
@@ -378,6 +485,7 @@ export class StarfieldStage {
     }
 
     const leg = decision.leg;
+    this.lastTravel = { fromId: leg.fromId, toId: nodeId };
 
     if (leg.kind === 'entry') {
       // 入场段不在主轨道的参数区间里，所以没有任何主轨段需要高亮；
@@ -541,6 +649,53 @@ export class StarfieldStage {
       entryActive: this.scene.isEntryOrbitActive(),
       entryFrom: entry.from,
       entryTo: entry.to,
+    };
+  }
+
+  /**
+   * 摄像机朝向的**可测量快照**：Camera Lab 面板与验收采样共用同一套数。
+   *
+   * 与 `getPoseSnapshot()` 分开的原因很简单——那个快照是「镜头在哪」，
+   * 这个是「镜头朝哪、偏了多少」；把两者塞进一个对象会让每条断言都得
+   * 先排除一半字段。数值口径全部来自 `CameraTelemetry`，不在舞台里另算一套。
+   */
+  getCameraSnapshot(): CameraSnapshot {
+    const position = this.camera.position;
+    const quaternion = this.camera.quaternion;
+    const reading = readOrientation(position, quaternion);
+    const travel = this.motion.travelDirection(this.travelProbe);
+    const lookError = angleToTarget(reading.forward, position, this.motion.lookAheadTarget);
+    const angular = angularSpeed(this.previousQuaternion, quaternion, this.lastDelta);
+
+    this.previousQuaternion.copy(quaternion);
+
+    return {
+      phase: this.getStagePhase(),
+      traveling: this.motion.isTraveling,
+      paused: this.isPaused(),
+      position: [position.x, position.y, position.z],
+      forward: [reading.forward.x, reading.forward.y, reading.forward.z],
+      up: [reading.up.x, reading.up.y, reading.up.z],
+      lookTarget: [
+        this.motion.lookAheadTarget.x,
+        this.motion.lookAheadTarget.y,
+        this.motion.lookAheadTarget.z,
+      ],
+      pathForward: [
+        this.motion.pathForward.x,
+        this.motion.pathForward.y,
+        this.motion.pathForward.z,
+      ],
+      travelDirection: travel ? [travel.x, travel.y, travel.z] : null,
+      lookErrorDeg: (lookError * 180) / Math.PI,
+      headingErrorDeg:
+        travel === null ? null : (headingError(reading.forward, travel) * 180) / Math.PI,
+      angularSpeedDeg: angular === null ? null : (angular * 180) / Math.PI,
+      speed: this.motion.currentSpeed,
+      progress: this.motion.getProgress(),
+      railU: this.motion.currentRailU,
+      durationAdjustment: this.motion.durationAdjustment,
+      arrivalSnapDeg: (this.motion.arrivalSnapAngle * 180) / Math.PI,
     };
   }
 
@@ -726,6 +881,8 @@ export class StarfieldStage {
     // 揭晓倒计时、呼吸 / 缓动一律不动，画面就是同一帧。
     const frozen = this.isPaused();
     const step = frozen ? 0 : delta;
+    // 角速度要按「推进了多少」算：暂停时步长为 0，读数必须是 null 而不是 0°/s。
+    this.lastDelta = step;
     const announce = this.arrivalWindow.advance(delta, frozen);
 
     const frame = this.motion.update(delta);

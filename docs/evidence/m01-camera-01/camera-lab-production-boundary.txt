@@ -1,0 +1,90 @@
+# Camera Lab 生产边界实测（D4）
+
+aim：证明 `CameraLabPanel` 只在 DEV / `VITE_EXPOSE_STAGE=1` 下存在，
+正常生产构建里既没有面板、也没有可改参数的调试接口。
+
+判定方法不看「界面上有没有按钮」，直接看构建产物：
+默认 `npm run build` 后的 `dist/assets/*.js` 里如果出现 Camera Lab 的
+`localStorage` 键（`memoria.camera-lab.tuning.v1`）或 `camera-lab` 字样，
+说明模块被带进了生产包。
+
+---
+
+## 1. 默认生产构建（未设置 VITE_EXPOSE_STAGE）
+
+命令：`npm run build`（内部先跑 `typecheck`，再 `vite build`）
+
+```
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 156 modules transformed.
+dist/index.html                          0.74 kB │ gzip:   0.49 kB
+dist/assets/JourneyStage-CvS4rf0P.css    1.19 kB │ gzip:   0.55 kB
+dist/assets/index-Wc842i25.css          37.27 kB │ gzip:   7.69 kB
+dist/assets/index-WXV07zzY.js          361.76 kB │ gzip: 116.02 kB
+dist/assets/JourneyStage-NcNCKh8m.js   598.69 kB │ gzip: 151.87 kB
+✓ built in 1.42s
+```
+
+产物核查：
+
+```
+$ grep -o "camera-lab" dist/assets/*.js | sort | uniq -c
+（无输出）
+
+$ grep -c "恢复默认" dist/assets/*.js
+dist/assets/JourneyStage-NcNCKh8m.js:0
+dist/assets/index-WXV07zzY.js:0
+```
+
+结论：**没有 CameraLabPanel chunk，面板文案与存储键均不存在。**
+模块数 156 就是剔除工作台之后的模块图。
+
+## 2. 证据构建（VITE_EXPOSE_STAGE=1）
+
+命令：`VITE_EXPOSE_STAGE=1 npx vite build`
+
+```
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 160 modules transformed.
+dist/assets/CameraLabPanel-D_ivyhyj.css    2.15 kB │ gzip:   0.89 kB
+dist/assets/CameraLabPanel-C6kTnS4N.js    10.05 kB │ gzip:   4.08 kB
+dist/assets/JourneyStage-iFD3LXgd.js     601.20 kB │ gzip: 152.89 kB
+✓ built in 963ms
+
+$ grep -o "camera-lab" dist/assets/*.js | sort | uniq -c
+      1 dist/assets/CameraLabPanel-C6kTnS4N.js:camera-lab
+```
+
+结论：**同一份代码，加了开关就会切出独立的 10 kB chunk 并挂载面板。**
+两个方向都成立，说明这不是「碰巧摇掉了」，而是开关真的在起作用。
+
+## 3. 实现方式
+
+`src/app/stage/JourneyStage.tsx` 模块作用域：
+
+```ts
+const labEnabled = import.meta.env.DEV || import.meta.env.VITE_EXPOSE_STAGE === '1';
+
+const CameraLabPanel = labEnabled
+  ? lazy(async () => {
+      const mod = await import('@/features/journey/components/CameraLabPanel');
+      return { default: mod.CameraLabPanel };
+    })
+  : null;
+```
+
+`import.meta.env.DEV` 与 `import.meta.env.VITE_EXPOSE_STAGE` 都在构建期被
+静态替换。默认生产构建里整个三元分支恒为 `null`，连 `import()` 表达式
+一起被摇掉，所以 Rollup 不会为它生成 chunk；`labStage` 的状态也只在同一个
+门后面被赋值，生产里永远是 `null`，面板不会被挂载。
+
+用 `lazy` + 动态 `import()` 而不是静态 import 的原因：静态 import 会把
+`CameraLabPanel` 拉进模块图（哪怕分支恒假，副作用分析也可能保留），
+动态 import 才让「不加载不必要调试模块」这条边界可验证。
+
+## 4. 未覆盖项
+
+- 面板**拖滑块不瞬移**、**开关释放几何**、**导入拒绝显示原因**需要真机浏览器
+  验证，本文件只覆盖构建边界，那几项见 `camera-lab-runtime.md`（待补）。

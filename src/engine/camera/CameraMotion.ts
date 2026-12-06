@@ -94,6 +94,16 @@ const TURN_DURATION_FACTOR = 2.5;
 const MAX_TURN_DURATION = 8;
 
 /**
+ * 巡航转向预算只统计这一段进度区间（见 `measureTurnBudget`）。
+ *
+ * 起点之前是出发窗口（由 `intro` 定时长），终点之后已经进入抵达融合
+ * （由 `outro` 定时长）。两头都算进巡航，同一份转角会被要求两次，
+ * 实测把普通航段从 3.4 秒顶到 8.5 秒、整段旅程慢两三倍。
+ */
+const CRUISE_BUDGET_FROM = 0.2;
+const CRUISE_BUDGET_TO = 0.65;
+
+/**
  * 转 `radians` 需要多少秒，且**不撞角速度上限**。
  *
  * `radians / maxTurnRate` 是均值口径；乘上峰值倍数才是瞬时口径。
@@ -122,7 +132,7 @@ function turnSeconds(radians: number, maxTurnRate: number): number {
  */
 export class CameraMotion {
   private readonly sampler: OrbitSampler;
-  private readonly tuning: CameraTuning;
+  private tuning: CameraTuning;
   private instant: boolean;
 
   private readonly position = new Vector3();
@@ -193,6 +203,16 @@ export class CameraMotion {
     this.tuning = options.tuning ?? CAMERA_TUNING;
   }
 
+  /**
+   * 换参数（Camera Lab 用）：只影响**后续帧**。
+   *
+   * 已经算好的 `endQuaternion` / 融合窗口不会重算——重算等于在飞行中途
+   * 改变终点朝向，那就是一次瞬移。要立刻看见新构图就重播当前航段。
+   */
+  setTuning(tuning: CameraTuning): void {
+    this.tuning = tuning;
+  }
+
   get isTraveling(): boolean {
     return this.traveling;
   }
@@ -247,6 +267,25 @@ export class CameraMotion {
   }
 
   /** 本次飞行因为转身而延长时长的记录；没有延长时为 `reason: 'none'`。 */
+  /**
+   * 本帧的**前进方向**（世界单位向量）：主轨段取切向，反向取负。
+   *
+   * 入场 / 收尾段没有轨道参数，返回 null —— 没有切向就不报切向，
+   * 不拿「起点到终点的方向」冒充。
+   */
+  travelDirection(out: Vector3 = new Vector3()): Vector3 | null {
+    if (this.leg === null || this.railU === null || this.leg.kind !== 'rail') {
+      return null;
+    }
+    this.sampler.tangentAt(this.railU, out);
+    return this.leg.backward ? out.negate() : out;
+  }
+
+  /** 本帧瞬时速度（世界单位 / 秒）：位置差分，不含任何理想曲线。 */
+  get currentSpeed(): number {
+    return this.speed;
+  }
+
   get durationAdjustment(): DurationAdjustment {
     return this.adjustment;
   }
@@ -482,6 +521,12 @@ export class CameraMotion {
    * - `cruise`：巡航途中的**累计**转向。真实路线相邻航段方向差约 87°，
    *   跨多节点时累计 400° 以上；不把它算进时长，镜头只能一路滞后。
    *
+   * **巡航天花板只统计中段。** 末段的快速转向不是巡航要跟的量：那一段的
+   * 目标已经不是前视点了，而是抵达构图，控制器在那里做的是融合，预算在
+   * `outro` 里另算。两处都算一遍会把同一份转角要求两次，实测把普通航段
+   * 从 3.4 秒顶到 8.5 秒（触上限），旅程整体慢了两三倍。
+   * 同理，开头那一段由 `intro` 负责，不从静止机位起算。
+   *
    * 做法：沿本段取 32 个采样点，按求解器**同一条规则**（最小弧搬运上方向）
    * 推出每个点的路径标架朝向，累加相邻方向的夹角，并取「标架 → 目标构图」
    * 的最大四元数夹角。
@@ -518,10 +563,16 @@ export class CameraMotion {
 
       desired.normalize();
       const step = angleBetweenDirections(forward, desired);
-      cruise += step;
-      // 每单位进度上的转角：急弯处这一步会远大于平均值，
-      // 而「会不会撞上角速度上限」只取决于最陡的那一段。
-      steepest = Math.max(steepest, step * steps);
+
+      // 只把**中段**计入巡航预算：两端分别由 intro / outro 负责（见方法注释）。
+      // 但标架本身要一路推下去，否则后面的 outro 起点就不对了。
+      if (s >= CRUISE_BUDGET_FROM && s <= CRUISE_BUDGET_TO) {
+        cruise += step;
+        // 每单位进度上的转角：急弯处这一步会远大于平均值，
+        // 而「会不会撞上角速度上限」只取决于最陡的那一段。
+        steepest = Math.max(steepest, step * steps);
+      }
+
       minimalArcRotation(forward, desired, rotation);
       up.applyQuaternion(rotation);
       orthonormalizeUp(desired, up, up);

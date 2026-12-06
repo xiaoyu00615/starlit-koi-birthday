@@ -81,7 +81,7 @@ export type OrbitCameraSample = {
  */
 export class OrbitSampler {
   private readonly plan: OrbitPlan;
-  private readonly tuning: CameraTuning;
+  private tuning: CameraTuning;
 
   private readonly rail = new Vector3();
   private readonly tangent = new Vector3();
@@ -112,6 +112,17 @@ export class OrbitSampler {
 
   constructor(plan: OrbitPlan, tuning: CameraTuning = CAMERA_TUNING) {
     this.plan = plan;
+    this.tuning = tuning;
+  }
+
+  /**
+   * 换参数（Camera Lab 用）。
+   *
+   * 只换 tuning 引用，不重建曲线：伴轨偏移是**逐样本读取**的，所以下一次
+   * `sample()` 就用新值；而停靠位几何在计划里，不在这个类里——改它需要
+   * 重建计划（见 `reloadRequiredKeys`）。
+   */
+  setTuning(tuning: CameraTuning): void {
     this.tuning = tuning;
   }
 

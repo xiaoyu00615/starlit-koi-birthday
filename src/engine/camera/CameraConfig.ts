@@ -181,10 +181,11 @@ export const CAMERA_TUNING_BOUNDS: readonly CameraTuningBound[] = [
   { key: 'lookAhead.maxChord', label: '前视弦角上限', unit: 'rad', min: 0.09, max: 0.87, step: 0.01, rebuild: 'live' },
   { key: 'orientation.maxTurnRate', label: '最大角速度', unit: 'rad/s', min: 0.4, max: 4, step: 0.01, rebuild: 'live' },
   { key: 'orientation.damping', label: '旋转阻尼', unit: '1/s', min: 0.5, max: 20, step: 0.1, rebuild: 'live' },
-  { key: 'companion.midPullBack', label: '伴轨后撤', unit: 'u', min: 0, max: 8, step: 0.1, rebuild: 'segment' },
-  { key: 'companion.midRise', label: '伴轨高度', unit: 'u', min: 0, max: 4, step: 0.05, rebuild: 'segment' },
-  { key: 'companion.midLateral', label: '伴轨横向距离', unit: 'u', min: 0, max: 8, step: 0.1, rebuild: 'segment' },
-  { key: 'companion.edge', label: '端点收拢区间', unit: '比例', min: 0.05, max: 0.45, step: 0.01, rebuild: 'segment' },
+  // 伴轨三项是**逐样本**读取的，所以改动当帧就生效。
+  { key: 'companion.midPullBack', label: '伴轨后撤', unit: 'u', min: 0, max: 8, step: 0.1, rebuild: 'live' },
+  { key: 'companion.midRise', label: '伴轨高度', unit: 'u', min: 0, max: 4, step: 0.05, rebuild: 'live' },
+  { key: 'companion.midLateral', label: '伴轨横向距离', unit: 'u', min: 0, max: 8, step: 0.1, rebuild: 'live' },
+  { key: 'companion.edge', label: '端点收拢区间', unit: '比例', min: 0.05, max: 0.45, step: 0.01, rebuild: 'live' },
 ];
 
 /** 读一个点号路径上的数值（Camera Lab 与导入校验共用）。 */

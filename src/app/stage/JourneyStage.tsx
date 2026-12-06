@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 
 import type { StarNodeSpec } from '@/engine/nodes/StarNodeConfig';
 import { pickNodeAt } from '@/engine/nodes/StarNodeInteraction';
@@ -16,6 +24,23 @@ import { useJourney } from '@/features/journey/state/useJourney';
 import { useJourneyUiReady } from '@/features/journey/state/useJourneyUiReady';
 
 import styles from './JourneyStage.module.css';
+
+/**
+ * 开发模式摄像机工作台（Camera Lab）的加载门。
+ *
+ * 生产构建里 `import.meta.env.DEV` 是 `false`、`VITE_EXPOSE_STAGE` 未设置，
+ * 整个三元分支会被摇掉，下面的 `import()` 也一并消失——正常生产包既不会挂载
+ * 面板，也不会把 Camera Lab 的代码打进 dist（D4 生产边界）。
+ * `VITE_EXPOSE_STAGE=1` 只用于「拿生产包采集运动证据」的构建。
+ */
+const labEnabled = import.meta.env.DEV || import.meta.env.VITE_EXPOSE_STAGE === '1';
+
+const CameraLabPanel = labEnabled
+  ? lazy(async () => {
+      const mod = await import('@/features/journey/components/CameraLabPanel');
+      return { default: mod.CameraLabPanel };
+    })
+  : null;
 
 type JourneyStageProps = {
   /** 由装配层读取后下传：引擎不依赖 App Provider。 */
@@ -41,6 +66,9 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
   const { state, arrive, focusNode } = useJourney();
   const [status, setStatus] = useState<StageStatus>('ready');
   const [attempt, setAttempt] = useState(0);
+  // Camera Lab 只在开发 / 证据构建里挂载（门在模块作用域，见文件顶部 `labEnabled`）。
+  // `labStage` 只在同一个门后面被赋值，生产构建里永远是 null。
+  const [labStage, setLabStage] = useState<StarfieldStage | null>(null);
 
   // 最新状态镜像：只在 effect 里写，供「重建舞台」与事件回调读取。
   // 直接写 state 依赖会让每次状态变化都重建场景，那条路径必须避免。
@@ -98,6 +126,7 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
     // 因此正常的生产构建不会带上这个调试入口。
     if (import.meta.env.DEV || import.meta.env.VITE_EXPOSE_STAGE === '1') {
       (window as unknown as { __MEMORIA_STAGE__?: StarfieldStage }).__MEMORIA_STAGE__ = stage;
+      setLabStage(stage);
     }
 
     const current = stateRef.current;
@@ -181,6 +210,7 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
   // 用 state 承载这个「一次创建、终身复用」的实例：render 期读 ref 会被
   // react-hooks/refs 判为非法，而这里确实需要拿到同一个对象去接依赖数组。
   const [fallbackClock] = useState(() => new FallbackArrivalClock(FALLBACK_ARRIVAL_MS));
+
   const uiReady = useJourneyUiReady();
 
   // 记账接口挂到 window：验收要读的八个时刻都在这里（仅开发 / 证据构建）。
@@ -319,6 +349,12 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
         onPointerLeave={handlePointerLeave}
         onClick={handleClick}
       />
+
+      {CameraLabPanel && labStage ? (
+        <Suspense fallback={null}>
+          <CameraLabPanel stage={labStage} />
+        </Suspense>
+      ) : null}
 
       {status !== 'ready' ? (
         <div className={styles.fallback} role="status" data-stage-status={status}>
