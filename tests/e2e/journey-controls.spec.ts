@@ -19,10 +19,15 @@ type PoseSnapshot = {
   position: [number, number, number];
   quaternion: [number, number, number, number];
   railU: number | null;
-  railOffset: number;
+  /** 到轨道参考点的真实距离；没有主轨道参考位置时为 null。 */
+  railOffset: number | null;
+  railOffsetMotion: number | null;
+  railPoint: [number, number, number] | null;
   progress: number;
+  remaining: number;
   traveling: boolean;
   paused: boolean;
+  phase: 'idle' | 'flying' | 'igniting' | 'settled';
   activeOrbit: string[];
 };
 
@@ -31,6 +36,99 @@ async function pose(page: Page): Promise<PoseSnapshot | null> {
     const stage = (window as unknown as { __MEMORIA_STAGE__?: { getPoseSnapshot: () => PoseSnapshot } })
       .__MEMORIA_STAGE__;
     return stage ? stage.getPoseSnapshot() : null;
+  });
+}
+
+/**
+ * 在页面内逐帧盯住「摄像机已停稳、星体正在点亮」那一小段（约 0.52 秒），
+ * 一进入就点暂停。
+ *
+ * 为什么不在测试进程里轮询：`phase` 从 flying 变 igniting 之后只有 0.52 秒
+ * 就会揭晓，跨进程轮询（每次几十毫秒）容易在途中错过这一帧。
+ * 这里用 rAF 在页面里判、在页面里点。
+ *
+ * 为什么每帧都点：并行跑 20 个 WebGL 页面时，引擎每帧的 delta 被夹到 0.1s，
+ * 一段 2.5 秒的入场要 25 帧才走完，墙上时间可能是十几秒；单次点击若被
+ * React 批处理吞掉（或落在两帧之间），逐帧重试比一次失败更可靠。
+ * 「已暂停」一旦成立就停止点击，不会把暂停再点回去。
+ */
+async function pauseDuringIgnition(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        type Stage = {
+          getStagePhase: () => string;
+          getPoseSnapshot: () => { paused: boolean };
+        };
+        const lookup = () =>
+          (window as unknown as { __MEMORIA_STAGE__?: Stage }).__MEMORIA_STAGE__;
+
+        const startedAt = performance.now();
+
+        const tick = () => {
+          const stage = lookup();
+          if (!stage) {
+            resolve(false);
+            return;
+          }
+
+          const phase = stage.getStagePhase();
+          const paused = stage.getPoseSnapshot().paused;
+
+          if (phase === 'igniting' && paused) {
+            resolve(true);
+            return;
+          }
+
+          if (phase === 'igniting' && !paused) {
+            const button = document.querySelector<HTMLButtonElement>(
+              '[data-testid="journey-pause"]',
+            );
+            button?.click();
+          }
+
+          // 已揭晓说明这一帧错过了点亮窗口：如实报失败，别把断言糊过去。
+          if (phase === 'settled') {
+            resolve(false);
+            return;
+          }
+
+          if (performance.now() - startedAt > 90_000) {
+            resolve(false);
+            return;
+          }
+
+          requestAnimationFrame(tick);
+        };
+
+        requestAnimationFrame(tick);
+      }),
+  );
+}
+
+/**
+ * 在页面里点一次暂停按钮，返回是否真的变成「已暂停」。
+ *
+ * 暂停按钮只在 `phase === 'traveling'` 时存在，抵达那一刻就卸载；跨进程 click
+ * 的可操作性检查在并行负载下可能比整段飞行还长，于是测试会和真实动画抢时间。
+ * 这里在页面内等按钮出现、在页面内点，仍然是对真实按钮的真实 DOM click。
+ */
+async function pauseInPage(page: Page): Promise<boolean> {
+  return page.evaluate(async () => {
+    const button = () =>
+      document.querySelector<HTMLButtonElement>('[data-testid="journey-pause"]');
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+    const startedAt = performance.now();
+    while (!button()) {
+      if (performance.now() - startedAt > 20_000) return false;
+      await frame();
+    }
+
+    button()!.click();
+    await frame();
+    await frame();
+    return button()?.getAttribute('aria-pressed') === 'true';
   });
 }
 
@@ -109,10 +207,40 @@ test.describe('F03 暂停与恢复', () => {
     await page.getByRole('button', { name: '继续探索' }).click();
     await page.waitForTimeout(400);
 
-    for (let index = 0; index < 3; index += 1) {
-      await page.getByTestId('journey-pause').click();
-      await page.getByTestId('journey-pause').click();
-    }
+    // 整段连点放在页面里跑。
+    //
+    // 暂停按钮只在 `phase === 'traveling'` 时存在，抵达那一刻就卸载。而并行跑时
+    // 一次 playwright click 要过可见 / 稳定 / 命中三重检查，几百毫秒起步；七次往返
+    // 里每一次「继续」都在给镜头真的飞行时间，最后必然点到一个已经卸载的按钮
+    // （两次失败现场：进度已经 02 / 07、元素在检查中被 detach）。
+    //
+    // 改成页面内点击：仍是真实按钮的真实 DOM click，只是把间隔压到 40ms，
+    // 每次「继续」只跑两帧，镜头飞不完这一段；每一下都真的过一遍 React 状态，
+    // 不是同一批处理里的空转。
+    const toggles = await page.evaluate(async () => {
+      const button = () =>
+        document.querySelector<HTMLButtonElement>('[data-testid="journey-pause"]');
+      const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      const startedAt = performance.now();
+      while (!button()) {
+        if (performance.now() - startedAt > 20_000) return { clicks: 0, reason: 'no-button' };
+        await frame();
+      }
+
+      // 1 次按住 + 三对切换（暂停 / 继续）+ 1 次恢复 = 8 次，净结果「继续」。
+      let clicks = 0;
+      for (let index = 0; index < 8; index += 1) {
+        const target = button();
+        if (!target) return { clicks, reason: 'detached' };
+        target.click();
+        clicks += 1;
+        await delay(40);
+      }
+      return { clicks, reason: 'ok' };
+    });
+    expect(toggles).toEqual({ clicks: 8, reason: 'ok' });
 
     await expect(reveal(page)).toHaveAttribute('data-node-id', SECOND, { timeout: 25_000 });
     await expect(progress(page)).toHaveText('02 / 07');
@@ -131,6 +259,102 @@ test.describe('F03 暂停与恢复', () => {
 
     await skipped.getByRole('link', { name: '进入银河入口' }).click();
     await expect(page).toHaveURL(/\/entry$/);
+  });
+});
+
+test.describe('P1 点亮动画期间暂停', () => {
+  test('点亮中暂停：不提前揭晓，恢复后恰好揭晓一次，第二颗照常抵达', async ({ page }) => {
+    // 并行跑满 20 个 WebGL 页面时，引擎按帧推进的时间会被拉长十几倍：
+    // 一段 2.5 秒的入场在这里可能要走 20 秒以上。只放宽等待，不放宽断言。
+    test.setTimeout(150_000);
+
+    await page.goto('/');
+    await page.getByRole('button', { name: '开始探索' }).click();
+    await expect(page).toHaveURL(/\/journey$/);
+
+    // 关键：此刻摄像机已经停了（traveling=false），但祝福还没出现。
+    expect(await pauseDuringIgnition(page)).toBe(true);
+
+    await expect(reveal(page)).toHaveCount(0);
+    const atPause = await pose(page);
+    expect(atPause).not.toBeNull();
+    expect(atPause!.phase).toBe('igniting');
+    expect(atPause!.paused).toBe(true);
+    expect(atPause!.traveling).toBe(false);
+
+    await page.waitForTimeout(1200);
+
+    // 暂停 1.2 秒后仍然没有揭晓，且倒计时与阶段都没动。
+    await expect(reveal(page)).toHaveCount(0);
+    await expect(progress(page)).toHaveText('— / 07');
+    const still = await pose(page);
+    expect(still!.phase).toBe('igniting');
+    expect(still!.remaining).toBe(atPause!.remaining);
+
+    await page.getByTestId('journey-pause').click();
+
+    await expect(reveal(page)).toHaveAttribute('data-node-id', FIRST, { timeout: 25_000 });
+    await expect(progress(page)).toHaveText('01 / 07');
+
+    // 只记一次：再等一会儿，进度不再增加，也不会重复抽祝福。
+    await page.waitForTimeout(900);
+    await expect(progress(page)).toHaveText('01 / 07');
+
+    // 下一段照常：第二颗星正常抵达。
+    await page.getByRole('button', { name: '继续探索' }).click();
+    await expect(reveal(page)).toHaveAttribute('data-node-id', SECOND, { timeout: 25_000 });
+    await expect(progress(page)).toHaveText('02 / 07');
+  });
+
+  test('WebGL 降级模式下，抵达窗口同样可以被暂停冻住', async ({ page }) => {
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function patched(
+        this: HTMLCanvasElement,
+        contextId: string,
+        ...rest: unknown[]
+      ) {
+        if (contextId === 'webgl2' || contextId === 'webgl' || contextId === 'experimental-webgl') {
+          return null;
+        }
+        return (original as (...args: unknown[]) => unknown).call(this, contextId, ...rest);
+      } as typeof HTMLCanvasElement.prototype.getContext;
+    });
+
+    await page.goto('/');
+    await page.getByRole('button', { name: '开始探索' }).click();
+    await expect(page).toHaveURL(/\/journey$/);
+
+    // 先不暂停，等第一颗星自己到（这一跳只用来把旅程页画出来）。
+    //
+    // 为什么不直接在第一跳上暂停：`/journey` 是懒加载路由，从「点开始探索」到
+    // HUD 首帧在并行负载下可能要一秒多，而兜底节拍从进入 traveling 起的预算只有
+    // 1200ms —— 实测按钮存活的窗口有时只有 676ms，慢机上甚至一秒都没有，测试
+    // 会和真实倒计时抢时间（失败现场：断言时进度已经是 01 / 07）。
+    // 页面画出来之后第二跳开测，暂停窗口就是完整的 1200ms。
+    await expect(reveal(page)).toHaveAttribute('data-node-id', FIRST, { timeout: 25_000 });
+    await expect(progress(page)).toHaveText('01 / 07');
+
+    await page.getByRole('button', { name: '继续探索' }).click();
+
+    // 先按暂停再等降级状态：兜底节拍在暂停时会被冻住，先按住就不会与预算抢时间。
+    expect(await pauseInPage(page)).toBe(true);
+    await expect(page.getByTestId('journey-pause')).toHaveAttribute('aria-pressed', 'true');
+
+    // 没有引擎也要有可暂停的时钟：兜底节拍必须能被冻住。
+    await expect(page.locator('[data-stage-status="unsupported"]')).toBeVisible({
+      timeout: 25_000,
+    });
+
+    // 等得比兜底节拍（1200ms）更久。
+    await page.waitForTimeout(1600);
+
+    await expect(reveal(page)).toHaveCount(0);
+    await expect(progress(page)).toHaveText('01 / 07');
+
+    await page.getByTestId('journey-pause').click();
+    await expect(reveal(page)).toHaveAttribute('data-node-id', SECOND, { timeout: 25_000 });
+    await expect(progress(page)).toHaveText('02 / 07');
   });
 });
 
