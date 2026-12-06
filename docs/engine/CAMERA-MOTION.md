@@ -4,16 +4,20 @@
 
 **M01-R1.1 起结构有实质变化**：可见星轨与摄像机参考系合并成同一条曲线。旧版 `CameraPath.ts`（`buildRouteCurve` 画轨、`buildTravelCurve` 另造飞行曲线）已整体删除——那是「镜头不沿可见星轨飞」的根因。
 
+**M01-R1.2 追加三件事**：抵达阶段被拆成「飞行 / 点亮 / 已揭晓」三段并各自有冻结语义（`ArrivalWindow`）；`railOffset` 从恒为 0 的占位值改成真实测距；首页入场段不再是一条零长度假轨段，而是一段**被画出来**的引导线。
+
 代码位置：
 
 | 文件 | 职责 |
 | --- | --- |
-| `src/engine/orbit/OrbitPlan.ts` | **唯一**轨道曲线 + 每颗星的停靠位 + 逐段轨段几何 |
+| `src/engine/orbit/OrbitPlan.ts` | **唯一**轨道曲线 + 每颗星的停靠位 + 逐段轨段几何 + 入场引导线 |
 | `src/engine/orbit/OrbitSampler.ts` | 轨道取位：`轨道点 + 伴轨偏移`（偏移量可测、有上界） |
-| `src/engine/orbit/OrbitRenderer.ts` | 把同一条曲线画成可见星轨，并高亮当前激活轨段 |
+| `src/engine/orbit/OrbitRenderer.ts` | 把同一条曲线画成可见星轨，并高亮当前激活轨段 / 入场引导线 |
 | `src/engine/camera/CameraConfig.ts` | 全部可调参数（`CAMERA_TUNING`、`COMPANION` 的输入） |
 | `src/engine/camera/CameraMotion.ts` | 时间驱动的位姿控制器（唯一会改变镜头位置的地方） |
 | `src/engine/camera/CameraRig.ts` | 把位姿写进 `PerspectiveCamera`，并叠加呼吸 / 视差 |
+| `src/engine/starfield/ArrivalWindow.ts` | **抵达窗口的可冻结时钟**（点亮 / 揭晓倒计时 / 呼吸缓动的唯一时间源） |
+| `src/engine/starfield/StarfieldStage.ts` | 门面：把「飞行冻结」与「抵达窗口冻结」合成一个 `isPaused()`，并对外报 `phase` |
 | `src/app/stage/JourneyStage.tsx` | 装配点：旅程状态 → `travelTo / pauseTravel / resumeTravel / snapTo` |
 
 ---
@@ -72,6 +76,28 @@ position = rail + (−tangent · pullBack) + (UP · rise) + (水平法向 · lat
 - `sample(u)` 沿轨道匀速取点（视觉上轨段匀速点亮）；
 - `progress` 仍是线性时间（`progress = elapsed / duration`），便于断言单调。
 
+### 2.4 入场段（M01-R1.2）
+
+首页机位不在轨道上。旧实现把入场段写成 `uFrom === uTo`、`arcLength === 0` 的「假轨段」：画面上的位移全部来自偏差补偿与伴轨偏移的收拢，而遥测里这一段没有任何轨道参考——镜头和可见轨迹是脱节的。
+
+现在入场段是一等公民：
+
+```ts
+type OrbitEntryLeg = {
+  kind: 'entry';
+  from: Vector3;        // 首页全景机位
+  to: Vector3;          // 轨道起点（第一颗星的抵达侧）
+  arrivalU: 0;          // 接到主轨的哪个弧长参数上
+  arcLength: number;    // = from.distanceTo(to)，真实长度
+  duration: number;
+};
+```
+
+- `OrbitRenderer` 用 64 个采样点把 `from → to` 画成一条**可见引导线**，飞行时抬亮（`setEntryActive(true)`），抵达后淡回常态。
+- 采样时 `railU = null`、`railOffset = null`：这一段本来就**没有**主轨道参考位置，用 `null` 表达「无参考」比用 `0` 表达「正好贴着」诚实。
+- 到引导线的距离实测 ≤ 3.6e-15（单测 `< 1e-6`），也就是说镜头确实走在这条被画出来的线上，不再靠偏差补偿硬掰。
+- 入场段仍然保留偏差衰减窗口，但只用于吸收「首页机位被指针视差轻微带偏」的残差。
+
 ---
 
 ## 3. 时间、进度与暂停
@@ -85,10 +111,33 @@ position = sample.position + deviation × (1 − smoothstep(0, 0.45, eased))
 ```
 
 - `dt` 夹到 `[0, 0.1]`：一次长卡顿不会让镜头一帧飞完全程。
-- 时长 `clamp(length / cruiseSpeed, 1.5, 3.4)` 后再用 `length / maxSpeed` 兜底，避免长段超速。
+- 时长 `clamp(length / cruiseSpeed, 1.5, 3.4)`，再用 `length / maxMeanSpeed` 兜底（见 3.1）。
 - `progress` 上报 `raw`（线性时间），不是 `eased`。
 
-### 3.1 暂停是冻结，不是减速
+### 3.1 `maxMeanSpeed` 约束的是平均速度，不是瞬时峰值（M01-R1.2）
+
+```ts
+resolveDuration(length, tuning) = clamp(
+  max(length / cruiseSpeed, length / maxMeanSpeed),
+  minDuration,
+  maxDuration,
+)
+```
+
+这个式子只保证 `arcLength / duration ≤ maxMeanSpeed`，也就是**平均**速度有上限。位置走 `easeInOutCubic`，它的导数峰值是 **3**，所以瞬时速度可以到平均值的 3 倍：
+
+| 量 | 定义 | 值 |
+| --- | --- | --- |
+| `maxMeanSpeed` | 平均速度上限（`resolveDuration` 真正约束的量） | 42 |
+| `EASE_IN_OUT_CUBIC_PEAK_RATE` | `easeInOutCubic` 导数峰值 | 3 |
+| `instantaneousSpeedLimit()` | 瞬时速度上界 = `maxMeanSpeed × 3` | **126** |
+| `legMeanSpeed(leg)` | `arcLength / duration`，用于事后核对 | 逐段 |
+
+改名（`maxSpeed → maxMeanSpeed`）而不是改数学，是因为「按瞬时峰值反解时长」会把最短航段拖成最长航段：`length / 126` 再乘 3 倍峰值，短段的平均速度会被压到巡航速度的十分之一，观感变成「慢慢挪」。所以保留原约束、把名字和注释写准，另外用一个显式的 `instantaneousSpeedLimit()` 给测试当上界。
+
+`OrbitPlan.test.ts` 用三段锁住语义：最短航段（卡 `minDuration`，平均不超 `maxMeanSpeed`，实测峰值 `> maxMeanSpeed` 且 `≤ instantaneousSpeedLimit()`）、最长航段（平均被压）、入口段（`arcLength ≈ plan.entry.length`，峰值 `< maxMeanSpeed`——短段还没加速就结束了）。
+
+### 3.2 暂停是冻结，不是减速
 
 ```ts
 pause():  paused = true;   // elapsed / leg / 目标 / duration 全部不动
@@ -108,6 +157,67 @@ update(): if (paused) { speed = 0; return emit(false); }
 > 为什么朝向断言从「夹角为 0」改成四分量逐位相等：四元数只要不是严格单位长度，`angleTo` 就会把 1e-15 的浮点误差放大成 5e-8 弧度的假读数。逐位相等是更强的断言，也正好对应「冻结」的语义。
 
 `CameraMotion` 暴露 `remainingSeconds`，但暂停时**不递减**——这是「恢复后还剩多久」的唯一来源，也是 UI 进度条在暂停时不动的原因。
+
+### 3.3 `railOffset`：真实距离，且允许「没有参考」（M01-R1.2）
+
+`railOffset` 报的是**镜头到当前轨道参考点的实际距离**，不是「设计偏移量」：
+
+```ts
+this.railU = sample.u;
+this.railOffset = sample.u === null ? null : this.position.distanceTo(sample.rail);
+```
+
+- 抵达帧不再是 `0`：停靠位在轨道点后方 `arrivalDistance`、上方 `arrivalRise`，所以抵达时测出来是 **7.09 – 7.21**（解析上界 `√(7.2² + 0.85² + 2·7.2·0.85·|T.y|) ≤ 8.05`）。
+- 飞行中段伴轨偏移收拢到 `lateral 2.6 / pullBack 2.2`，实测 **3.38**。
+- 入场段 `u === null` ⇒ `railOffset === null`：这一段没有主轨道参考位置。**不要用 0 代替**——0 会被读成「正好贴在金轨上」，与事实相反。
+- `getPoseSnapshot()` 同时给两个量：`railOffset`（真实渲染摄像机，含 `CameraRig` 呼吸与指针视差）与 `railOffsetMotion`（控制器的理想位姿）。两者相差约 0.01–0.03，正是 `CameraRig` 的贡献。
+
+测试用「不变量 + 解析上界」两条一起盯：最近点距离必须 `≤ railOffset`（两者定义不同，不能要求相等——实测尾段能差到 4.2，因为伴轨偏移的切向后撤远大于中段收拢），偏心量在切向的投影必须 `≈ 0`、横向分量必须 `≤ hypot(midLateral, arrivalRise)`。
+
+### 3.4 抵达窗口：三个阶段各自冻结（M01-R1.2）
+
+镜头「停下」不等于「抵达完成」。从停稳到祝福出现之间还有一段点亮动画，这段时间被单独建模：
+
+```ts
+type StagePhase = 'idle' | 'flying' | 'igniting' | 'settled';
+
+getStagePhase() {
+  const arrival = this.arrivalWindow.phase;   // 'idle' | 'igniting' | 'settled'
+  if (arrival !== 'idle') return arrival;     // 抵达窗口有话说时以它为准
+  return this.motion.isTraveling ? 'flying' : 'idle';
+}
+```
+
+`ArrivalWindow` 是一个**自带时钟**的小状态机（纯 TS，不依赖 three / DOM）：
+
+| 方法 | 语义 |
+| --- | --- |
+| `arm(node, holdSeconds)` | 镜头停稳：记下目标、把揭晓时刻定在 `now + hold` |
+| `advance(delta, frozen)` | 冻结时**连时钟都不推进**；到点返回目标 id，且只返回一次 |
+| `pause()` / `resume()` | 只切换 `paused`，时钟停在原地 |
+| `markSettled(node)` | 刷新恢复 / `snapTo`：直接进入「已揭晓」，不再触发事件 |
+| `remainingSeconds()` | 揭晓倒计时剩余 |
+
+冻结必须发生在**推进任何时钟之前**，否则「冻住点亮效果、冻住倒计时」只是看起来对：
+
+```ts
+const frozen = this.isPaused();                 // motion.isPaused || arrivalWindow.isPaused
+const announce = this.arrivalWindow.advance(delta, frozen);
+const frame = this.motion.update(delta);         // 内部自己判 paused
+this.rig.apply(frame, { delta: frozen ? 0 : delta, elapsed: this.arrivalWindow.now });
+this.scene.update(this.arrivalWindow.now, frozen ? 0 : delta, this.camera.position);
+```
+
+`StarfieldStage.pauseTravel()` 因此不能只看 `motion.isTraveling`：
+
+```ts
+pauseTravel() { this.motion.isTraveling ? this.motion.pause() : this.arrivalWindow.pause(); }
+```
+
+旧写法在点亮阶段直接 return，而 HUD 的暂停按钮此时仍然可点——点下去「表面暂停、实际没冻结」，恢复时又因为状态里 `paused=true` 而被拒绝，用户就卡在「显示暂停、镜头其实停住了、祝福永远不来」。
+
+> 状态层配套改了一处：`journey-machine.settleArrival` 不再因为 `paused` 丢弃抵达事件。暂停只冻结**时钟**，不冻结**已经发生的事实**；丢事件会让进度永远差一颗。
+
 
 ---
 
@@ -149,7 +259,7 @@ update(): if (paused) { speed = 0; return emit(false); }
 
 ## 5. 测试怎么证明「连续」
 
-`src/engine/camera/CameraMotion.test.ts`（19 例）分三层：
+`src/engine/camera/CameraMotion.test.ts`（33 例）分四层：
 
 **第一层 · 合成航线**（三个刻意不均匀的节点）
 
@@ -174,9 +284,22 @@ update(): if (paused) { speed = 0; return emit(false); }
 
 冻结、恢复后从原处继续、连续点击暂停/恢复幂等。
 
+**第四层 · R1.2 追加**
+
+| 用例组 | 例数 | 想抓住什么 |
+| --- | --- | --- |
+| `ArrivalWindow.test.ts` | 9 | 点亮时钟可冻结 / 只揭晓一次 / `markSettled` 不再发事件 / 脏 delta 不推坏时钟 |
+| `railOffset` 真实距离 | 5 | 停靠位 7.09、入场段 `null`、飞行中 3.38、抵达帧不写 0、暂停冻结 |
+| 偏心量不变量 | 2 | 横向 + 抬升是全部偏心，切向投影 ≈ 0（防止「靠沿轨滑动掩盖偏移错误」） |
+| 入场段 | 3 | `railU / railOffset` 皆 `null`、位置贴引导线 `< 1e-6`、不靠偏差补偿 |
+| 速度语义 | 3 | 最短 / 最长 / 入口段分别对 `maxMeanSpeed` 与 `instantaneousSpeedLimit()` 断言 |
+| 零分配 | 5 | `tangentAt` 与 three `getTangentAt` 逐位一致（1e-12）、`horizontalPerpendicular` 复用 target |
+
 ---
 
-## 6. 真实浏览器实测（`docs/evidence/m01-r11/`）
+## 6. 真实浏览器实测
+
+### 6.1 M01-R1.1（`docs/evidence/m01-r11/`）
 
 `scripts/m01r11-evidence.mjs` 用 Playwright 驱动生产构建，每帧记录 `StarfieldStage.getPoseSnapshot()`（读的是真正的 `PerspectiveCamera`，含 CameraRig 呼吸与指针视差），再由 `scripts/m01r11-metrics.mjs` 计算指标。
 
@@ -195,6 +318,23 @@ update(): if (paused) { speed = 0; return emit(false); }
 
 入场接轨段的 27.13 不是缺陷而是设计：首页全景机位不在轨道上，`travelTo` 会记录「当前位置 − 计划起点」的差值并在 45% 进度内衰减到 0，所以既不回起点也不瞬移。这一段是全流程唯一的"大位移补偿"，峰值 71 单位/秒。
 
+### 6.2 M01-R1.2（`docs/evidence/m01-r12/`）
+
+脚本换成 `scripts/m01r12-evidence.mjs` / `m01r12-metrics.mjs`。采集时必须带 `VITE_JOURNEY_SEED=20260421`——没有种子时路线顺序会变，第二颗星就不是 `encounter`（脚本会在断言里把真实 id 打出来）。
+
+| 指标 | R1.1 | R1.2 |
+| --- | --- | --- |
+| 入场段峰值速度 | 71.0（靠偏差补偿硬掰） | **33.52**（沿可见引导线） |
+| 入场段到可见轨迹距离 | 27.13 → 0（补偿衰减） | **0**（`≤ 3.6e-15`） |
+| 其余航段峰值速度 | ≤ 57.8 | **42.69** |
+| 折算 60fps 单帧转角 max | 3.01° | **0.42°** |
+| 抵达帧 `railOffset` | 0（硬写） | **7.09 / 7.20** |
+| 飞行中 `railOffset` | 0（硬写） | **3.38** |
+| 入场段 `railOffset` | 0（伪造） | **`null`** |
+| 点亮中暂停 1.5s | 祝福提前出现 / 恢复后被拒 | `remainingDelta = 0`、`progressDelta = 0`、`positionDelta = 0`、揭晓计数 0 |
+
+峰值 42.69 与 `maxMeanSpeed = 42` 只差 1.6%：这个数是用「progress 反推的帧步长」除出来的，本身有半个帧的量化误差，方向上也正好说明「上限约束的是平均速度」——真要撞上瞬时上界，读数应该在 120 附近。
+
 ---
 
 ## 7. 参数表
@@ -206,16 +346,20 @@ update(): if (paused) { speed = 0; return emit(false); }
 | `arrivalDistance` | 7.2 | 停留机位沿切线后退的距离 |
 | `arrivalRise` | 0.85 | 竖直抬升 |
 | `cruiseSpeed` | 11.5 | 决定时长 |
-| `maxSpeed` | 42 | 长段兜底，防止超速 |
+| `maxMeanSpeed` | 42 | **平均**速度上限（原 `maxSpeed`，语义见 3.1） |
+| `EASE_IN_OUT_CUBIC_PEAK_RATE` | 3 | `easeInOutCubic` 导数峰值 |
+| `instantaneousSpeedLimit()` | 126 | = `maxMeanSpeed × 3`，测试用的瞬时上界 |
 | `minDuration` / `maxDuration` | 1.5 / 3.4 | 太短会晕，太长会腻 |
 | `arcLengthDivisions` | 320 | 弧长查找表密度（`getLengths(640)` 换算） |
 | `COMPANION.edge` | 0.18 | 端点偏移的收拢区 |
 | `COMPANION.maxOffset` | 8.05 | = `arrivalDistance + arrivalRise`，解析上确界 |
 | `JOIN_WINDOW` | 0.45 | 接轨偏差衰减窗口 |
+| `ENTRY_SAMPLES` | 64 | 入场引导线的绘制采样点数 |
+| 点亮保持 | `IGNITION_SECONDS × 0.55` ≈ 0.52s | 从「镜头停稳」到「祝福揭晓」 |
 | 朝向权重窗口 | `smoothstep(0.05, 0.95, raw)` | 端点多留白，中段不叠峰 |
-| 单帧转角上限 | 4.5°（@60fps） | 测试阈值，当前实测 3.01° |
+| 单帧转角上限 | 4.5°（@60fps） | 测试阈值，当前实测 0.42° |
 
-调整任何一项都应重跑 `CameraMotion.test.ts` / `OrbitPlan.test.ts` / `OrbitSampler.test.ts`，并重拍 `docs/evidence/m01-r11/` 下的构图截图。
+调整任何一项都应重跑 `CameraMotion.test.ts` / `OrbitPlan.test.ts` / `OrbitSampler.test.ts` / `ArrivalWindow.test.ts`，并重拍 `docs/evidence/m01-r12/` 下的构图截图。
 
 ---
 

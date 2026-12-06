@@ -1,26 +1,30 @@
 # PERFORMANCE · 星域渲染的性能预算与实测
 
-## 1. 结论先行（M01-R1.1 实测）
+## 1. 结论先行（M01-R1.2 实测）
 
 | 指标 | 实测 | 目标 | 结论 |
 | --- | --- | --- | --- |
 | 桌面 1440×900 首页帧率 | **60–61 fps** | ≥ 50 fps | 达标 |
 | 手机模拟 390×844 帧率 | **60 fps** | ≥ 30 fps | 达标 |
 | 手机渲染分辨率 | 585×1266（css 390×844，DPR 封顶 1.5） | DPR ≤ 1.5 | 达标 |
-| 初始 JS（路由首页可执行） | **361.05 kB / gzip 115.71 kB** | 不含 three.js | 达标 |
-| 场景包（懒加载） | **579.63 kB / gzip 146.36 kB** | 路由级拆包 | 达标 |
+| 初始 JS（路由首页可执行） | **360.94 kB / gzip 115.67 kB** | 不含 three.js | 达标 |
+| 场景包（懒加载） | **583.10 kB / gzip 147.22 kB** | 路由级拆包 | 达标 |
 | 初始 CSS | 37.27 kB / gzip 7.69 kB | —— | —— |
 | 首页纵向溢出 | `scrollHeight === innerHeight` | 无滚动 | 达标 |
 | 320×700 横向溢出 | `scrollWidth === innerWidth` | 无溢出 | 达标 |
 | 控制台错误 | 0 | 0 | 达标 |
 | 反复进出旅程 10 次后的 canvas 数 | **1** | 不累积 | 达标 |
 | 反复进出旅程 10 次后的 rAF 增量 | **≤ 基线 + 30** | 不重复创建循环 | 达标 |
+| 飞行 / 抵达每帧新建 `Vector3` | **0**（§3.3.1） | 0 | 达标 |
+| 抵达窗口每帧分配 | **0**（§3.3.2） | 0 | 达标 |
 
 环境：本地 `vite preview`（生产构建），Chrome（Playwright `channel: 'chrome'`），Windows。
 帧率用页面内 `requestAnimationFrame` 连续采样 2 秒统计，不是估算。
 
 > M01-R1.1 新增的两条（canvas 数 / rAF 增量）由 `tests/e2e/journey-controls.spec.ts` 的
 > 「反复进出不累积画布」「不重复创建动画循环」守住，属于**生命周期**指标而非性能预算。
+>
+> M01-R1.2 把「每帧分配」从口头纪律变成可对照的断言（§3.3.1 / §3.3.2），包体数字按本轮构建更新。
 
 ---
 
@@ -35,6 +39,8 @@ if (this.paused) { this.speed = 0; return this.emit(false); }
 - rAF 循环照常跑（画面仍要重绘星点闪烁），但**不做位置采样、不做四元数插值、不查弧长表**。
 - 不重建曲线、不重新分配对象：`OrbitSampler` 与 `CameraMotion` 都复用内部向量，暂停前后每帧分配量相同（`OrbitSampler.test.ts` 有一条用例锁住「同一实例反复采样返回同一个结果对象」）。
 - 因此暂停时的帧率与飞行时一致，不存在「暂停反而更卡」的情况。
+
+R1.2 起暂停还覆盖**抵达窗口**（镜头已停稳、星体正在点亮的那 0.52 秒）：`ArrivalWindow.advance(delta, frozen)` 在冻结时直接返回，时钟都不推进，因此点亮缓动、揭晓倒计时、`CameraRig` 呼吸与星点闪烁全部停在同一帧——同样不新增分支对象，只多一次布尔判断。
 
 > 反过来也有一条纪律：**不许用销毁场景实现暂停**。那会让 `Canvas`、WebGL 上下文、纹理、rAF 全部重建，
 > 恢复时镜头必然回到初始位姿——这正是 M01-R1.1 要修掉的行为。
@@ -53,8 +59,8 @@ const JourneyStage = lazy(() => import('@/app/stage/JourneyStage'));
 
 | 产物 | 大小 | gzip | 何时下载 |
 | --- | --- | --- | --- |
-| `index-*.js` | 357.65 kB | 114.77 kB | 首屏（React、Router、页面骨架） |
-| `JourneyStage-*.js` | 574.76 kB | 144.94 kB | 只有进入 `/` 或 `/journey` |
+| `index-*.js` | 360.94 kB | 115.67 kB | 首屏（React、Router、页面骨架） |
+| `JourneyStage-*.js` | 583.10 kB | 147.22 kB | 只有进入 `/` 或 `/journey` |
 
 `/login`、`/register`、`/entry`、`/explore`、`/gift/:code` 的初始包里**不含 three.js**。
 
@@ -97,6 +103,43 @@ const JourneyStage = lazy(() => import('@/app/stage/JourneyStage'));
 - 每帧不创建几何体、不创建材质、不新建 `Vector3`（控制器内用预分配的 scratch 向量）。
 - 贴图全部由 canvas 程序化生成一次并缓存（`TextureFactory`），不加载位图。
 - 卸载走 `StarfieldStage.dispose()`：停 rAF、摘监听、`scene.traverse` 释放 geometry / material / texture、`renderer.dispose()`，并主动移除 canvas。
+
+### 3.3.1 零分配（M01-R1.2 收紧）
+
+「不新建 `Vector3`」原先有一处漏网：`horizontalPerpendicular(direction)` 即使调用方传了 `target`，内部仍会 `new Vector3()`，每帧一次。现在两条热路径都是严格零分配：
+
+```ts
+// 横向法向：直接写进调用方的 target，退化时才 set(1,0,0)
+export function horizontalPerpendicular(direction, target = new Vector3()) {
+  target.crossVectors(WORLD_UP, direction);
+  const lengthSq = target.lengthSq();
+  if (lengthSq < 1e-8) return target.set(1, 0, 0);
+  return target.divideScalar(Math.sqrt(lengthSq));
+}
+
+// 切向：中间量 tangentA / tangentB 是常驻 scratch
+tangentAt(u, out = new Vector3()) { … }
+```
+
+改完必须证明「数学结果没变」，所以 `OrbitSampler.test.ts` 加了一条对账用例：对 `u ∈ {0, 0.013, 0.25, 0.5, 0.6667, 0.9, 0.999, 1}` 把零分配实现与 `curve.getTangentAt(u)` 逐位比较，差 `< 1e-12`；另有两条锁住「返回的就是传进去的 target」「越界夹紧后不残留上一次的值」。
+
+> `@types/three` 把 `getUtoTmapping` 的第二个参数标成必填（实现里是 `if (distance) … else u * total`，传 falsy 会走 u 分支），所以调用处传 `Number.NaN` 并写了注释——否则要么类型报错，要么被迫绕回会分配中间数组的 `getTangentAt`。
+
+### 3.3.2 抵达窗口的每帧开销
+
+`ArrivalWindow` 只做整数/浮点累加与一次比较，没有对象分配、没有 `Vector3` 操作：
+
+```ts
+advance(delta, frozen) {
+  if (frozen) return null;                       // 冻结时连时钟都不加
+  this.clock += finiteNonNegative(delta);
+  if (this.node === null || this.announced || this.clock < this.deadline) return null;
+  this.announced = true;
+  return this.node;
+}
+```
+
+冻结时 `StarfieldStage.handleFrame` 传给 `CameraRig.apply` 与 `scene.update` 的 delta 都是 0，所以点亮缓动、呼吸、星点闪烁、微粒漂移一起停住——**不需要为「暂停」新增任何分支或状态对象**。
 
 ---
 
@@ -147,15 +190,18 @@ npm run preview -- --host 127.0.0.1 --port 4173
 VITE_JOURNEY_SEED=20260421 VITE_EXPOSE_STAGE=1 npm run build
 npx vite preview --host 127.0.0.1 --port 4173 --strictPort
 
-# 2) 采集 11 张截图 + 一段浏览器录制 + 逐帧位姿
-node scripts/m01r11-evidence.mjs
+# 2) 采集 9 张截图 + 两段浏览器录制（主流程 / 点亮暂停）+ 逐帧位姿
+node scripts/m01r12-evidence.mjs
 
-# 3) 由逐帧位姿算出连续性指标
-node scripts/m01r11-metrics.mjs
+# 3) 由逐帧位姿算出连续性、贴轨距离、入场段与点亮冻结指标
+node scripts/m01r12-metrics.mjs
 ```
 
-验收截图与实测数字的记录文件：`docs/evidence/m01/`（M01-R1）与 `docs/evidence/m01-r11/`（M01-R1.1，
-含 `evidence.json` 原始采样与 `metrics.json` 汇总）。
+> **种子不能漏**：`VITE_JOURNEY_SEED` 决定路线顺序，漏了它第二颗星就不是 `encounter`，
+> 证据脚本会在断言里直接报出真实 id；`VITE_EXPOSE_STAGE` 只影响调试入口是否挂到 `window`。
+
+验收截图与实测数字的记录文件：`docs/evidence/m01/`（M01-R1）、`docs/evidence/m01-r11/`（M01-R1.1）与
+`docs/evidence/m01-r12/`（M01-R1.2，含 `evidence.json` 原始采样、`metrics.json` 汇总、两段 webm）。
 
 ---
 
@@ -163,5 +209,6 @@ node scripts/m01r11-metrics.mjs
 
 - 帧率数据来自单一机器的 Chrome（含软件渲染可能性），不代表低端真机的下限；真实设备需要真机采样才能给结论。
 - 星云使用 `PlaneGeometry` + 程序化贴图，数量上限 6；没有做视角相关的 impostor，极端近景会看到平面。
-- 场景包 580 kB 未做进一步拆分；若要压首屏之后的传输量，可以把 three.js 单独抽成 vendor 块以便长期缓存，但首屏字节不会因此减少。
+- 场景包 583 kB 未做进一步拆分；若要压首屏之后的传输量，可以把 three.js 单独抽成 vendor 块以便长期缓存，但首屏字节不会因此减少。
 - 证据采集时的逐帧采样与渲染是两条独立 rAF 循环，录制环境下步长会抖到 11–171ms；因此指标口径用 `progress` 反推引擎步长，不拿采样间隔归一化（见 `docs/engine/CAMERA-MOTION.md` §6）。
+- 预热阶段（首帧到镜头开始平稳）的帧率仍受路由懒加载影响：`/journey` 首次进入要下 583 kB 场景包，并行压测下首帧可能晚于 1 秒。降级模式的兜底抵达节拍（1200ms）因此只保证「不卡死」，不保证「用户一定来得及按暂停」——e2e 的降级用例改在页面已在屏上的第二跳上验证暂停，原因记录在 `docs/reports/M01-R1.2.md`。

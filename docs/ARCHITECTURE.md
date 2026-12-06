@@ -212,6 +212,8 @@ selectCanComplete = visited.length === order.length（七颗全亮才允许完�
 
 `paused` 不跨会话：存档解析时恒为 `false`。刷新页面后回到「已抵达某颗星」的状态继续，而不是回到一个谁都没在飞的暂停态。
 
+**暂停不冻结事实**（M01-R1.2）：`settleArrival` 曾经在 `paused` 时直接返回 `null`，于是「暂停中点亮的星」永远进不了 `visited`。现在抵达事件无条件落地，同时把 `paused` 归位为 `false`——暂停冻结的是时钟，不是已经发生的事。这条契约由 `journey-progress.test.ts` 的「暂停中抵达仍然落地」与负对照「暂停中收到别的节点的抵达仍然被忽略」一起守住。
+
 ## 4. 渲染引擎（M01 实际形态）
 
 ```text
@@ -221,18 +223,24 @@ StarfieldStage（门面：唯一对外的引擎对象）
 │   ├── SceneObjects     星点云（Points）/ 星云（Plane）/ 星轨（Line）
 │   ├── StarNodeRenderer 每节点 3 个 Sprite：halo / core / ring
 │   └── ParticleField    近景尘埃
-├── OrbitPlan            唯一一条轨道曲线 + 七颗星的停靠位（可见星轨与摄像机共用）
+├── OrbitPlan            唯一一条轨道曲线 + 七颗星的停靠位 + 入场引导线（可见星轨与摄像机共用）
 ├── OrbitSampler         轨道取位：轨道点 + 伴轨偏移（偏移量可测、有上界）
 ├── CameraMotion         时间驱动的位姿控制器（纯数学，可脱离 WebGL 测试）
 ├── CameraRig            把位姿写进 PerspectiveCamera + 呼吸 / 指针视差
+├── ArrivalWindow        抵达窗口的可冻结时钟（点亮 / 揭晓倒计时 / 呼吸缓动的唯一时间源）
 └── StarfieldLifecycle   rAF 循环、delta 夹紧、可见性暂停、画质调度
 ```
+
+**舞台阶段机**（M01-R1.2）：`getStagePhase()` 返回 `idle | flying | igniting | settled`，抵达窗口有话说时以它为准，否则按 `motion.isTraveling` 兜底。这是「摄像机飞行中 / 已抵达正在点亮 / 祝福已揭晓」三段的唯一权威，UI 与测试都读它，**不允许**用 `motion.isTraveling` 一个布尔量代表全部阶段。
+
+**暂停接口**：`pauseTravel()` 按阶段分流（飞行中冻 `CameraMotion`，点亮中冻 `ArrivalWindow`），`isPaused()` 是两者的或。门面只对外暴露这两个方法，装配层不需要知道当前处于哪个阶段。
 
 约束：
 
 1. Three.js 的 `Scene` / `Renderer` / `Camera` 只在 `engine/` 内出现（见 D10）。
 2. 任何动画都必须响应「减少动效」：偏好由 `app/layouts/RootLayout` 读取后以 `reducedMotion` 属性传入 `JourneyStage`，再传给舞台。**引擎层不得自行调用 `useMotionPreference()`**（见 §1.1）。
 3. 性能预算与实测见 `docs/engine/PERFORMANCE.md`；镜头参数与连续性论证见 `docs/engine/CAMERA-MOTION.md`；视觉方向见 `docs/design/M01-VISUAL-SPEC.md`。
+4. 遥测字典义必须诚实（M01-R1.2）：`railOffset` 报的是镜头到轨道参考点的**实测距离**（抵达 7.09–7.21、中段 3.38），入场段没有主轨道参考位置时为 `null` 而不是 `0`；速度上限叫 `maxMeanSpeed`（平均），瞬时上界是 `instantaneousSpeedLimit() = 3 × maxMeanSpeed`。名字和数值对不上，验收就会在错误的量上签字。
 
 > `engine/starfield/StarfieldLayer.tsx`（M00 的 DOM 星层）仍然保留，作为不支持 WebGL 时的静态底。
 
