@@ -1,0 +1,104 @@
+# 首次方向跟随 RED（父基线 47786f9，未做任何修复）
+# 命令：npx vitest run src/engine/camera/CameraOrientation.test.ts --reporter=verbose
+# 断言：期望视线跟随轨道前进方向；实测旧算法为整段起终点四元数插值。
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/Workspace/projects/memoria-web[39m
+
+[90mstdout[2m | src/engine/camera/CameraOrientation.test.ts[2m > [22m[2m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22m[2m先打印九种几何的实测指标
+[22m[39m
+{"几何":"直线","时长s":3.4,"航向误差峰值":6.7,"航向误差均值":6.7,"角速度峰值":0,"偏航换向":0,"滚转扭转":0,"俯仰峰值":7}
+{"几何":"左转弯","时长s":3.4,"航向误差峰值":27.8,"航向误差均值":19,"角速度峰值":41,"偏航换向":0,"滚转扭转":0.1,"俯仰峰值":7}
+{"几何":"右转弯","时长s":3.4,"航向误差峰值":27.8,"航向误差均值":19,"角速度峰值":41,"偏航换向":0,"滚转扭转":0.1,"俯仰峰值":7}
+{"几何":"S 形","时长s":3.4,"航向误差峰值":53.8,"航向误差均值":22.1,"角速度峰值":0,"偏航换向":0,"滚转扭转":0,"俯仰峰值":7}
+{"几何":"连续弯道","时长s":3.4,"航向误差峰值":86,"航向误差均值":33.9,"角速度峰值":17,"偏航换向":0,"滚转扭转":0,"俯仰峰值":7}
+{"几何":"上下三维","时长s":3.4,"航向误差峰值":44.7,"航向误差均值":17.9,"角速度峰值":36,"偏航换向":0,"滚转扭转":0,"俯仰峰值":49}
+{"几何":"近天底","时长s":2.72,"航向误差峰值":15.9,"航向误差均值":4.3,"角速度峰值":43,"偏航换向":0,"滚转扭转":0.4,"俯仰峰值":86}
+{"几何":"近天顶","时长s":2.72,"航向误差峰值":16.8,"航向误差均值":4.1,"角速度峰值":43,"偏航换向":0,"滚转扭转":0.4,"俯仰峰值":85}
+{"几何":"S 形反向","时长s":3.4,"航向误差峰值":173.3,"航向误差均值":157.9,"角速度峰值":0,"偏航换向":0,"滚转扭转":0,"俯仰峰值":7}
+
+ [32m✓[39m src/engine/camera/CameraOrientation.test.ts[2m > [22m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22m先打印九种几何的实测指标[32m 54[2mms[22m[39m
+ [32m✓[39m src/engine/camera/CameraOrientation.test.ts[2m > [22m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22m直线航线：视线始终跟着路走[32m 5[2mms[22m[39m
+ [31m×[39m src/engine/camera/CameraOrientation.test.ts[2m > [22m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22mS 形：视线必须跟着左右两次转向走[32m 12[2mms[22m[39m
+[31m   → expected 53.80389113291029 to be less than 12[39m
+ [31m×[39m src/engine/camera/CameraOrientation.test.ts[2m > [22m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22m左转弯 / 右转弯：转弯过程中视线不滞后于路[32m 3[2mms[22m[39m
+[31m   → 左转弯: expected 27.819028930231347 to be less than 14[39m
+ [31m×[39m src/engine/camera/CameraOrientation.test.ts[2m > [22m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22m连续弯道：每一次弯都要响应[32m 3[2mms[22m[39m
+[31m   → expected 86.02206470142397 to be less than 14[39m
+ [31m×[39m src/engine/camera/CameraOrientation.test.ts[2m > [22m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22m上下三维曲线：俯仰跟着路走，不是平视一路[32m 5[2mms[22m[39m
+[31m   → expected 44.71734059014326 to be less than 14[39m
+ [31m×[39m src/engine/camera/CameraOrientation.test.ts[2m > [22m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22m反向行程：视线跟的是新的前进方向（不能倒着看）[32m 3[2mms[22m[39m
+[31m   → expected 173.26707867314042 to be less than 14[39m
+ [32m✓[39m src/engine/camera/CameraOrientation.test.ts[2m > [22m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22m近天顶 / 近天底：滚转不突变[32m 5[2mms[22m[39m
+ [32m✓[39m src/engine/camera/CameraOrientation.test.ts[2m > [22m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22m角速度有界：任何几何都不允许甩镜头[32m 16[2mms[22m[39m
+ [32m✓[39m src/engine/camera/CameraOrientation.test.ts[2m > [22m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22m抵达帧位姿与停靠姿态逐位一致（构图不漂）[32m 9[2mms[22m[39m
+ [32m✓[39m src/engine/camera/CameraOrientation.test.ts[2m > [22m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22m视线与「指向目标星」的夹角在抵达时为 0[32m 2[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 5 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/engine/camera/CameraOrientation.test.ts[2m > [22m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22mS 形：视线必须跟着左右两次转向走
+[31m[1mAssertionError[22m: expected 53.80389113291029 to be less than 12[39m
+[36m [2m❯[22m src/engine/camera/CameraOrientation.test.ts:[2m315:40[22m[39m
+    [90m313|[39m
+    [90m314|[39m     [90m// 路在中段横向摆出约 25°，视场 55° 下这是「明显看歪了」。[39m
+    [90m315|[39m     [34mexpect[39m(metrics[33m.[39mmaxHeadingErrorDeg)[33m.[39m[34mtoBeLessThan[39m([34m12[39m)[33m;[39m
+    [90m   |[39m                                        [31m^[39m
+    [90m316|[39m     [90m// 起点与终点视线同向，路径却要求先左后右：至少要换向一次。[39m
+    [90m317|[39m     [34mexpect[39m(metrics[33m.[39myawSignChanges)[33m.[39m[34mtoBeGreaterThanOrEqual[39m([34m1[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/engine/camera/CameraOrientation.test.ts[2m > [22m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22m左转弯 / 右转弯：转弯过程中视线不滞后于路
+[31m[1mAssertionError[22m: 左转弯: expected 27.819028930231347 to be less than 14[39m
+[36m [2m❯[22m src/engine/camera/CameraOrientation.test.ts:[2m324:57[22m[39m
+    [90m322|[39m       const flight = fly(plan(geometry.anchors), geometry.from, geomet…
+    [90m323|[39m       [35mconst[39m metrics [33m=[39m [34mmeasure[39m(flight)[33m;[39m
+    [90m324|[39m       expect(metrics.maxHeadingErrorDeg, geometry.name).toBeLessThan(1…
+    [90m   |[39m                                                         [31m^[39m
+    [90m325|[39m       [34mexpect[39m([33mMath[39m[33m.[39m[34mabs[39m(metrics[33m.[39myawSignChanges)[33m,[39m geometry[33m.[39mname)[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m326|[39m     }
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/engine/camera/CameraOrientation.test.ts[2m > [22m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22m连续弯道：每一次弯都要响应
+[31m[1mAssertionError[22m: expected 86.02206470142397 to be less than 14[39m
+[36m [2m❯[22m src/engine/camera/CameraOrientation.test.ts:[2m332:40[22m[39m
+    [90m330|[39m     [35mconst[39m flight [33m=[39m [34mfly[39m([34mplan[39m([33mZIGZAG[39m)[33m,[39m [32m'a'[39m[33m,[39m [32m'f'[39m)[33m;[39m
+    [90m331|[39m     [35mconst[39m metrics [33m=[39m [34mmeasure[39m(flight)[33m;[39m
+    [90m332|[39m     [34mexpect[39m(metrics[33m.[39mmaxHeadingErrorDeg)[33m.[39m[34mtoBeLessThan[39m([34m14[39m)[33m;[39m
+    [90m   |[39m                                        [31m^[39m
+    [90m333|[39m     [90m// 左右交替三次，至少要换向两次。[39m
+    [90m334|[39m     [34mexpect[39m(metrics[33m.[39myawSignChanges)[33m.[39m[34mtoBeGreaterThanOrEqual[39m([34m2[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/engine/camera/CameraOrientation.test.ts[2m > [22m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22m上下三维曲线：俯仰跟着路走，不是平视一路
+[31m[1mAssertionError[22m: expected 44.71734059014326 to be less than 14[39m
+[36m [2m❯[22m src/engine/camera/CameraOrientation.test.ts:[2m340:40[22m[39m
+    [90m338|[39m     [35mconst[39m flight [33m=[39m [34mfly[39m([34mplan[39m([33mVERTICAL_CURVE[39m)[33m,[39m [32m'a'[39m[33m,[39m [32m'e'[39m)[33m;[39m
+    [90m339|[39m     [35mconst[39m metrics [33m=[39m [34mmeasure[39m(flight)[33m;[39m
+    [90m340|[39m     [34mexpect[39m(metrics[33m.[39mmaxHeadingErrorDeg)[33m.[39m[34mtoBeLessThan[39m([34m14[39m)[33m;[39m
+    [90m   |[39m                                        [31m^[39m
+    [90m341|[39m     [90m// 这条路最高与最低差 17 个世界单位，视线俯仰必然跨过 0 两侧。[39m
+    [90m342|[39m     [34mexpect[39m(metrics[33m.[39mmaxPitchDeg)[33m.[39m[34mtoBeGreaterThan[39m([34m10[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/engine/camera/CameraOrientation.test.ts[2m > [22m摄像机方向跟随（旧算法：整段起终点四元数插值）[2m > [22m反向行程：视线跟的是新的前进方向（不能倒着看）
+[31m[1mAssertionError[22m: expected 173.26707867314042 to be less than 14[39m
+[36m [2m❯[22m src/engine/camera/CameraOrientation.test.ts:[2m349:40[22m[39m
+    [90m347|[39m     [35mconst[39m metrics [33m=[39m [34mmeasure[39m(flight)[33m;[39m
+    [90m348|[39m     [90m// 反向上「跟着旧方向」等于背对航线，误差会接近 180°。[39m
+    [90m349|[39m     [34mexpect[39m(metrics[33m.[39mmaxHeadingErrorDeg)[33m.[39m[34mtoBeLessThan[39m([34m14[39m)[33m;[39m
+    [90m   |[39m                                        [31m^[39m
+    [90m350|[39m   })[33m;[39m
+    [90m351|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m5 failed[39m[22m[2m | [22m[1m[32m6 passed[39m[22m[90m (11)[39m
+[2m   Start at [22m 23:22:20
+[2m   Duration [22m 1.73s[2m (environment 66%, setup 15%, tests 8%, transform 7%, import 4%)[22m
+
