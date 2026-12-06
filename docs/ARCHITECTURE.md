@@ -173,6 +173,10 @@ phase === 'arrived'   → stage.snapTo(focusId)      （仅初始化/恢复时�
 好处是：旅程状态机可以在没有 WebGL 的 jsdom 里被完整测试（28 个用例），镜头连续性可以用纯数学断言（19 个用例）。
 代价是「抵达」有两条路径（引擎回调 / 无引擎兜底节拍），后者是 M01 后期补的降级修正。
 
+**降级模式的兜底时钟**（M01-R1.3）：没有引擎时「抵达」由 `features/journey/state/fallback-arrival.ts` 的 `FallbackArrivalClock` 推进。它**只认两个开关**——上层确认「旅程 UI 已就绪且未暂停」才 `arm / resume`，否则 `pause`；`now` 由调用方传入，所以「冻结期间一秒都不掉」是纯函数可测的（11 个用例）。就绪信号来自 `journey-ui-ready.ts` 单例，唯一产出点是 `JourneyHud` 的 `useLayoutEffect`（暂停按钮真实挂载、`isConnected`、未 `disabled`），消费方用 `useSyncExternalStore` 订阅。
+
+**禁止**再把「状态进入 traveling」当计时起点：点「开始探索」到 `/journey` 首帧之间有 460ms 淡出，那段用户什么都点不到，早期实现因此烧掉了首跳预算的一半（实测按钮出现后只剩 699 / 725ms，预算 1200ms）。
+
 ### D9 · 舞台挂在布局上，不在页面里
 
 `JourneyStage` 由 `RootLayout` 渲染并 `lazy` 加载，`/` 与 `/journey` 共享同一个 `StarfieldStage` 实例。
@@ -234,6 +238,10 @@ StarfieldStage（门面：唯一对外的引擎对象）
 **舞台阶段机**（M01-R1.2）：`getStagePhase()` 返回 `idle | flying | igniting | settled`，抵达窗口有话说时以它为准，否则按 `motion.isTraveling` 兜底。这是「摄像机飞行中 / 已抵达正在点亮 / 祝福已揭晓」三段的唯一权威，UI 与测试都读它，**不允许**用 `motion.isTraveling` 一个布尔量代表全部阶段。
 
 **暂停接口**：`pauseTravel()` 按阶段分流（飞行中冻 `CameraMotion`，点亮中冻 `ArrivalWindow`），`isPaused()` 是两者的或。门面只对外暴露这两个方法，装配层不需要知道当前处于哪个阶段。
+
+**入场段可改道**（M01-R1.3）：入场段不是主轨道的一段，它的起点是「入场那一刻摄像机在哪」、终点是「所选节点的停靠位」。所以 `createEntryLeg(plan, toId, tuning, from)` 的两个端点都是**拷贝**（`from.clone()` / `stance.position.clone()`），`fromId` 记作 `'camera'` 而不是冒充 `overview`。改道时 `CameraMotion` 对 entry 段取 `leg.to` 作为最终位姿（而不是再查一次 `stanceOf(toId)`），`OrbitRenderer.setEntry(from, to)` 在**固定 65 个顶点上原地改写**可见引导线——几何不重建，反复改道不可能残留旧线，`resetEntry()` 复原默认线。
+
+契约：`sample(0)` = 真实起点、`sample(1)` = 目标停靠位、最后一帧不靠位置瞬移修正目标、入场段 `railU` 全程为 `null`。逐帧实测（`docs/evidence/m01-r13/`）：飞行段最大脱线 `0.000000`、最大速度 `74.11` 单位/秒（解析瞬时上界 126）。
 
 约束：
 

@@ -98,6 +98,32 @@ type OrbitEntryLeg = {
 - 到引导线的距离实测 ≤ 3.6e-15（单测 `< 1e-6`），也就是说镜头确实走在这条被画出来的线上，不再靠偏差补偿硬掰。
 - 入场段仍然保留偏差衰减窗口，但只用于吸收「首页机位被指针视差轻微带偏」的残差。
 
+#### 2.4.1 入场段可改道（M01-R1.3）
+
+首次入场走到一半时，用户可以在星图里改选别的星。旧实现的入场段把 `plan.entry.to`（第一颗星）写死，而 `CameraMotion` 收尾时又用 `stanceOf(toId)` 重算终点——两者在改道时不一致，最后一帧只能靠**位置瞬移**把镜头掰到新目标上。
+
+现在入场段的两个端点都是**参数**：
+
+```ts
+createEntryLeg(plan, toId, tuning = CAMERA_TUNING, from: Vector3 = plan.entry.from)
+  // origin = from.clone()            ← 调用方传入的摄像机真实位置
+  // target = stance.position.clone() ← 所选节点的停靠位
+  // fromId = 'camera'                ← 不冒充 overview
+```
+
+四条契约（`OrbitEntryRetarget.test.ts`，11 例）：
+
+| 契约 | 断言 |
+| --- | --- |
+| `sample(0)` 是真实起点 | 与传入 `from` 距离 `0`；连续改三次目标时从不回到全景机位 |
+| `sample(1)` 是目标停靠位 | 与 `stance.position` 距离 `0`，七颗星逐一验证 |
+| 最后一帧不瞬移 | 终点帧位移 `< 1e-9`；改道瞬间 `distanceTo(改道前位置) === 0` |
+| 引导线与实际路径逐点一致 | 渲染顶点 vs 采样器逐点 `< 2e-5`（顶点是 Float32，天然差一个 ulp） |
+
+渲染侧同步改：`OrbitRenderer.setEntry(from, to)` 在**固定 65 个顶点**上逐点 `setXYZ` + `needsUpdate`，不重建 `BufferGeometry`——所以反复改道不可能残留旧线，顶点数恒为 65。`resetEntry()` 在 `showOverview()` / `snapTo()` 时复原默认线。
+
+真实浏览器实测（`docs/evidence/m01-r13/`，种子 `20260421`）：入场 40.1% 暂停后改选相遇星，引导线起点与暂停位置距离 `3.7e-7`、终点位移 `14.68`（默认目标 → 相遇星）、切换帧位移 `0.000000`、飞行段最大脱线 `0.000000`、最大速度 `74.11` 单位/秒、与启程星最近距离 `2.856`（没有「先飞到第一颗再瞬移」）。
+
 ---
 
 ## 3. 时间、进度与暂停
@@ -294,6 +320,16 @@ pauseTravel() { this.motion.isTraveling ? this.motion.pause() : this.arrivalWind
 | 入场段 | 3 | `railU / railOffset` 皆 `null`、位置贴引导线 `< 1e-6`、不靠偏差补偿 |
 | 速度语义 | 3 | 最短 / 最长 / 入口段分别对 `maxMeanSpeed` 与 `instantaneousSpeedLimit()` 断言 |
 | 零分配 | 5 | `tangentAt` 与 three `getTangentAt` 逐位一致（1e-12）、`horizontalPerpendicular` 复用 target |
+
+**第五层 · R1.3 追加：入场段可改道**（`OrbitEntryRetarget.test.ts`，11 例）
+
+| 用例组 | 例数 | 想抓住什么 |
+| --- | --- | --- |
+| 七个目标节点都能构造正确终点 | 3 | 终点严格等于 `stance.position`、`arrivalU` 一致、`arcLength` 等于直线距离 |
+| `sample(0)` / `sample(1)` | 2 | 起点是传入的真实位置、终点是目标停靠位 |
+| 最后一帧不许瞬移 | 2 | 终点帧位移 `< 1e-9`；改道瞬间位移 `=== 0` |
+| 连续改三次目标 | 1 | 每帧位移在上界内、从不回到全景机位、离起点单调变远 |
+| 引导线与实际路径一致 | 3 | 渲染顶点逐点 `< 2e-5`、整段脱线 `< 1e-6`、反复改道顶点数恒为 65 |
 
 ---
 
