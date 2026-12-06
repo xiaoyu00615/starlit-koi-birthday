@@ -313,13 +313,16 @@ React 提交与 DOM 更新延迟、预算真正被消耗的量、暂停期间流
 
 | 运行 | 头部 SHA | 事件 | 结论 |
 | --- | --- | --- | --- |
-| [47657161916](https://github.com/xiaoyu00615/starlit-koi-birthday/actions/runs/47657161916) | `b7c9b3f` | push | **success** |
+| [47657161916](https://github.com/xiaoyu00615/starlit-koi-birthday/actions/runs/47657161916) | `b7c9b3f`（代码定格） | push | **success** |
 | [47657424454](https://github.com/xiaoyu00615/starlit-koi-birthday/actions/runs/47657424454) | `b7c9b3f` | pull_request | cancelled（被同一 PR 的新推送取代，非失败） |
 | [47657896536](https://github.com/xiaoyu00615/starlit-koi-birthday/actions/runs/47657896536) | `fae67ac` | push | **success** |
 | [47657901425](https://github.com/xiaoyu00615/starlit-koi-birthday/actions/runs/47657901425) | `fae67ac` | pull_request | **success** |
+| [47658890856](https://github.com/xiaoyu00615/starlit-koi-birthday/actions/runs/47658890856) | `019d988` | push | **success** |
+| [47658896335](https://github.com/xiaoyu00615/starlit-koi-birthday/actions/runs/47658896335) | `019d988` | pull_request | **success** |
 
-`fae67ac` 是本报告的提交（docs-only）。其后若再补 CI 记录，只会产生同样的 docs-only 提交，
-门禁结果不变——代码与证据在 `b7c9b3f` 就已经定格。
+`fae67ac` 之后的所有提交都是本报告的 docs-only 修订，门禁结果与 `b7c9b3f` 一致：
+**代码与证据在 `b7c9b3f` 就已经定格**，报告只追加记录，不再改代码。`b7c9b3f` 之前的
+`47657161916` 是唯一一次带完整「S01 门禁 + Playwright + 证据清洗」的代码级全绿运行。
 
 ---
 
