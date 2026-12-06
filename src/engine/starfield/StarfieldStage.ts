@@ -7,14 +7,12 @@ import { lookRotation } from '../math/vector';
 import { IGNITION_SECONDS, type StarNodeSpec } from '../nodes/StarNodeConfig';
 import { projectNodes, type ProjectedNode } from '../nodes/StarNodeInteraction';
 import {
-  createEntryLeg,
-  createOrbitLegFromU,
   createOrbitPlan,
   segmentsCovering,
-  type OrbitLeg,
   type OrbitPlan,
   type OrbitStance,
 } from '../orbit/OrbitPlan';
+import { isAtStance, resolveTravelDecision } from '../orbit/leg-resolution';
 import { OrbitSampler } from '../orbit/OrbitSampler';
 
 import { ArrivalWindow } from './ArrivalWindow';
@@ -130,6 +128,15 @@ export class StarfieldStage {
   private disposed = false;
 
   private pendingArrival: string | null = null;
+
+  /**
+   * 最近一次「已经揭晓」的节点。
+   *
+   * `ArrivalWindow` 揭晓之后就不再暴露节点 id（`pendingNode` 变 null），
+   * 但舞台需要它来判断「用户又点了同一颗已经抵达的星」——那种情况必须
+   * 什么都不做：不重置揭晓、不再排一次倒计时、不点亮第二遍。
+   */
+  private arrivedNode: string | null = null;
   private readonly railProbe = new Vector3();
   private lastMetricsAt = 0;
   private width = 1;
@@ -284,6 +291,7 @@ export class StarfieldStage {
     // 不留上一次改道画出来的那条斜线。
     this.scene.resetEntryLine();
     this.pendingArrival = null;
+    this.arrivedNode = null;
     this.arrivalWindow.reset();
   }
 
@@ -313,29 +321,62 @@ export class StarfieldStage {
       return;
     }
 
+    const endLookAt = this.lookAtFor(stance);
+    const pose = {
+      position: this.motion.getPosition(),
+      quaternion: this.motion.getQuaternion(),
+    };
+
+    // 重复选择同一颗已经揭晓的星：什么都不该发生。
+    // 旧实现会 `arrivalWindow.reset()` 再 `arm()`，等于把祝福第二次弹出来。
+    if (
+      this.arrivedNode === nodeId &&
+      this.arrivalWindow.phase === 'settled' &&
+      !this.motion.isTraveling &&
+      isAtStance(stance, endLookAt, pose)
+    ) {
+      this.scene.nodeRenderer.setFocus(nodeId);
+      return;
+    }
+
     this.pendingArrival = nodeId;
+    this.arrivedNode = null;
     this.arrivalWindow.reset();
     this.scene.nodeRenderer.setFocus(nodeId);
     this.scene.setTrailIntensity(0.3, 0.92);
 
-    const fromU = this.motion.currentRailU;
-    const leg: OrbitLeg | null =
-      fromU === null
-        ? // 入场段的起点必须是镜头此刻的位置：首次入场时它是全景机位，
-          // 入场途中改道时它是「暂停在 35% 的那一点」。终点是新目标的停靠位。
-          createEntryLeg(this.plan, nodeId, CAMERA_TUNING, this.motion.getPosition())
-        : createOrbitLegFromU(this.plan, fromU, nodeId, CAMERA_TUNING);
+    // 改道 = 作废旧任务。`stop()` 只停时间轴（保留当前位姿与 railU），
+    // 位置一点不动；但它让上一段飞行不再具备「抵达」的资格。
+    // 少了这一句，暂停中改道会出现「UI 说已抵达、按继续镜头却继续飞旧目标」。
+    this.motion.stop();
 
-    if (!leg) {
-      // 已经停在这颗星上：没有可飞的段，直接收尾（不制造一段原地飞行）。
+    const decision = resolveTravelDecision(
+      this.plan,
+      this.motion.currentRailU,
+      nodeId,
+      pose,
+      endLookAt,
+    );
+
+    if (!decision) {
+      return;
+    }
+
+    if (decision.kind === 'arrive') {
+      // 只有位姿真的就在停靠位上（位置 ≤1e-3、朝向 ≤0.02rad）才走到这里，
+      // 所以下面这次对齐的幅度是有界的、肉眼不可见的——不是「无条件 snapTo」。
+      this.applyStance(decision.stance);
       this.completeArrival(nodeId);
       return;
     }
+
+    const leg = decision.leg;
 
     if (leg.kind === 'entry') {
       // 入场段不在主轨道的参数区间里，所以没有任何主轨段需要高亮；
       // 取而代之的是把引导线本身抬亮——观众看到的那条路就是镜头在走的路。
       // 改道时这条线也要跟着换终点，否则「画的线」与「飞的线」分家。
+      // 短途收尾段同样是入场形状，因此也画出来，保持「线即路径」。
       this.scene.clearActiveOrbit();
       this.scene.setEntryLine(leg.from, leg.to);
       this.scene.setEntryActive(true);
@@ -349,7 +390,7 @@ export class StarfieldStage {
       }
     }
 
-    const duration = this.motion.travelOrbit(leg, this.lookAtFor(stance));
+    const duration = this.motion.travelOrbit(leg, endLookAt);
 
     if (duration === 0) {
       this.completeArrival(nodeId);
@@ -434,6 +475,8 @@ export class StarfieldStage {
     // 刷新恢复没有「刚走过的那条入场线」，引导线回到默认形状。
     this.scene.resetEntryLine();
     this.pendingArrival = null;
+    // 刷新恢复后同样视为「已抵达」：再次点击同一颗星不该重放揭晓。
+    this.arrivedNode = nodeId;
     // 直接落位 + 直接点亮：没有点亮动画、没有倒计时，但阶段要如实报「已抵达」，
     // 否则刷新恢复后 `getStagePhase()` 会说 idle，而镜头明明停在一颗亮星旁。
     this.arrivalWindow.markSettled(nodeId);
@@ -616,6 +659,7 @@ export class StarfieldStage {
 
   private completeArrival(nodeId: string): void {
     this.pendingArrival = null;
+    this.arrivedNode = nodeId;
     this.scene.nodeRenderer.ignite(nodeId, this.arrivalWindow.now);
     this.scene.setTrailIntensity(0.24, 0.86);
     this.scene.nodeRenderer.setFocus(nodeId);

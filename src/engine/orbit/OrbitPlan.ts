@@ -312,6 +312,64 @@ export function createOrbitLegFromU(
 export const MIN_LEG_LENGTH = 0.35;
 
 /**
+ * 收尾段时长区间（秒）。
+ *
+ * 收尾段只有零点几个世界单位，用常规的 `resolveDuration` 会被 `minDuration`
+ * （1.5s）撑成「几乎不动地停一秒半」。这里单独给一条更快的曲线：
+ * 短到不拖沓，长到看得出镜头确实在移动（而不是凭空跳过去）。
+ */
+export const SETTLE_MIN_DURATION = 0.25;
+export const SETTLE_MAX_DURATION = 1.2;
+
+/**
+ * 「只差一点点」时用的一段短途收尾：从摄像机此刻的位置**直线**走到停靠位。
+ *
+ * 为什么用入场段形状而不是轨段：
+ * 主轨段的 `sample()` 带伴轨偏移，端点权值在 s=0/1 处才收拢到停靠位。
+ * 若拿一段 arcLength≈0 的轨段来收尾，s 走到中段时偏移会重新张开到
+ * `midPullBack/midRise/midLateral`——实测能把镜头甩出 7 个世界单位再拉回来，
+ * 0.25 秒内完成，肉眼就是一次抽搐。
+ * 直线段没有这个问题：位置是起点与终点的线性插值，长度就是真实剩余距离。
+ *
+ * 朝向仍由 `CameraMotion` 用起止四元数球面插值处理，所以即使距离为 0
+ * （位置已经到了、只是朝向差一点），这一段也只会原地转身，不会瞬移。
+ */
+export function createSettleEntryLeg(
+  plan: OrbitPlan,
+  toId: string,
+  from: Vector3,
+  tuning: CameraTuning = CAMERA_TUNING,
+): OrbitEntryLeg | null {
+  const stance = plan.stances.get(toId);
+
+  if (!stance) {
+    return null;
+  }
+
+  const origin = from.clone();
+  const target = stance.position.clone();
+  const length = origin.distanceTo(target);
+
+  if (!Number.isFinite(length) || length < 0) {
+    return null;
+  }
+
+  const natural = length / tuning.cruiseSpeed;
+  const duration = Math.min(SETTLE_MAX_DURATION, Math.max(SETTLE_MIN_DURATION, natural));
+
+  return {
+    kind: 'entry',
+    fromId: 'camera',
+    toId,
+    from: origin,
+    to: target,
+    arrivalU: stance.u,
+    arcLength: length,
+    duration,
+  };
+}
+
+/**
  * 从「摄像机此刻的位置」进入所选节点的入场段。
  *
  * 早期版本把它写成 `uFrom === uTo` 的零长度轨段，位置完全靠「起点偏差补偿」

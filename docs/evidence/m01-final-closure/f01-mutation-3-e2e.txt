@@ -1,0 +1,29 @@
+
+Running 1 test using 1 worker
+
+[1/1] [chromium] › tests\e2e\journey-controls.spec.ts:1303:3 › F01 已经在停靠位上时，不允许出现「第二次抵达」 › 再次请求同一颗已抵达的星：不重播揭晓、镜头不动、进度不涨
+  1) [chromium] › tests\e2e\journey-controls.spec.ts:1303:3 › F01 已经在停靠位上时，不允许出现「第二次抵达」 › 再次请求同一颗已抵达的星：不重播揭晓、镜头不动、进度不涨 
+
+    Error: expect(received).not.toContain(expected) // indexOf
+
+    Expected value: not "igniting"
+    Received array:     ["igniting", "igniting", "igniting", "igniting", "igniting", "igniting", "igniting", "settled", "settled", "settled", "settled", "settled", "settled", "settled", "settled"]
+
+      1333 |     });
+      1334 |
+    > 1335 |     expect(phases).not.toContain('igniting');
+           |                        ^
+      1336 |     expect(phases).not.toContain('flying');
+      1337 |
+      1338 |     const after = await pose(page);
+        at D:\Workspace\projects\memoria-web\tests\e2e\journey-controls.spec.ts:1335:24
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\journey-controls-F01-已经在停靠-432fe-次请求同一颗已抵达的星：不重播揭晓、镜头不动、进度不涨-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\journey-controls-F01-已经在停靠-432fe-次请求同一颗已抵达的星：不重播揭晓、镜头不动、进度不涨-chromium\error-context.md
+
+
+  1 failed
+    [chromium] › tests\e2e\journey-controls.spec.ts:1303:3 › F01 已经在停靠位上时，不允许出现「第二次抵达」 › 再次请求同一颗已抵达的星：不重播揭晓、镜头不动、进度不涨 

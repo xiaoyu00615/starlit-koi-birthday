@@ -1,0 +1,99 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/Workspace/projects/memoria-web[39m
+
+ [31m❯[39m src/engine/orbit/leg-resolution.test.ts [2m([22m[2m10 tests[22m[2m | [22m[31m5 failed[39m[2m)[22m[32m 29[2mms[22m[39m
+   [31m❯[39m only-at-stance 才允许直接收尾 [2m(6)[22m
+     [32m✓[39m 真的停在停靠位上 → arrive[32m 4[2mms[22m[39m
+[31m     [31m×[31m 轨道参数接近但未抵达 → 必须飞一段收尾，不能直接 arrive[39m[32m 10[2mms[22m[39m
+[31m     [31m×[31m 入场模式下距离极短但没到 → 走短途收尾[39m[32m 1[2mms[22m[39m
+     [32m✓[39m 入场模式下真的在停靠位 → arrive[32m 0[2mms[22m[39m
+[31m     [31m×[31m 位置到了但朝向歪着 → 不能算抵达[39m[32m 1[2mms[22m[39m
+     [32m✓[39m 未知节点 → null（保持既有语义）[32m 2[2mms[22m[39m
+   [31m❯[39m 收尾段本身必须连续、可见、直达停靠位 [2m(2)[22m
+[31m     [31m×[31m 收尾段长度等于真实剩余距离，时长足够看清但不过分拖沓[39m[32m 3[2mms[22m[39m
+[31m     [31m×[31m 收尾段从当前位姿出发、在停靠位结束，且逐帧位移不超过瞬时上界[39m[32m 2[2mms[22m[39m
+   [32m✓[39m 改道必须取消旧任务的抵达资格 [2m(1)[22m
+     [32m✓[39m 暂停在末段后旧任务仍活着（缺陷成立的证据），取消后才不再继续[32m 2[2mms[22m[39m
+   [32m✓[39m 判据阈值本身 [2m(1)[22m
+     [32m✓[39m 位置判据与朝向判据都是「差一点点就不算」[32m 0[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 5 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/engine/orbit/leg-resolution.test.ts[2m > [22monly-at-stance 才允许直接收尾[2m > [22m轨道参数接近但未抵达 → 必须飞一段收尾，不能直接 arrive
+[31m[1mAssertionError[22m: expected 'arrive' to be 'travel' // Object.is equality[39m
+
+Expected: [32m"[7mtra[27mve[7ml[27m"[39m
+Received: [31m"[7marri[27mve"[39m
+
+[36m [2m❯[22m src/engine/orbit/leg-resolution.test.ts:[2m136:28[22m[39m
+    [90m134|[39m     const decision = resolveTravelDecision(PLAN, u, 'encounter', pose,…
+    [90m135|[39m
+    [90m136|[39m     [34mexpect[39m(decision[33m?.[39mkind)[33m.[39m[34mtoBe[39m([32m'travel'[39m)[33m;[39m
+    [90m   |[39m                            [31m^[39m
+    [90m137|[39m     expect(decision?.kind === 'travel' ? decision.reason : null).toBe(…
+    [90m138|[39m   })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/engine/orbit/leg-resolution.test.ts[2m > [22monly-at-stance 才允许直接收尾[2m > [22m入场模式下距离极短但没到 → 走短途收尾
+[31m[1mAssertionError[22m: expected 'arrive' to be 'travel' // Object.is equality[39m
+
+Expected: [32m"[7mtra[27mve[7ml[27m"[39m
+Received: [31m"[7marri[27mve"[39m
+
+[36m [2m❯[22m src/engine/orbit/leg-resolution.test.ts:[2m149:28[22m[39m
+    [90m147|[39m     const decision = resolveTravelDecision(PLAN, null, 'encounter', po…
+    [90m148|[39m
+    [90m149|[39m     [34mexpect[39m(decision[33m?.[39mkind)[33m.[39m[34mtoBe[39m([32m'travel'[39m)[33m;[39m
+    [90m   |[39m                            [31m^[39m
+    [90m150|[39m     expect(decision?.kind === 'travel' ? decision.reason : null).toBe(…
+    [90m151|[39m   })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/engine/orbit/leg-resolution.test.ts[2m > [22monly-at-stance 才允许直接收尾[2m > [22m位置到了但朝向歪着 → 不能算抵达
+[31m[1mAssertionError[22m: expected 'arrive' to be 'travel' // Object.is equality[39m
+
+Expected: [32m"[7mtra[27mve[7ml[27m"[39m
+Received: [31m"[7marri[27mve"[39m
+
+[36m [2m❯[22m src/engine/orbit/leg-resolution.test.ts:[2m179:28[22m[39m
+    [90m177|[39m     )[33m;[39m
+    [90m178|[39m
+    [90m179|[39m     [34mexpect[39m(decision[33m?.[39mkind)[33m.[39m[34mtoBe[39m([32m'travel'[39m)[33m;[39m
+    [90m   |[39m                            [31m^[39m
+    [90m180|[39m   })[33m;[39m
+    [90m181|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/engine/orbit/leg-resolution.test.ts[2m > [22m收尾段本身必须连续、可见、直达停靠位[2m > [22m收尾段长度等于真实剩余距离，时长足够看清但不过分拖沓
+[31m[1mError[22m: 应当给出收尾段[39m
+[36m [2m❯[22m src/engine/orbit/leg-resolution.test.ts:[2m193:44[22m[39m
+    [90m191|[39m
+    [90m192|[39m     const decision = resolveTravelDecision(PLAN, u, 'encounter', pose,…
+    [90m193|[39m     [35mif[39m (decision[33m?.[39mkind [33m!==[39m [32m'travel'[39m) [35mthrow[39m [35mnew[39m [33mError[39m([32m'应当给出收尾段'[39m)[33m;[39m
+    [90m   |[39m                                            [31m^[39m
+    [90m194|[39m
+    [90m195|[39m     [35mconst[39m { leg } [33m=[39m decision[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/engine/orbit/leg-resolution.test.ts[2m > [22m收尾段本身必须连续、可见、直达停靠位[2m > [22m收尾段从当前位姿出发、在停靠位结束，且逐帧位移不超过瞬时上界
+[31m[1mError[22m: 应当给出收尾段[39m
+[36m [2m❯[22m src/engine/orbit/leg-resolution.test.ts:[2m208:44[22m[39m
+    [90m206|[39m
+    [90m207|[39m     const decision = resolveTravelDecision(PLAN, u, 'encounter', pose,…
+    [90m208|[39m     [35mif[39m (decision[33m?.[39mkind [33m!==[39m [32m'travel'[39m) [35mthrow[39m [35mnew[39m [33mError[39m([32m'应当给出收尾段'[39m)[33m;[39m
+    [90m   |[39m                                            [31m^[39m
+    [90m209|[39m
+    [90m210|[39m     [35mconst[39m first [33m=[39m [33mSAMPLER[39m[33m.[39m[34msample[39m(decision[33m.[39mleg[33m,[39m [34m0[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m5 failed[39m[22m[2m | [22m[1m[32m5 passed[39m[22m[90m (10)[39m
+[2m   Start at [22m 20:49:47
+[2m   Duration [22m 2.36s[2m (environment 70%, setup 18%, transform 5%, import 4%, tests 1%)[22m
+

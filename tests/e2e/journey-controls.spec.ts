@@ -1286,3 +1286,64 @@ test.describe('P1-B 首次入场中途改道', () => {
     expect(maxSpeed).toBeLessThan(200);
   });
 });
+
+/* ===================== M01-FINAL-CLOSURE：F01 极短航段与改道边界 ===================== */
+
+test.describe('F01 已经在停靠位上时，不允许出现「第二次抵达」', () => {
+  /**
+   * 零长度航段是同一段缺陷最极端的实例：`createOrbitLegFromU()` 返回 null，
+   * 旧实现直接 `completeArrival()`，而 `arrivalWindow.arm()` 会**重新排一次**
+   * 揭晓倒计时——同一颗星被揭晓两遍、祝福被弹第二次。
+   *
+   * 产品交互层现在被状态机短路了（`focus` 同一颗星在 `arrived` 阶段直接返回原状态），
+   * 所以这条用例直接在**真实引擎**上再走一次同一个入口：
+   * 它守的是引擎契约——只要有人绕过状态机（刷新恢复、深链、未来新增的入口），
+   * 就不能把「已经在停靠位」变成一次新的抵达。
+   */
+  test('再次请求同一颗已抵达的星：不重播揭晓、镜头不动、进度不涨', async ({ page }) => {
+    await startJourney(page);
+    await expect(reveal(page)).toHaveAttribute('data-node-id', FIRST);
+
+    const before = await pose(page);
+    expect(before).not.toBeNull();
+    expect(before!.phase).toBe('settled');
+
+    const revealTextBefore = await reveal(page).textContent();
+
+    // 在页面内调真实引擎：`travelTo` 之后连续采样 1.2 秒。
+    // 只要有一帧回到 `igniting`，就说明揭晓被重新排期了。
+    const phases = await page.evaluate(async () => {
+      const stage = (
+        window as unknown as {
+          __MEMORIA_STAGE__?: { getStagePhase: () => string; travelTo: (id: string) => void };
+        }
+      ).__MEMORIA_STAGE__;
+
+      if (!stage) return ['no-stage'];
+
+      stage.travelTo('departure');
+
+      const seen: string[] = [];
+      const startedAt = performance.now();
+      while (performance.now() - startedAt < 1200) {
+        seen.push(stage.getStagePhase());
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      return seen;
+    });
+
+    expect(phases).not.toContain('igniting');
+    expect(phases).not.toContain('flying');
+
+    const after = await pose(page);
+    expect(after!.phase).toBe('settled');
+    // `getPoseSnapshot()` 报的是**渲染后**的机位，CameraRig 的呼吸与指针偏移
+    // 一直在微动，所以这里不能要求逐位相等；要判的是「没有跨场景位移」——
+    // 停靠位之间是 11 个世界单位量级，0.5 足以区分「微动」与「真的跑了」。
+    expect(distance(after!.position, before!.position)).toBeLessThan(0.5);
+    expect(after!.railU).toBe(before!.railU);
+    expect(after!.traveling).toBe(false);
+    expect(await reveal(page).textContent()).toBe(revealTextBefore);
+    await expect(progress(page)).toHaveText('01 / 07');
+  });
+});
