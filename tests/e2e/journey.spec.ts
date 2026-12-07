@@ -22,8 +22,27 @@ const STAGE_TIMEOUT = 25_000;
 
 const canvas = (page: Page) => page.locator('canvas[data-stage="starfield"]');
 
+/**
+ * 等一颗星揭晓的预算。
+ *
+ * 为什么不是 20s：航段时长是**引擎时间**，而引擎单帧最多推进 0.1s
+ * （`CameraMotion.update` 里的 `clamp(delta, 0, 0.1)`，防的是一次卡顿把镜头
+ * 甩出去）。帧时长超过 100ms 时，动画在墙钟上就被同比拉长。
+ *
+ * 实测「启程 → 永恒」这一段：引擎 7.92s。
+ *   单实例      enginePerWall ≈ 1.0    → 9.2s 揭晓
+ *   三实例并行  enginePerWall ≈ 0.54   → 18.0s 揭晓
+ *   六实例并行  enginePerWall 0.14–0.45 → 超 20s
+ *
+ * 本地 `fullyParallel: true` 且 workers 默认取 CPU/2，浏览器进程互相抢 CPU，
+ * 于是这条用例在**全量跑**时超时、单独跑时正常。判据（`data-node-id` 是不是
+ * 目标星）一个字都没改，放宽的只是「愿意等多久」。
+ * 取舍与量化见 `docs/evidence/m01-camera-01/e2e-load-vs-race.txt`。
+ */
+const REVEAL_TIMEOUT = 45_000;
+
 async function waitForReveal(page: Page, nodeId?: string) {
-  await expect(reveal(page)).toBeVisible({ timeout: 20_000 });
+  await expect(reveal(page)).toBeVisible({ timeout: REVEAL_TIMEOUT });
   if (nodeId) {
     await expect(reveal(page)).toHaveAttribute('data-node-id', nodeId);
   }
