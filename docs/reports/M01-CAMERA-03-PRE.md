@@ -5,7 +5,9 @@
 - 模式：DESIGN_ONLY / READ_ONLY（`src/**`、`tests/**`、默认参数、证据文件零改动）
 - 基线：`b4b587e37c52d26cb64d7cff6a7004b9fcc79c10`
 - 本文分支：`fix/m01-camera-03-pre`
-- 分支提交链：`b4b587e` → `93455f1`（首轮三份文档）→ `b217af8`（星名更正）→ 本轮 R1 修订
+- 分支提交链：`b4b587e` → `93455f1`（首轮三份文档）→ `b217af8`（星名更正）
+  → `2671561`（R1 修订主体）→ `1dbb661`（R1 措辞一致性修正，**CI 依据的内容提交**）
+  → 一笔纯文档回填提交（把 `#30` 的结论填回 §1/§11，SHA 见 `git log`）
 - 交付：本文 + `docs/plans/M01-CAMERA-03-PRE.md` + `docs/plans/M01-CAMERA-03-RED-MATRIX.md`
 - 未运行任何 RED 套件；未运行旧 Canary；未改 `main`；未合并；未进 M02
 - 本轮新增：一次**只读基线普查**（42 腿 × 60 fps，用产品自己的 `traceLeg`），
@@ -25,19 +27,27 @@
 | 仓库 | `xiaoyu00615/starlit-koi-birthday` | `git remote -v` → `https://github.com/xiaoyu00615/starlit-koi-birthday.git` | 一致 |
 | 父提交 SHA | `b4b587e37c5…fcc79c10` | `git rev-parse b4b587e…` → 同一 40 位 | 一致 |
 | 远端 `fix/m01-camera-follow` | `b4b587e` | `git ls-remote origin refs/heads/fix/m01-camera-follow` → `b4b587e37c52d26cb64d7cff6a7004b9fcc79c10` | 一致（网络已恢复） |
-| 设计分支 | `fix/m01-camera-03-pre` | 从 `b4b587e` 新建；R1 修订前 HEAD = `b217af8`（本报告 §11 记本轮提交） | 一致 |
+| 设计分支 | `fix/m01-camera-03-pre` | 从 `b4b587e` 新建；R1 的**内容提交** = `1dbb661`（CI 依据）；其上还有一笔**纯文档回填提交**（见 §11 末两行） | 一致 |
 | 工作区 | 干净 | `git status --short` 空 | 一致 |
 | `main` | 未触碰 | `git rev-parse --short main` → `e7193fc` | 未改 |
 | CI Run（基线） | `47759987027` | API 查询：`name=CI`、`head_branch=fix/m01-camera-follow`、`head_sha=b4b587e…`、`run_number=26`、`event=push`、`conclusion=success` | **通过** |
 | CI Run（R1 前的本分支） | `47820289350` | `head_branch=fix/m01-camera-03-pre`、`head_sha=b217af8…`、`run_number=28`、`event=push`、`conclusion=success`；两个 job 逐步骤 `success` | **通过** |
 | 设计分支 HEAD（R1 前） | `b217af8` | `git rev-parse origin/fix/m01-camera-03-pre` → `b217af83482da532df4f3761407a5bbe4586e185` | 一致 |
+| CI Run（R1 后·中间提交） | 应有一次 push 触发 | `47830493968` / `#29` / `head_sha=2671561` / `conclusion=cancelled` | **被 `#30` 以 concurrency 取代**，不作通过依据 |
+| CI Run（R1 后·最终 HEAD） | `conclusion=success` | `47830775220` / `#30` / `head_sha=1dbb661` / `event=push` / `conclusion=success` | **通过** |
+| 设计分支 HEAD（R1 内容提交） | `1dbb661` | `git rev-parse origin/fix/m01-camera-03-pre` → `1dbb661a1e53ae2b71015ee93102813e717e1e4e` | 一致 |
+| 设计分支 HEAD（当前） | 内容提交 + 回填提交 | `1dbb661` 之上还有一笔只改本文件表格文字的提交；**具体 SHA 以 `git log --oneline -1` 为准，不在此自引** | 一致（差异仅本文件） |
 
-CI 的两个 job 逐步骤结论（API `/jobs`）：
+CI 的两个 job 逐步骤结论（`#30`，head `1dbb661`，API `/jobs`）：
 
 | job | 步骤 | 结论 |
 | --- | --- | --- |
-| 类型 / 规范 / 单测 / 构建 | 安装依赖 / 类型检查 / ESLint / 证据安全检查 / Vitest / 生产构建 | 全部 `success`（12 步） |
-| Playwright | 安装 Chromium / 浏览器测试 / 打包已审证据 / 证据安全检查（暂存目录）/ 上传门禁 | 全部 `success`（13 步） |
+| 类型 / 规范 / 单测 / 构建 | 安装依赖 / 类型检查 / ESLint / 证据安全检查 / Vitest / 生产构建 | 全部 `success`（功能步 6 步 + 框架步 6 步 = 12 步） |
+| Playwright | 安装 Chromium / 浏览器测试 / 打包已审证据 / 证据安全检查（暂存目录）/ 上传门禁 | 全部 `success`（功能步 5 步，共 13 步含框架与 `skipped`） |
+
+`#28`（head `b217af8`）与 `#30`（head `1dbb661`）的逐步骤结论**完全一致**，两个 job 都是 `success`。
+`#29`（head `2671561`）被 `#30` 以 concurrency 取代，`conclusion=cancelled`——
+**不作为通过依据**，最终通过依据只有 `#30`。
 
 唯一的 `skipped` 是「上传失败报告」——`m01fc-artifact-gate` 在**成功**时要
 `allow=false`，所以跳过是**设计行为**，不是失败（`.github/workflows/ci.yml:104-111`）。
@@ -456,7 +466,7 @@ const traceSegmented = traceLegs(basePlan, segments, { fps });
 | U-2 | 42 条腿的实际指标 | 本轮只读，不能跑新测试；矩阵已列全，等实现阶段跑 |
 | U-3 | 09 四列修正后的数字 | 依赖 F11 修复，本轮不修 |
 | U-4 | GPU 机器重录录像 | M01-CAMERA-02 遗留；本机 5 fps |
-| U-5 | 完整 CI（GitHub Actions）对本分支 | **R1 前已闭环**：分支已推送，`fix/**` 触发 CI（`.github/workflows/ci.yml:5-9`），`47820289350`（#28，head `b217af8`）= success；本轮修订的 CI 见 §11 |
+| U-5 | 完整 CI（GitHub Actions）对本分支 | **已闭环（含 R1）**：分支已推送，`fix/**` 触发 CI（`.github/workflows/ci.yml:5-9`）；`47820289350`（#28，head `b217af8`）= success，R1 后的 `47830775220`（#30，head `1dbb661`）= success，两个 job 逐步骤全绿（详见 §1 与 §11）。`#29` 被 concurrency 取代，不作为依据 |
 | U-6 | 凭据轮换确认 | `USER_ACTION_UNCONFIRMED` |
 
 **没有阻断项。** 设计不依赖任何未确定的外部条件，可以进入独立复审。
@@ -484,7 +494,7 @@ M docs/reports/M01-CAMERA-03-PRE.md        头 / §1 / §2 / §5 / §6 / §7 / �
 
 **PRE_READY_FOR_REVIEW**
 
-- 基线、父提交、远端、工作区、CI（`47759987027` 基线 + `47820289350` 本分支）已逐项实测；
+- 基线、父提交、远端、工作区、CI（`47759987027` 基线 + `47820289350` 本分支 + R1 的 `47830775220`）已逐项实测；
 - F01–F14 逐条落到源码行号，并给出「正式包可达 / Lab / 量测 / 证据」分级；
   R1 又用实测把 F03 / F05 / F06 / F12 的严重度与结论各改了一次（§2）；
 - S01-B 只读核验确认任务书判断属实，脚本未运行；
@@ -507,7 +517,7 @@ M docs/reports/M01-CAMERA-03-PRE.md        头 / §1 / §2 / §5 / §6 / §7 / �
 | 5 | 42 条航线逐条计算实际巡航窗口，重定预期红点 | RED §2.1（42 行实测）、PRE §2.5 | 「节点严格落在 `(uFrom,uTo)`」→「窗口是 `raw` 空间，过 `ease` 换算」。红点规则改为「窗口 ∩ 锐角档 ≠ ∅」，覆盖 23/24 条（`L-24` 例外）；**名单换掉 4 条**：去掉 L-03 / L-08（实测绿），补上 L-20 / L-41（实测红） |
 | 6 | 出发转身与抵达硬转分别建指标，重算六条短腿 | RED §10（F-01…F-07）、§6（六短腿表）、PRE §4.5 §5.2 N5/N6 | 「末帧对齐」一条 → 出发 `introExcessDeg`（减稳态）+ 抵达 `arrivalSnapDeg`。六条短腿从「全部预期红」改成 **3 红 / 3 绿**，并解释为什么正向短腿反而更糟 |
 | 7 | 统一路径求值函数的变量、单位与数据依赖 | PRE §2.1（12 行符号表）+ §1.3（补 `κ`/`deviation`） | 上一稿写「未启用降速时 `warp` 是恒等」——**错**，实际是 `easeInOutCubic`；`s ≠ raw`。同时钉死「`introEnd` 作用在 `raw` 上」这条最容易搞错的依赖 |
-| 8 | 更新复审报告的 SHA、分支、CI 与 U-5 | 本文头、§1、§6、§11 | 补入 `b217af8` 与 CI `47820289350`（#28，success）；U-5 从「未推送」改为「已闭环」；本轮提交见 §11 |
+| 8 | 更新复审报告的 SHA、分支、CI 与 U-5 | 本文头、§1、§6、§11 | 补入 `b217af8` 与 CI `47820289350`（#28，success）**以及 R1 的 `2671561` / `1dbb661` 与 CI `47830775220`（#30，success）**；U-5 从「未推送」改为「已闭环（含 R1）」；`#29` 的 `cancelled` 如实记入 §11 |
 | 9 | 保留 `0c5b5a8` 为独立未决项 | §1.1、§6 U-1 | 不变。R1 未合并、未丢弃、未 rebase；只在矩阵里继续标注「该修复不在本轮基线」 |
 | 10 | 更新 RED 预期结果与源码依据，仍保持 0 组实际运行 | RED §2.1/§2.2/§2.3/§16 | 期望值来源从「结构推断」改成「实测基线」；§16 追加说明：普查不是 RED，套件仍 **0 组已运行、0 条 RED 已复现** |
 
@@ -562,8 +572,12 @@ M docs/reports/M01-CAMERA-03-PRE.md        头 / §1 / §2 / §5 / §6 / §7 / �
 | --- | --- |
 | 首轮提交 | `93455f1`（三份文档） |
 | 更正提交 | `b217af8`（星名 `witness` → 实有星名） |
-| R1 修订提交 | 见下行（提交后回填） |
-| 远端分支 | `fix/m01-camera-03-pre` |
+| R1 修订提交（主体） | `2671561`（3 files changed，+709 / −269；点态预算、五项分解、42 腿实测） |
+| R1 修订提交（措辞修正） | `1dbb661`（3 files，+7 / −5；去掉「零例外」与 24 条的自相矛盾） |
+| R1 内容提交（CI 依据） | `1dbb661a1e53ae2b71015ee93102813e717e1e4e` |
+| 远端分支 | `fix/m01-camera-03-pre`（本地与远端一致） |
 | R1 前 CI | run `47820289350` / #28 / head `b217af8` / `conclusion = success` |
-| R1 的 CI | 回填（本轮 docs-only，仍会触发 `fix/**` 的 CI） |
+| R1 中间提交的 CI | run `47830493968` / #29 / head `2671561` / `conclusion = cancelled`（被 #30 concurrency 取代，**不作通过依据**） |
+| R1 的 CI（最终依据） | run `47830775220` / #30 / head `1dbb661` / `event = push` / 两个 job 均 `success` |
+| 回填提交 | 只改本文件 §1 / §6 / §8 / §11 的表格文字（把 `#30` 的结论填回来），**不改任何结论**；SHA 见 `git log`，不在本表自引（避免「记录自己的 SHA」的递归） |
 | `main` | `e7193fc`（未触碰） |
