@@ -193,7 +193,16 @@ export class StarfieldStage {
   private readonly travelProbe = new Vector3();
   private readonly projectProbe = new Vector3();
   private readonly previousQuaternion = new Quaternion();
-  private lastDelta = 0;
+  /**
+   * 本帧的角速度（弧度 / 秒），由渲染循环算好，快照只读不写。
+   *
+   * 为什么不在 `getCameraSnapshot()` 里现算：那个方法会被**面板**和**验收采样**
+   * 各调一次，频率还不一样。现算等于「用上一次调用以来的转角 ÷ 单帧时长」——
+   * 面板每两帧才重绘一次，就会把两帧的转角摊到一帧上，读数被放大成两倍。
+   * 实测因此读出 175°/s，而控制器全程贴着 95°/s 上限、从未越界。
+   * 读数本身是指标的一部分，所以它必须和「推进了多少时间」同源。
+   */
+  private frameAngularSpeed: number | null = null;
   private lastMetricsAt = 0;
   private width = 1;
   private height = 1;
@@ -673,9 +682,9 @@ export class StarfieldStage {
     const reading = readOrientation(position, quaternion);
     const travel = this.motion.travelDirection(this.travelProbe);
     const lookError = angleToTarget(reading.forward, position, this.motion.lookAheadTarget);
-    const angular = angularSpeed(this.previousQuaternion, quaternion, this.lastDelta);
-
-    this.previousQuaternion.copy(quaternion);
+    // 只读渲染循环算好的值（见 `frameAngularSpeed`）：这个方法是幂等的，
+    // 面板调多少次都不会把「多久转了多少」摊错。
+    const angular = this.frameAngularSpeed;
 
     return {
       phase: this.getStagePhase(),
@@ -890,8 +899,6 @@ export class StarfieldStage {
     // 揭晓倒计时、呼吸 / 缓动一律不动，画面就是同一帧。
     const frozen = this.isPaused();
     const step = frozen ? 0 : delta;
-    // 角速度要按「推进了多少」算：暂停时步长为 0，读数必须是 null 而不是 0°/s。
-    this.lastDelta = step;
     const announce = this.arrivalWindow.advance(delta, frozen);
 
     const frame = this.motion.update(delta);
@@ -905,6 +912,15 @@ export class StarfieldStage {
     });
 
     this.scene.update(this.arrivalWindow.now, step, this.camera.position);
+
+    // 角速度在这里算，因为它需要「这一帧推进了多少时间」——那个量只有渲染
+    // 循环知道。暂停时 step 为 0，读数是 null 而不是 0°/s：没走时间就没有速度。
+    this.frameAngularSpeed = angularSpeed(
+      this.previousQuaternion,
+      this.camera.quaternion,
+      step,
+    );
+    this.previousQuaternion.copy(this.camera.quaternion);
 
     if (frame.arrived && this.pendingArrival) {
       this.completeArrival(this.pendingArrival);
