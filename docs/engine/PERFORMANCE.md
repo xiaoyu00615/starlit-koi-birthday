@@ -16,6 +16,7 @@
 | 反复进出旅程 10 次后的 canvas 数 | **1** | 不累积 | 达标 |
 | 反复进出旅程 10 次后的 rAF 增量 | **≤ 基线 + 30** | 不重复创建循环 | 达标 |
 | 飞行 / 抵达每帧新建 `Vector3` | **0**（§3.3.1） | 0 | 达标 |
+| 朝向求解每帧新建对象（M01-CAMERA-01 四层） | **0**（§3.3.3） | 0 | 达标 |
 | 抵达窗口每帧分配 | **0**（§3.3.2） | 0 | 达标 |
 
 环境：本地 `vite preview`（生产构建），Chrome（Playwright `channel: 'chrome'`），Windows。
@@ -143,6 +144,36 @@ advance(delta, frozen) {
 
 ---
 
+## 3.3.3 朝向求解的每帧开销（M01-CAMERA-01）
+
+朝向从「一次 `slerpQuaternions`」变成四层结构之后，每帧多做了这些事：
+
+| 步骤 | 每帧成本 | 分配 |
+| --- | --- | --- |
+| 前视距离（一次乘法 + 两次 clamp） | 常数 | 0 |
+| 弦角限幅 | 直线航段一次夹角比较即返回；超限时二分 **6 次** `railPointAt` | 0（scratch 复用） |
+| 平行传输 + 显式上方向建基 | 1 次最小弧 + 1 次正交化 + 1 次 `setFromRotationMatrix` | 0（矩阵/四元数常驻） |
+| 阻尼 | 1 次 `slerp` | 0 |
+| 融合 | 至多 2 次 `slerp` | 0 |
+| 硬限速 | 1 次 `angleTo` + 至多 1 次 `slerp` | 0 |
+
+所有工作向量与四元数都是模块级或实例级 scratch，`solve()` 的输出默认写进调用方传进来的
+`this.quaternion`。**唯一会分配的分支**是超限时进入二分循环，而那里面也只调
+`OrbitSampler.railPointAt(u, out)`（零分配实现，见 §3.3.1）。
+
+**没有为这一层单独测耗时**，如实记在这里：它每帧只做几次四元数运算与至多 6 次曲线取点，
+量级远低于一次 draw call；把它单独计时得到的抖动比信号本身大，写进门禁只会制造噪声。
+能证明的是**分配为 0**——这一点由代码结构保证（scratch 复用 + `out` 参数），
+不需要靠计时去发现回归。
+
+> 真正值得记的是**帧时间会被渲染与录制压到 20fps**，而 `CameraMotion.update()` 第一行把
+> `delta` 夹在 `[0, 0.1]`（防的是一次卡顿把镜头甩出去）。帧时长超过 100ms 时，动画在墙钟上
+> 被同比拉长：引擎时间 8.5 秒的一段飞行，在 6 实例并行的 Playwright 里能跑成 30 秒以上。
+> 因此所有「等它飞完」的预算都必须按**引擎时间**折算，不能拍一个墙钟秒数——
+> 详见 `docs/evidence/m01-camera-01/e2e-load-vs-race.txt`。
+
+---
+
 ## 4. 降级路径
 
 | 场景 | 行为 |
@@ -199,6 +230,31 @@ node scripts/m01r12-metrics.mjs
 
 > **种子不能漏**：`VITE_JOURNEY_SEED` 决定路线顺序，漏了它第二颗星就不是 `encounter`，
 > 证据脚本会在断言里直接报出真实 id；`VITE_EXPOSE_STAGE` 只影响调试入口是否挂到 `window`。
+
+**镜头朝向证据（M01-CAMERA-01 / 阶段 E，可再生）**：
+
+```bash
+# 1) 两份构建：当前树与「退回旧朝向」的对照组（后者用 legacy-camera.patch 打上再构建）
+VITE_JOURNEY_SEED=20260421 VITE_EXPOSE_STAGE=1 npm run build   # → 当前实现
+VITE_JOURNEY_SEED=20260421 npm run build                       # → 体验版（不含 Camera Lab）
+
+# 2) 每个镜头一段录像：--mode technical 带 Camera Lab 与调试叠加，--mode experience 是纯体验版
+node scripts/m01camera-footage.mjs --dist artifacts/footage/dist-new --port 4181 \
+  --out docs/evidence/m01-camera-01/videos/new/experience --mode experience
+
+# 3) 逐帧快照 → 每镜头可比较指标（时长 / 前视峰 / 航向峰 / 角速度峰 / 末帧对齐）
+node scripts/m01camera-acceptance.mjs --results test-results/playwright-results.json \
+  --label new --out docs/evidence/m01-camera-01/data/new-real-route.json
+```
+
+> 采集必须 `video: 'off'`——Playwright 开着录像会把页面压到约 20fps，
+> 采到的角速度与速度全是被录制拖慢之后的数。录像另开一轮，只用来给人看。
+
+> **端口要核**：同时挂着好几个 `vite preview` 时，很容易量到上一次的构建。
+> 判断方法是抓一次 `index-*.js` 的 hash 与 `dist` 对账，而不是信任端口号。这一轮就因此量错过一次
+> ——旧实现读出了新实现的数（08 段 124.3° vs 123.71°，几乎相同，正是可疑的地方），
+> 换成正确端口后才是 156/180°/s 的越界值。过程与结论写在
+> `docs/reports/M01-CAMERA-01.md`。
 
 验收截图与实测数字的记录文件：`docs/evidence/m01/`（M01-R1）、`docs/evidence/m01-r11/`（M01-R1.1）与
 `docs/evidence/m01-r12/`（M01-R1.2，含 `evidence.json` 原始采样、`metrics.json` 汇总、两段 webm）。

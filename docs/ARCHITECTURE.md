@@ -88,7 +88,10 @@ src/
 │   └── stage/JourneyStage.tsx       三维舞台装配点（M01）：旅程状态 → 引擎，唯一 import engine 的业务侧代码
 ├── engine/
 │   ├── math/                        easing（缓动）/ vector（方向、球面插值、lookRotation）
-│   ├── camera/                      CameraConfig / CameraMotion / CameraRig
+│   ├── camera/                      CameraConfig（参数 + 可调范围）/ CameraMotion（位姿与时长的唯一控制器）
+│   │                                / CameraLookAhead（动态前视）/ CameraOrientation（标架 + 融合 + 限速）
+│   │                                / CameraRotation（旋转数学）/ CameraTelemetry（量测口径）/ CameraRig
+│   │                                / CameraLab（参数校验，不进生产包）/ CameraDebugGeometry（调试叠加几何）
 │   ├── orbit/                       OrbitPlan（唯一轨道曲线 + 停靠位）/ OrbitSampler（伴轨偏移）/ OrbitRenderer（可见星轨）
 │   ├── nodes/                       StarNodeConfig（视觉参数）/ StarNodeInteraction（投影+命中）/ StarNodeRenderer
 │   ├── particles/                   近景微粒（ParticleConfig / ParticleField / StarPointMaterial）
@@ -100,7 +103,7 @@ src/
 │   │   ├── data/                    七颗星数据、祝福模板注册表、路线生成、祝福抽取（全部纯函数）
 │   │   ├── state/                   reducer + 选择器（进度的唯一来源是 visited）/ sessionStorage 存档 / 种子 / Context + Provider
 │   │   ├── audio/                   AmbientAudioController + useAmbientAudio
-│   │   └── components/              JourneyHud / NodeReveal / CompletionPanel / JourneySkipped / AudioToggle / SpeedVeil
+│   │   └── components/              JourneyHud / NodeReveal / CompletionPanel / JourneySkipped / AudioToggle / SpeedVeil / CameraLabPanel（仅开发模式挂载）
 │   ├── gift/cardCode.ts             NFC 卡码解析（纯函数，M08 复用）
 │   └── auth/AuthPreviewPanel.tsx    M04 能力预告面板
 └── shared/
@@ -257,6 +260,30 @@ selectCanComplete = visited.length === order.length（七颗全亮才允许完�
 
 真实浏览器读数见 `docs/evidence/m01-final-closure/fallback-clock.json`；四个变异探针见 `e01-mutation-probes.json`。
 
+### D15 · 镜头朝向来自路径，不来自两端姿态（M01-CAMERA-01）
+
+一段飞行的朝向由**每帧的动态前视目标**决定：先算「这一刻该看向路前方的哪一点」（`CameraLookAhead`），
+再用最小弧搬运上方向建出路径标架（`CameraOrientation`），最后叠两段融合、阻尼与硬限速。
+
+被替换的做法是「起点姿态 → 终点姿态」的整段球面插值。它的问题不是参数没调好，而是**信息不足**：
+输入端只有两个姿态，路径中段怎么拐根本不在输入里。真实航线上相邻节点方向差 43°–151°，
+于是观感是「一直保持一个视角，偶尔到站才转一下」——这正是本阶段要消除的现象。
+
+代价与约束（都是硬的）：
+
+1. **航段时长会被转角改写**。转身需要时间，短航段上「位置几乎不动却要转 90°」只能延长时长，
+   延长量与原因记在 `DurationAdjustment`（`base` / `actual` / 三段转角 / `capped`）。实测 10 段里
+   3 段撞到上限（`capped: true`），最长从 3.40s 延长到 8.50s。
+2. **融合窗口由时长算出**，不是写死的进度百分比。验收要用 `blendWindows` 切巡航段，
+   否则会把「出发时正在回头」算成「方向跟不住」。
+3. **角速度有硬上界 95°/s**，折角上会饱和滞后（见 §8）。这是可观测、可解释的已知限制，
+   不允许用放宽阈值的方式消化。
+
+`CameraRotation.test.ts` / `CameraLookAhead.test.ts` / `CameraOrientation.test.ts` /
+`CameraContinuity.test.ts` / `CameraRouteAcceptance.test.ts` 五套 73 例守住它；
+四项变异探针（退回 slerp / 漏反向符号 / 查世界向上 / 门禁假绿）都在
+`docs/evidence/m01-camera-01/mutation-probes.md` 里留了首次失败原文。
+
 ## 4. 渲染引擎（M01 实际形态）
 
 ```text
@@ -269,6 +296,10 @@ StarfieldStage（门面：唯一对外的引擎对象）
 ├── OrbitPlan            唯一一条轨道曲线 + 七颗星的停靠位 + 入场引导线（可见星轨与摄像机共用）
 ├── OrbitSampler         轨道取位：轨道点 + 伴轨偏移（偏移量可测、有上界）
 ├── CameraMotion         时间驱动的位姿控制器（纯数学，可脱离 WebGL 测试）
+├── CameraLookAhead      动态前视：这一刻该看向路前方的哪一点（纯几何）
+├── CameraOrientation    朝向求解：平行传输标架 → 两段融合 → 阻尼 + 硬限速
+├── CameraRotation       旋转数学底座：最小弧 / 显式上方向建基 / 帧率无关阻尼 / 单步限速
+├── CameraTelemetry      量测口径：视线夹角 / 航向夹角 / 角速度 / 滚转探针
 ├── CameraRig            把位姿写进 PerspectiveCamera + 呼吸 / 指针视差
 ├── ArrivalWindow        抵达窗口的可冻结时钟（点亮 / 揭晓倒计时 / 呼吸缓动的唯一时间源）
 └── StarfieldLifecycle   rAF 循环、delta 夹紧、可见性暂停、画质调度
@@ -286,7 +317,9 @@ StarfieldStage（门面：唯一对外的引擎对象）
 
 1. Three.js 的 `Scene` / `Renderer` / `Camera` 只在 `engine/` 内出现（见 D10）。
 2. 任何动画都必须响应「减少动效」：偏好由 `app/layouts/RootLayout` 读取后以 `reducedMotion` 属性传入 `JourneyStage`，再传给舞台。**引擎层不得自行调用 `useMotionPreference()`**（见 §1.1）。
-3. 性能预算与实测见 `docs/engine/PERFORMANCE.md`；镜头参数与连续性论证见 `docs/engine/CAMERA-MOTION.md`；视觉方向见 `docs/design/M01-VISUAL-SPEC.md`。
+3. 性能预算与实测见 `docs/engine/PERFORMANCE.md`；镜头参数与连续性论证见 `docs/engine/CAMERA-MOTION.md`；
+   朝向四层结构（前视 / 标架 / 融合 / 限速）的取舍与数值证明见 `docs/engine/CAMERA-ORIENTATION.md`；
+   开发模式调参面板见 `docs/dev/CAMERA-LAB.md`；视觉方向见 `docs/design/M01-VISUAL-SPEC.md`。
 4. 遥测字典义必须诚实（M01-R1.2）：`railOffset` 报的是镜头到轨道参考点的**实测距离**（抵达 7.09–7.21、中段 3.38），入场段没有主轨道参考位置时为 `null` 而不是 `0`；速度上限叫 `maxMeanSpeed`（平均），瞬时上界是 `instantaneousSpeedLimit() = 3 × maxMeanSpeed`。名字和数值对不上，验收就会在错误的量上签字。
 
 > `engine/starfield/StarfieldLayer.tsx`（M00 的 DOM 星层）仍然保留，作为不支持 WebGL 时的静态底。
@@ -334,7 +367,8 @@ services/
 | 组件 / 路由 | Vitest + jsdom + Testing Library | 全部路由渲染、404、深层参数、前进后退、`document.title` | `tests/*.test.tsx` |
 | 浏览器 | Playwright（Chromium） | 真实直达、刷新、导航历史、4 个断点无横向滚动；M01 追加 30 条旅程用例（含 WebGL 降级、减少动效、无音乐、七颗走完、触摸、**暂停 / 继续 / 跳过、任意顺序探索的进度、无悬停点击、反复进出无泄漏**） | `tests/e2e/` |
 
-规模（M01-FINAL-CLOSURE）：**30 个单测文件 / 432 条用例**，**90 条 Playwright 用例**（Chromium，桌面与移动视口模拟；真机未执行）。
+规模（M01-CAMERA-01）：**38 个单测文件 / 553 条用例**，**97 条 Playwright 用例**（Chromium，桌面与移动视口模拟；真机未执行）。
+其中镜头朝向相关 5 个文件 / 73 例；E2E 里 10 颗镜头 × 两种构建形态的证据采集见 `tests/e2e/camera-footage.spec.ts`。
 
 > 引擎层的可测性有一条硬约束：`.tsx` 无法被 `node:test` 风格的纯数学测试 import（无 JSX 变换），
 > 所以凡是需要数值断言的逻辑都必须先抽成 `.ts` 纯模块（例：`OrbitPlan.ts` / `OrbitSampler.ts` / `CameraMotion.ts` / `StarNodeInteraction.ts` / `journey-machine.ts`）。
@@ -358,4 +392,9 @@ services/
 - `engine/starfield/StarfieldLayer.tsx`（DOM 星层）与 Three.js 引擎并存：前者是 M00 遗留的静态底，只在 WebGL 不可用时可见。两套星空的观感并不完全一致。
 - 场景包 575 kB（gzip 145 kB）未进一步拆分；three.js 占了绝大部分，见 `docs/engine/PERFORMANCE.md` §2。
 - 帧率数据来自单机 Chrome，不代表低端真机下限。
+- **折角处镜头会饱和滞后**（M01-CAMERA-01）：固定种子路线在 `eternity` / `fortune` / `courage`
+  有 151.5° / 146.4° / 104.8° 三个折角，一段 8.5 秒的反向飞行连续拐过它们需要 652–2152°/s，
+  而角速度上限是 95°/s。结果是最长约 1 秒偏离航线 40° 以上。放宽时长到 50 秒仍有 52° 滞后，
+  因此这不是调参能解决的问题；修法在路线与行程层（减小折角 / 把跨三节点的反向拆成三段）。
+  量化见 `docs/evidence/m01-camera-01/data/reverse-hairpin.txt`。
 - 没有错误上报、没有 i18n、没有 PWA、没有真实认证与数据库。这些都不在 M01 范围内。

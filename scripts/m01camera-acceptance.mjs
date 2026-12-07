@@ -65,9 +65,12 @@ const NODES = {
 /** 桌面构图偏移（`CAMERA_TUNING.desktopLookOffset`）：抵达时视线落在星体旁边一点点。 */
 const DESKTOP_LOOK_OFFSET = [-1.35, -0.28, 0];
 
-/** 镜头节点顺序（与种子 20260421 的路线一致）。 */
-const ROUTE = ['departure', 'encounter', 'eternity', 'wish', 'fortune', 'courage', 'guardian'];
-
+/**
+ * 每颗镜头的目标星：只用来算「抵达构图误差」。
+ *
+ * 起点、目标与落位都由 `camera-acceptance.spec.ts` 决定，这里不重复维护
+ * 一份路线顺序——两处定义迟早会对不上，而它一错就是「量错了星」。
+ */
 const SHOT_TARGET = {
   '01-entry': 'departure',
   '02-departure-encounter': 'encounter',

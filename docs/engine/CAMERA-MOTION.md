@@ -6,6 +6,8 @@
 
 **M01-R1.2 追加三件事**：抵达阶段被拆成「飞行 / 点亮 / 已揭晓」三段并各自有冻结语义（`ArrivalWindow`）；`railOffset` 从恒为 0 的占位值改成真实测距；首页入场段不再是一条零长度假轨段，而是一段**被画出来**的引导线。
 
+**M01-CAMERA-01 换掉了朝向的来源**：镜头不再插值「起点姿态 → 终点姿态」，而是每帧看向**路的前方**（动态前视 + 平行传输标架 + 有界角速度 + 帧率无关阻尼）。第 4.4 / 4.5 两节记录的是**旧方案**被数值打回的过程，结论仍然有效（它们解释了为什么最终没有走「视线 slerp」那条路），但现行实现见 **第 9 节**与 `docs/engine/CAMERA-ORIENTATION.md`。
+
 代码位置：
 
 | 文件 | 职责 |
@@ -13,11 +15,16 @@
 | `src/engine/orbit/OrbitPlan.ts` | **唯一**轨道曲线 + 每颗星的停靠位 + 逐段轨段几何 + 入场引导线 |
 | `src/engine/orbit/OrbitSampler.ts` | 轨道取位：`轨道点 + 伴轨偏移`（偏移量可测、有上界） |
 | `src/engine/orbit/OrbitRenderer.ts` | 把同一条曲线画成可见星轨，并高亮当前激活轨段 / 入场引导线 |
-| `src/engine/camera/CameraConfig.ts` | 全部可调参数（`CAMERA_TUNING`、`COMPANION` 的输入） |
+| `src/engine/camera/CameraConfig.ts` | 全部可调参数（`CAMERA_TUNING`、可调范围 `CAMERA_TUNING_BOUNDS`） |
 | `src/engine/camera/CameraMotion.ts` | 时间驱动的位姿控制器（唯一会改变镜头位置的地方） |
+| `src/engine/camera/CameraLookAhead.ts` | 动态前视：决定「这一刻该看向哪里」（纯几何） |
+| `src/engine/camera/CameraOrientation.ts` | 朝向求解：平行传输标架 + 两段融合 + 阻尼 + 限速 |
+| `src/engine/camera/CameraRotation.ts` | 旋转数学：最小弧、显式上方向建基、帧率无关阻尼、单步限速 |
+| `src/engine/camera/CameraTelemetry.ts` | 读数口径：视线夹角、航向夹角、角速度、滚转探针 |
 | `src/engine/camera/CameraRig.ts` | 把位姿写进 `PerspectiveCamera`，并叠加呼吸 / 视差 |
+| `src/engine/camera/CameraLab.ts` | 开发模式参数工作台的序列化 / 校验（不进生产包） |
 | `src/engine/starfield/ArrivalWindow.ts` | **抵达窗口的可冻结时钟**（点亮 / 揭晓倒计时 / 呼吸缓动的唯一时间源） |
-| `src/engine/starfield/StarfieldStage.ts` | 门面：把「飞行冻结」与「抵达窗口冻结」合成一个 `isPaused()`，并对外报 `phase` |
+| `src/engine/starfield/StarfieldStage.ts` | 门面：把「飞行冻结」与「抵达窗口冻结」合成一个 `isPaused()`，并对外报 `phase` / `getCameraSnapshot()` |
 | `src/app/stage/JourneyStage.tsx` | 装配点：旅程状态 → `travelTo / pauseTravel / resumeTravel / snapTo` |
 
 ---
@@ -443,3 +450,100 @@ pauseTravel() { this.motion.isTraveling ? this.motion.pause() : this.arrivalWind
 页面上的任何交互都必须走 `travelTo`。这条纪律由 `JourneyStage` 的状态接线保证：`phase === 'arrived'` 才 `snapTo`，`phase === 'traveling'` 一律 `travelTo`。
 
 暂停 / 恢复不在这张名单里——它们不改变位姿，只冻结时钟。
+
+---
+
+## 9. M01-CAMERA-01：朝向来自「路的前方」，不是两端插值
+
+### 9.1 被换掉的是什么
+
+M01 到 M01-FINAL-CLOSURE 为止，一段飞行的朝向是**整段起终点四元数球面插值**：
+
+```ts
+this.quaternion.slerpQuaternions(this.startQuaternion, this.endQuaternion, smoothstep(0.05, 0.95, raw));
+```
+
+它满足 4.4 / 4.5 那两次打回留下的全部约束（角速度只由两端夹角决定、没有世界向上、
+没有双缓动叠峰），但它对**路径中段的曲率一无所知**。真实路线上相邻节点方向差
+43°–151°，一段飞行只转「起点朝向 → 终点朝向」这一个角，于是观感是
+「一直保持一个视角，偶尔到站才转一下」——这正是 M01-CAMERA-01 要消除的现象。
+
+量化对照（固定种子 20260421，同一份采集脚本，`docs/evidence/m01-camera-01/data/comparison.txt`）：
+
+| 指标 | 旧（起终点插值） | 新（动态前视） |
+| --- | --- | --- |
+| 正向航段巡航前视峰 | 12°–65° | 0.7°–18.4° |
+| 镜头偏航 / 路径偏航（跟随比） | 0.11–1.67 | 0.53–1.11 |
+| 角速度峰 | 156 / 180 °/s（**越过 95 上限**） | 95.1 °/s（恒不越界） |
+| 抵达构图误差 | 0.4–0.6° | 0.4–0.6°（没动） |
+
+旧版跟随比大于 1 的那几段（1.59 / 1.67）就是**过度转向**：转得比路还多。
+断点出现在 3.4 秒的固定时长上——它必须在那点时间里转完两端夹角，只好冲过头。
+
+### 9.2 新的四层结构
+
+```
+位置（不变）      OrbitSampler：轨道点 + 伴轨偏移
+   ↓
+① 前视目标        CameraLookAhead.resolveLookAhead()
+                  看「路前方 distance 处的点」，反向取 -切向，弦角超 22° 就收回
+   ↓
+② 路径标架        CameraOrientation.solve()
+                  最小弧搬运上方向（不查世界向上）→ 显式上方向建基
+   ↓
+③ 两段融合        出发：当前真实视角 → 标架（introEnd）
+                  抵达：标架 → 目标构图（outroStart）
+   ↓
+④ 阻尼 + 限速     dampingWeight(λ, dt) 指数收敛 + stepTowards 单帧步长上限
+```
+
+四层各自的取舍与数值证明在 `docs/engine/CAMERA-ORIENTATION.md`，本文只记三件
+与 `CameraMotion` 直接相关的事：
+
+**（a）时长会被「转身需要多少度」改写。** 干净的几何时长（弧长 / 巡航速度，
+夹在 1.5–3.4 秒）只是下界。出发融合、巡航累计、抵达融合三处的转角各按
+95°/s 折算成秒，加起来超过几何时长就延长，上限是 2.5 倍或 8 秒。
+结果记在 `DurationAdjustment` 里（`base` / `actual` / 三段转角 / `capped`），
+**`capped: true` 是「这一段拐不过来」的如实记录，不是异常**。
+
+**（b）融合窗口由时长算出，不是写死百分比。** `blendWindows = { introEnd, outroStart }`
+随段长变化（实测 0.03–0.36 与 0.46–0.86）。验收要用它切「巡航段」——
+写死 0.18–0.82 会把反向航段的 180° 转身算进方向跟随里，于是「跟不住」其实是
+「正在回头」。
+
+**（c）末帧对齐是量出来的，不是转出来的。** 抵达时把姿态对齐到精确解，
+对齐的幅度记进 `arrivalSnapAngle`；判据是它必须小于一帧的限速步长
+（60fps 下 1.58°）。实测各段 ≤ 0.18°。
+
+### 9.3 已知限制：折角处会饱和滞后
+
+固定种子路线在 `eternity` / `fortune` / `courage` 有 151.5° / 146.4° / 104.8° 三个折角。
+一段 8.5 秒的反向飞行要连续拐过它们，需求角速度 652–2152°/s，而上限是 95°/s。
+于是镜头贴着上限滞后，最长约 1 秒偏离航线 40° 以上。
+
+这一条**不能靠调参消除**：把时长上限放到 50 秒仍有 52° 滞后。
+降级办法（改路线折角 / 把跨三节点的反向拆成三段）都属于路线与行程层。
+量化与取舍见 `docs/evidence/m01-camera-01/data/reverse-hairpin.txt`，
+报告里列在「已知限制」一节。
+
+### 9.4 新增 / 变更的参数
+
+| 参数 | 值 | 说明 |
+| --- | --- | --- |
+| `lookAhead.base` | 6.5 | 基础前视距离（≈ 一个停靠后撤距离） |
+| `lookAhead.speedGain` | 0.32 | 速度 × 该系数加到前视距离上（秒） |
+| `lookAhead.min` / `max` | 3.5 / 16 | 前视距离硬边界 |
+| `lookAhead.maxChord` | 0.384 rad ≈ 22° | 视线与瞬时切向允许的最大提前量 |
+| `orientation.maxTurnRate` | 1.66 rad/s ≈ 95°/s | 硬性角速度上限 |
+| `orientation.damping` | 7 /s | 指数收敛速度（帧率无关写法） |
+| `orientation.introMin` / `introMax` | 0.28 / 3.4 s | 出发融合窗口 |
+| `orientation.outroMin` / `outroMax` | 0.32 / 2.6 s | 抵达融合窗口 |
+| `orientation.minCruise` | 0.55 s | 两段融合之间至少保留的巡航时间 |
+| `TURN_DURATION_FACTOR` | 2.5 | 因转身延长的时长上限（倍数） |
+| `MAX_TURN_DURATION` | 8 s | 因转身延长的绝对上限 |
+| `BLEND_PEAK_RATE` / `BLEND_TURN_MARGIN` | 1.5 / 1.15 | smoothstep 导数峰值 + 余量，把均值口径换成瞬时口径 |
+| `MIN_CHORD_ARC` | 0.6 | 弦角限幅二分时的最短弧长 |
+
+调整这些之后必须重跑 `CameraRotation` / `CameraLookAhead` / `CameraOrientation` /
+`CameraContinuity` / `CameraRouteAcceptance` 五套，并重拍
+`docs/evidence/m01-camera-01/videos/` 下的技术版录像。
