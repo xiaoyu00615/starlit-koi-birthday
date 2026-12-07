@@ -675,8 +675,12 @@ M docs/reports/M01-CAMERA-03-PRE.md        R1: 头 / §1 / §2 / §5 / §6 / §7
 | 回填提交（R1） | `1f8df31`（只改表格文字，把 `#30` 的结论填回来，不改任何结论） |
 | **R2 分支** | `fix/m01-camera-03-pre-r2`（从 `1f8df31` 起） |
 | **R2 修订提交** | `039f95daeb3ca51287ec81c9a96428b0ef314ea3`（3 files changed，+886 / −276；契约收口） |
-| **R2 的 CI** | run `47842698119` / #32 / head `039f95d` / `event = push` / `conclusion = success` |
-| R2 回填提交 | 只改本文 §9.2 的撤回说明、§11 的这两格，以及 PRE §3.1 的量纲（**不改结论**）；SHA 见 `git log` |
+| **R2 的 CI（内容提交）** | run `47842698119` / #32 / head `039f95d` / `event = push` / `conclusion = success` |
+| R2 回填提交 | `ccfaca8`（只改本文 §9.2 的撤回说明、§11 的 SHA/CI 两格，以及 PRE §3.1 的 `λ` 量纲；**不改任何结论**） |
+| R2 回填的 CI | #33 / head `ccfaca8` / `conclusion = success` |
+| R2 行数修正 | `e672cec`（把 §11 的 `+887` 改成 `+886`，以 `git show --stat` 为准） |
+| R2 行数修正的 CI | #34 / head `e672cec` / `conclusion = success` |
+| 记录本表这一笔 | 纯文档、只补上面三行；**它自己的 CI 不在本表记录**（否则每次记录都会再触发一次，无限递归）。规则：**以远端 HEAD 的 run 为准**，`git rev-parse @{u}` 取 SHA，再到 Actions 页面看该 SHA 的 run |
 | `main` | `e7193fc`（未触碰） |
 
 ---
