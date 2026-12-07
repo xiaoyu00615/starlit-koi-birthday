@@ -296,10 +296,10 @@ d36360d feat(camera-lab): 调试方向线长到 26 个世界单位，视频里�
 | `npm run typecheck` | pass（`tsconfig.json` + `tsconfig.node.json`） |
 | `npm run lint` | pass（0 warning） |
 | `git diff --check` | clean |
-| `npm run evidence:check` | 扫描 39 个文本文件 / 跳过 80 个超大或二进制，**0 命中** |
+| `npm run evidence:check` | 扫描 40 个文本文件（含本报告）/ 跳过 80 个超大或二进制，**0 命中** |
 | `npm test` | **38 文件 / 553 passed / 0 failed** |
 | `npm run build` | pass（`index` 361.76 kB / `JourneyStage` 598.82 kB，gzip 116.02 / 151.90）；156 模块；`dist/` 0 处 `camera-lab` |
-| `npm run test:e2e` | **97 passed / 0 failed / 20 skipped**（5m19s）—— 跳过的 20 条是 `camera-footage.spec.ts` 的证据采集用例，它们要求 `CAMERA_FOOTAGE=1` 与外部 `vite preview`，在常规门禁里按设计跳过，不参与计数 |
+| `npm run test:e2e` | **97 passed / 0 failed / 20 skipped**（5m19s）；总数 117 = 97 + 20。跳过的 20 条是证据专用用例（`camera-acceptance` 10 条需 `CAMERA_ACCEPTANCE=1`、`camera-footage` 10 条需 `CAMERA_FOOTAGE=1`），常规门禁里按设计跳过 |
 
 ### 7.3 E2E：两处超时，为什么都判「环境负载」而不是「产品竞态」
 
@@ -401,4 +401,38 @@ d36360d feat(camera-lab): 调试方向线长到 26 个世界单位，视频里�
 
 ## 11. GitHub Actions
 
-<!--ACTIONS-->
+分支 `fix/m01-camera-follow` 推送后**自动触发**（`ci.yml` 的 `on.push` 覆盖 `fix/**`；
+本轮**没有开 PR**，所以只有 `push` 事件，没有 `pull_request` 事件）。
+
+| 项 | 值 |
+| --- | --- |
+| 运行 | **47742417932**，事件 `push`，整轮 **success** |
+| 头部 SHA | `6f79d95ff6759800ebf32612efdd73ce3d50f767`（= 最终代码 SHA `0627862` + 本报告） |
+| 创建 → 结束 | `2026-12-07T03:26:37Z` → `2026-12-07T03:33:54Z`（约 7 分 17 秒） |
+| 链接 | https://github.com/xiaoyu00615/starlit-koi-birthday/actions/runs/47742417932 |
+
+| Job | 区间 | 耗时 | 结论 |
+| --- | --- | --- | --- |
+| 类型 / 规范 / 单测 / 构建 | `03:26:41Z → 03:27:31Z` | 50s | **success** |
+| Playwright | `03:27:34Z → 03:33:53Z` | 6m19s | **success** |
+
+质量 job 的步骤里，**本轮新增的两道门禁确实在 CI 上跑过**：
+`证据安全检查`（`npm run evidence:check`，扫已入库的 40 个文本文件，含本报告）success，
+`生产构建`（`npm run build`，156 模块、无 Camera Lab）success。
+
+Playwright job 的步骤链与阶段 A 的设计一致：
+
+| 步骤 | 结论 | 说明 |
+| --- | --- | --- |
+| 浏览器测试 | success | `workers: 1`（CI 上不并行，所以不受 §7.3 的墙钟拉伸影响） |
+| 打包已审证据 | success | 先脱敏再按白名单分类，二进制不进暂存目录 |
+| 证据安全检查（暂存目录） | success | 扫的是**暂存目录**，不是原始输出目录 |
+| 上传门禁 | success | 四项条件（browser / sanitize / scan / manifest）显式求值 |
+| 上传失败报告 | **skipped** | 门禁 `allow=false`（没有失败报告可传），符合失败关闭设计 |
+
+> 「上传失败报告」被跳过不是漏配：它只在 `steps.gate.outputs.allow == 'true'` 时才跑，
+> 而常规全绿时本来就没有失败报告可传。真正要防的是旧写法 `if: failure()`——
+> 那会在**扫描失败**时也成立，把扫描器刚判定不安全的文件传上去。
+
+本报告自身的提交是 docs-only，会再触发一次同分支的运行；那次运行与上面的代码树只差
+本文件的文字，不改变任何结论。
