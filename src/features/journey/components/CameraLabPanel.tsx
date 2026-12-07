@@ -179,6 +179,9 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
       {
         // 镜头自己投影不出自己，主点就是它在屏幕上的位置。
         anchor: [width / 2, height / 2],
+        // 26 个世界单位 ≈ 两倍前视距离：方向线要长出「前视目标」那一点，
+        // 否则三条方向线会挤在画面中心的一小块里，视频里看不出谁朝哪。
+        forwardLength: 26,
         showPath: flags.path,
         showTravel: flags.travel,
         showLook: flags.look,
