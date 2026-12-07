@@ -1,0 +1,34 @@
+{
+  "note": "现状（单段、等速缓动）在 08 / 09 上的实测指标。判据：峰 ≤ 30°、均值 ≤ 15°、超 40° 持续 ≤ 0.2s。",
+  "legs": [
+    {
+      "kind": "leg-baseline",
+      "leg": "08",
+      "from": "guardian",
+      "to": "wish",
+      "arc": 67.95,
+      "samples": 1201,
+      "duration": 8,
+      "capped": true,
+      "cruiseMaxLook": 131.7,
+      "cruiseOver40": 1.07,
+      "maxDemand": 5558,
+      "maxActual": 95.1
+    },
+    {
+      "kind": "leg-baseline",
+      "leg": "09",
+      "from": "courage",
+      "via": "guardian@0.25",
+      "to": "eternity",
+      "startProgress": 0.255,
+      "startU": 0.8901,
+      "arc": 65.92,
+      "duration": 8,
+      "capped": true,
+      "cruiseMaxLook": 104,
+      "cruiseOver40": 0.78,
+      "maxDemand": 4043
+    }
+  ]
+}

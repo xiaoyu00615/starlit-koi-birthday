@@ -1,0 +1,258 @@
+import { Vector3 } from 'three';
+
+import { clamp, easeInOutCubic } from '../math/easing';
+import type { OrbitLeg } from '../orbit/OrbitPlan';
+import type { OrbitSampler } from '../orbit/OrbitSampler';
+import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
+import { resolveLookAhead } from './CameraLookAhead';
+
+/**
+ * 曲率自适应速度（M01-CAMERA-02 的方案 A）。
+ *
+ * 想法很简单：**总时长不变，把时间挪到急弯上**。直道上少花一点、折角处多花一点，
+ * 于是整段飞行不会变慢，而镜头在最需要的地方有余量。
+ *
+ * 实现是一次**单调重参数化**：位置进度 `s` 不再是 `easeInOutCubic(raw)`，
+ * 而是 `warp(easeInOutCubic(raw))`，其中 `warp` 是「时间密度」的累积分布的逆。
+ *
+ * **密度是物理量，不是启发式的 `κ̂²`。** 沿轨道以速度 `v` 走，曲率 `κ` 处
+ * 视线方向的角速度需求就是 `v·κ`；要让它不超过 `maxTurnRate`，该处的速度
+ * 必须降到 `maxTurnRate / κ`。于是时间密度
+ *
+ * ```
+ * w(s) = 1 + gain · max(0, κ(s)·v_cruise / maxTurnRate - 1)
+ * ```
+ *
+ * 即「需求超出上限多少倍，就在这里多花多少倍时间」。用 `κ̂²` 归一化的旧写法
+ * 与这个量纲无关：实测同一段路 08，旧写法只把误差峰从 126.8° 压到 115.2°，
+ * 而物理密度能把它压到 30° 以内——差别不在参数，在量纲。
+ *
+ * 三条设计约束：
+ * 1. **帧率无关**：`warp` 只是 `raw` 的函数，不看 delta；30/60/120fps 同解。
+ * 2. **首尾速度仍为零**：外层保留 `easeInOutCubic`，起停的加减速不受影响。
+ * 3. **退化安全**：直段上需求不超过上限，`warp` 退化成恒等映射。
+ *
+ * 已知边界：它只**重新分配**时间。当折角要求的时间超过整段总时长时
+ * （`docs/evidence/m01-camera-02/data/corner-time-budget.json`），
+ * 再好的调度也追不上——那是几何问题，不是调度问题。
+ */
+
+export type SpeedProfile = {
+  /** 等距的位置进度（0→1），第 i 项就是 i / PROFILE_SAMPLES。 */
+  positions: Float64Array;
+  /** 走到该位置时已经花掉的时间比例（0→1，单调递增）。 */
+  cumulativeTime: Float64Array;
+  /** 曲率峰值（1 / 世界单位），用于报告。 */
+  maxCurvature: number;
+  /** 需求角速度相对上限的峰值倍数（>1 表示按巡航速度走必然跟不上）。 */
+  maxDemand: number;
+  /**
+   * 时间密度的积分均值 `∫w ds`。
+   *
+   * 它同时是**时长倍数**：直道保持原速，只有急弯降速，于是整段要花的时间
+   * 正好是原来的 `meanWeight` 倍。把它乘上基础时长就是「不改变任何一处
+   * 瞬时速度」所需要的最短时长。不给够这个时长，直道就只能被加速——
+   * 实测 encounter→eternity 会从 51 单位/秒涨到 65，撞穿既有的峰速判据。
+   */
+  meanWeight: number;
+};
+
+/** 曲率密度曲线的采样点数。512 点：折角宽度只有 0.9 个世界单位，256 点会取不到峰。 */
+const PROFILE_SAMPLES = 512;
+
+/** 曲率有限差分的弧长步长（世界单位）。 */
+const CURVATURE_STEP = 0.05;
+
+/** 求「前视方向转角率」时在进度上取的差分步长。 */
+const DIRECTION_STEP = 0.002;
+
+/**
+ * 生成一条密度曲线并积分成 `s → t` 映射。
+ *
+ * 返回 null 表示「这段路没有可用的曲率信息」（入场段 / 全直），调用方应当
+ * 退回线性缓动——生成的映射若处处相同，多走一次二分查找没有意义。
+ *
+ * @param gain 需求超限倍数的额外放大系数。1 = 纯物理口径；<1 更保守，>1 更激进。
+ */
+export function buildSpeedProfile(
+  sampler: OrbitSampler,
+  leg: OrbitLeg,
+  gain: number,
+  tuning: CameraTuning = CAMERA_TUNING,
+): SpeedProfile | null {
+  if (!(gain > 0) || leg.kind !== 'rail') {
+    return null;
+  }
+
+  const total = Math.max(1e-9, sampler.totalLength);
+  const s = new Float64Array(PROFILE_SAMPLES + 1);
+  const density = new Float64Array(PROFILE_SAMPLES + 1);
+  const demands = new Float64Array(PROFILE_SAMPLES + 1);
+  // 需求角速度 ÷ 上限：>1 就说明这个位置按巡航速度走，镜头一定跟不上。
+  const demandDivisor = Math.max(1e-6, tuning.orientation.maxTurnRate);
+  let maxCurvature = 0;
+  let maxDemand = 0;
+
+  const curvatureAt = (u: number): number => {
+    const du = CURVATURE_STEP / total;
+    const low = clamp(u - du, 0, 1);
+    const high = clamp(u + du, 0, 1);
+    const arc = Math.abs(high - low) * total;
+    if (arc < 1e-9) return 0;
+    return sampler.tangentAt(low).angleTo(sampler.tangentAt(high)) / arc;
+  };
+
+  // 需求角速度按**前视方向的真实转角率**算，不按 κ·v：
+  // 两者在折角附近能差一倍——镜头跟的是前视点，不是切线。前视距离被弦角
+  // 限幅之后，方向的变化率比曲率还陡。
+  const look = { target: new Vector3(), u: null as number | null, distance: 0, requested: 0 };
+  const directionAt = (progress: number, out: Vector3): boolean => {
+    const u = leg.uFrom + (leg.uTo - leg.uFrom) * clamp(progress, 0, 1);
+    const position = sampler.sample(leg, clamp(progress, 0, 1)).position;
+    resolveLookAhead(sampler, leg, position, u, tuning.cruiseSpeed, tuning, look);
+    out.subVectors(look.target, position);
+    if (out.lengthSq() < 1e-12) return false;
+    out.normalize();
+    return true;
+  };
+
+  const before = new Vector3();
+  const after = new Vector3();
+
+  for (let index = 0; index <= PROFILE_SAMPLES; index += 1) {
+    const progress = index / PROFILE_SAMPLES;
+    s[index] = progress;
+    density[index] = curvatureAt(leg.uFrom + (leg.uTo - leg.uFrom) * progress);
+    maxCurvature = Math.max(maxCurvature, density[index]!);
+
+    const low = progress - DIRECTION_STEP;
+    const high = progress + DIRECTION_STEP;
+    let demand = 0;
+
+    if (directionAt(low, before) && directionAt(high, after)) {
+      // 每单位**弧长**转过的角度 × 巡航速度 = 角速度需求（弧度 / 秒）。
+      const arc = Math.abs(high - low) * leg.arcLength;
+      const perUnitArc = arc > 1e-9 ? before.angleTo(after) / arc : 0;
+      demand = (perUnitArc * tuning.cruiseSpeed) / demandDivisor;
+    }
+
+    demands[index] = demand;
+    maxDemand = Math.max(maxDemand, demand);
+  }
+
+  if (!(maxCurvature > 1e-9) && !(maxDemand > 1e-9)) {
+    return null;
+  }
+
+  const cumulative = new Float64Array(PROFILE_SAMPLES + 1);
+  let acc = 0;
+
+  const weightAt = (index: number): number => 1 + gain * Math.max(0, (demands[index] ?? 0) - 1);
+
+  for (let index = 0; index <= PROFILE_SAMPLES; index += 1) {
+    if (index > 0) {
+      acc += ((weightAt(index - 1) + weightAt(index)) / 2) * (1 / PROFILE_SAMPLES);
+    }
+    cumulative[index] = acc;
+  }
+
+  const span = cumulative[PROFILE_SAMPLES] ?? 0;
+  if (!(span > 1e-9)) {
+    return null;
+  }
+
+  for (let index = 0; index <= PROFILE_SAMPLES; index += 1) {
+    cumulative[index] = (cumulative[index] ?? 0) / span;
+  }
+
+  return {
+    positions: s,
+    cumulativeTime: cumulative,
+    maxCurvature,
+    maxDemand,
+    meanWeight: span,
+  };
+}
+
+/**
+ * 把「时间进度」换成「位置进度」。
+ *
+ * 二分查找而不是线性扫描：这个函数每帧都要被调一次，而 256 项的线性扫描
+ * 在 120fps 下也没问题——但二分更短、更容易证明单调。
+ */
+export function warpProgress(profile: SpeedProfile, eased: number): number {
+  const target = clamp(eased, 0, 1);
+  const times = profile.cumulativeTime;
+  const positions = profile.positions;
+  let low = 0;
+  let high = times.length - 1;
+
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if ((times[mid] ?? 0) < target) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+
+  if (low === 0) {
+    return positions[0] ?? 0;
+  }
+
+  const previousTime = times[low - 1] ?? 0;
+  const currentTime = times[low] ?? 1;
+  const span = currentTime - previousTime;
+  const ratio = span > 1e-12 ? (target - previousTime) / span : 0;
+  const previousPosition = positions[low - 1] ?? 0;
+  const currentPosition = positions[low] ?? 1;
+
+  return previousPosition + (currentPosition - previousPosition) * ratio;
+}
+
+/** 便捷封装：把线性进度直接换成位置进度。 */
+export function positionProgress(
+  profile: SpeedProfile | null,
+  raw: number,
+): number {
+  const eased = clamp(easeInOutCubic(clamp(raw, 0, 1)), 0, 1);
+  return profile ? warpProgress(profile, eased) : eased;
+}
+
+/**
+ * 按给定映射跑一遍位置，返回瞬时速度峰值（世界单位 / 秒）。
+ *
+ * 为什么要现算而不是解析求导：镜头的实际位置 = 轨道点 + 伴轨偏移，而偏移在
+ * 折角处会绕着轨道点扫过去——那段「镜头自己走的路」比轨道长得多，瞬时速度
+ * 的峰值几乎全部来自它（实测某段轨道均速 8.5，峰速 207）。只对轨道弧长求导
+ * 会低估计一个数量级，判不出「会不会冲出去」。
+ *
+ * 采样点不多（默认 96）：这里只用来定一个时长下限，不需要高精度。
+ */
+export function peakSpeedOf(
+  sampler: OrbitSampler,
+  leg: OrbitLeg,
+  profile: SpeedProfile | null,
+  duration: number,
+  samples = 96,
+): number {
+  if (!(duration > 1e-9)) return Number.POSITIVE_INFINITY;
+
+  const dt = duration / samples;
+  let previous: Vector3 | null = null;
+  let peak = 0;
+
+  for (let index = 0; index <= samples; index += 1) {
+    const raw = index / samples;
+    const eased = positionProgress(profile, raw);
+    const sample = sampler.sample(leg, eased);
+    const position = sample.position.clone();
+
+    if (previous) {
+      peak = Math.max(peak, previous.distanceTo(position) / dt);
+    }
+    previous = position;
+  }
+
+  return peak;
+}

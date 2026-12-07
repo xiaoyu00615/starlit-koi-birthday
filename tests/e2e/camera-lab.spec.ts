@@ -141,8 +141,8 @@ test.describe('Camera Lab：开发模式工作台', () => {
   test('面板挂载、参数齐全，读数与叠加层都在跑', async ({ page }) => {
     await openLab(page);
 
-    // 六个分组、17 条可调参数（镜头 1 / 速度时长 3 / 前视 5 / 朝向 2 / 伴轨 4 / 抵达 2）。
-    await expect(panel(page).locator('input[data-lab-key]')).toHaveCount(17);
+    // 六个分组、18 条可调参数（镜头 1 / 速度时长 4 / 前视 5 / 朝向 2 / 伴轨 4 / 抵达 2）。
+    await expect(panel(page).locator('input[data-lab-key]')).toHaveCount(18);
 
     // 读数：阶段、进度、速度、前视误差、角速度都要有值（不是占位符）。
     await expect(readout(page)).toContainText('阶段', { timeout: 10_000 });

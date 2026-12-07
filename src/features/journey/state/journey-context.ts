@@ -28,6 +28,20 @@ export type JourneyContextValue = {
   complete: () => void;
   skip: () => void;
   restart: () => void;
+  /**
+   * 以**指定种子**重启：清掉旅程存档，路线由该种子唯一决定。
+   *
+   * 只给开发模式的旅程测试台用（`CameraLabPanel` 的「固定种子」）。
+   * 用户按钮走的仍是 `restart()`——随机种子是产品行为，不该被测试入口改写。
+   */
+  restartWithSeed: (seed: number) => void;
+  /**
+   * 只清进度、**不改种子**：回到「一颗都没点亮」的初始状态。
+   *
+   * 与 `restartWithSeed` 分开是为了不误伤：调参的人想重放同一段路，
+   * 不该因为「重置」把路线也换了。
+   */
+  resetJourney: () => void;
 };
 
 /**

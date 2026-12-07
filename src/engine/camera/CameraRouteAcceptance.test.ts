@@ -214,9 +214,9 @@ describe('真实航线：固定种子下的七颗星', () => {
           `capped=${run!.capped} 窗口=${run!.introEnd.toFixed(2)}..${run!.outroStart.toFixed(2)}`,
       );
 
-      // 几何时长是下界；封顶是 2.5 倍基础时长，且不超过 8 秒。
+      // 几何时长是下界；封顶是 2.5 倍基础时长，且不超过 8 秒（两条都是上界，取更紧的）。
       expect(run!.duration).toBeGreaterThanOrEqual(run!.base - 1e-9);
-      const ceiling = Math.max(run!.base * 2.5, Math.min(run!.base, 8));
+      const ceiling = Math.min(run!.base * 2.5, 8);
       expect(run!.duration).toBeLessThanOrEqual(ceiling + 1e-6);
       // 出发窗口必须早于抵达窗口，否则融合会互相覆盖。
       expect(run!.introEnd).toBeLessThan(run!.outroStart);

@@ -1,0 +1,55 @@
+{
+  "note": "沿真实 centripetal Catmull-Rom 曲线量到的折角与最小曲率半径。「直线夹角」不足以说明问题：151° 的折角被压进半径 0.34 的圆弧，按巡航速度走要求两千度每秒以上的角速度，而上限是 95°/s。",
+  "totalLength": 148.92,
+  "nodes": [
+    {
+      "node": "departure",
+      "u": 0,
+      "arc": 0,
+      "turnDeg": 2.1,
+      "minRadius": 15.68
+    },
+    {
+      "node": "encounter",
+      "u": 0.0952,
+      "arc": 14.2,
+      "turnDeg": 6,
+      "minRadius": 7.57
+    },
+    {
+      "node": "eternity",
+      "u": 0.4475,
+      "arc": 66.6,
+      "turnDeg": 98.4,
+      "minRadius": 0.34
+    },
+    {
+      "node": "wish",
+      "u": 0.5437,
+      "arc": 81,
+      "turnDeg": 9.9,
+      "minRadius": 5.81
+    },
+    {
+      "node": "fortune",
+      "u": 0.7699,
+      "arc": 114.6,
+      "turnDeg": 90.2,
+      "minRadius": 0.4
+    },
+    {
+      "node": "courage",
+      "u": 0.8824,
+      "arc": 131.4,
+      "turnDeg": 34,
+      "minRadius": 1.58
+    },
+    {
+      "node": "guardian",
+      "u": 1,
+      "arc": 148.9,
+      "turnDeg": 1.7,
+      "minRadius": 18.83
+    }
+  ]
+}

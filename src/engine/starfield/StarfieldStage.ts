@@ -189,6 +189,10 @@ export class StarfieldStage {
   private readonly railProbe = new Vector3();
   private readonly sampler: OrbitSampler;
   private lastTravel: { fromId: string; toId: string } | null = null;
+  /** 测试台的循环设置；null 表示不循环。 */
+  private labLoop: { fromId: string; toId: string } | null = null;
+  /** 防止「零时长航段」在循环里立刻自我重入。 */
+  private labLoopGuard = false;
   /** 朝向快照用的临时量：每帧最多读一次，复用不分配。 */
   private readonly travelProbe = new Vector3();
   private readonly projectProbe = new Vector3();
@@ -341,6 +345,9 @@ export class StarfieldStage {
   setCameraTuning(tuning: CameraTuning): void {
     this.motion.setTuning(tuning);
     this.sampler.setTuning(tuning);
+    // 曲率自适应速度的增益只对**下一段**生效：本段的密度曲线在起飞时已算好，
+    // 中途换等于在飞行途中改时间映射，位置会跳。
+    this.motion.setSpeedShaping(tuning.speedShaping);
   }
 
   /** 最近一次飞行的起止（Camera Lab 用来重播这一段）。 */
@@ -364,6 +371,84 @@ export class StarfieldStage {
     this.arrivalWindow.reset();
     this.arrivedNode = null;
     this.travelTo(toId);
+  }
+
+  /**
+   * 播放指定航段（Camera Lab 的「起点 → 终点」选择）。
+   *
+   * 返回 false 表示这对端点构不成一段：id 不认识，或起止相同。
+   * 方向不需要调用方指定——两颗星在轨道上的前后关系唯一决定它是正向还是反向，
+   * 让调用方再传一次方向，迟早会出现「按钮说反向、实际飞正向」。
+   */
+  playSegment(fromId: string, toId: string): boolean {
+    if (fromId === toId) {
+      return false;
+    }
+    if (fromId !== 'overview' && !this.plan.stances.has(fromId)) {
+      return false;
+    }
+    if (!this.plan.stances.has(toId)) {
+      return false;
+    }
+
+    this.replayTravel(fromId, toId);
+    return true;
+  }
+
+  /**
+   * 这对端点会走哪个方向。
+   *
+   * 方向完全由两颗星在轨道上的前后关系决定（`uTo < uFrom` 即反向），
+   * 面板只负责把它如实显示出来——不在 UI 里再判一次，避免两处判断不一致。
+   */
+  getSegmentDirection(fromId: string, toId: string): 'forward' | 'backward' | null {
+    const from = this.plan.stances.get(fromId);
+    const to = this.plan.stances.get(toId);
+
+    if (!from || !to || fromId === toId) {
+      return null;
+    }
+
+    return to.u < from.u ? 'backward' : 'forward';
+  }
+
+  /**
+   * 循环播放设置：一段飞完立刻重飞，直到 `setLabLoop(null)`。
+   *
+   * 循环时不展示揭晓动画（每圈都等一次揭晓就没法看镜头了），
+   * 也不改变旅程进度——回调用的是同一条 `onArrive`，旅程状态机自己会拒绝
+   * 「不在飞行的抵达」。
+   */
+  setLabLoop(leg: { fromId: string; toId: string } | null): void {
+    this.labLoop = leg && leg.fromId !== leg.toId ? { ...leg } : null;
+  }
+
+  getLabLoop(): { fromId: string; toId: string } | null {
+    return this.labLoop ? { ...this.labLoop } : null;
+  }
+
+  /** 停止测试台的播放：停表 + 取消循环，位姿留在当前帧（不瞬移）。 */
+  stopLabPlayback(): void {
+    this.labLoop = null;
+    this.motion.stop();
+    this.arrivalWindow.reset();
+    this.pendingArrival = null;
+  }
+
+  /**
+   * 用**当前参数**重建上一次的航段：从它的起点重新飞一遍。
+   *
+   * 为什么需要它：`setCameraTuning` 只影响后续帧（改终点朝向就是一次瞬移），
+   * 所以调完「停靠距离」「巡航速度」这类参数后，唯一能看到效果的办法是重飞。
+   * 这里只重飞，不动旅程状态、不动路线。
+   */
+  rebuildLastTravel(): boolean {
+    const last = this.lastTravel;
+    if (!last) {
+      return false;
+    }
+    this.replayTravel(last.fromId, last.toId);
+    return true;
   }
 
   /** 视口尺寸（Camera Lab 的 2D 叠加层要按这个比例画）。 */
@@ -888,6 +973,15 @@ export class StarfieldStage {
     // 时刻按**可冻结的舞台时钟**记账，所以暂停时它走不完——
     // 「点亮期间暂停不会提前揭晓」是这条时钟的机制，不是靠 HUD 藏按钮。
     this.arrivalWindow.arm(nodeId, IGNITION_SECONDS * 0.55);
+
+    // 测试台循环：这一圈飞完立刻重飞。放在这里而不是 `handleFrame` 里轮询，
+    // 是为了让「抵达」只有一个入口——轮询会多出一条只在循环时存在的路径。
+    const loop = this.labLoop;
+    if (loop && loop.toId === nodeId && !this.labLoopGuard) {
+      this.labLoopGuard = true;
+      this.replayTravel(loop.fromId, loop.toId);
+      this.labLoopGuard = false;
+    }
   }
 
   private handleFrame = (delta: number): void => {

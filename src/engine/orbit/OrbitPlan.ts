@@ -1,8 +1,10 @@
-import { CatmullRomCurve3, Vector3 } from 'three';
+import { CatmullRomCurve3, Vector3, type Curve } from 'three';
 
 import { toVector3, WORLD_UP, type Vec3Tuple } from '../math/vector';
 import { EASE_IN_OUT_CUBIC_PEAK_RATE } from '../math/easing';
 import { CAMERA_TUNING, type CameraTuning } from '../camera/CameraConfig';
+
+import { createFilletedRoute } from './RouteSmoothing';
 
 export type OrbitAnchor = {
   id: string;
@@ -60,8 +62,11 @@ export type OrbitPlan = {
    * **唯一一条**轨道曲线：既是被画出来的金色星轨，
    * 也是摄像机取位的参考系。摄像机的实际位置由
    * `轨道点 + 伴轨偏移` 得到，偏移量有上界、可测量（见 OrbitSampler）。
+   *
+   * 类型是 `Curve<Vector3>` 而不是 `CatmullRomCurve3`：方案 B（路线平滑）
+   * 会把轨道换成「折角圆弧化」的折线曲线，两者只有基类接口是共同的。
    */
-  curve: CatmullRomCurve3;
+  curve: Curve<Vector3>;
   totalLength: number;
   stances: Map<string, OrbitStance>;
   segments: OrbitSegment[];
@@ -84,6 +89,16 @@ export type OrbitPlan = {
 
 const LENGTH_DIVISIONS = 640;
 
+export type OrbitPlanOptions = {
+  /**
+   * 路线平滑（M01-CAMERA-02 的方案 B）：把折角换成圆弧。
+   *
+   * 打开之后 `stances.lookAt` 取**星辰坐标本身**而不是轨道点——轨道在折角处
+   * 让开了，星心不在轨道上，构图仍必须对着星。关掉时两者是同一个点。
+   */
+  smoothing?: { maxRadius: number } | null;
+};
+
 /**
  * 规划一条轨道。
  *
@@ -94,13 +109,20 @@ const LENGTH_DIVISIONS = 640;
 export function createOrbitPlan(
   anchors: readonly OrbitAnchor[],
   tuning: CameraTuning = CAMERA_TUNING,
+  options: OrbitPlanOptions = {},
 ): OrbitPlan {
   if (anchors.length === 0) {
     throw new Error('createOrbitPlan 需要至少一个节点。');
   }
 
   const points = anchors.map((anchor) => toVector3(anchor.position));
-  const curve = new CatmullRomCurve3(points, false, 'centripetal', 0.5);
+  const smoothing = options.smoothing ?? null;
+  const filleted = smoothing
+    ? createFilletedRoute(points, { maxRadius: smoothing.maxRadius })
+    : null;
+
+  const curve =
+    filleted?.curve ?? new CatmullRomCurve3(points, false, 'centripetal', 0.5);
   curve.arcLengthDivisions = tuning.arcLengthDivisions;
   curve.updateArcLengths();
 
@@ -108,15 +130,20 @@ export function createOrbitPlan(
 
   // 控制点在曲线上的位置：CatmullRomCurve3 的 getPoint(i/(n-1)) 正好落在第 i 个控制点，
   // 但摄像机要用等弧长参数，所以再把它换算成累计弧长比例。
-  const lengths = curve.getLengths(LENGTH_DIVISIONS);
+  const lengths = filleted ? curve.getLengths() : curve.getLengths(LENGTH_DIVISIONS);
   const uOfIndex = (index: number): number => {
     if (anchors.length === 1 || totalLength <= 0) {
       return 0;
     }
+    // 圆角化之后轨道不再穿过星心：参数取「离这颗星最近的那个轨道点」。
+    if (filleted) {
+      return Math.min(1, Math.max(0, filleted.starU[index] ?? 0));
+    }
+    const divisions = LENGTH_DIVISIONS;
     const t = index / (anchors.length - 1);
-    const scaled = t * LENGTH_DIVISIONS;
+    const scaled = t * divisions;
     const low = Math.floor(scaled);
-    const high = Math.min(LENGTH_DIVISIONS, low + 1);
+    const high = Math.min(divisions, low + 1);
     const lowLength = lengths[low] ?? 0;
     const highLength = lengths[high] ?? lowLength;
     const arc = lowLength + (highLength - lowLength) * (scaled - low);
@@ -136,7 +163,8 @@ export function createOrbitPlan(
     stances.set(anchor.id, {
       nodeId: anchor.id,
       position,
-      lookAt: servicePoint,
+      // 构图注视点：平滑之后轨道让开了，视线的落点仍然是星辰本身。
+      lookAt: filleted ? toVector3(anchor.position) : servicePoint,
       tangent,
       u,
     });
@@ -358,6 +386,73 @@ export function createOrbitLegFromU(
 
 /** 小于这个弧长的行程不构成一次飞行（已经停在那儿了）。 */
 export const MIN_LEG_LENGTH = 0.35;
+
+/**
+ * 把一段跨多个节点的航段拆成**逐节点的子航段**（M01-CAMERA-02 的方案 C）。
+ *
+ * 为什么需要它：`guardian → wish` 一次飞过 `courage` 与 `fortune` 两个折角，
+ * 而这段路的时长预算是一份——中间那两个 146°/104° 的折角既不在出发窗口、
+ * 也不在抵达窗口，只能靠巡航的角速度去追。实测需求 2553°/s、上限 95°/s，
+ * 镜头在这些折角上会持续 1–2 秒对着别处。
+ *
+ * 拆开之后，每个折角都变成某一段的**端头**：那一段的抵达融合负责「转过去看它」，
+ * 下一段的出发融合负责「从它转向新航向」，两段都有各自的时间预算。
+ *
+ * 返回顺序与前进方向一致；不足一段时原样返回一个元素的数组。
+ */
+export function splitLegAtNodes(plan: OrbitPlan, leg: OrbitLeg): OrbitLeg[] {
+  if (leg.kind !== 'rail') {
+    return [leg];
+  }
+
+  const low = Math.min(leg.uFrom, leg.uTo);
+  const high = Math.max(leg.uFrom, leg.uTo);
+  const between: { id: string; u: number }[] = [];
+
+  for (const stance of plan.stances.values()) {
+    if (stance.u > low + 1e-6 && stance.u < high - 1e-6) {
+      between.push({ id: stance.nodeId, u: stance.u });
+    }
+  }
+
+  if (between.length === 0) {
+    return [leg];
+  }
+
+  // 沿前进方向排序：反向段的 u 是从大到小的。
+  between.sort((left, right) => (leg.backward ? right.u - left.u : left.u - right.u));
+
+  const stops = [
+    { id: leg.fromId, u: leg.uFrom },
+    ...between,
+    { id: leg.toId, u: leg.uTo },
+  ];
+
+  const legs: OrbitLeg[] = [];
+
+  for (let index = 0; index < stops.length - 1; index += 1) {
+    const from = stops[index]!;
+    const to = stops[index + 1]!;
+    const arcLength = Math.abs(to.u - from.u) * plan.totalLength;
+
+    if (arcLength < MIN_LEG_LENGTH) {
+      continue;
+    }
+
+    legs.push({
+      kind: 'rail',
+      fromId: from.id,
+      toId: to.id,
+      uFrom: from.u,
+      uTo: to.u,
+      arcLength,
+      backward: to.u < from.u,
+      duration: resolveDuration(arcLength),
+    });
+  }
+
+  return legs.length > 0 ? legs : [leg];
+}
 
 /**
  * 收尾段时长区间（秒）。

@@ -22,6 +22,7 @@ import {
   serializeLabTuning,
 } from '../../../engine/camera/CameraLab';
 import type { CameraSnapshot, StarfieldStage } from '../../../engine/starfield/StarfieldStage';
+import { useJourney } from '../state/useJourney';
 
 import styles from './CameraLabPanel.module.css';
 
@@ -44,7 +45,9 @@ type Tone = 'overlay' | 'path' | 'travel' | 'look';
 
 const GROUPS: { title: string; keys: string[] }[] = [
   { title: '镜头', keys: ['fov'] },
-  { title: '速度 / 时长', keys: ['cruiseSpeed', 'minDuration', 'maxDuration'] },
+  // speedShaping = 方案 A 曲率自适应速度（0 = 关闭）。放在「速度」组里，
+  // 因为它的效果就是「急弯降速、直道不变」。
+  { title: '速度 / 时长', keys: ['cruiseSpeed', 'speedShaping', 'minDuration', 'maxDuration'] },
   { title: '前视', keys: ['lookAhead.base', 'lookAhead.speedGain', 'lookAhead.min', 'lookAhead.max', 'lookAhead.maxChord'] },
   { title: '朝向', keys: ['orientation.maxTurnRate', 'orientation.damping'] },
   { title: '伴轨', keys: ['companion.midPullBack', 'companion.midRise', 'companion.midLateral', 'companion.edge'] },
@@ -103,6 +106,25 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
   const [json, setJson] = useState(() => serializeLabTuning(readStoredTuning()));
   const [report, setReport] = useState<{ ok: boolean; text: string } | null>(null);
   const overlayRef = useRef<HTMLCanvasElement | null>(null);
+
+  /*
+   * 旅程测试台的状态。
+   *
+   * 四个操作刻意分成四个按钮、四条代码路径，因为它们**互相不能误伤**：
+   * - 清除旅程存档：只动 `memoria.journey.v1`（+ 回到全景机位），不动镜头参数；
+   * - 恢复摄像机参数：只动 `memoria.camera-lab.tuning.v1`，不动旅程；
+   * - 重建当前航段：只重飞上一次的航段，两个存档都不写；
+   * - 重新生成随机路线：换种子（连带清进度），镜头参数原样保留。
+   *
+   * 早期版本把「恢复默认」和「重新开始」写在同一个按钮里，结果调参的人
+   * 一点就把路线换了，录出来的两段素材根本不可比。
+   */
+  const journey = useJourney();
+  const [seedInput, setSeedInput] = useState('20260421');
+  const [fromId, setFromId] = useState('guardian');
+  const [toId, setToId] = useState('wish');
+  const [loopOn, setLoopOn] = useState(false);
+  const nodes = journey.narrativeNodes;
 
   // 实时参数：下一次 `update()` 就用新值。几何参数不在这里生效（见 reloadRequiredKeys）。
   useEffect(() => {
@@ -328,6 +350,200 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
               ))}
             </div>
 
+            <div className={styles.group} data-testid="camera-lab-journey">
+              <span className={styles.groupTitle}>旅程测试</span>
+
+              <div className={styles.row}>
+                <span className={styles.rowLabel}>路线</span>
+                <span className={styles.rowValue} data-testid="camera-lab-order">
+                  {journey.state.order.join(' → ')}
+                </span>
+              </div>
+              <div className={styles.row}>
+                <span className={styles.rowLabel}>进度 / 阶段</span>
+                <span className={styles.rowValue} data-testid="camera-lab-phase">
+                  {journey.progressLabel} · {journey.state.phase}
+                  {journey.state.paused ? '（暂停）' : ''}
+                </span>
+              </div>
+
+              <div className={styles.row}>
+                <span className={styles.rowLabel}>种子</span>
+                <input
+                  className={styles.field}
+                  data-lab-field="seed"
+                  value={seedInput}
+                  inputMode="numeric"
+                  onChange={(event) => setSeedInput(event.target.value)}
+                />
+              </div>
+
+              <div className={styles.buttons}>
+                <button
+                  type="button"
+                  className={styles.button}
+                  data-lab-action="seed-apply"
+                  onClick={() => {
+                    const seed = Number(seedInput);
+                    if (!Number.isFinite(seed)) {
+                      setReport({ ok: false, text: '种子必须是数字' });
+                      return;
+                    }
+                    // 先回全景：换路线会重建舞台，但**同一个种子**不会——
+                    // 那种情况下镜头还停在原处，看起来像「按钮没反应」。
+                    stage.showOverview();
+                    journey.restartWithSeed(Math.trunc(seed));
+                    setReport({ ok: true, text: `已用种子 ${Math.trunc(seed)} 重开旅程` });
+                  }}
+                >
+                  固定种子重启
+                </button>
+                <button
+                  type="button"
+                  className={styles.button}
+                  data-lab-action="seed-random"
+                  onClick={() => {
+                    stage.showOverview();
+                    journey.restart();
+                    setReport({ ok: true, text: '已换成随机路线' });
+                  }}
+                >
+                  随机路线
+                </button>
+              </div>
+
+              <div className={styles.row}>
+                <span className={styles.rowLabel}>起点</span>
+                <select
+                  className={styles.field}
+                  data-lab-field="from"
+                  value={fromId}
+                  onChange={(event) => setFromId(event.target.value)}
+                >
+                  {nodes.map((node) => (
+                    <option key={node.id} value={node.id}>
+                      {node.id} · {node.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className={styles.row}>
+                <span className={styles.rowLabel}>终点</span>
+                <select
+                  className={styles.field}
+                  data-lab-field="to"
+                  value={toId}
+                  onChange={(event) => setToId(event.target.value)}
+                >
+                  {nodes.map((node) => (
+                    <option key={node.id} value={node.id}>
+                      {node.id} · {node.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className={styles.row}>
+                <span className={styles.rowLabel}>轨道方向</span>
+                <span className={styles.rowValue} data-testid="camera-lab-direction">
+                  {(() => {
+                    const direction = stage.getSegmentDirection(fromId, toId);
+                    if (direction === null) return '—';
+                    return direction === 'backward' ? '反向（u 减小）' : '正向（u 增大）';
+                  })()}
+                </span>
+              </div>
+
+              <div className={styles.buttons}>
+                <button
+                  type="button"
+                  className={styles.button}
+                  data-lab-action="play"
+                  disabled={fromId === toId}
+                  onClick={() => {
+                    if (!stage.playSegment(fromId, toId)) {
+                      setReport({ ok: false, text: '这对端点构不成一段航段' });
+                    }
+                  }}
+                >
+                  播放（起点→终点）
+                </button>
+                <button
+                  type="button"
+                  className={styles.button}
+                  data-lab-action="play-reverse"
+                  disabled={fromId === toId}
+                  onClick={() => {
+                    if (!stage.playSegment(toId, fromId)) {
+                      setReport({ ok: false, text: '这对端点构不成一段航段' });
+                    }
+                  }}
+                >
+                  反向播放（终点→起点）
+                </button>
+                <button
+                  type="button"
+                  className={styles.button}
+                  data-lab-action="loop"
+                  data-active={loopOn ? '1' : '0'}
+                  disabled={fromId === toId}
+                  onClick={() => {
+                    const next = !loopOn;
+                    setLoopOn(next);
+                    if (next) {
+                      stage.setLabLoop({ fromId, toId });
+                      stage.playSegment(fromId, toId);
+                    } else {
+                      stage.setLabLoop(null);
+                    }
+                  }}
+                >
+                  {loopOn ? '停止循环' : '循环播放'}
+                </button>
+                <button
+                  type="button"
+                  className={styles.button}
+                  data-lab-action="stop"
+                  onClick={() => {
+                    setLoopOn(false);
+                    stage.stopLabPlayback();
+                  }}
+                >
+                  停止
+                </button>
+              </div>
+
+              <div className={styles.buttons}>
+                <button
+                  type="button"
+                  className={styles.button}
+                  data-lab-action="journey-reset"
+                  onClick={() => {
+                    // 只清旅程：种子不变、路线不变、镜头参数一个字不改。
+                    journey.resetJourney();
+                    stage.showOverview();
+                    setLoopOn(false);
+                    stage.setLabLoop(null);
+                    setReport({ ok: true, text: '已清除旅程存档（路线与镜头参数保留）' });
+                  }}
+                >
+                  清除旅程存档
+                </button>
+                <button
+                  type="button"
+                  className={styles.button}
+                  data-lab-action="rebuild-leg"
+                  disabled={!lastTravel}
+                  onClick={() => {
+                    if (!stage.rebuildLastTravel()) {
+                      setReport({ ok: false, text: '还没有可以重建的航段' });
+                    }
+                  }}
+                >
+                  重建当前航段
+                </button>
+              </div>
+            </div>
+
             <div className={styles.buttons}>
               <button
                 type="button"
@@ -363,10 +579,10 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                   const defaults = resetLabTuning();
                   setTuning(defaults);
                   setJson(serializeLabTuning(defaults));
-                  setReport({ ok: true, text: '已恢复默认参数' });
+                  setReport({ ok: true, text: '已恢复摄像机参数（旅程与路线未动）' });
                 }}
               >
-                恢复默认
+                恢复摄像机参数
               </button>
             </div>
 

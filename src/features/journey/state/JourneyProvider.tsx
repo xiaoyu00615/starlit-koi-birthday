@@ -68,6 +68,23 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'restart', seed: createSeed() });
   }, []);
 
+  /**
+   * 固定种子重启：路线由种子唯一决定，所以同一个种子每次都得到同一条路。
+   *
+   * 与 `restart()` 的唯一差别是种子来源；清理存档这一步完全一样——
+   * 「换了路线却把旧进度带过去」是这里最容易出的错，所以两条路径共用同一段代码。
+   */
+  const restartWithSeed = useCallback((seed: number) => {
+    clearJourneyState();
+    dispatch({ type: 'restart', seed });
+  }, []);
+
+  /** 只清进度、不改种子：回到「一颗都没点亮」，路线保持原样。 */
+  const resetJourney = useCallback(() => {
+    clearJourneyState();
+    dispatch({ type: 'restart', seed: seededRef.current });
+  }, []);
+
   const value = useMemo<JourneyContextValue>(() => {
     const orderedNodes = state.order.map((id) => getStarNode(id));
     // 路线是随机的，但目录里显示的序号是叙事序号（01→07）；
@@ -98,8 +115,23 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       complete,
       skip,
       restart,
+      restartWithSeed,
+      resetJourney,
     };
-  }, [state, begin, arrive, advance, focusNode, pause, resume, complete, skip, restart]);
+  }, [
+    state,
+    begin,
+    arrive,
+    advance,
+    focusNode,
+    pause,
+    resume,
+    complete,
+    skip,
+    restart,
+    restartWithSeed,
+    resetJourney,
+  ]);
 
   return <JourneyContext.Provider value={value}>{children}</JourneyContext.Provider>;
 }

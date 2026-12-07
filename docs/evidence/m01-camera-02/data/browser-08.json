@@ -1,0 +1,31 @@
+{
+  "note": "真实浏览器（Chromium，1280×720）里从 Camera Lab 播放 08（guardian → wish 反向），逐帧读舞台快照算出的同一组指标。采样帧率受无头渲染限制（约 5 fps），所以帧数少、数值与引擎量测有 1–2° 的差；趋势与结论一致。",
+  "samples": [
+    {
+      "kind": "browser-leg",
+      "leg": "08",
+      "variant": "baseline",
+      "frames": 84,
+      "duration": 18.25959999999404,
+      "cruisePeak": 123.42677431772134,
+      "cruiseMean": 46.2482994003995,
+      "sustainedOver40": 2.026,
+      "allPeak": 168.43747561260622,
+      "cruiseMaxAngular": 95.11099399172224,
+      "arrivalSnap": 0.5285358865347508
+    },
+    {
+      "kind": "browser-leg",
+      "leg": "08",
+      "variant": "curveSpeed",
+      "frames": 87,
+      "duration": 18.0855,
+      "cruisePeak": 22.851405165103166,
+      "cruiseMean": 11.733917503378828,
+      "sustainedOver40": 0,
+      "allPeak": 168.43730256957542,
+      "cruiseMaxAngular": 95.11099399172069,
+      "arrivalSnap": 0.5221261306767915
+    }
+  ]
+}

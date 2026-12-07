@@ -1,0 +1,258 @@
+{
+  "note": "四种方案在同一控制器、同一 fps、同一量测函数下的对照。smoothedRoute 的 smoothing 段是方案 B 的构图代价（星辰不动，轨道让开）。",
+  "fps": 60,
+  "seed": 20260421,
+  "tuning": {
+    "cruiseSpeed": 11.5,
+    "maxTurnRateDeg": 95.11,
+    "lookAheadBase": 6.5,
+    "maxChordDeg": 22,
+    "arrivalDistance": 7.2
+  },
+  "legs": [
+    {
+      "leg": "08",
+      "description": "guardian → wish",
+      "arcLength": 67.95,
+      "curvature": {
+        "samples": 1201,
+        "minRadius": 0.39,
+        "maxCurvature": 2.536
+      },
+      "variants": {
+        "baseline": {
+          "duration": 8,
+          "baseDuration": 3.4,
+          "capped": true,
+          "segments": 1,
+          "maxLookErrorCruiseDeg": 131.7,
+          "meanLookErrorCruiseDeg": 50.1,
+          "maxLookErrorDeg": 168.7,
+          "maxSustainedOver40Sec": 1.07,
+          "maxAngularSpeedDeg": 95.1,
+          "maxRequiredRateDeg": 5558,
+          "maxFrameStepDeg": 168.7,
+          "arrivalSnapDeg": 0.01,
+          "meanSpeed": 8.49,
+          "maxSpeed": 207.06,
+          "maxSpeedStep": 7268.7
+        },
+        "curveSpeed": {
+          "duration": 8,
+          "baseDuration": 3.4,
+          "capped": true,
+          "segments": 1,
+          "maxLookErrorCruiseDeg": 25.4,
+          "meanLookErrorCruiseDeg": 13.8,
+          "maxLookErrorDeg": 168.7,
+          "maxSustainedOver40Sec": 0,
+          "maxAngularSpeedDeg": 95.1,
+          "maxRequiredRateDeg": 1137,
+          "maxFrameStepDeg": 168.7,
+          "arrivalSnapDeg": 0.01,
+          "meanSpeed": 8.49,
+          "maxSpeed": 55.92,
+          "maxSpeedStep": 1961.4
+        },
+        "segmented": {
+          "duration": 4.95,
+          "baseDuration": 1.52,
+          "capped": true,
+          "segments": 3,
+          "maxLookErrorCruiseDeg": 15.5,
+          "meanLookErrorCruiseDeg": 5.1,
+          "maxLookErrorDeg": 168.7,
+          "maxSustainedOver40Sec": 0,
+          "maxAngularSpeedDeg": 779.8,
+          "maxRequiredRateDeg": 159,
+          "maxFrameStepDeg": 168.7,
+          "arrivalSnapDeg": 13,
+          "meanSpeed": 13.73,
+          "maxSpeed": 15.79,
+          "maxSpeedStep": 189.2
+        },
+        "smoothedRoute": {
+          "duration": 8,
+          "baseDuration": 3.4,
+          "capped": true,
+          "segments": 1,
+          "maxLookErrorCruiseDeg": 128.4,
+          "meanLookErrorCruiseDeg": 51.5,
+          "maxLookErrorDeg": 168.9,
+          "maxSustainedOver40Sec": 1.15,
+          "maxAngularSpeedDeg": 95.1,
+          "maxRequiredRateDeg": 3391,
+          "maxFrameStepDeg": 168.92,
+          "arrivalSnapDeg": 0.02,
+          "meanSpeed": 6.61,
+          "maxSpeed": 88.06,
+          "maxSpeedStep": 4233.1
+        }
+      }
+    },
+    {
+      "leg": "09",
+      "description": "courage → guardian 飞 25% 后改道 → eternity",
+      "arcLength": 65.92,
+      "curvature": {
+        "samples": 1201,
+        "minRadius": 0.39,
+        "maxCurvature": 2.535
+      },
+      "variants": {
+        "baseline": {
+          "duration": 8,
+          "baseDuration": 3.4,
+          "capped": true,
+          "segments": 1,
+          "maxLookErrorCruiseDeg": 104,
+          "meanLookErrorCruiseDeg": 28.6,
+          "maxLookErrorDeg": 153.6,
+          "maxSustainedOver40Sec": 0.78,
+          "maxAngularSpeedDeg": 95.1,
+          "maxRequiredRateDeg": 4043,
+          "maxFrameStepDeg": 153.64,
+          "arrivalSnapDeg": 0.02,
+          "meanSpeed": 8.24,
+          "maxSpeed": 149.12,
+          "maxSpeedStep": 4530
+        },
+        "curveSpeed": {
+          "duration": 8,
+          "baseDuration": 3.4,
+          "capped": true,
+          "segments": 1,
+          "maxLookErrorCruiseDeg": 20.3,
+          "meanLookErrorCruiseDeg": 11.3,
+          "maxLookErrorDeg": 153.6,
+          "maxSustainedOver40Sec": 0,
+          "maxAngularSpeedDeg": 95.1,
+          "maxRequiredRateDeg": 1415,
+          "maxFrameStepDeg": 153.64,
+          "arrivalSnapDeg": 0.02,
+          "meanSpeed": 8.24,
+          "maxSpeed": 84.16,
+          "maxSpeedStep": 3818.9
+        },
+        "segmented": {
+          "duration": 4.88,
+          "baseDuration": 1.5,
+          "capped": true,
+          "segments": 3,
+          "maxLookErrorCruiseDeg": 27.9,
+          "meanLookErrorCruiseDeg": 8.8,
+          "maxLookErrorDeg": 149.4,
+          "maxSustainedOver40Sec": 0,
+          "maxAngularSpeedDeg": 95.1,
+          "maxRequiredRateDeg": 201,
+          "maxFrameStepDeg": 149.37,
+          "arrivalSnapDeg": 0.03,
+          "meanSpeed": 13.5,
+          "maxSpeed": 39.68,
+          "maxSpeedStep": 222.2
+        },
+        "smoothedRoute": {
+          "duration": 8,
+          "baseDuration": 3.4,
+          "capped": true,
+          "segments": 1,
+          "maxLookErrorCruiseDeg": 86.1,
+          "meanLookErrorCruiseDeg": 23.6,
+          "maxLookErrorDeg": 142.3,
+          "maxSustainedOver40Sec": 0.73,
+          "maxAngularSpeedDeg": 95.1,
+          "maxRequiredRateDeg": 3114,
+          "maxFrameStepDeg": 142.33,
+          "arrivalSnapDeg": 0.02,
+          "meanSpeed": 6.02,
+          "maxSpeed": 70.53,
+          "maxSpeedStep": 3801.5
+        }
+      }
+    }
+  ],
+  "smoothing": {
+    "maxRadius": 8,
+    "totalLength": 123.74,
+    "starOffset": [
+      0,
+      0.61,
+      4.83,
+      1.1,
+      5.38,
+      3.58,
+      0
+    ],
+    "stanceShift": 5.54,
+    "railShift": 10.48,
+    "corners": [
+      {
+        "index": 1,
+        "turnDeg": 43.3,
+        "radius": 8,
+        "offset": 13.69
+      },
+      {
+        "index": 2,
+        "turnDeg": 151.5,
+        "radius": 1.57,
+        "offset": 0.05
+      },
+      {
+        "index": 3,
+        "turnDeg": 56.7,
+        "radius": 8,
+        "offset": 8.86
+      },
+      {
+        "index": 4,
+        "turnDeg": 146.4,
+        "radius": 2.18,
+        "offset": 0.1
+      },
+      {
+        "index": 5,
+        "turnDeg": 104.8,
+        "radius": 5.56,
+        "offset": 1.46
+      }
+    ]
+  },
+  "perNode": [
+    {
+      "id": "departure",
+      "turnDeg": 2.1,
+      "minRadius": 15.68
+    },
+    {
+      "id": "encounter",
+      "turnDeg": 6,
+      "minRadius": 7.57
+    },
+    {
+      "id": "eternity",
+      "turnDeg": 98.4,
+      "minRadius": 0.34
+    },
+    {
+      "id": "wish",
+      "turnDeg": 9.9,
+      "minRadius": 5.81
+    },
+    {
+      "id": "fortune",
+      "turnDeg": 90.2,
+      "minRadius": 0.4
+    },
+    {
+      "id": "courage",
+      "turnDeg": 34,
+      "minRadius": 1.58
+    },
+    {
+      "id": "guardian",
+      "turnDeg": 1.7,
+      "minRadius": 18.83
+    }
+  ]
+}

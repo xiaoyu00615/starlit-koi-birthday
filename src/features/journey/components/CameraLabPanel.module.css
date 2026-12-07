@@ -194,3 +194,23 @@
 .panel label {
   pointer-events: auto;
 }
+
+/* 旅程测试台的下拉框 / 数字输入：与滑块同一套配色，但只有一个控件宽度。 */
+.field {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(150, 170, 255, 0.35);
+  background: rgba(10, 14, 32, 0.72);
+  color: #e6eaff;
+  font: inherit;
+  font-size: 12px;
+}
+
+/* 循环开着的时候按钮要能看出来，否则「停止循环」和「循环播放」长得一样。 */
+.button[data-active='1'] {
+  border-color: rgba(255, 207, 112, 0.9);
+  background: rgba(255, 207, 112, 0.2);
+  color: #ffe6b0;
+}

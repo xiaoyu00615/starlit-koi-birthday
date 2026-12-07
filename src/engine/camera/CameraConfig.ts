@@ -87,6 +87,23 @@ export type CameraTuning = {
    * `legMeanSpeed()`（都在 `engine/orbit/OrbitPlan`）。
    */
   maxMeanSpeed: number;
+  /**
+   * 曲率自适应速度的增益（M01-CAMERA-02 方案 A）。**默认 0 = 关闭。**
+   *
+   * 时间密度 `w(s) = 1 + gain · max(0, 需求角速度 / 上限 − 1)`：
+   * 只在「按巡航速度走、镜头一定跟不上」的地方多花时间。
+   *
+   * 4.5 是实测最优（08 / 09 的巡航误差峰从 131.7° / 104.0° 压到
+   * 25.4° / 20.3°，均值 13.8° / 11.3°，超 40° 持续 0）。
+   *
+   * **为什么默认关着**：打开后整段时长会变长（直道保持原速、只有急弯降速），
+   * 七个正向航段里有两条会越过既有的峰速判据（50 单位/秒）——
+   * 这不是缺陷，是「不加速直道」的必然后果：时间不从直道挤，就只能整段变长，
+   * 而 1.5 秒的短段被时长上限挡着，装不下急弯降速的时间。
+   * 详见 `docs/reports/M01-CAMERA-02.md`：该值需要按航段类型分别决策，
+   * 属于观感取舍，不应当由实现单方面改掉全局默认。
+   */
+  speedShaping: number;
   /** 曲线采样精度，影响 getPointAt 的等弧长精度。 */
   arcLengthDivisions: number;
   /** 桌面端视线偏移：让星体偏离正中，给左侧文字留位置。 */
@@ -108,6 +125,7 @@ export const CAMERA_TUNING: CameraTuning = {
   maxDuration: 3.4,
   cruiseSpeed: 11.5,
   maxMeanSpeed: 42,
+  speedShaping: 0,
   arcLengthDivisions: 320,
   desktopLookOffset: [-1.35, -0.28, 0],
   portraitLookOffset: [0, -0.95, 0],
@@ -174,6 +192,7 @@ export const CAMERA_TUNING_BOUNDS: readonly CameraTuningBound[] = [
   { key: 'maxDuration', label: '最长航段时长', unit: 's', min: 1.5, max: 9, step: 0.1, rebuild: 'segment' },
   { key: 'arrivalDistance', label: '抵达停靠距离', unit: 'u', min: 3, max: 16, step: 0.1, rebuild: 'segment' },
   { key: 'arrivalRise', label: '抵达抬升', unit: 'u', min: 0, max: 3, step: 0.05, rebuild: 'segment' },
+  { key: 'speedShaping', label: '急弯降速增益', unit: '×', min: 0, max: 8, step: 0.1, rebuild: 'segment' },
   { key: 'lookAhead.base', label: '前视距离', unit: 'u', min: 1, max: 24, step: 0.1, rebuild: 'live' },
   { key: 'lookAhead.speedGain', label: '速度→前视增益', unit: 's', min: 0, max: 1.2, step: 0.01, rebuild: 'live' },
   { key: 'lookAhead.min', label: '前视下限', unit: 'u', min: 0.5, max: 12, step: 0.1, rebuild: 'live' },

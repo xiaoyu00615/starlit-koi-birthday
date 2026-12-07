@@ -1,0 +1,97 @@
+{
+  "generatedAt": "2026-12-07T05:50:16.787Z",
+  "engineRecords": 5,
+  "browserRecords": 2,
+  "headline": {
+    "engine": {
+      "08": {
+        "baseline": {
+          "cruisePeak": 131.7,
+          "cruiseMean": 50.1,
+          "sustainedOver40": 1.07,
+          "duration": 8,
+          "segments": 1,
+          "arrivalSnap": 0.01,
+          "maxSpeed": 207.06
+        },
+        "curveSpeed": {
+          "cruisePeak": 25.4,
+          "cruiseMean": 13.8,
+          "sustainedOver40": 0,
+          "duration": 8,
+          "segments": 1,
+          "arrivalSnap": 0.01,
+          "maxSpeed": 55.92
+        },
+        "segmented": {
+          "cruisePeak": 15.5,
+          "cruiseMean": 5.1,
+          "sustainedOver40": 0,
+          "duration": 4.95,
+          "segments": 3,
+          "arrivalSnap": 13,
+          "maxSpeed": 15.79
+        },
+        "smoothedRoute": {
+          "cruisePeak": 128.4,
+          "cruiseMean": 51.5,
+          "sustainedOver40": 1.15,
+          "duration": 8,
+          "segments": 1,
+          "arrivalSnap": 0.02,
+          "maxSpeed": 88.06
+        }
+      },
+      "09": {
+        "baseline": {
+          "cruisePeak": 104,
+          "cruiseMean": 28.6,
+          "sustainedOver40": 0.78,
+          "duration": 8,
+          "segments": 1,
+          "arrivalSnap": 0.02,
+          "maxSpeed": 149.12
+        },
+        "curveSpeed": {
+          "cruisePeak": 20.3,
+          "cruiseMean": 11.3,
+          "sustainedOver40": 0,
+          "duration": 8,
+          "segments": 1,
+          "arrivalSnap": 0.02,
+          "maxSpeed": 84.16
+        },
+        "segmented": {
+          "cruisePeak": 27.9,
+          "cruiseMean": 8.8,
+          "sustainedOver40": 0,
+          "duration": 4.88,
+          "segments": 3,
+          "arrivalSnap": 0.03,
+          "maxSpeed": 39.68
+        },
+        "smoothedRoute": {
+          "cruisePeak": 86.1,
+          "cruiseMean": 23.6,
+          "sustainedOver40": 0.73,
+          "duration": 8,
+          "segments": 1,
+          "arrivalSnap": 0.02,
+          "maxSpeed": 70.53
+        }
+      }
+    },
+    "browser": {
+      "baseline": {
+        "cruisePeak": 123.4,
+        "cruiseMean": 46.2,
+        "sustainedOver40": 2.03
+      },
+      "curveSpeed": {
+        "cruisePeak": 22.9,
+        "cruiseMean": 11.7,
+        "sustainedOver40": 0
+      }
+    }
+  }
+}

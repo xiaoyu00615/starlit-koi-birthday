@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { lookRotation } from '../math/vector';
 import {
   createEntryLeg,
+  createOrbitLeg,
   createOrbitLegFromU,
   createOrbitPlan,
   sampleOrbitPoint,
@@ -834,5 +835,70 @@ describe('入场段：沿可见引导线进场', () => {
     expect(tail.railU).toBeCloseTo(alpha.u, 6);
     expect(tail.railOffset).not.toBeNull();
     expect(tail.railOffset!).toBeCloseTo(alpha.position.distanceTo(alpha.lookAt), 6);
+  });
+});
+
+describe('时长上限：源码、测试与文档是同一个口径', () => {
+  // 文档写的是「航段时长超过基础时长两倍半、或超过 8 秒之后，宁可让镜头滞后」。
+  // 两条都是**上界**，所以真正的上限是 `min(2.5 × base, 8)`。
+  //
+  // 旧写法是 `Math.max(base * 2.5, Math.min(base, 8))`：第二项在第一项面前
+  // 恒为 0（base 的 2.5 倍 ≥ base），于是 8 秒这条约束是死代码——
+  // 源码写了、文档写了，测试却证明不了。下面两条就是它的咬合点。
+  const ROUTE = [
+    { id: 'departure', position: [0, 0, 0] as const },
+    { id: 'encounter', position: [7.6, 2.2, -11.5] as const },
+    { id: 'eternity', position: [0.4, -1.4, -63] as const },
+    { id: 'wish', position: [6.6, 4.1, -52] as const },
+    { id: 'fortune', position: [-6.4, 3.4, -21.5] as const },
+    { id: 'courage', position: [4.6, -2.7, -31.5] as const },
+    { id: 'guardian', position: [-8.8, 1.1, -41.5] as const },
+  ];
+
+  const plan = createOrbitPlan(ROUTE, CAMERA_TUNING);
+  const sampler = new OrbitSampler(plan, CAMERA_TUNING);
+
+  const fly = (from: string, to: string) => {
+    const leg = createOrbitLeg(plan, from, to, CAMERA_TUNING)!;
+    const motion = new CameraMotion({ sampler, tuning: CAMERA_TUNING });
+    const stance = plan.stances.get(from)!;
+    const direction = new Vector3().subVectors(stance.lookAt, stance.position).normalize();
+    motion.setPose(stance.position.clone(), lookRotation(stance.position, direction), stance.u);
+    const arrival = sampler.arrivalFrame(leg);
+    motion.travelOrbit(
+      leg,
+      arrival ? arrival.railPoint.clone().add(new Vector3(-1.35, -0.28, 0)) : stance.lookAt.clone(),
+    );
+    return { leg, adjustment: motion.durationAdjustment };
+  };
+
+  it('长航段被 8 秒截断：2.5 倍基础时长（8.5）不再生效', () => {
+    const { leg, adjustment } = fly('guardian', 'wish');
+
+    expect(adjustment.base).toBeGreaterThan(3.2);
+    expect(adjustment.base * 2.5).toBeGreaterThan(8);
+    // 上界取更紧的那条：min(8.5, 8) = 8。
+    expect(adjustment.actual).toBeCloseTo(8, 6);
+    // 旧写法会给出 8.5——这一条在回归时会立刻变红。
+    expect(adjustment.actual).toBeLessThan(adjustment.base * 2.5);
+    expect(adjustment.capped).toBe(true);
+    expect(leg.arcLength).toBeGreaterThan(60);
+  });
+
+  it('短航段被 2.5 倍基础时长截断：8 秒这条上界不参与', () => {
+    const { adjustment } = fly('courage', 'fortune');
+
+    expect(adjustment.base).toBeLessThan(3.2);
+    expect(adjustment.base * 2.5).toBeLessThan(8);
+    expect(adjustment.actual).toBeLessThanOrEqual(adjustment.base * 2.5 + 1e-9);
+    expect(adjustment.capped).toBe(true);
+  });
+
+  it('没撞上限的航段：actual 恰好等于需求，capped 为 false', () => {
+    const { adjustment } = fly('departure', 'encounter');
+
+    expect(adjustment.capped).toBe(false);
+    expect(adjustment.actual).toBeGreaterThan(adjustment.base);
+    expect(adjustment.actual).toBeLessThan(Math.min(adjustment.base * 2.5, 8) - 1e-6);
   });
 });

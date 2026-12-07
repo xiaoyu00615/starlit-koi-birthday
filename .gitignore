@@ -31,3 +31,6 @@ Thumbs.db
 # logs
 *.log
 npm-debug.log*
+
+# 工作区记忆（工具生成，不入库）
+.workbuddy/
