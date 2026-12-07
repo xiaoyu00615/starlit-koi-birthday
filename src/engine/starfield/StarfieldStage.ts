@@ -82,6 +82,14 @@ export type CameraSnapshot = {
     reason: 'turn' | 'none';
   };
   arrivalSnapDeg: number;
+  /**
+   * 控制器自己的出发 / 抵达融合窗口（进度 0→1）。
+   *
+   * 验收要把「巡航段」切出来算跟随误差：写死 0.18–0.82 会把反向航段的
+   * 180° 转身算进巡航，于是「跟不住」其实是「正在回头」。窗口由控制器给出，
+   * 量测才与它自己的时序一致。
+   */
+  blendWindows: { introEnd: number; outroStart: number };
 };
 
 export type StagePhase = 'idle' | 'flying' | 'igniting' | 'settled';
@@ -696,6 +704,7 @@ export class StarfieldStage {
       railU: this.motion.currentRailU,
       durationAdjustment: this.motion.durationAdjustment,
       arrivalSnapDeg: (this.motion.arrivalSnapAngle * 180) / Math.PI,
+      blendWindows: this.motion.blendWindows,
     };
   }
 

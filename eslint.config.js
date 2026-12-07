@@ -37,6 +37,9 @@ export default tseslint.config(
       'playwright-report',
       'test-results',
       'blob-report',
+      // 证据构建的临时产物（`scripts/m01camera-footage.mjs` 生成）：
+      // 里面是压缩后的 bundle，lint 它没有意义，只会把报告刷成 8000 条噪声。
+      'artifacts',
     ],
   },
   ...tseslint.configs.recommended,
