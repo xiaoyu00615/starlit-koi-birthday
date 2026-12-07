@@ -169,7 +169,8 @@ v_offset(u) = κ(u) · √( p² + l² ) · v_rail(t)          … (★)
 | `eternity`（r=0.34） | 2.941 | 3.406 | **115 u/s** | **345 u/s** |
 | `fortune`（r=0.40） | 2.500 | 3.406 | 98 u/s | 294 u/s |
 | `courage`（r=1.58） | 0.633 | 3.406 | 24.8 u/s | 74 u/s |
-| `witness`（直线段） | 0 | 3.406 | 0 | 0 |
+| `departure`（r=15.68） | 0.0638 | 3.406 | 2.5 u/s | 7.5 u/s |
+| 直线段（κ→0，如 `encounter→eternity` 的中段） | 0 | 3.406 | 0 | 0 |
 
 对账实测（`docs/evidence/m01-camera-02/data/variant-comparison.json` 的 `maxSpeed`）：
 30→480 fps 依次 146.7 / 207.1 / 240.1 / 246.7 / 273.0。按 (★)，480 fps 的窗口是
