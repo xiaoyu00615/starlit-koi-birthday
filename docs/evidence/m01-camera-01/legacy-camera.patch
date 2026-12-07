@@ -1,0 +1,40 @@
+diff --git a/src/engine/camera/CameraMotion.ts b/src/engine/camera/CameraMotion.ts
+index c6869fc..2eb8a66 100644
+--- a/src/engine/camera/CameraMotion.ts
++++ b/src/engine/camera/CameraMotion.ts
+@@ -412,7 +412,8 @@ export class CameraMotion {
+     }
+ 
+     this.leg = leg;
+-    this.duration = Math.max(EPS, this.adjustment.actual);
++    // 旧版没有「为了转身而延长航段」这回事：时长只由几何决定。
++    this.duration = Math.max(EPS, leg.duration);
+     this.elapsed = 0;
+     this.progress = 0;
+     this.speed = 0;
+@@ -669,19 +670,12 @@ export class CameraMotion {
+     );
+     this.lookTarget.copy(look.target);
+ 
+-    this.orientation.solve(
+-      {
+-        position: this.position,
+-        lookTarget: this.lookTarget,
+-        startQuaternion: this.startQuaternion,
+-        endQuaternion: this.endQuaternion,
+-        raw,
+-        introEnd: this.introEnd,
+-        outroStart: this.outroStart,
+-        delta: dt,
+-        tuning: this.tuning.orientation,
+-      },
+-      this.quaternion,
++    // ── 阶段 E 取证用的旧实现（只存在于 patch 里，不提交）──
++    // 旧版朝向 = 起终点四元数整段球面插值，路径中间的曲率完全不参与。
++    this.quaternion.slerpQuaternions(
++      this.startQuaternion,
++      this.endQuaternion,
++      smoothstep(0.05, 0.95, raw),
+     );
+ 
+     this.speed = dt > 0 ? this.position.distanceTo(this.previousPosition) / dt : 0;
