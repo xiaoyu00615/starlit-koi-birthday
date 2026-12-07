@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T12:17:45.075Z",
+  "generatedAt": "2026-12-07T01:59:22.311Z",
   "canary": {
     "variable": "MEMORIA_CANARY_TOKEN",
     "valueShape": "canary-FAKE-…（虚构，非真实凭据）"
@@ -20,10 +20,10 @@
       "where": [
         "legacy-raw.json:98",
         "legacy-raw.json:98",
-        "legacy-raw.json:169",
-        "legacy-raw.json:180",
-        "legacy-raw.json:222",
-        "legacy-raw.json:222"
+        "legacy-raw.json:168",
+        "legacy-raw.json:179",
+        "legacy-raw.json:221",
+        "legacy-raw.json:221"
       ]
     },
     "structuralScan": {
@@ -60,14 +60,14 @@
   },
   "sanitized": {
     "canaryPresent": false,
-    "removedFields": 291,
+    "removedFields": 484,
     "redactions": [],
     "residualFindings": {
       "count": 0,
       "rules": [],
       "where": []
     },
-    "keptTestTitles": 5
+    "keptTestTitles": 8
   },
   "verdict": {
     "redReproduced": true,

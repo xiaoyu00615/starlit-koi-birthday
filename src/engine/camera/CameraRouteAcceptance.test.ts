@@ -232,29 +232,39 @@ describe('真实航线：固定种子下的七颗星', () => {
       const runs = runAtAllRates(plan, fromId, toId);
       const reference = runs[0]!;
 
-      rows.push(
-        `${fromId}→${toId}: 前视峰 ${runs.map((r) => r.maxLookError.toFixed(2)).join(' / ')}° ` +
-          `末帧位移差 ${runs
-            .slice(1)
-            .map((r) => r.finalPosition.distanceTo(reference.finalPosition).toExponential(1))
-            .join(' / ')}`,
-      );
+    rows.push(
+      `${fromId}→${toId}: 前视峰 ${runs.map((r) => r.maxLookError.toFixed(2)).join(' / ')}° ` +
+        `末帧位移差 ${runs
+          .slice(1)
+          .map((r) => r.finalPosition.distanceTo(reference.finalPosition).toExponential(1))
+          .join(' / ')}`,
+    );
 
-      for (const run of runs.slice(1)) {
-        // 时长：由几何与转角度量决定，与帧率无关，必须逐位相等。
-        expect(run.duration).toBeCloseTo(reference.duration, 9);
-        // 末帧位置：限速步长按帧累加，允许 2e-3 个世界单位的离散差。
-        expect(run.finalPosition.distanceTo(reference.finalPosition)).toBeLessThan(2e-3);
-        // 末帧朝向：允许 0.5°。
-        expect(deg(run.finalQuaternion.angleTo(reference.finalQuaternion))).toBeLessThan(0.5);
-        // 跟随峰值是「采样序列的最大值」，不是一个连续量：60fps 的采样点比 30fps 密，
-        // 只能测到更大或相等的峰，两者相差不超过一个限速步长。用两倍步长做界，
-        // 是因为这里量的是峰值本身，而不是峰值时刻的位姿——位姿那条已经卡到 2e-3。
-        expect(Math.abs(run.maxLookError - reference.maxLookError)).toBeLessThan(
-          FRAME_STEP_DEG * 2,
-        );
-      }
+    // 产品级判据：正向航段的巡航前视峰必须小。实测六段是
+    // 3.54 / 1.94 / 11.55 / 2.61 / 10.57 / 24.04°，上界取 25°——
+    // 最紧的那一段（勇气→守护：1.5 秒短段 + 105° 折角）本来就贴着它。
+    //
+    // 这一条是**变异探针①（退回起终点 slerp）在本文件里的咬合点**。
+    // 本测试的其它判据（时长、帧率一致性、转向符号与量级）单次 slerp 也能满足：
+    // 一次插值同样转过了整段路径的转角，符号对、量级对，只是中段严重偏离。
+    // 旧算法在这六段上是 12°～65°，只有「前视峰」能把它分开。
+    expect(reference.maxLookError).toBeLessThan(25);
+
+    for (const run of runs.slice(1)) {
+      // 时长：由几何与转角度量决定，与帧率无关，必须逐位相等。
+      expect(run.duration).toBeCloseTo(reference.duration, 9);
+      // 末帧位置：限速步长按帧累加，允许 2e-3 个世界单位的离散差。
+      expect(run.finalPosition.distanceTo(reference.finalPosition)).toBeLessThan(2e-3);
+      // 末帧朝向：允许 0.5°。
+      expect(deg(run.finalQuaternion.angleTo(reference.finalQuaternion))).toBeLessThan(0.5);
+      // 跟随峰值是「采样序列的最大值」，不是一个连续量：60fps 的采样点比 30fps 密，
+      // 只能测到更大或相等的峰，两者相差不超过一个限速步长。用两倍步长做界，
+      // 是因为这里量的是峰值本身，而不是峰值时刻的位姿——位姿那条已经卡到 2e-3。
+      expect(Math.abs(run.maxLookError - reference.maxLookError)).toBeLessThan(
+        FRAME_STEP_DEG * 2,
+      );
     }
+  }
     console.log(rows.join('\n'));
   });
 
@@ -322,6 +332,12 @@ describe('真实航线：固定种子下的七颗星', () => {
     // 这一段会撞上「因为转身而延长时长」的上限，必须如实记下来：
     // 上限意味着折角处会有可测量的滞后（见报告「已知限制」）。
     expect(reference.capped).toBe(true);
+
+    // 但「滞后」与「倒着看」是两件事，判据必须分开：
+    // 实测折角处 114°（贴着角速度上限追不上的欠账，会收敛）；
+    // 而漏掉反向符号是 176°～180°（整段朝着身后飞，永远不收敛）。
+    // 140° 这条线正好把两者分开——它也顺带是变异探针②在本文件里的咬合点。
+    expect(reference.maxHeadingError).toBeLessThan(140);
     console.log(
       `guardian→wish: base=${reference.base.toFixed(2)}s actual=${reference.duration.toFixed(2)}s ` +
         `capped=${reference.capped} 巡航航向峰=${runs

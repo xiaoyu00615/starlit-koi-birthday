@@ -1,4 +1,4 @@
-# Camera Lab 生产边界实测（D4）
+# Camera Lab 生产边界实测（D4，最终代码树复测）
 
 aim：证明 `CameraLabPanel` 只在 DEV / `VITE_EXPOSE_STAGE=1` 下存在，
 正常生产构建里既没有面板、也没有可改参数的调试接口。
@@ -18,12 +18,14 @@ aim：证明 `CameraLabPanel` 只在 DEV / `VITE_EXPOSE_STAGE=1` 下存在，
 vite v8.4.1 building client environment for production...
 transforming...
 ✓ 156 modules transformed.
+rendering chunks...
+computing gzip size...
 dist/index.html                          0.74 kB │ gzip:   0.49 kB
 dist/assets/JourneyStage-CvS4rf0P.css    1.19 kB │ gzip:   0.55 kB
 dist/assets/index-Wc842i25.css          37.27 kB │ gzip:   7.69 kB
-dist/assets/index-WXV07zzY.js          361.76 kB │ gzip: 116.02 kB
-dist/assets/JourneyStage-NcNCKh8m.js   598.69 kB │ gzip: 151.87 kB
-✓ built in 1.42s
+dist/assets/index-DpNeMO_y.js          361.76 kB │ gzip: 116.02 kB
+dist/assets/JourneyStage-6H739dBF.js   598.82 kB │ gzip: 151.90 kB
+✓ built in 1.40s
 ```
 
 产物核查：
@@ -33,8 +35,8 @@ $ grep -o "camera-lab" dist/assets/*.js | sort | uniq -c
 （无输出）
 
 $ grep -c "恢复默认" dist/assets/*.js
-dist/assets/JourneyStage-NcNCKh8m.js:0
-dist/assets/index-WXV07zzY.js:0
+dist/assets/JourneyStage-6H739dBF.js:0
+dist/assets/index-DpNeMO_y.js:0
 ```
 
 结论：**没有 CameraLabPanel chunk，面板文案与存储键均不存在。**
@@ -42,22 +44,24 @@ dist/assets/index-WXV07zzY.js:0
 
 ## 2. 证据构建（VITE_EXPOSE_STAGE=1）
 
-命令：`VITE_EXPOSE_STAGE=1 npx vite build`
+命令：`VITE_EXPOSE_STAGE=1 npx vite build --outDir artifacts/footage/dist-new-evidence`
 
 ```
-vite v8.4.1 building client environment for production...
-transforming...
-✓ 160 modules transformed.
-dist/assets/CameraLabPanel-D_ivyhyj.css    2.15 kB │ gzip:   0.89 kB
-dist/assets/CameraLabPanel-C6kTnS4N.js    10.05 kB │ gzip:   4.08 kB
-dist/assets/JourneyStage-iFD3LXgd.js     601.20 kB │ gzip: 152.89 kB
-✓ built in 963ms
+artifacts/footage/dist-new-evidence/index.html                          0.74 kB │ gzip:   0.49 kB
+artifacts/footage/dist-new-evidence/assets/JourneyStage-CvS4rf0P.css    1.19 kB │ gzip:   0.55 kB
+artifacts/footage/dist-new-evidence/assets/CameraLabPanel-Cn9isizk.css  2.31 kB │ gzip:   0.93 kB
+artifacts/footage/dist-new-evidence/assets/index-Wc842i25.css          37.27 kB │ gzip:   7.69 kB
+artifacts/footage/dist-new-evidence/assets/CameraLabPanel-C__KhTC9.js  10.71 kB │ gzip:   4.30 kB
+artifacts/footage/dist-new-evidence/assets/index-BO-Kukhc.js          363.66 kB │ gzip: 116.72 kB
+artifacts/footage/dist-new-evidence/assets/JourneyStage-DFOdPwXg.js   601.33 kB │ gzip: 152.91 kB
+✓ built in 992ms
 
-$ grep -o "camera-lab" dist/assets/*.js | sort | uniq -c
-      1 dist/assets/CameraLabPanel-C6kTnS4N.js:camera-lab
+$ grep -o "camera-lab" artifacts/footage/dist-new-evidence/assets/*.js | sort | uniq -c
+      7 .../assets/CameraLabPanel-C__KhTC9.js:camera-lab
 ```
 
-结论：**同一份代码，加了开关就会切出独立的 10 kB chunk 并挂载面板。**
+结论：**同一份代码，加了开关就会切出独立的 10.71 kB chunk 并挂载面板，
+且 `camera-lab` 字样只出现在那个 chunk 里（7 处，别处 0 处）。**
 两个方向都成立，说明这不是「碰巧摇掉了」，而是开关真的在起作用。
 
 ## 3. 实现方式
@@ -84,7 +88,8 @@ const CameraLabPanel = labEnabled
 `CameraLabPanel` 拉进模块图（哪怕分支恒假，副作用分析也可能保留），
 动态 import 才让「不加载不必要调试模块」这条边界可验证。
 
-## 4. 未覆盖项
+## 4. 运行时行为
 
-- 面板**拖滑块不瞬移**、**开关释放几何**、**导入拒绝显示原因**需要真机浏览器
-  验证，本文件只覆盖构建边界，那几项见 `camera-lab-runtime.md`（待补）。
+面板挂载后的实际行为（读数刷新、方向线、按钮、滑块）见
+`camera-lab-runtime.md`；那一份的直接证据是四套录像里的**技术版**——
+叠加层就画在画面里，逐帧可查。

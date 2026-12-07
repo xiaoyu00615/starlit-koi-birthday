@@ -1,9 +1,9 @@
 {
   "stats": {
-    "startTime": "2026-12-06T12:17:42.343Z",
-    "duration": 282.41700000000003,
+    "startTime": "2026-12-07T01:59:19.696Z",
+    "duration": 361.89700000000005,
     "expected": 0,
-    "skipped": 86,
+    "skipped": 117,
     "unexpected": 0,
     "flaky": 0
   },
@@ -23,6 +23,558 @@
     }
   },
   "suites": [
+    {
+      "title": "camera-acceptance.spec.ts",
+      "file": "camera-acceptance.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "samples 01-entry",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-acceptance.spec.ts",
+          "line": 139,
+          "column": 1
+        },
+        {
+          "title": "samples 02-departure-encounter",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-acceptance.spec.ts",
+          "line": 153,
+          "column": 3
+        },
+        {
+          "title": "samples 03-encounter-eternity",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-acceptance.spec.ts",
+          "line": 153,
+          "column": 3
+        },
+        {
+          "title": "samples 04-eternity-wish",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-acceptance.spec.ts",
+          "line": 153,
+          "column": 3
+        },
+        {
+          "title": "samples 05-wish-fortune",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-acceptance.spec.ts",
+          "line": 153,
+          "column": 3
+        },
+        {
+          "title": "samples 06-fortune-courage",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-acceptance.spec.ts",
+          "line": 153,
+          "column": 3
+        },
+        {
+          "title": "samples 07-courage-guardian",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-acceptance.spec.ts",
+          "line": 153,
+          "column": 3
+        },
+        {
+          "title": "samples 08-reverse-guardian-wish",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-acceptance.spec.ts",
+          "line": 165,
+          "column": 1
+        },
+        {
+          "title": "samples 09-pause-redirect",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-acceptance.spec.ts",
+          "line": 176,
+          "column": 1
+        },
+        {
+          "title": "samples 10-pause-resume",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-acceptance.spec.ts",
+          "line": 200,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "camera-footage.spec.ts",
+      "file": "camera-footage.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "shot 01-entry — 入场：首页全景机位 → 启程星",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-footage.spec.ts",
+          "line": 134,
+          "column": 3
+        },
+        {
+          "title": "shot 02-departure-encounter — 启程 → 相遇",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-footage.spec.ts",
+          "line": 134,
+          "column": 3
+        },
+        {
+          "title": "shot 03-encounter-eternity — 相遇 → 永恒",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-footage.spec.ts",
+          "line": 134,
+          "column": 3
+        },
+        {
+          "title": "shot 04-eternity-wish — 永恒 → 愿望",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-footage.spec.ts",
+          "line": 134,
+          "column": 3
+        },
+        {
+          "title": "shot 05-wish-fortune — 愿望 → 幸运",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-footage.spec.ts",
+          "line": 134,
+          "column": 3
+        },
+        {
+          "title": "shot 06-fortune-courage — 幸运 → 勇气",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-footage.spec.ts",
+          "line": 134,
+          "column": 3
+        },
+        {
+          "title": "shot 07-courage-guardian — 勇气 → 守护",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-footage.spec.ts",
+          "line": 134,
+          "column": 3
+        },
+        {
+          "title": "shot 08-reverse-guardian-wish — 反向：守护 → 愿望",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-footage.spec.ts",
+          "line": 134,
+          "column": 3
+        },
+        {
+          "title": "shot 09-pause-redirect — 中途：暂停 → 改道 → 抵达",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-footage.spec.ts",
+          "line": 134,
+          "column": 3
+        },
+        {
+          "title": "shot 10-pause-resume — 暂停与恢复",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "annotations": [
+                {},
+                {}
+              ],
+              "expectedStatus": "skipped",
+              "projectName": "chromium",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "file": "camera-footage.spec.ts",
+          "line": 134,
+          "column": 3
+        }
+      ]
+    },
+    {
+      "title": "camera-lab.spec.ts",
+      "file": "camera-lab.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Camera Lab：开发模式工作台",
+          "file": "camera-lab.spec.ts",
+          "line": 140,
+          "column": 6,
+          "specs": [
+            {
+              "title": "面板挂载、参数齐全，读数与叠加层都在跑",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "file": "camera-lab.spec.ts",
+              "line": 141,
+              "column": 3
+            },
+            {
+              "title": "拖滑块不改当前位姿：参数只影响后续帧，不瞬移",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "file": "camera-lab.spec.ts",
+              "line": 156,
+              "column": 3
+            },
+            {
+              "title": "关掉调试叠加后叠加层真的清空",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "file": "camera-lab.spec.ts",
+              "line": 187,
+              "column": 3
+            },
+            {
+              "title": "单个开关只摘掉自己那条分支",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "file": "camera-lab.spec.ts",
+              "line": 200,
+              "column": 3
+            },
+            {
+              "title": "导入非法 JSON：显示拒绝原因，参数一项都不改",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "file": "camera-lab.spec.ts",
+              "line": 217,
+              "column": 3
+            },
+            {
+              "title": "几何参数提示刷新后生效，刷新后确实生效",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "file": "camera-lab.spec.ts",
+              "line": 234,
+              "column": 3
+            },
+            {
+              "title": "工作台参数只落在自己的键里，不动用户旅程存档",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "file": "camera-lab.spec.ts",
+              "line": 264,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
     {
       "title": "home-viewport.spec.ts",
       "file": "home-viewport.spec.ts",
@@ -422,6 +974,106 @@
               ],
               "file": "journey-controls.spec.ts",
               "line": 1212,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "F01 已经在停靠位上时，不允许出现「第二次抵达」",
+          "file": "journey-controls.spec.ts",
+          "line": 1292,
+          "column": 6,
+          "specs": [
+            {
+              "title": "再次请求同一颗已抵达的星：不重播揭晓、镜头不动、进度不涨",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "file": "journey-controls.spec.ts",
+              "line": 1303,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "E01 慢加载：就绪信号晚于预算，时钟也必须等它",
+          "file": "journey-controls.spec.ts",
+          "line": 1426,
+          "column": 6,
+          "specs": [
+            {
+              "title": "就绪延迟 1.4 秒：就绪前不抵达、按住 1.5 秒不揭晓、恢复后仍剩整段预算",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "file": "journey-controls.spec.ts",
+              "line": 1437,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "M01 验收：重开旅程",
+          "file": "journey-controls.spec.ts",
+          "line": 1583,
+          "column": 6,
+          "specs": [
+            {
+              "title": "跳过后重新开始：进度回到 01 / 07，旧访问记录不残留",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "file": "journey-controls.spec.ts",
+              "line": 1589,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "M01 验收：星域上下文丢失",
+          "file": "journey-controls.spec.ts",
+          "line": 1622,
+          "column": 6,
+          "specs": [
+            {
+              "title": "上下文丢失后给出提示、不丢进度，点「重新点亮星域」能重建并继续旅程",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "file": "journey-controls.spec.ts",
+              "line": 1630,
               "column": 3
             }
           ]

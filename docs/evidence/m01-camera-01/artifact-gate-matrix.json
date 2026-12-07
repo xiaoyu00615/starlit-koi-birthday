@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T15:08:26.790Z",
+  "generatedAt": "2026-12-07T01:58:54.804Z",
   "commit": null,
   "scope": "本文件记录上传**决策**在本地真实 CLI 进程上的行为；远程 upload-artifact 的实际行为由 scratch 分支的真实 CI 运行单独取证。",
   "canary": {
