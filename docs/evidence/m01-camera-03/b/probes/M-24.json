@@ -1,0 +1,43 @@
+{
+  "id": "M-24",
+  "title": "【B02 回归】飞行中改参数重新污染当前计划（update 读 desired 而不是快照）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotion.ts",
+      "from": "      this.plannedTuning,\n      this.lookAhead,",
+      "to": "      this.tuning,\n      this.lookAhead,"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotion.ts",
+        "ok": true,
+        "sha256": "6b2d6de95510cee6e4752b5ebbe2c4b51d4708eaad1bd37b0243455be6075f07"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-param-freeze.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-param-freeze.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/b/probes/M-24.camera-param-freeze.report.json",
+      "exitCode": 1,
+      "passed": 8,
+      "failed": 1,
+      "baselinePassed": 9,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R-05 飞行中修改参数：desired / pending / effective B-04 前视参数按段冻结：飞行中改前视，本段位姿序列与未改动时**逐位相同**"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-24.camera-param-freeze.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

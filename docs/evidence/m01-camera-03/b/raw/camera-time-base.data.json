@@ -1,0 +1,161 @@
+{
+  "M01C3A-TIMEBASE": [
+    {
+      "case": "T-01",
+      "pair": "guardian→wish",
+      "baseDuration": 3.4,
+      "plannedDuration": 8,
+      "frames": 481,
+      "worstLocalGap": 2.887e-15,
+      "worstDemandGap": 0
+    },
+    {
+      "case": "T-02",
+      "pair": "departure→guardian",
+      "segments": 6,
+      "frames": 1083,
+      "worstDemandGap": 0,
+      "worstDetail": null,
+      "rows": [
+        {
+          "from": "departure",
+          "to": "encounter",
+          "frames": 162,
+          "rawMin": 0,
+          "rawMax": 1,
+          "planned": 2.6688,
+          "demandSpread": 90.855
+        },
+        {
+          "from": "encounter",
+          "to": "eternity",
+          "frames": 204,
+          "rawMin": 0.004902,
+          "rawMax": 1,
+          "planned": 3.4,
+          "demandSpread": 141.954
+        },
+        {
+          "from": "eternity",
+          "to": "wish",
+          "frames": 221,
+          "rawMin": 0.004534,
+          "rawMax": 1,
+          "planned": 3.6763,
+          "demandSpread": 199.097
+        },
+        {
+          "from": "wish",
+          "to": "fortune",
+          "frames": 176,
+          "rawMin": 0.005691,
+          "rawMax": 1,
+          "planned": 2.9288,
+          "demandSpread": 125.593
+        },
+        {
+          "from": "fortune",
+          "to": "courage",
+          "frames": 225,
+          "rawMin": 0.004444,
+          "rawMax": 1,
+          "planned": 3.75,
+          "demandSpread": 459.336
+        },
+        {
+          "from": "courage",
+          "to": "guardian",
+          "frames": 95,
+          "rawMin": 0.010605,
+          "rawMax": 1,
+          "planned": 1.5716,
+          "demandSpread": 212.339
+        }
+      ]
+    },
+    {
+      "case": "T-03",
+      "pair": "departure→guardian",
+      "segments": 6,
+      "rows": [
+        {
+          "from": "departure",
+          "to": "encounter",
+          "globalFirst": 0,
+          "localFirst": 0,
+          "localFirstExact": 0,
+          "localLast": 2.6833,
+          "planned": 2.6688,
+          "frames": 162
+        },
+        {
+          "from": "encounter",
+          "to": "eternity",
+          "globalFirst": 2.7,
+          "localFirst": 0.016667,
+          "localFirstExact": 0.016666666666666607,
+          "localLast": 3.4,
+          "planned": 3.4,
+          "frames": 204
+        },
+        {
+          "from": "eternity",
+          "to": "wish",
+          "globalFirst": 6.1,
+          "localFirst": 0.016667,
+          "localFirstExact": 0.016666666666666607,
+          "localLast": 3.6833,
+          "planned": 3.6763,
+          "frames": 221
+        },
+        {
+          "from": "wish",
+          "to": "fortune",
+          "globalFirst": 9.7833,
+          "localFirst": 0.016667,
+          "localFirstExact": 0.016666666666667496,
+          "localLast": 2.9333,
+          "planned": 2.9288,
+          "frames": 176
+        },
+        {
+          "from": "fortune",
+          "to": "courage",
+          "globalFirst": 12.7167,
+          "localFirst": 0.016667,
+          "localFirstExact": 0.016666666666667496,
+          "localLast": 3.75,
+          "planned": 3.75,
+          "frames": 225
+        },
+        {
+          "from": "courage",
+          "to": "guardian",
+          "globalFirst": 16.4667,
+          "localFirst": 0.016667,
+          "localFirstExact": 0.01666666666666572,
+          "localLast": 1.5833,
+          "planned": 1.5716,
+          "frames": 95
+        }
+      ],
+      "globalSpan": 18.0333
+    },
+    {
+      "case": "T-04",
+      "pair": "guardian→wish",
+      "mappingDiff": 0.091319,
+      "meanWeight": 1.2339,
+      "worstWithProfile": 0,
+      "worstWithNullProfile": 0.9974
+    },
+    {
+      "case": "T-05",
+      "from": "u:0.4200",
+      "to": "wish",
+      "plannedDuration": 4.0046,
+      "frames": 242,
+      "worstGap": 0
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+$ git diff --check
+exit=0
+---STDOUT---
+
+---STDERR---
+warning: in the working copy of 'docs/evidence/m01-camera-03/b/gates/build.txt', LF will be replaced by CRLF the next time Git touches it

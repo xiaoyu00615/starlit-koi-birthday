@@ -1,0 +1,827 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > 锚点数值：对照组精确、变更组在包络内（指纹之外的人读对照）
+[M01C3B-POSE]{"case":"P-01","baselineSha":"af279bb","legs":42,"anchorsPerLeg":8,"mismatched":0,"neutralPairs":12,"maxShift":0,"envelope":6.5}
+
+ ❯ tests/engine/camera-pose-completeness.test.ts (86 tests | 60 failed) 1420ms
+   ❯ B00-3 完整姿态基线（父提交 af279bb 实测） (86)
+     ✓ 基线来源可查：夹具记的是固定父提交，不是「改完之后重新生成」 3ms
+     ✓ L01 departure→encounter：60fps 完整位姿 逐位相同（无内部节点） 30ms
+     × L02 departure→eternity：60fps 完整位姿 已声明改变（有内部节点） 37ms
+     × L03 departure→wish：60fps 完整位姿 已声明改变（有内部节点） 21ms
+     × L04 departure→fortune：60fps 完整位姿 已声明改变（有内部节点） 22ms
+     × L05 departure→courage：60fps 完整位姿 已声明改变（有内部节点） 20ms
+     × L06 departure→guardian：60fps 完整位姿 已声明改变（有内部节点） 19ms
+     ✓ L07 encounter→departure：60fps 完整位姿 逐位相同（无内部节点） 12ms
+     ✓ L08 encounter→eternity：60fps 完整位姿 逐位相同（无内部节点） 11ms
+     × L09 encounter→wish：60fps 完整位姿 已声明改变（有内部节点） 15ms
+     × L10 encounter→fortune：60fps 完整位姿 已声明改变（有内部节点） 28ms
+     × L11 encounter→courage：60fps 完整位姿 已声明改变（有内部节点） 17ms
+     × L12 encounter→guardian：60fps 完整位姿 已声明改变（有内部节点） 17ms
+     × L13 eternity→departure：60fps 完整位姿 已声明改变（有内部节点） 13ms
+     ✓ L14 eternity→encounter：60fps 完整位姿 逐位相同（无内部节点） 9ms
+     ✓ L15 eternity→wish：60fps 完整位姿 逐位相同（无内部节点） 7ms
+     × L16 eternity→fortune：60fps 完整位姿 已声明改变（有内部节点） 17ms
+     × L17 eternity→courage：60fps 完整位姿 已声明改变（有内部节点） 16ms
+     × L18 eternity→guardian：60fps 完整位姿 已声明改变（有内部节点） 20ms
+     × L19 wish→departure：60fps 完整位姿 已声明改变（有内部节点） 15ms
+     × L20 wish→encounter：60fps 完整位姿 已声明改变（有内部节点） 15ms
+     ✓ L21 wish→eternity：60fps 完整位姿 逐位相同（无内部节点） 7ms
+     ✓ L22 wish→fortune：60fps 完整位姿 逐位相同（无内部节点） 6ms
+     × L23 wish→courage：60fps 完整位姿 已声明改变（有内部节点） 14ms
+     × L24 wish→guardian：60fps 完整位姿 已声明改变（有内部节点） 16ms
+     × L25 fortune→departure：60fps 完整位姿 已声明改变（有内部节点） 16ms
+     × L26 fortune→encounter：60fps 完整位姿 已声明改变（有内部节点） 18ms
+     × L27 fortune→eternity：60fps 完整位姿 已声明改变（有内部节点） 20ms
+     ✓ L28 fortune→wish：60fps 完整位姿 逐位相同（无内部节点） 13ms
+     ✓ L29 fortune→courage：60fps 完整位姿 逐位相同（无内部节点） 9ms
+     × L30 fortune→guardian：60fps 完整位姿 已声明改变（有内部节点） 16ms
+     × L31 courage→departure：60fps 完整位姿 已声明改变（有内部节点） 23ms
+     × L32 courage→encounter：60fps 完整位姿 已声明改变（有内部节点） 23ms
+     × L33 courage→eternity：60fps 完整位姿 已声明改变（有内部节点） 19ms
+     × L34 courage→wish：60fps 完整位姿 已声明改变（有内部节点） 17ms
+     ✓ L35 courage→fortune：60fps 完整位姿 逐位相同（无内部节点） 10ms
+     ✓ L36 courage→guardian：60fps 完整位姿 逐位相同（无内部节点） 6ms
+     × L37 guardian→departure：60fps 完整位姿 已声明改变（有内部节点） 20ms
+     × L38 guardian→encounter：60fps 完整位姿 已声明改变（有内部节点） 23ms
+     × L39 guardian→eternity：60fps 完整位姿 已声明改变（有内部节点） 20ms
+     × L40 guardian→wish：60fps 完整位姿 已声明改变（有内部节点） 17ms
+     × L41 guardian→fortune：60fps 完整位姿 已声明改变（有内部节点） 15ms
+     ✓ L42 guardian→courage：60fps 完整位姿 逐位相同（无内部节点） 8ms
+     ✓ L01 departure→encounter：30fps 完整位姿 逐位相同（无内部节点） 4ms
+     × L02 departure→eternity：30fps 完整位姿 已声明改变（有内部节点） 7ms
+     × L03 departure→wish：30fps 完整位姿 已声明改变（有内部节点） 6ms
+     × L04 departure→fortune：30fps 完整位姿 已声明改变（有内部节点） 7ms
+     × L05 departure→courage：30fps 完整位姿 已声明改变（有内部节点） 9ms
+     × L06 departure→guardian：30fps 完整位姿 已声明改变（有内部节点） 7ms
+     ✓ L07 encounter→departure：30fps 完整位姿 逐位相同（无内部节点） 5ms
+     ✓ L08 encounter→eternity：30fps 完整位姿 逐位相同（无内部节点） 5ms
+     × L09 encounter→wish：30fps 完整位姿 已声明改变（有内部节点） 6ms
+     × L10 encounter→fortune：30fps 完整位姿 已声明改变（有内部节点） 9ms
+     × L11 encounter→courage：30fps 完整位姿 已声明改变（有内部节点） 7ms
+     × L12 encounter→guardian：30fps 完整位姿 已声明改变（有内部节点） 8ms
+     × L13 eternity→departure：30fps 完整位姿 已声明改变（有内部节点） 6ms
+     ✓ L14 eternity→encounter：30fps 完整位姿 逐位相同（无内部节点） 5ms
+     ✓ L15 eternity→wish：30fps 完整位姿 逐位相同（无内部节点） 4ms
+     × L16 eternity→fortune：30fps 完整位姿 已声明改变（有内部节点） 7ms
+     × L17 eternity→courage：30fps 完整位姿 已声明改变（有内部节点） 8ms
+     × L18 eternity→guardian：30fps 完整位姿 已声明改变（有内部节点） 8ms
+     × L19 wish→departure：30fps 完整位姿 已声明改变（有内部节点） 7ms
+     × L20 wish→encounter：30fps 完整位姿 已声明改变（有内部节点） 7ms
+     ✓ L21 wish→eternity：30fps 完整位姿 逐位相同（无内部节点） 3ms
+     ✓ L22 wish→fortune：30fps 完整位姿 逐位相同（无内部节点） 3ms
+     × L23 wish→courage：30fps 完整位姿 已声明改变（有内部节点） 8ms
+     × L24 wish→guardian：30fps 完整位姿 已声明改变（有内部节点） 7ms
+     × L25 fortune→departure：30fps 完整位姿 已声明改变（有内部节点） 9ms
+     × L26 fortune→encounter：30fps 完整位姿 已声明改变（有内部节点） 8ms
+     × L27 fortune→eternity：30fps 完整位姿 已声明改变（有内部节点） 10ms
+     ✓ L28 fortune→wish：30fps 完整位姿 逐位相同（无内部节点） 5ms
+     ✓ L29 fortune→courage：30fps 完整位姿 逐位相同（无内部节点） 4ms
+     × L30 fortune→guardian：30fps 完整位姿 已声明改变（有内部节点） 14ms
+     × L31 courage→departure：30fps 完整位姿 已声明改变（有内部节点） 8ms
+     × L32 courage→encounter：30fps 完整位姿 已声明改变（有内部节点） 8ms
+     × L33 courage→eternity：30fps 完整位姿 已声明改变（有内部节点） 10ms
+     × L34 courage→wish：30fps 完整位姿 已声明改变（有内部节点） 9ms
+     ✓ L35 courage→fortune：30fps 完整位姿 逐位相同（无内部节点） 5ms
+     ✓ L36 courage→guardian：30fps 完整位姿 逐位相同（无内部节点） 2ms
+     × L37 guardian→departure：30fps 完整位姿 已声明改变（有内部节点） 8ms
+     × L38 guardian→encounter：30fps 完整位姿 已声明改变（有内部节点） 9ms
+     × L39 guardian→eternity：30fps 完整位姿 已声明改变（有内部节点） 7ms
+     × L40 guardian→wish：30fps 完整位姿 已声明改变（有内部节点） 8ms
+     × L41 guardian→fortune：30fps 完整位姿 已声明改变（有内部节点） 8ms
+     ✓ L42 guardian→courage：30fps 完整位姿 逐位相同（无内部节点） 4ms
+     ✓ 锚点数值：对照组精确、变更组在包络内（指纹之外的人读对照） 428ms
+
+ Test Files  1 failed (1)
+      Tests  60 failed | 26 passed (86)
+   Start at  00:41:30
+   Duration  2.82s (tests 55%, environment 32%, setup 7%, transform 3%, import 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/b/probes/M-25.camera-pose-completeness.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 60 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L02 departure→eternity：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: departure→eternity 在已声明清单里，但位姿没变——修复没有生效: expected 'dd4be021' not to be 'dd4be021' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L03 departure→wish：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: departure→wish 在已声明清单里，但位姿没变——修复没有生效: expected '2c207874' not to be '2c207874' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L04 departure→fortune：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: departure→fortune 在已声明清单里，但位姿没变——修复没有生效: expected 'c2e79523' not to be 'c2e79523' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L05 departure→courage：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: departure→courage 在已声明清单里，但位姿没变——修复没有生效: expected '8389f2c6' not to be '8389f2c6' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L06 departure→guardian：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: departure→guardian 在已声明清单里，但位姿没变——修复没有生效: expected '793e369f' not to be '793e369f' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L09 encounter→wish：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: encounter→wish 在已声明清单里，但位姿没变——修复没有生效: expected '27b772f8' not to be '27b772f8' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L10 encounter→fortune：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: encounter→fortune 在已声明清单里，但位姿没变——修复没有生效: expected 'd553edf7' not to be 'd553edf7' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L11 encounter→courage：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: encounter→courage 在已声明清单里，但位姿没变——修复没有生效: expected '8733c8bb' not to be '8733c8bb' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L12 encounter→guardian：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: encounter→guardian 在已声明清单里，但位姿没变——修复没有生效: expected 'cc498fea' not to be 'cc498fea' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L13 eternity→departure：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: eternity→departure 在已声明清单里，但位姿没变——修复没有生效: expected '42b140f3' not to be '42b140f3' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L16 eternity→fortune：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: eternity→fortune 在已声明清单里，但位姿没变——修复没有生效: expected '6e041ba7' not to be '6e041ba7' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L17 eternity→courage：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: eternity→courage 在已声明清单里，但位姿没变——修复没有生效: expected '4c55347a' not to be '4c55347a' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L18 eternity→guardian：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: eternity→guardian 在已声明清单里，但位姿没变——修复没有生效: expected 'a5a9d5a6' not to be 'a5a9d5a6' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L19 wish→departure：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: wish→departure 在已声明清单里，但位姿没变——修复没有生效: expected '25bccd9b' not to be '25bccd9b' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L20 wish→encounter：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: wish→encounter 在已声明清单里，但位姿没变——修复没有生效: expected '27abd74f' not to be '27abd74f' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L23 wish→courage：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: wish→courage 在已声明清单里，但位姿没变——修复没有生效: expected '7cceba43' not to be '7cceba43' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L24 wish→guardian：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: wish→guardian 在已声明清单里，但位姿没变——修复没有生效: expected 'b817af68' not to be 'b817af68' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L25 fortune→departure：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: fortune→departure 在已声明清单里，但位姿没变——修复没有生效: expected '009f5a1f' not to be '009f5a1f' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L26 fortune→encounter：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: fortune→encounter 在已声明清单里，但位姿没变——修复没有生效: expected '17feb9d1' not to be '17feb9d1' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L27 fortune→eternity：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: fortune→eternity 在已声明清单里，但位姿没变——修复没有生效: expected 'e3df83a8' not to be 'e3df83a8' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L30 fortune→guardian：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: fortune→guardian 在已声明清单里，但位姿没变——修复没有生效: expected 'aa309086' not to be 'aa309086' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L31 courage→departure：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: courage→departure 在已声明清单里，但位姿没变——修复没有生效: expected 'b0109e54' not to be 'b0109e54' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L32 courage→encounter：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: courage→encounter 在已声明清单里，但位姿没变——修复没有生效: expected 'a469a018' not to be 'a469a018' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L33 courage→eternity：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: courage→eternity 在已声明清单里，但位姿没变——修复没有生效: expected '0a3f6486' not to be '0a3f6486' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L34 courage→wish：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: courage→wish 在已声明清单里，但位姿没变——修复没有生效: expected '825357e6' not to be '825357e6' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L37 guardian→departure：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: guardian→departure 在已声明清单里，但位姿没变——修复没有生效: expected '7033c321' not to be '7033c321' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L38 guardian→encounter：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: guardian→encounter 在已声明清单里，但位姿没变——修复没有生效: expected '36794a04' not to be '36794a04' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L39 guardian→eternity：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: guardian→eternity 在已声明清单里，但位姿没变——修复没有生效: expected '35483c7d' not to be '35483c7d' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L40 guardian→wish：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: guardian→wish 在已声明清单里，但位姿没变——修复没有生效: expected 'e5819a7b' not to be 'e5819a7b' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[29/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L41 guardian→fortune：60fps 完整位姿 已声明改变（有内部节点）
+AssertionError: guardian→fortune 在已声明清单里，但位姿没变——修复没有生效: expected '70a4318a' not to be '70a4318a' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:115:65
+    113|
+    114|       expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在…
+    115|       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+       |                                                                 ^
+    116|         base.fps60.signature,
+    117|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[30/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L02 departure→eternity：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected '2a866d63' not to be '2a866d63' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[31/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L03 departure→wish：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected 'b911b389' not to be 'b911b389' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[32/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L04 departure→fortune：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected 'b815cad4' not to be 'b815cad4' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[33/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L05 departure→courage：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected '85556bfd' not to be '85556bfd' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[34/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L06 departure→guardian：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected '694675e2' not to be '694675e2' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[35/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L09 encounter→wish：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected 'e6ade121' not to be 'e6ade121' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[36/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L10 encounter→fortune：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected '2caa3fb5' not to be '2caa3fb5' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[37/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L11 encounter→courage：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected '2fbaf66d' not to be '2fbaf66d' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[38/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L12 encounter→guardian：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected 'c4cec569' not to be 'c4cec569' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[39/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L13 eternity→departure：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected '1016dd32' not to be '1016dd32' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[40/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L16 eternity→fortune：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected '0da4c084' not to be '0da4c084' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[41/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L17 eternity→courage：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected '6357a5f8' not to be '6357a5f8' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[42/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L18 eternity→guardian：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected 'aea1e6da' not to be 'aea1e6da' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[43/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L19 wish→departure：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected 'c416c4db' not to be 'c416c4db' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[44/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L20 wish→encounter：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected 'c70975f3' not to be 'c70975f3' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[45/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L23 wish→courage：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected 'f2f2f868' not to be 'f2f2f868' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[46/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L24 wish→guardian：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected '9c8373ba' not to be '9c8373ba' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[47/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L25 fortune→departure：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected 'd2a1be68' not to be 'd2a1be68' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[48/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L26 fortune→encounter：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected '567bdc4a' not to be '567bdc4a' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[49/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L27 fortune→eternity：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected '62ff4c1d' not to be '62ff4c1d' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[50/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L30 fortune→guardian：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected '6fc1efdf' not to be '6fc1efdf' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[51/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L31 courage→departure：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected '96d768c8' not to be '96d768c8' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[52/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L32 courage→encounter：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected 'd064c5f1' not to be 'd064c5f1' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[53/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L33 courage→eternity：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected '2890312e' not to be '2890312e' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[54/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L34 courage→wish：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected '9b2e8806' not to be '9b2e8806' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[55/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L37 guardian→departure：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected 'a465f9d1' not to be 'a465f9d1' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[56/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L38 guardian→encounter：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected 'c753e83c' not to be 'c753e83c' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[57/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L39 guardian→eternity：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected 'b28a91a2' not to be 'b28a91a2' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[58/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L40 guardian→wish：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected '7f4d4d4d' not to be '7f4d4d4d' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[59/60]⎯
+
+ FAIL  tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > L41 guardian→fortune：30fps 完整位姿 已声明改变（有内部节点）
+AssertionError: expected 'd2d82964' not to be 'd2d82964' // Object.is equality
+ ❯ tests/engine/camera-pose-completeness.test.ts:135:27
+    133|       }
+    134|
+    135|       expect(current).not.toBe(base.fps30.signature);
+       |                           ^
+    136|     }, 60_000);
+    137|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[60/60]⎯
+
+

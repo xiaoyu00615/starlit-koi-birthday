@@ -1,0 +1,109 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-01 增益 > 0 时必须真的构造出时间—位置映射（增益 0 时必须是 null）
+[M01C3A-SHAPING]{"case":"T-01","pair":"departure→eternity","gain":1,"meanWeight":1.0462,"maxDemand":7.422,"maxCurvature":2.5299,"minRadius":0.3953}
+
+stdout | tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-03 启用与禁用产生可观察差异；效果是**混合的**（B03 之后不再宣称全面变好）
+[M01C3A-SHAPING]{"case":"T-03","legs":42,"applied":0,"improved":0,"degraded":0,"unchanged":42,"peakUp":0,"durationChanged":0,"worstDegraded":[],"bestImproved":[]}
+
+stdout | tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-03c 单段对照：`guardian→wish` 上映射改变时间分配（路径不同），方向不预设
+[M01C3A-SHAPING]{"case":"T-03c","pair":"guardian→wish","flatDuration":8,"shapedDuration":8,"flatCruiseLook":130.78,"shapedCruiseLook":130.78,"sameFingerprint":true}
+
+stdout | tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-03b 【发现】采样峰与逐帧峰不是同一个量：另有一条腿「采样过、逐帧没过」
+[M01C3A-SHAPING]{"case":"T-03b","pair":"departure→eternity","flatPeak":28.55,"shapedPeak":28.55,"peakRatio":1,"relativeBudgetHolds":true,"note":"采样峰（peakSpeedOf/96）与逐帧峰的比较口径不同，F02 待 GREEN"}
+
+stdout | tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-05 默认行为不受影响：speedShaping=0 与不传逐位相同
+[M01C3A-SHAPING]{"case":"T-05","pair":"departure→eternity","defaultShaping":0,"signature":"662fbb5a","frames":476}
+
+ ❯ tests/engine/camera-speed-shaping.test.ts (7 tests | 4 failed) 1170ms
+   ❯ R-10 曲率自适应速度映射（speedShaping > 0） (7)
+     ✓ T-01 增益 > 0 时必须真的构造出时间—位置映射（增益 0 时必须是 null） 6ms
+     × T-02 映射必须被运行时使用：eased 不等于纯缓动 76ms
+     × T-03 启用与禁用产生可观察差异；效果是**混合的**（B03 之后不再宣称全面变好） 975ms
+     × T-03c 单段对照：`guardian→wish` 上映射改变时间分配（路径不同），方向不预设 37ms
+     ✓ T-03b 【发现】采样峰与逐帧峰不是同一个量：另有一条腿「采样过、逐帧没过」 28ms
+     × T-04 删掉映射会被识别：shaped 标志与 eased 偏离同时失效 15ms
+     ✓ T-05 默认行为不受影响：speedShaping=0 与不传逐位相同 30ms
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 3 passed (7)
+   Start at  00:38:51
+   Duration  3.02s (environment 44%, tests 42%, setup 7%, import 5%, transform 2%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/b/probes/M-01.camera-speed-shaping.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-02 映射必须被运行时使用：eased 不等于纯缓动
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/engine/camera-speed-shaping.test.ts:93:39
+     91|
+     92|     // 账本必须如实报「本段启用了时间映射」——M-01 把映射换成 null 时这里先红。
+     93|     expect(shaped.legRuns[0]!.shaped).toBe(true);
+       |                                       ^
+     94|     expect(flat.legRuns[0]!.shaped).toBe(false);
+     95|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-03 启用与禁用产生可观察差异；效果是**混合的**（B03 之后不再宣称全面变好）
+AssertionError: expected +0 to be 42 // Object.is equality
+
+- Expected
++ Received
+
+- 42
++ 0
+
+ ❯ tests/engine/camera-speed-shaping.test.ts:174:60
+    172|
+    173|     // ① 机制：每条腿都真的构造并使用了映射（账本 `shaped = true`）。
+    174|     expect(rows.filter((row) => row.shapedApplied).length).toBe(rows.l…
+       |                                                            ^
+    175|     // ② 不是空转：至少 20 条航段的巡航视线误差峰真的降了。
+    176|     expect(improved.length).toBeGreaterThanOrEqual(20);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-03c 单段对照：`guardian→wish` 上映射改变时间分配（路径不同），方向不预设
+AssertionError: expected '08648128' not to be '08648128' // Object.is equality
+ ❯ tests/engine/camera-speed-shaping.test.ts:210:35
+    208|
+    209|     // 路径必须不同（映射真的在跑），但效果好坏由 T-03 的普查记录，不在这里宣称。
+    210|     expect(fingerprint(flat)).not.toBe(fingerprint(shaped));
+       |                                   ^
+    211|     expect(shaped.legRuns[0]!.shaped).toBe(true);
+    212|     expect(flat.legRuns[0]!.shaped).toBe(false);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-04 删掉映射会被识别：shaped 标志与 eased 偏离同时失效
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/engine/camera-speed-shaping.test.ts:257:39
+    255|     );
+    256|
+    257|     expect(shapedFlags.some(Boolean)).toBe(true);
+       |                                       ^
+    258|     expect(deviation).toBeGreaterThan(1e-3);
+    259|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+

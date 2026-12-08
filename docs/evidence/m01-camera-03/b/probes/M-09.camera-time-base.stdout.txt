@@ -1,0 +1,86 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-time-base.test.ts > R-09 需求角速度的时间基准（A04） > T-01 单段：每帧 localT = raw × 实际计划时长，且需求与契约重算逐帧一致
+[M01C3A-TIMEBASE]{"case":"T-01","pair":"guardian→wish","baseDuration":3.4,"plannedDuration":8,"frames":481,"worstLocalGap":2.887e-15,"worstDemandGap":0.9993}
+
+stdout | tests/engine/camera-time-base.test.ts > R-09 需求角速度的时间基准（A04） > T-02 多段连飞：每段的 raw 都从 0 走到 1，需求与契约重算一致
+[M01C3A-TIMEBASE]{"case":"T-02","pair":"departure→guardian","segments":6,"frames":1083,"worstDemandGap":0.9933,"worstDetail":{"index":842,"legIndex":4,"raw":0.355556,"actual":227.1937,"expected":1.5281,"duration":3.75},"rows":[{"from":"departure","to":"encounter","frames":162,"rawMin":0,"rawMax":1,"planned":2.6688,"demandSpread":191.276},{"from":"encounter","to":"eternity","frames":204,"rawMin":0.004902,"rawMax":1,"planned":3.4,"demandSpread":141.954},{"from":"eternity","to":"wish","frames":221,"rawMin":0.004534,"rawMax":1,"planned":3.6763,"demandSpread":460.099},{"from":"wish","to":"fortune","frames":176,"rawMin":0.005691,"rawMax":1,"planned":2.9288,"demandSpread":125.593},{"from":"fortune","to":"courage","frames":225,"rawMin":0.004444,"rawMax":1,"planned":3.75,"demandSpread":516.739},{"from":"courage","to":"guardian","frames":95,"rawMin":0.010605,"rawMax":1,"planned":1.5716,"demandSpread":216.623}]}
+
+stdout | tests/engine/camera-time-base.test.ts > R-09 需求角速度的时间基准（A04） > T-03 时间基准是**局部**的：每段的 localT 都从 0 起，不背前面几段的账
+[M01C3A-TIMEBASE]{"case":"T-03","pair":"departure→guardian","segments":6,"rows":[{"from":"departure","to":"encounter","globalFirst":0,"localFirst":0,"localFirstExact":0,"localLast":2.6833,"planned":2.6688,"frames":162},{"from":"encounter","to":"eternity","globalFirst":2.7,"localFirst":0.016667,"localFirstExact":0.016666666666666607,"localLast":3.4,"planned":3.4,"frames":204},{"from":"eternity","to":"wish","globalFirst":6.1,"localFirst":0.016667,"localFirstExact":0.016666666666666607,"localLast":3.6833,"planned":3.6763,"frames":221},{"from":"wish","to":"fortune","globalFirst":9.7833,"localFirst":0.016667,"localFirstExact":0.016666666666667496,"localLast":2.9333,"planned":2.9288,"frames":176},{"from":"fortune","to":"courage","globalFirst":12.7167,"localFirst":0.016667,"localFirstExact":0.016666666666667496,"localLast":3.75,"planned":3.75,"frames":225},{"from":"courage","to":"guardian","globalFirst":16.4667,"localFirst":0.016667,"localFirstExact":0.01666666666666572,"localLast":1.5833,"planned":1.5716,"frames":95}],"globalSpan":18.0333}
+
+stdout | tests/engine/camera-time-base.test.ts > R-09 需求角速度的时间基准（A04） > T-04 速度映射启用：需求按**本段自己的** profile 重算，且与不启用时不同
+[M01C3A-TIMEBASE]{"case":"T-04","pair":"guardian→wish","mappingDiff":0.091319,"meanWeight":1.2339,"worstWithProfile":0.9918,"worstWithNullProfile":0.9997}
+
+stdout | tests/engine/camera-time-base.test.ts > R-09 需求角速度的时间基准（A04） > T-05 中途改道（从任意 u 起飞）：时间基准同样只认本段
+[M01C3A-TIMEBASE]{"case":"T-05","from":"u:0.4200","to":"wish","plannedDuration":4.0046,"frames":242,"worstGap":0.9913}
+
+ ❯ tests/engine/camera-time-base.test.ts (5 tests | 4 failed) 431ms
+   ❯ R-09 需求角速度的时间基准（A04） (5)
+     × T-01 单段：每帧 localT = raw × 实际计划时长，且需求与契约重算逐帧一致 95ms
+     × T-02 多段连飞：每段的 raw 都从 0 走到 1，需求与契约重算一致 141ms
+     ✓ T-03 时间基准是**局部**的：每段的 localT 都从 0 起，不背前面几段的账 80ms
+     × T-04 速度映射启用：需求按**本段自己的** profile 重算，且与不启用时不同 97ms
+     × T-05 中途改道（从任意 u 起飞）：时间基准同样只认本段 15ms
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 1 passed (5)
+   Start at  00:40:11
+   Duration  1.97s (environment 48%, tests 24%, setup 17%, transform 5%, import 5%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/b/probes/M-09.camera-time-base.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-time-base.test.ts > R-09 需求角速度的时间基准（A04） > T-01 单段：每帧 localT = raw × 实际计划时长，且需求与契约重算逐帧一致
+AssertionError: expected 0.999302039323619 to be less than 0.000001
+ ❯ tests/engine/camera-time-base.test.ts:219:19
+    217|
+    218|     expect(worstLocal).toBeLessThan(1e-9);
+    219|     expect(worst).toBeLessThan(RELATIVE_TOLERANCE);
+       |                   ^
+    220|   });
+    221|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/engine/camera-time-base.test.ts > R-09 需求角速度的时间基准（A04） > T-02 多段连飞：每段的 raw 都从 0 走到 1，需求与契约重算一致
+AssertionError: expected 0.9932740728266736 to be less than 0.000001
+ ❯ tests/engine/camera-time-base.test.ts:280:19
+    278|     }
+    279|
+    280|     expect(worst).toBeLessThan(RELATIVE_TOLERANCE);
+       |                   ^
+    281|
+    282|     // 除只有 1–2 帧的极短段外，需求不许是水平线（那是 raw 被夹死的形态）。
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/engine/camera-time-base.test.ts > R-09 需求角速度的时间基准（A04） > T-04 速度映射启用：需求按**本段自己的** profile 重算，且与不启用时不同
+AssertionError: expected 0.9918201910792482 to be less than 0.000001
+ ❯ tests/engine/camera-time-base.test.ts:393:19
+    391|     expect(mappingDiff).toBeGreaterThan(1e-3);
+    392|     // 用**对的** mapping 重算必须一致；用错的（null）必须对不上 ⇒ 判据有判别力。
+    393|     expect(worst).toBeLessThan(RELATIVE_TOLERANCE);
+       |                   ^
+    394|     expect(wrongProfile.worst).toBeGreaterThan(1e-3);
+    395|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/engine/camera-time-base.test.ts > R-09 需求角速度的时间基准（A04） > T-05 中途改道（从任意 u 起飞）：时间基准同样只认本段
+AssertionError: expected 0.9913264509860796 to be less than 0.000001
+ ❯ tests/engine/camera-time-base.test.ts:423:19
+    421|
+    422|     expect(trace.summary.plannedDuration).toBeGreaterThan(0);
+    423|     expect(worst).toBeLessThan(RELATIVE_TOLERANCE);
+       |                   ^
+    424|   });
+    425| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+

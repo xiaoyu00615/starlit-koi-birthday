@@ -1,0 +1,111 @@
+{
+  "M01C3A-BASELINE": [
+    {
+      "case": "H-01",
+      "capturedSha": "4117896",
+      "capturedBranch": "fix/m01-camera-03-red",
+      "suites": 12,
+      "total": 155,
+      "passed": 111,
+      "failed": 44,
+      "legsWithFail": 42
+    },
+    {
+      "case": "H-02",
+      "improvedCount": 0,
+      "improved": [],
+      "undeclared": [],
+      "declared": [
+        "L03:maxLookErrorCruiseDeg",
+        "L13:maxAngularSpeedDeg",
+        "L13:maxLookErrorCruiseDeg",
+        "L27:maxLookErrorCruiseDeg",
+        "L30:maxLookErrorCruiseDeg",
+        "L31:introResidualDeg",
+        "L31:maxLookErrorCruiseDeg",
+        "L39:introResidualDeg",
+        "L41:introResidualDeg"
+      ]
+    },
+    {
+      "case": "H-03",
+      "compared": 378,
+      "betterCount": 29,
+      "better": [
+        "L02 maxLookErrorCruiseDeg 6.422724604445806→6.0324",
+        "L16 maxLookErrorCruiseDeg 8.504668024322024→8.3633",
+        "L17 preSnapResidualDeg 21.001336→18.6035",
+        "L17 lastFrameAngleDeg 21.0013→18.6035",
+        "L17 maxAngularSpeedDeg 1260.0802→1116.2088",
+        "L17 maxLookErrorCruiseDeg 106.78555131636972→105.0266",
+        "L18 preSnapResidualDeg 5.889523→5.5140",
+        "L18 lastFrameAngleDeg 5.8895→5.5140"
+      ],
+      "worse": [],
+      "overBound": [],
+      "declaredValueHits": [
+        "L03:maxLookErrorCruiseDeg",
+        "L13:maxAngularSpeedDeg",
+        "L13:maxLookErrorCruiseDeg",
+        "L27:maxLookErrorCruiseDeg",
+        "L30:maxLookErrorCruiseDeg",
+        "L31:introResidualDeg",
+        "L31:maxLookErrorCruiseDeg",
+        "L39:introResidualDeg",
+        "L41:introResidualDeg"
+      ],
+      "directions": {
+        "preSnapResidualDeg": -1,
+        "lastFrameAngleDeg": -1,
+        "introResidualDeg": -1,
+        "maxAngularSpeedDeg": -1,
+        "maxLookErrorCruiseDeg": -1,
+        "minRadius": 0,
+        "duration": 0,
+        "cameraPeakSpeed": 0,
+        "railPeakSpeed": 0
+      }
+    },
+    {
+      "case": "H-04",
+      "observed": [
+        {
+          "jumpRow": "J-01:guardian→wish",
+          "before": 47.15,
+          "after": 6.08
+        },
+        {
+          "jumpRow": "J-02:guardian→wish",
+          "before": 47.15,
+          "after": 6.08
+        },
+        {
+          "jumpRow": "J-03:departure→guardian",
+          "before": 26.51,
+          "after": 6.14
+        },
+        {
+          "jumpRow": "J-04:courage→guardian",
+          "before": 6.66,
+          "after": 6.66
+        }
+      ],
+      "regressions": []
+    },
+    {
+      "case": "H-05",
+      "baseline": {
+        "degenerateFinalFrames": 42,
+        "solverSnapFinalFrames": 0,
+        "motionSnapFinalFrames": 42,
+        "buckets": {
+          "numeric": 0,
+          "withinBudget": 34,
+          "hardTurn": 8
+        },
+        "minResidualDeg": 0.002123
+      },
+      "note": "结构性事实只记录：早退分支修好之后这三个数会变，把它当契约会让正确实现过不了"
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "id": "M-25",
+  "title": "【B03 回归】内部节点不再锚定（恢复 G0：偏移恒贴瞬时切向）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/orbit/OrbitSampler.ts",
+      "from": "export const COMPANION_NODE_ANCHOR_WINDOW = 18;",
+      "to": "export const COMPANION_NODE_ANCHOR_WINDOW = 1e-9;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/orbit/OrbitSampler.ts",
+        "ok": true,
+        "sha256": "fe27128722cfdc9d3a426fffaa2549226f39efd84772e711353ecb07f3cb42de"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-node-jump.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-node-jump.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/b/probes/M-25.camera-node-jump.report.json",
+      "exitCode": 1,
+      "passed": 3,
+      "failed": 1,
+      "baselinePassed": 4,
+      "baselineFailed": 0,
+      "newFailures": [
+        "J 多节点航段的中途节点跳变 J-01 guardian→wish：未切段时单帧位移不许超过中位步长的 8 倍"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-25.camera-node-jump.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-continuity-acceptance.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-continuity-acceptance.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/b/probes/M-25.camera-continuity-acceptance.report.json",
+      "exitCode": 1,
+      "passed": 3,
+      "failed": 4,
+      "baselinePassed": 7,
+      "baselineFailed": 0,
+      "newFailures": [
+        "B04-1 内部节点：左右极限按 δ 线性趋零（位置连续） A-01 70 处节点穿越：δ 缩小 10 倍，左右差也缩小约 10 倍",
+        "B04-2 帧率：maxStep × fps 恒定（无与时间步无关的固定断口） A-02 30/60/120/240/480 fps：乘积在 1% 内恒定",
+        "B04-3 全 42 条航段的比值（比 J-01 夹具更强的一条） A-04 60fps 下每一条腿的「最大单帧位移 / 中位步长」都 ≤ 8",
+        "B04-5 方向连续性：相邻帧转角落在 ω·Δt 预算内 A-06 位移方向连续：帧率翻 4 倍，最大逐帧转角随之下降（不是固定断口）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-25.camera-continuity-acceptance.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-pose-completeness.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-pose-completeness.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/b/probes/M-25.camera-pose-completeness.report.json",
+      "exitCode": 1,
+      "passed": 26,
+      "failed": 60,
+      "baselinePassed": 86,
+      "baselineFailed": 0,
+      "newFailures": [
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L02 departure→eternity：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L03 departure→wish：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L04 departure→fortune：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L05 departure→courage：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L06 departure→guardian：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L09 encounter→wish：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L10 encounter→fortune：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L11 encounter→courage：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L12 encounter→guardian：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L13 eternity→departure：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L16 eternity→fortune：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L17 eternity→courage：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L18 eternity→guardian：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L19 wish→departure：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L20 wish→encounter：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L23 wish→courage：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L24 wish→guardian：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L25 fortune→departure：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L26 fortune→encounter：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L27 fortune→eternity：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L30 fortune→guardian：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L31 courage→departure：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L32 courage→encounter：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L33 courage→eternity：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L34 courage→wish：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L37 guardian→departure：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L38 guardian→encounter：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L39 guardian→eternity：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L40 guardian→wish：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L41 guardian→fortune：60fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L02 departure→eternity：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L03 departure→wish：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L04 departure→fortune：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L05 departure→courage：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L06 departure→guardian：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L09 encounter→wish：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L10 encounter→fortune：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L11 encounter→courage：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L12 encounter→guardian：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L13 eternity→departure：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L16 eternity→fortune：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L17 eternity→courage：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L18 eternity→guardian：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L19 wish→departure：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L20 wish→encounter：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L23 wish→courage：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L24 wish→guardian：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L25 fortune→departure：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L26 fortune→encounter：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L27 fortune→eternity：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L30 fortune→guardian：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L31 courage→departure：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L32 courage→encounter：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L33 courage→eternity：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L34 courage→wish：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L37 guardian→departure：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L38 guardian→encounter：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L39 guardian→eternity：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L40 guardian→wish：30fps 完整位姿 已声明改变（有内部节点）",
+        "B00-3 完整姿态基线（父提交 af279bb 实测） L41 guardian→fortune：30fps 完整位姿 已声明改变（有内部节点）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-25.camera-pose-completeness.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

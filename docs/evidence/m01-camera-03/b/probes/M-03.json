@@ -1,0 +1,77 @@
+{
+  "id": "M-03",
+  "title": "包络 σ ≡ 1（端点/中段收拢全部失效）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/orbit/OrbitSampler.ts",
+      "from": "  return 1 - smoothstep(0, edge, distance);",
+      "to": "  return 0;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/orbit/OrbitSampler.ts",
+        "ok": true,
+        "sha256": "fe27128722cfdc9d3a426fffaa2549226f39efd84772e711353ecb07f3cb42de"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/b/probes/M-03.camera-leg-matrix.report.json",
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 42,
+      "baselinePassed": 2,
+      "baselineFailed": 42,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": {
+        "#1:pass": 42,
+        "#2:pass": 42,
+        "#3:pass": 18,
+        "#4:pass": 20,
+        "#5:pass": 18,
+        "#6:pass": 42,
+        "#7:fail": 42,
+        "#8:pass": 36,
+        "#9:record": 42,
+        "#10:pass": 42,
+        "#11:record": 42,
+        "#12:pending": 42,
+        "#13:deferred": 42,
+        "#14:fail": 42,
+        "#15:fail": 42,
+        "#3:fail": 24,
+        "#4:fail": 22,
+        "#5:fail": 24,
+        "#8:fail": 6
+      },
+      "tallyDiff": [],
+      "stdoutFile": "M-03.camera-leg-matrix.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-math-contract.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-math-contract.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/b/probes/M-03.camera-math-contract.report.json",
+      "exitCode": 1,
+      "passed": 9,
+      "failed": 1,
+      "baselinePassed": 10,
+      "baselineFailed": 0,
+      "newFailures": [
+        "C4 包络导数的链式求导（乘积法则） `edgeWeight` 的导数峰是 `1.5 / edge`（不是 `1.5`，也不是 `1.5 / (edge·arc)`）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-03.camera-math-contract.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

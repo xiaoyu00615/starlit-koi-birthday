@@ -1,0 +1,77 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-math-contract.test.ts > C1 位置向量导数：`P(s)` 的差分**精确**复现产品逐帧速度 > 每一帧的 `|P(s_n) − P(s_{n−1})| / dt` 与产品 `speed` 相对差 ≤ 1e-6
+[M01C3-C1]{"count":963,"violations":0,"worstRelative":4.9893270867453584e-14,"worstAt":"L02 s=0.9345 曲线=8.0819 产品=8.0819"}
+
+stdout | tests/engine/camera-math-contract.test.ts > C1b 折角处逐帧采样的弦长必然短于弧长（峰值欠采样的机理） > 至少一条航段上「瞬时导数 × ṡ」是逐帧速度的 1.2 倍以上（B03 后实测 1.41）
+[M01C3-C1b]{"ratio":1.256,"worstAt":"L01 s=0.8368 瞬时=7.3 逐帧=5.8"}
+
+stdout | tests/engine/camera-math-contract.test.ts > C2/C3 向量合成、保守上界与真实模长是三个量 > `|Σ分量| ≤ Σ|分量|`，且真实速度不超过保守上界
+[M01C3-C23][{"leg":"L01","actual":15.49,"bound":19.27,"ratio":1.244},{"leg":"L02","actual":34.73,"bound":34.79,"ratio":1.002},{"leg":"L03","actual":44.09,"bound":46.71,"ratio":1.059},{"leg":"L04","actual":46.44,"bound":69.18,"ratio":1.49},{"leg":"L05","actual":64.8,"bound":81.77,"ratio":1.262},{"leg":"L06","actual":71.08,"bound":85.72,"ratio":1.206},{"leg":"L07","actual":13.23,"bound":13.8,"ratio":1.043},{"leg":"L08","actual":45.88,"bound":46.5,"ratio":1.014}]
+
+stdout | tests/engine/camera-math-contract.test.ts > C2/C3 向量合成、保守上界与真实模长是三个量 > Q-07 的正确写法：向量合成 vs 位移差分（不是「上界与实测差 5%」）
+[M01C3-C23b]{"worstRelative":4.55121106111535e-12}
+
+stdout | tests/engine/camera-math-contract.test.ts > C4 包络导数的链式求导（乘积法则） > `d(w·f)/ds = w′·f + w·f′` 在实现上成立
+[M01C3-C4]{"worstRelative":0}
+
+stdout | tests/engine/camera-math-contract.test.ts > C4 包络导数的链式求导（乘积法则） > `edgeWeight` 的导数峰是 `1.5 / edge`（不是 `1.5`，也不是 `1.5 / (edge·arc)`）
+[M01C3-C4b]{"edge":0.18,"peak":0,"expected":8.333333333333334}
+
+stdout | tests/engine/camera-math-contract.test.ts > C5 `r₄` / `r₅` 的量纲：票据是「`d offset / ds` × `ṡ`」，没有额外的 `/arc` > 全段细扫后，曲线上的偏移速率与逐帧偏移速率同量级
+[M01C3-C5][{"leg":"L01","fromCurve":44.03,"fromFrames":15,"ratio":2.93},{"leg":"L02","fromCurve":24.68,"fromFrames":6.25,"ratio":3.95},{"leg":"L03","fromCurve":35.23,"fromFrames":12.2,"ratio":2.89},{"leg":"L04","fromCurve":42.13,"fromFrames":17.02,"ratio":2.48},{"leg":"L05","fromCurve":48.32,"fromFrames":21.74,"ratio":2.22},{"leg":"L06","fromCurve":54.79,"fromFrames":23.96,"ratio":2.29},{"leg":"L07","fromCurve":53.34,"fromFrames":13.88,"ratio":3.84},{"leg":"L08","fromCurve":52.37,"fromFrames":20.42,"ratio":2.56}]
+
+stdout | tests/engine/camera-math-contract.test.ts > C6 物理过渡宽度 ≠ 归一化进度宽度 > 同一个 `edge=0.18` 在长短航段上对应差 10 倍以上的物理宽度
+[M01C3-C6]{"edge":0.18,"shortest":14.17,"longest":148.92,"physicalShort":2.55,"physicalLong":26.81,"ratio":10.51}
+
+stdout | tests/engine/camera-math-contract.test.ts > C7 包络不破坏端点与接轨连续性 > `s=0` / `s=1` 的偏移精确复现出发 / 抵达机位
+[M01C3-C7]{"startOffsetMin":6.637539,"startOffsetMax":7.814607,"endOffsetMin":6.637539,"endOffsetMax":7.814607}
+
+stdout | tests/engine/camera-math-contract.test.ts > C9 固定采样 vs 逐帧：B03 之后**收敛了**（旧结论随 J-01 一并消失） > 固定 401 点采样与逐帧峰速收敛（≤10%），96 点仍略低于逐帧
+[M01C3-C9][{"leg":"L01","f96":28.6,"f401":28.7,"frame":28.7,"ratio":1},{"leg":"L02","f96":28.3,"f401":28.5,"frame":28.5,"ratio":1},{"leg":"L03","f96":35.5,"f401":35.6,"frame":35.7,"ratio":1},{"leg":"L04","f96":49.4,"f401":52.8,"frame":53.6,"ratio":1.02},{"leg":"L05","f96":53.2,"f401":64.9,"frame":69.2,"ratio":1.07},{"leg":"L06","f96":69.3,"f401":70,"frame":72,"ratio":1.03}]
+
+ ❯ tests/engine/camera-math-contract.test.ts (10 tests | 1 failed) 796ms
+   ✓ C1 位置向量导数：`P(s)` 的差分**精确**复现产品逐帧速度 (1)
+     ✓ 每一帧的 `|P(s_n) − P(s_{n−1})| / dt` 与产品 `speed` 相对差 ≤ 1e-6 297ms
+   ✓ C1b 折角处逐帧采样的弦长必然短于弧长（峰值欠采样的机理） (1)
+     ✓ 至少一条航段上「瞬时导数 × ṡ」是逐帧速度的 1.2 倍以上（B03 后实测 1.41） 137ms
+   ✓ C2/C3 向量合成、保守上界与真实模长是三个量 (2)
+     ✓ `|Σ分量| ≤ Σ|分量|`，且真实速度不超过保守上界 97ms
+     ✓ Q-07 的正确写法：向量合成 vs 位移差分（不是「上界与实测差 5%」） 10ms
+   ❯ C4 包络导数的链式求导（乘积法则） (2)
+     ✓ `d(w·f)/ds = w′·f + w·f′` 在实现上成立 2ms
+     × `edgeWeight` 的导数峰是 `1.5 / edge`（不是 `1.5`，也不是 `1.5 / (edge·arc)`） 12ms
+   ✓ C5 `r₄` / `r₅` 的量纲：票据是「`d offset / ds` × `ṡ`」，没有额外的 `/arc` (1)
+     ✓ 全段细扫后，曲线上的偏移速率与逐帧偏移速率同量级 132ms
+   ✓ C6 物理过渡宽度 ≠ 归一化进度宽度 (1)
+     ✓ 同一个 `edge=0.18` 在长短航段上对应差 10 倍以上的物理宽度 1ms
+   ✓ C7 包络不破坏端点与接轨连续性 (1)
+     ✓ `s=0` / `s=1` 的偏移精确复现出发 / 抵达机位 7ms
+   ✓ C9 固定采样 vs 逐帧：B03 之后**收敛了**（旧结论随 J-01 一并消失） (1)
+     ✓ 固定 401 点采样与逐帧峰速收敛（≤10%），96 点仍略低于逐帧 99ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 passed (10)
+   Start at  00:39:14
+   Duration  2.23s (environment 42%, tests 40%, setup 9%, import 5%, transform 4%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/b/probes/M-03.camera-math-contract.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-math-contract.test.ts > C4 包络导数的链式求导（乘积法则） > `edgeWeight` 的导数峰是 `1.5 / edge`（不是 `1.5`，也不是 `1.5 / (edge·arc)`）
+AssertionError: expected +0 to be close to 8.333333333333334, received difference is 8.333333333333334, but expected 0.05
+ ❯ tests/engine/camera-math-contract.test.ts:224:18
+    222|
+    223|     console.log('[M01C3-C4b]' + JSON.stringify({ edge, peak, expected:…
+    224|     expect(peak).toBeCloseTo(1.5 / edge, 1);
+       |                  ^
+    225|   });
+    226| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

@@ -1,0 +1,276 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+ ❯ tests/engine/camera-measurement-parity.test.ts (44 tests | 13 failed) 685ms
+   ❯ B 量测接线的行为中性（位姿序列对照） (44)
+     ✓ 42 条航段的帧数与基线一致 4ms
+     × L01 departure→encounter 位姿指纹 与基线逐位相同 40ms
+     ✓ L02 departure→eternity 位姿指纹 按声明改变 37ms
+     ✓ L03 departure→wish 位姿指纹 按声明改变 25ms
+     ✓ L04 departure→fortune 位姿指纹 按声明改变 25ms
+     ✓ L05 departure→courage 位姿指纹 按声明改变 21ms
+     ✓ L06 departure→guardian 位姿指纹 按声明改变 18ms
+     × L07 encounter→departure 位姿指纹 与基线逐位相同 10ms
+     × L08 encounter→eternity 位姿指纹 与基线逐位相同 11ms
+     ✓ L09 encounter→wish 位姿指纹 按声明改变 18ms
+     ✓ L10 encounter→fortune 位姿指纹 按声明改变 25ms
+     ✓ L11 encounter→courage 位姿指纹 按声明改变 18ms
+     ✓ L12 encounter→guardian 位姿指纹 按声明改变 15ms
+     ✓ L13 eternity→departure 位姿指纹 按声明改变 14ms
+     × L14 eternity→encounter 位姿指纹 与基线逐位相同 9ms
+     × L15 eternity→wish 位姿指纹 与基线逐位相同 10ms
+     ✓ L16 eternity→fortune 位姿指纹 按声明改变 15ms
+     ✓ L17 eternity→courage 位姿指纹 按声明改变 16ms
+     ✓ L18 eternity→guardian 位姿指纹 按声明改变 17ms
+     ✓ L19 wish→departure 位姿指纹 按声明改变 16ms
+     ✓ L20 wish→encounter 位姿指纹 按声明改变 14ms
+     × L21 wish→eternity 位姿指纹 与基线逐位相同 7ms
+     × L22 wish→fortune 位姿指纹 与基线逐位相同 6ms
+     ✓ L23 wish→courage 位姿指纹 按声明改变 14ms
+     ✓ L24 wish→guardian 位姿指纹 按声明改变 16ms
+     ✓ L25 fortune→departure 位姿指纹 按声明改变 15ms
+     ✓ L26 fortune→encounter 位姿指纹 按声明改变 15ms
+     ✓ L27 fortune→eternity 位姿指纹 按声明改变 14ms
+     × L28 fortune→wish 位姿指纹 与基线逐位相同 10ms
+     × L29 fortune→courage 位姿指纹 与基线逐位相同 8ms
+     ✓ L30 fortune→guardian 位姿指纹 按声明改变 13ms
+     ✓ L31 courage→departure 位姿指纹 按声明改变 18ms
+     ✓ L32 courage→encounter 位姿指纹 按声明改变 19ms
+     ✓ L33 courage→eternity 位姿指纹 按声明改变 17ms
+     ✓ L34 courage→wish 位姿指纹 按声明改变 16ms
+     × L35 courage→fortune 位姿指纹 与基线逐位相同 9ms
+     × L36 courage→guardian 位姿指纹 与基线逐位相同 4ms
+     ✓ L37 guardian→departure 位姿指纹 按声明改变 18ms
+     ✓ L38 guardian→encounter 位姿指纹 按声明改变 17ms
+     ✓ L39 guardian→eternity 位姿指纹 按声明改变 17ms
+     ✓ L40 guardian→wish 位姿指纹 按声明改变 15ms
+     ✓ L41 guardian→fortune 位姿指纹 按声明改变 13ms
+     × L42 guardian→courage 位姿指纹 与基线逐位相同 8ms
+     × 同一段跑两次得到同一指纹（确定性） 12ms
+
+ Test Files  1 failed (1)
+      Tests  13 failed | 31 passed (44)
+   Start at  00:40:25
+   Duration  2.03s (environment 43%, tests 38%, setup 10%, transform 5%, import 4%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/b/probes/M-11.camera-measurement-parity.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L01 departure→encounter 位姿指纹 与基线逐位相同
+AssertionError: expected '31d99804' to be '4c584ea7' // Object.is equality
+
+Expected: "4c584ea7"
+Received: "31d99804"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:78:35
+     76|         // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     77|         expect(current.frames).toBe(base.frames);
+     78|         expect(current.signature).toBe(base.signature);
+       |                                   ^
+     79|         return;
+     80|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/13]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L07 encounter→departure 位姿指纹 与基线逐位相同
+AssertionError: expected 'fb7c66da' to be '6195146b' // Object.is equality
+
+Expected: "6195146b"
+Received: "fb7c66da"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:78:35
+     76|         // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     77|         expect(current.frames).toBe(base.frames);
+     78|         expect(current.signature).toBe(base.signature);
+       |                                   ^
+     79|         return;
+     80|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/13]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L08 encounter→eternity 位姿指纹 与基线逐位相同
+AssertionError: expected '1b4c4059' to be '5a91dd95' // Object.is equality
+
+Expected: "5a91dd95"
+Received: "1b4c4059"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:78:35
+     76|         // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     77|         expect(current.frames).toBe(base.frames);
+     78|         expect(current.signature).toBe(base.signature);
+       |                                   ^
+     79|         return;
+     80|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/13]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L14 eternity→encounter 位姿指纹 与基线逐位相同
+AssertionError: expected '4c3d9fe8' to be '0bc02354' // Object.is equality
+
+Expected: "0bc02354"
+Received: "4c3d9fe8"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:78:35
+     76|         // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     77|         expect(current.frames).toBe(base.frames);
+     78|         expect(current.signature).toBe(base.signature);
+       |                                   ^
+     79|         return;
+     80|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/13]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L15 eternity→wish 位姿指纹 与基线逐位相同
+AssertionError: expected '1ae185ba' to be 'f6eea0da' // Object.is equality
+
+Expected: "f6eea0da"
+Received: "1ae185ba"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:78:35
+     76|         // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     77|         expect(current.frames).toBe(base.frames);
+     78|         expect(current.signature).toBe(base.signature);
+       |                                   ^
+     79|         return;
+     80|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/13]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L21 wish→eternity 位姿指纹 与基线逐位相同
+AssertionError: expected '7876ffe7' to be 'd6ae14da' // Object.is equality
+
+Expected: "d6ae14da"
+Received: "7876ffe7"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:78:35
+     76|         // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     77|         expect(current.frames).toBe(base.frames);
+     78|         expect(current.signature).toBe(base.signature);
+       |                                   ^
+     79|         return;
+     80|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/13]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L22 wish→fortune 位姿指纹 与基线逐位相同
+AssertionError: expected 'f404a7c3' to be '15a41971' // Object.is equality
+
+Expected: "15a41971"
+Received: "f404a7c3"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:78:35
+     76|         // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     77|         expect(current.frames).toBe(base.frames);
+     78|         expect(current.signature).toBe(base.signature);
+       |                                   ^
+     79|         return;
+     80|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/13]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L28 fortune→wish 位姿指纹 与基线逐位相同
+AssertionError: expected '2e8f4766' to be 'af09a73c' // Object.is equality
+
+Expected: "af09a73c"
+Received: "2e8f4766"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:78:35
+     76|         // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     77|         expect(current.frames).toBe(base.frames);
+     78|         expect(current.signature).toBe(base.signature);
+       |                                   ^
+     79|         return;
+     80|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/13]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L29 fortune→courage 位姿指纹 与基线逐位相同
+AssertionError: expected '16ba6a29' to be '9e6e7460' // Object.is equality
+
+Expected: "9e6e7460"
+Received: "16ba6a29"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:78:35
+     76|         // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     77|         expect(current.frames).toBe(base.frames);
+     78|         expect(current.signature).toBe(base.signature);
+       |                                   ^
+     79|         return;
+     80|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/13]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L35 courage→fortune 位姿指纹 与基线逐位相同
+AssertionError: expected '1e630912' to be '56cc7eb1' // Object.is equality
+
+Expected: "56cc7eb1"
+Received: "1e630912"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:78:35
+     76|         // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     77|         expect(current.frames).toBe(base.frames);
+     78|         expect(current.signature).toBe(base.signature);
+       |                                   ^
+     79|         return;
+     80|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/13]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L36 courage→guardian 位姿指纹 与基线逐位相同
+AssertionError: expected '241cf036' to be '0188f2fc' // Object.is equality
+
+Expected: "0188f2fc"
+Received: "241cf036"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:78:35
+     76|         // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     77|         expect(current.frames).toBe(base.frames);
+     78|         expect(current.signature).toBe(base.signature);
+       |                                   ^
+     79|         return;
+     80|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/13]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L42 guardian→courage 位姿指纹 与基线逐位相同
+AssertionError: expected 'd13facb7' to be '7e731a7b' // Object.is equality
+
+Expected: "7e731a7b"
+Received: "d13facb7"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:78:35
+     76|         // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     77|         expect(current.frames).toBe(base.frames);
+     78|         expect(current.signature).toBe(base.signature);
+       |                                   ^
+     79|         return;
+     80|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/13]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > 同一段跑两次得到同一指纹（确定性）
+AssertionError: expected { frames: 162, signature: 'a750489b' } to deeply equal { frames: 162, signature: '460c3ce5' }
+
+- Expected
++ Received
+
+  {
+    "frames": 162,
+-   "signature": "460c3ce5",
++   "signature": "a750489b",
+  }
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:90:20
+     88|     const first = signatureOf(specs[0]!);
+     89|     const second = signatureOf(specs[0]!);
+     90|     expect(second).toEqual(first);
+       |                    ^
+     91|   }, 60_000);
+     92| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/13]⎯
+
+

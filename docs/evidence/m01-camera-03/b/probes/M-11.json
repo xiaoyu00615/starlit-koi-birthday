@@ -1,0 +1,55 @@
+{
+  "id": "M-11",
+  "title": "采样用 performance.now()（破坏可复现性）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "tests/engine/pose-signature.ts",
+      "from": "  return fnv1a(text);",
+      "to": "  return fnv1a(text + performance.now());"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "tests/engine/pose-signature.ts",
+        "ok": true,
+        "sha256": "c657ad04c4afaa8bbbcfdbab939716653936c2205e578ae4371b202cde8daf9d"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-measurement-parity.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-measurement-parity.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/b/probes/M-11.camera-measurement-parity.report.json",
+      "exitCode": 1,
+      "passed": 31,
+      "failed": 13,
+      "baselinePassed": 44,
+      "baselineFailed": 0,
+      "newFailures": [
+        "B 量测接线的行为中性（位姿序列对照） L01 departure→encounter 位姿指纹 与基线逐位相同",
+        "B 量测接线的行为中性（位姿序列对照） L07 encounter→departure 位姿指纹 与基线逐位相同",
+        "B 量测接线的行为中性（位姿序列对照） L08 encounter→eternity 位姿指纹 与基线逐位相同",
+        "B 量测接线的行为中性（位姿序列对照） L14 eternity→encounter 位姿指纹 与基线逐位相同",
+        "B 量测接线的行为中性（位姿序列对照） L15 eternity→wish 位姿指纹 与基线逐位相同",
+        "B 量测接线的行为中性（位姿序列对照） L21 wish→eternity 位姿指纹 与基线逐位相同",
+        "B 量测接线的行为中性（位姿序列对照） L22 wish→fortune 位姿指纹 与基线逐位相同",
+        "B 量测接线的行为中性（位姿序列对照） L28 fortune→wish 位姿指纹 与基线逐位相同",
+        "B 量测接线的行为中性（位姿序列对照） L29 fortune→courage 位姿指纹 与基线逐位相同",
+        "B 量测接线的行为中性（位姿序列对照） L35 courage→fortune 位姿指纹 与基线逐位相同",
+        "B 量测接线的行为中性（位姿序列对照） L36 courage→guardian 位姿指纹 与基线逐位相同",
+        "B 量测接线的行为中性（位姿序列对照） L42 guardian→courage 位姿指纹 与基线逐位相同",
+        "B 量测接线的行为中性（位姿序列对照） 同一段跑两次得到同一指纹（确定性）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-11.camera-measurement-parity.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

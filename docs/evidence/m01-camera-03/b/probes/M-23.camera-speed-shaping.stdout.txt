@@ -1,0 +1,78 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-01 增益 > 0 时必须真的构造出时间—位置映射（增益 0 时必须是 null）
+[M01C3A-SHAPING]{"case":"T-01","pair":"departure→eternity","gain":1,"meanWeight":1.0462,"maxDemand":7.422,"maxCurvature":2.5299,"minRadius":0.3953}
+
+stdout | tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-03 启用与禁用产生可观察差异；效果是**混合的**（B03 之后不再宣称全面变好）
+[M01C3A-SHAPING]{"case":"T-03","legs":42,"applied":42,"improved":31,"degraded":9,"unchanged":2,"peakUp":31,"durationChanged":11,"worstDegraded":["departure→eternity:6.03→6.51","departure→wish:12.27→58.82","encounter→eternity:2.91→2.98","eternity→wish:11.36→11.63","eternity→fortune:8.36→9.80"],"bestImproved":["departure→fortune:133.11→113.53","departure→courage:143.10→131.08","departure→guardian:147.44→135.97","encounter→wish:2.45→1.92","encounter→fortune:131.00→108.02"]}
+
+stdout | tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-03c 单段对照：`guardian→wish` 上映射改变时间分配（路径不同），方向不预设
+[M01C3A-SHAPING]{"case":"T-03c","pair":"guardian→wish","flatDuration":8,"shapedDuration":8,"flatCruiseLook":130.78,"shapedCruiseLook":87.64,"sameFingerprint":false}
+
+stdout | tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-03b 【发现】采样峰与逐帧峰不是同一个量：另有一条腿「采样过、逐帧没过」
+[M01C3A-SHAPING]{"case":"T-03b","pair":"departure→eternity","flatPeak":28.55,"shapedPeak":28.62,"peakRatio":1.0025,"relativeBudgetHolds":false,"note":"采样峰（peakSpeedOf/96）与逐帧峰的比较口径不同，F02 待 GREEN"}
+
+stdout | tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-05 默认行为不受影响：speedShaping=0 与不传逐位相同
+[M01C3A-SHAPING]{"case":"T-05","pair":"departure→eternity","defaultShaping":0,"signature":"662fbb5a","frames":476}
+
+ ❯ tests/engine/camera-speed-shaping.test.ts (7 tests | 2 failed) 1490ms
+   ❯ R-10 曲率自适应速度映射（speedShaping > 0） (7)
+     ✓ T-01 增益 > 0 时必须真的构造出时间—位置映射（增益 0 时必须是 null） 4ms
+     × T-02 映射必须被运行时使用：eased 不等于纯缓动 67ms
+     ✓ T-03 启用与禁用产生可观察差异；效果是**混合的**（B03 之后不再宣称全面变好） 1304ms
+     × T-03c 单段对照：`guardian→wish` 上映射改变时间分配（路径不同），方向不预设 39ms
+     ✓ T-03b 【发现】采样峰与逐帧峰不是同一个量：另有一条腿「采样过、逐帧没过」 29ms
+     ✓ T-04 删掉映射会被识别：shaped 标志与 eased 偏离同时失效 18ms
+     ✓ T-05 默认行为不受影响：speedShaping=0 与不传逐位相同 27ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 5 passed (7)
+   Start at  00:41:43
+   Duration  2.92s (tests 55%, environment 30%, setup 7%, import 5%, transform 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/b/probes/M-23.camera-speed-shaping.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-02 映射必须被运行时使用：eased 不等于纯缓动
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/engine/camera-speed-shaping.test.ts:94:37
+     92|     // 账本必须如实报「本段启用了时间映射」——M-01 把映射换成 null 时这里先红。
+     93|     expect(shaped.legRuns[0]!.shaped).toBe(true);
+     94|     expect(flat.legRuns[0]!.shaped).toBe(false);
+       |                                     ^
+     95|
+     96|     let worstMapping = 0;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-03c 单段对照：`guardian→wish` 上映射改变时间分配（路径不同），方向不预设
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/engine/camera-speed-shaping.test.ts:212:37
+    210|     expect(fingerprint(flat)).not.toBe(fingerprint(shaped));
+    211|     expect(shaped.legRuns[0]!.shaped).toBe(true);
+    212|     expect(flat.legRuns[0]!.shaped).toBe(false);
+       |                                     ^
+    213|   });
+    214|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+

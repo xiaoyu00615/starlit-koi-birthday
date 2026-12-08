@@ -1,0 +1,5 @@
+$ npx tsc -p tsconfig.node.json --noEmit
+exit=0
+---STDOUT---
+
+---STDERR---

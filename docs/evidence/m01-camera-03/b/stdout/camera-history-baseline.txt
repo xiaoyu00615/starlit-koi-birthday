@@ -1,0 +1,31 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-history-baseline.test.ts > R-13 历史 RED 基线负对照（A01） > H-01 夹具完整性：42 腿、编号唯一、聚合计数自洽
+[M01C3A-BASELINE]{"case":"H-01","capturedSha":"4117896","capturedBranch":"fix/m01-camera-03-red","suites":12,"total":155,"passed":111,"failed":44,"legsWithFail":42}
+
+stdout | tests/engine/camera-history-baseline.test.ts > R-13 历史 RED 基线负对照（A01） > H-02 判据分布：允许由红转绿，不允许未声明地由绿转红
+[M01C3A-BASELINE]{"case":"H-02","improvedCount":0,"improved":[],"undeclared":[],"declared":["L03:maxLookErrorCruiseDeg","L13:maxAngularSpeedDeg","L13:maxLookErrorCruiseDeg","L27:maxLookErrorCruiseDeg","L30:maxLookErrorCruiseDeg","L31:introResidualDeg","L31:maxLookErrorCruiseDeg","L39:introResidualDeg","L41:introResidualDeg"]}
+
+stdout | tests/engine/camera-history-baseline.test.ts > R-13 历史 RED 基线负对照（A01） > H-03 锚点数值：方向明确，只判「变坏」，不要求「等于基线」
+[M01C3A-BASELINE]{"case":"H-03","compared":378,"betterCount":29,"better":["L02 maxLookErrorCruiseDeg 6.422724604445806→6.0324","L16 maxLookErrorCruiseDeg 8.504668024322024→8.3633","L17 preSnapResidualDeg 21.001336→18.6035","L17 lastFrameAngleDeg 21.0013→18.6035","L17 maxAngularSpeedDeg 1260.0802→1116.2088","L17 maxLookErrorCruiseDeg 106.78555131636972→105.0266","L18 preSnapResidualDeg 5.889523→5.5140","L18 lastFrameAngleDeg 5.8895→5.5140"],"worse":[],"overBound":[],"declaredValueHits":["L03:maxLookErrorCruiseDeg","L13:maxAngularSpeedDeg","L13:maxLookErrorCruiseDeg","L27:maxLookErrorCruiseDeg","L30:maxLookErrorCruiseDeg","L31:introResidualDeg","L31:maxLookErrorCruiseDeg","L39:introResidualDeg","L41:introResidualDeg"],"directions":{"preSnapResidualDeg":-1,"lastFrameAngleDeg":-1,"introResidualDeg":-1,"maxAngularSpeedDeg":-1,"maxLookErrorCruiseDeg":-1,"minRadius":0,"duration":0,"cameraPeakSpeed":0,"railPeakSpeed":0}}
+
+stdout | tests/engine/camera-history-baseline.test.ts > R-13 历史 RED 基线负对照（A01） > H-04 多节点跳变：历史值只作对照，不许变差
+[M01C3A-BASELINE]{"case":"H-04","observed":[{"jumpRow":"J-01:guardian→wish","before":47.15,"after":6.08},{"jumpRow":"J-02:guardian→wish","before":47.15,"after":6.08},{"jumpRow":"J-03:departure→guardian","before":26.51,"after":6.14},{"jumpRow":"J-04:courage→guardian","before":6.66,"after":6.66}],"regressions":[]}
+
+stdout | tests/engine/camera-history-baseline.test.ts > R-13 历史 RED 基线负对照（A01） > H-05 结构性事实：变化被看见，但不是判据（避免把「旧分支」变成契约）
+[M01C3A-BASELINE]{"case":"H-05","baseline":{"degenerateFinalFrames":42,"solverSnapFinalFrames":0,"motionSnapFinalFrames":42,"buckets":{"numeric":0,"withinBudget":34,"hardTurn":8},"minResidualDeg":0.002123},"note":"结构性事实只记录：早退分支修好之后这三个数会变，把它当契约会让正确实现过不了"}
+
+ ✓ tests/engine/camera-history-baseline.test.ts (5 tests) 3895ms
+   ✓ R-13 历史 RED 基线负对照（A01） (5)
+     ✓ H-02 判据分布：允许由红转绿，不允许未声明地由绿转红 3845ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  00:35:59
+   Duration  5.32s (tests 76%, environment 17%, setup 4%, import 2%, transform 2%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/b/raw/camera-history-baseline.report.json
+
+---STDERR---
+

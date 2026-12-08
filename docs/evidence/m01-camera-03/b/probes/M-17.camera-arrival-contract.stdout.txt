@@ -1,0 +1,43 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-arrival-contract.test.ts > B 抵达四量的量测契约 > arrivalSnapAngle 与 preSnapResidual 的关系取决于末帧走哪条路径
+[M01C3-ARRIVAL]{"legs":42,"degenerateLastFrame":42,"maxLegacyDeg":101.99433649943899}
+
+stdout | tests/engine/camera-arrival-contract.test.ts > B 抵达四量的量测契约 > 帧率一致性：同一 raw 区间的**累计转角 / 时长**在 30/60/120/240 fps 下一致
+[M01C3-FPS]{"window":[0.3,0.5],"rates":["30fps=14.984°/s","60fps=14.844°/s","120fps=14.663°/s","240fps=14.551°/s"],"worstRelative":0.019739557161353245}
+
+ ❯ tests/engine/camera-arrival-contract.test.ts (7 tests | 1 failed) 1880ms
+   ❯ B 抵达四量的量测契约 (7)
+     ✓ 每一帧的量测快照都属于本帧（没有沿用上一帧） 567ms
+     × 末帧的整步转角 = ⑤ 步长 + ⑥ 对齐量（恒等式，不是近似） 421ms
+     ✓ arrivalSnapAngle 与 preSnapResidual 的关系取决于末帧走哪条路径 437ms
+     ✓ preSnapResidual 不超过「末帧整步转角」——残差不能大于它要解释的动作 421ms
+     ✓ 帧率一致性：同一 raw 区间的**累计转角 / 时长**在 30/60/120/240 fps 下一致 30ms
+     ✓ 限速上界是 effectiveTuning × dt，不是硬编码的 95 1ms
+     ✓ 冻结的残差阈值 1e-6 rad 在四元数量测的分辨率之内 0ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  00:40:44
+   Duration  3.22s (tests 62%, environment 27%, setup 6%, import 2%, transform 2%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/b/probes/M-17.camera-arrival-contract.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-arrival-contract.test.ts > B 抵达四量的量测契约 > 末帧的整步转角 = ⑤ 步长 + ⑥ 对齐量（恒等式，不是近似）
+AssertionError: expected 101.99433649943899 to be less than 0.000001
+ ❯ tests/engine/camera-arrival-contract.test.ts:57:23
+     55|
+     56|     const worst = rows.reduce((best, row) => (row.gap > best.gap ? row…
+     57|     expect(worst.gap).toBeLessThan(1e-6);
+       |                       ^
+     58|   }, 300_000);
+     59|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

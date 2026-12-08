@@ -1,0 +1,74 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-lab-ownership.test.ts > R-06 Camera Lab 状态所有权 > C-02 抵达守卫的负例：位置偏 1 u 或朝向歪 90° 都不算抵达
+[M01C3-LAB]{"case":"C-02","shiftedAccepted":false,"turnedAccepted":false}
+
+stdout | tests/engine/camera-lab-ownership.test.ts > R-06 Camera Lab 状态所有权 > C-03 连续改道：每次都以当前 u 重算，不复用上一段的计划
+[M01C3-LAB]{"case":"C-03","lengths":[86.37403613279976,58.07909326171018,32.76256542968266]}
+
+stdout | tests/engine/camera-lab-ownership.test.ts > R-06 Camera Lab 状态所有权 > C-04 不在停靠位时改道，决策不许给出 arrive（避免伪造抵达）
+[M01C3-LAB]{"case":"C-04","overviewDecision":"travel","nearStanceKind":"travel"}
+
+stdout | tests/engine/camera-lab-ownership.test.ts > R-06 Camera Lab 状态所有权 > C-05 改道后首帧连续：位移不超过一帧步长，朝向不超过一帧转向上限
+[M01C3-LAB]{"case":"C-05","jump":0.000003,"turnRad":0.00007115658812787944,"turnBudgetRad":0.027666943333333333,"redirectedU":{"from":0.4999999999999965}}
+
+stdout | tests/engine/camera-lab-ownership.test.ts > R-06 Camera Lab 状态所有权 > C-06 Lab 的存档键与旅程存档键分离，导出物只含可调参数
+[M01C3-LAB]{"case":"C-06","storageField":"memoria.camera-lab.tuning.v1","fields":18}
+
+stdout | tests/engine/camera-lab-ownership.test.ts > R-06 Camera Lab 状态所有权 > C-07 Lab 的 pending 视图只报 segment 键（改参数要重播才看见）
+[M01C3-LAB]{"case":"C-07","changed":["fov","cruiseSpeed"],"pending":["cruiseSpeed"]}
+
+stdout | tests/engine/camera-lab-ownership.test.ts > R-06 Camera Lab 状态所有权 > C-08 恢复默认不写坏生产常量：withTuningNumber 不就地改
+[M01C3-LAB]{"case":"C-08","aliased":true,"productionFov":55}
+
+stdout | tests/engine/camera-lab-ownership.test.ts > R-06 Camera Lab 状态所有权 > C-09 导入不静默：未知字段与越界值都进 rejected
+[M01C3-LAB]{"case":"C-09","applied":["fov"],"rejected":["nope","cruiseSpeed"]}
+
+stdout | tests/engine/camera-lab-ownership.test.ts > R-06 Camera Lab 状态所有权 > C-10 正常旅程：相邻段按顺序可飞，且每段起点接上一段终点
+[M01C3-LAB]{"case":"C-10","pairs":3}
+
+ ❯ tests/engine/camera-lab-ownership.test.ts (10 tests | 1 failed) 44ms
+   ❯ R-06 Camera Lab 状态所有权 (10)
+     × C-01 正反向抵达守卫：两侧都认（M-08 的目标用例） 15ms
+     ✓ C-02 抵达守卫的负例：位置偏 1 u 或朝向歪 90° 都不算抵达 2ms
+     ✓ C-03 连续改道：每次都以当前 u 重算，不复用上一段的计划 1ms
+     ✓ C-04 不在停靠位时改道，决策不许给出 arrive（避免伪造抵达） 1ms
+     ✓ C-05 改道后首帧连续：位移不超过一帧步长，朝向不超过一帧转向上限 19ms
+     ✓ C-06 Lab 的存档键与旅程存档键分离，导出物只含可调参数 2ms
+     ✓ C-07 Lab 的 pending 视图只报 segment 键（改参数要重播才看见） 1ms
+     ✓ C-08 恢复默认不写坏生产常量：withTuningNumber 不就地改 1ms
+     ✓ C-09 导入不静默：未知字段与越界值都进 rejected 1ms
+     ✓ C-10 正常旅程：相邻段按顺序可飞，且每段起点接上一段终点 1ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 passed (10)
+   Start at  00:40:01
+   Duration  1.44s (environment 69%, setup 15%, transform 6%, import 6%, tests 4%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/b/probes/M-08.camera-lab-ownership.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-lab-ownership.test.ts > R-06 Camera Lab 状态所有权 > C-01 正反向抵达守卫：两侧都认（M-08 的目标用例）
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/engine/camera-lab-ownership.test.ts:89:63
+     87|     // 两侧必须**都被认成抵达**。
+     88|     expect(isAtNodeArrival(plan(), nodeId, lookAt, forward)).toBe(true…
+     89|     expect(isAtNodeArrival(plan(), nodeId, lookAt, backward)).toBe(tru…
+       |                                                               ^
+     90|
+     91|     // 两侧位置相距 ∼2×arrivalDistance，确实是两个不同的落点。
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
