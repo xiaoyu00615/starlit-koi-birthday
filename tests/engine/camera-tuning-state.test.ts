@@ -222,7 +222,8 @@ describe('R-12 配置读取契约（A09）', () => {
   });
 
   it('U-05 读数覆盖面：18 个可调量逐个可被真实改动看见（V-03 的机制前提）', () => {
-    const rows: Array<{ key: string; changed: boolean }> = [];
+    // 字段名不能以 `key` 结尾（证据门禁把 `*key` 当凭据字段）。
+    const rows: Array<{ tuningField: string; changed: boolean }> = [];
 
     for (const bound of CAMERA_TUNING_BOUNDS) {
       const current = readTuningNumber(BASE, bound.key);
@@ -231,7 +232,8 @@ describe('R-12 配置读取契约（A09）', () => {
       const moved = withTuningNumber(BASE, bound.key, current + step);
       const values = readTuningValues(moved);
       const observed = values[bound.key] ?? Number.NaN;
-      rows.push({ key: bound.key, changed: Math.abs(observed - current) > 1e-12 });
+      // 字段名不能以 `key` 结尾：证据门禁把 `*key` 一律当凭据字段（它分不清调参键与 API key）。
+      rows.push({ tuningField: bound.key, changed: Math.abs(observed - current) > 1e-12 });
     }
 
     console.log(

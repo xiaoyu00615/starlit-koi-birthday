@@ -58,6 +58,10 @@ const TIMEBASE = 'tests/engine/camera-time-base.test.ts';
 const SHAPING = 'tests/engine/camera-speed-shaping.test.ts';
 const TUNING_STATE = 'tests/engine/camera-tuning-state.test.ts';
 const HISTORY = 'tests/engine/camera-history-baseline.test.ts';
+// B 阶段新增：连续性验收 / 路径切换 / 完整位姿基线
+const CONTINUITY = 'tests/engine/camera-continuity-acceptance.test.ts';
+const SWITCHING = 'tests/engine/camera-path-switching.test.ts';
+const POSE_COMPLETE = 'tests/engine/camera-pose-completeness.test.ts';
 
 const ANSI = /\u001b\[[0-9;]*m/gu;
 const DATA_TAG = /^\[(M01C3(?:-[A-Za-z0-9]+)?)\](.*)$/u;
@@ -176,7 +180,8 @@ const PROBES = [
     id: 'M-01',
     title: '丢掉 speedProfile（时间—位置映射退化为等速）',
     file: 'src/engine/camera/CameraMotion.ts',
-    from: '    this.speedProfile = buildSpeedProfile(this.sampler, leg, this.speedShaping, this.tuning);',
+    // B02 之后这里传的是**冻结快照**（`plannedTuning`），不是 `this.tuning`。
+    from: '    this.speedProfile = buildSpeedProfile(this.sampler, leg, this.speedShaping, this.plannedTuning);',
     to: '    this.speedProfile = null;\n    void buildSpeedProfile;',
     // R1 时只有矩阵与 math：默认 `speedShaping = 0`，映射根本不构造，探针空跑（SURVIVED）。
     // A05 补了 `camera-speed-shaping`（显式 gain > 0）之后，这里才有观测点。
@@ -198,7 +203,8 @@ const PROBES = [
     title: '【归因】shaping 打开 + 丢掉 speedProfile（两处补丁，仅用于定性）',
     status: 'CONFIG_EXPERIMENT',
     file: 'src/engine/camera/CameraMotion.ts',
-    from: '    this.speedProfile = buildSpeedProfile(this.sampler, leg, this.speedShaping, this.tuning);',
+    // B02 之后这里传的是**冻结快照**（`plannedTuning`），不是 `this.tuning`。
+    from: '    this.speedProfile = buildSpeedProfile(this.sampler, leg, this.speedShaping, this.plannedTuning);',
     to: '    this.speedProfile = null;\n    void buildSpeedProfile;',
     extraEdits: [
       {
@@ -393,6 +399,24 @@ const PROBES = [
       'L-01（撞 8 秒上限的 23 条必须恰好停在 8.000）必须变红：这是 8 秒上限第一次有直接判据',
   },
   {
+    id: 'M-24',
+    title: '【B02 回归】飞行中改参数重新污染当前计划（update 读 desired 而不是快照）',
+    file: 'src/engine/camera/CameraMotion.ts',
+    from: '      this.plannedTuning,\n      this.lookAhead,',
+    to: '      this.tuning,\n      this.lookAhead,',
+    suites: [PARAM_FREEZE],
+    expect: 'B-04（前视按段冻结）必须变红：改参数后本段位姿序列与对照不再逐位相同',
+  },
+  {
+    id: 'M-25',
+    title: '【B03 回归】内部节点不再锚定（恢复 G0：偏移恒贴瞬时切向）',
+    file: 'src/engine/orbit/OrbitSampler.ts',
+    from: 'export const COMPANION_NODE_ANCHOR_WINDOW = 18;',
+    to: 'export const COMPANION_NODE_ANCHOR_WINDOW = 1e-9;',
+    suites: [NODE_JUMP, CONTINUITY, POSE_COMPLETE],
+    expect: 'J-01 的 8× 判据必须变红（47×），A-04 与位姿基线同样变红',
+  },
+  {
     id: 'M-22',
     title: 'positionProgress 忽略 profile（时间映射存在但从不参与求值）',
     file: 'src/engine/camera/CameraSpeedProfile.ts',
@@ -436,6 +460,7 @@ async function main() {
     MATRIX, MATH, ARRIVAL, PRECISION, PARITY, SEED_SWEEP, PARAM_FREEZE,
     LAB_OWNERSHIP, ADJUDICATION, PLAN_LIMITS, NODE_JUMP,
     TIMEBASE, SHAPING, TUNING_STATE, HISTORY,
+    CONTINUITY, SWITCHING, POSE_COMPLETE,
   ];
   for (const suite of ALL_SUITES) {
     const name = path.basename(suite, '.test.ts');

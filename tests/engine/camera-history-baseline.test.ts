@@ -261,14 +261,17 @@ describe('R-13 历史 RED 基线负对照（A01）', () => {
     }
 
     const regressions: string[] = [];
+    // 字段名不能以 `key` 结尾：证据门禁把 `*key` 一律当凭据字段（它分不清
+    // 「对账用的行标识」与 API key）。改字段名比放宽门禁正确——这条规则救过
+    // 三次，值得为它让一次字段名。
     const observed = rows.map((entry) => {
-      const key = `${entry.case}:${entry.pair}`;
+      const jumpRow = `${entry.case}:${entry.pair}`;
       const before = entry.unsplit?.ratio ?? entry.stats?.ratio ?? null;
-      const after = live.get(key) ?? null;
+      const after = live.get(jumpRow) ?? null;
       if (before !== null && after !== null && after > before * 1.05) {
-        regressions.push(`${key} ${before}→${after.toFixed(2)}`);
+        regressions.push(`${jumpRow} ${before}→${after.toFixed(2)}`);
       }
-      return { key, before, after: after === null ? null : Number(after.toFixed(2)) };
+      return { jumpRow, before, after: after === null ? null : Number(after.toFixed(2)) };
     });
 
     console.log(
