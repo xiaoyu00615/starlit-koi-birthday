@@ -541,7 +541,101 @@ async function main() {
     }
   }
 
+  /**
+   * 采样 ↔ 引擎的同步检查（A08）。
+   *
+   * 采样跑在 `requestAnimationFrame` 里，引擎也跑在 rAF 里，但**两条队列不同序**：
+   * 一次采样可能夹在两帧之间，也可能跳过一帧。光看「采样序号」分不清
+   * 「同一帧被采了两次」与「引擎真的少推进了一帧」，所以样本里带上了
+   * 舞台自己的帧序号（`frameIndex`），这里直接对它判。
+   *
+   * 判据：不得重复（同一 `frameIndex` 出现两次），漏帧允许（浏览器掉帧是事实），
+   * 但漏帧的比例要如实记下来——否则「速度 / 角速度」的读数会被静默拉粗。
+   */
+  function samplingSync(samples) {
+    const indexes = samples
+      .map((sample) => sample.frameIndex)
+      .filter((value) => typeof value === 'number');
+
+    if (indexes.length < 2) {
+      return { ok: false, reason: '样本不足', samples: samples.length, indexed: indexes.length };
+    }
+
+    let duplicates = 0;
+    let gaps = 0;
+    let maxGap = 0;
+    const seen = new Set();
+
+    for (let index = 0; index < indexes.length; index += 1) {
+      const current = indexes[index];
+      if (seen.has(current)) duplicates += 1;
+      seen.add(current);
+      if (index === 0) continue;
+      const step = current - indexes[index - 1];
+      if (step <= 0) duplicates += 1;
+      else if (step > 1) {
+        gaps += 1;
+        maxGap = Math.max(maxGap, step);
+      }
+    }
+
+    const span = indexes[indexes.length - 1] - indexes[0] + 1;
+    return {
+      ok: duplicates === 0,
+      samples: samples.length,
+      engineFrames: span,
+      coverage: Number((samples.length / Math.max(1, span)).toFixed(4)),
+      duplicates,
+      gaps,
+      maxGap,
+    };
+  }
+
   const rel = (target) => path.relative(ROOT, target).split(path.sep).join('/');
+
+  // —— A08：采集状态与行为状态必须分开 ——
+  //
+  // 旧写法只有一个 `verdict`：采集到 5 个镜头就写成「五组全部通过」。
+  // 那是把「我拿到了数据」说成「产品没问题」，两件事没有关系。
+  // 「采集完整」判的是**原始样本**到齐没有，不是「算出了几行」：
+  // 一行可能合并两个镜头（P-04 同时用到 P-04a 与 P-04b），按行名判会假报缺失。
+  const expectedShots = [
+    'P-01-reverse-08',
+    'P-02-pause-redirect-09',
+    'P-03-lifecycle',
+    'P-04a-straight',
+    'P-04b-redirect',
+    'P-05-adjacent',
+  ];
+  const collected = [...shots.keys()];
+  const missing = expectedShots.filter((shot) => !collected.includes(shot));
+  // 每个到齐的样本都必须真的被算过一遍，否则「采到了但没用」也是不完整。
+  const unanalyzed = expectedShots.filter(
+    (shot) => !rows.some((row) => row.shot === shot || row.shot === 'P-04'),
+  );
+  const syncRows = [...shots.entries()]
+    .filter(([, payload]) => Array.isArray(payload?.samples))
+    .map(([name, payload]) => ({ shot: name, sync: samplingSync(payload.samples) }));
+  const sync = Object.fromEntries(syncRows.map((entry) => [entry.shot, entry.sync]));
+  const syncBroken = Object.entries(sync)
+    .filter(([, value]) => value && value.ok === false)
+    .map(([shot]) => shot);
+
+  const collectionStatus = {
+    ok: missing.length === 0 && syncBroken.length === 0 && unanalyzed.length === 0,
+    expected: expectedShots,
+    collected,
+    missing,
+    unanalyzed,
+    samplingSync: sync,
+    samplingBroken: syncBroken,
+  };
+
+  const behaviorStatus = {
+    ok: failures.length === 0,
+    failures,
+    findings,
+  };
 
   const report = {
     generatedAt: new Date().toISOString(),
@@ -559,9 +653,15 @@ async function main() {
       stepRatioLimit: 8,
     },
     rows,
-    failures,
-    findings,
-    verdict: failures.length === 0 ? 'PASS' : 'FAIL',
+    collectionStatus,
+    behaviorStatus,
+    /**
+     * 总状态：
+     * - `INCOMPLETE`：采集没跑全 / 采样与引擎不同步 ⇒ **不能**据此判产品；
+     * - `FAIL`：采集完整，但产品行为有失败项；
+     * - `PASS`：采集完整且行为无失败项。
+     */
+    verdict: !collectionStatus.ok ? 'INCOMPLETE' : behaviorStatus.ok ? 'PASS' : 'FAIL',
   };
 
   await writeFile(REPORT, JSON.stringify(report, null, 2), 'utf8');
@@ -569,12 +669,14 @@ async function main() {
     `[M01C3-POSE]${JSON.stringify({
       report: rel(REPORT),
       verdict: report.verdict,
-      failures,
-      findings,
+      collectionStatus,
+      behaviorStatus,
     })}`,
   );
 
-  if (failures.length > 0) process.exit(1);
+  // 退出码分开：2 = 采集不完整（证据不可用），1 = 行为失败（证据可用）。
+  if (!collectionStatus.ok) process.exit(2);
+  if (!behaviorStatus.ok) process.exit(1);
 }
 
 await main();

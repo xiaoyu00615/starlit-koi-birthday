@@ -53,6 +53,11 @@ const LAB_OWNERSHIP = 'tests/engine/camera-lab-ownership.test.ts';
 const ADJUDICATION = 'tests/engine/camera-arrival-adjudication.test.ts';
 const PLAN_LIMITS = 'tests/engine/camera-plan-limits.test.ts';
 const NODE_JUMP = 'tests/engine/camera-node-jump.test.ts';
+// A 阶段新增：时间基准 / 速度映射 / 配置契约 / 历史基线
+const TIMEBASE = 'tests/engine/camera-time-base.test.ts';
+const SHAPING = 'tests/engine/camera-speed-shaping.test.ts';
+const TUNING_STATE = 'tests/engine/camera-tuning-state.test.ts';
+const HISTORY = 'tests/engine/camera-history-baseline.test.ts';
 
 const ANSI = /\u001b\[[0-9;]*m/gu;
 const DATA_TAG = /^\[(M01C3(?:-[A-Za-z0-9]+)?)\](.*)$/u;
@@ -173,8 +178,10 @@ const PROBES = [
     file: 'src/engine/camera/CameraMotion.ts',
     from: '    this.speedProfile = buildSpeedProfile(this.sampler, leg, this.speedShaping, this.tuning);',
     to: '    this.speedProfile = null;\n    void buildSpeedProfile;',
-    suites: [MATRIX, MATH],
-    expect: '曲率自适应相关的 #3/#4/#5 与 math #C4 至少一处变红',
+    // R1 时只有矩阵与 math：默认 `speedShaping = 0`，映射根本不构造，探针空跑（SURVIVED）。
+    // A05 补了 `camera-speed-shaping`（显式 gain > 0）之后，这里才有观测点。
+    suites: [SHAPING, MATRIX, MATH],
+    expect: 'T-01/T-02/T-04（映射被构造 / 被使用 / 账本报 shaped）至少一处变红',
   },
   {
     id: 'M-01b',
@@ -222,11 +229,13 @@ const PROBES = [
   {
     id: 'M-04',
     title: 'ceiling 退回死代码写法',
+    // A07 把天花板收成一个导出函数 `durationCeiling`（量测与用例都从它取），
+    // 所以探针目标从调用点搬到函数体：同一处缺陷、新的唯一落点。
     file: 'src/engine/camera/CameraMotion.ts',
-    from: '    const ceiling = Math.min(base * TURN_DURATION_FACTOR, MAX_TURN_DURATION);',
-    to: '    const ceiling = Math.max(base * TURN_DURATION_FACTOR, Math.min(base, MAX_TURN_DURATION));',
-    suites: [MATRIX, ARRIVAL],
-    expect: '时长上限相关的断言变红（若没有用例，即为未钉住）',
+    from: '  return Math.min(base * TURN_DURATION_FACTOR, MAX_TURN_DURATION);',
+    to: '  return Math.max(base * TURN_DURATION_FACTOR, Math.min(base, MAX_TURN_DURATION));',
+    suites: [PLAN_LIMITS, MATRIX, ARRIVAL],
+    expect: 'L-01 / L-07（天花板解析式与计划时长）必须变红',
   },
   {
     id: 'M-05',
@@ -268,12 +277,24 @@ const PROBES = [
   },
   {
     id: 'M-09',
-    title: 'requiredRateAt 用全局 t（时间基准错位）',
+    title: 'requiredRateAt 用**几何基础时长**替代实际计划时长（A04 修掉的两个错位之一）',
+    // R1 的补丁是针对旧签名（`t` 是全局秒数）写的；A04 把 `requiredRateAt` 改成
+    // 吃「本段 raw + 本段实际时长」，旧补丁的 `from` 已不存在（会 PATCH_MISS）。
+    // 现在注入的是同一类错误的另一半：用 base 代替 actual。
     file: 'src/engine/camera/CameraLegTrace.ts',
-    from: '  const before = idealLookDirection(sampler, leg, tuning, duration, t, profile);\n  const after = idealLookDirection(sampler, leg, tuning, duration, t + demandStep, profile);',
-    to: '  const before = idealLookDirection(sampler, leg, tuning, duration, t / Math.max(1e-6, duration), profile);\n  const after = idealLookDirection(sampler, leg, tuning, duration, (t + demandStep) / Math.max(1e-6, duration), profile);',
-    suites: [MATRIX],
-    expect: '若不变红，说明该字段只是 record（#11），不承担判据',
+    from: '        activeRun.plannedDuration,\n        raw,',
+    to: '        activeRun.leg.duration,\n        raw,',
+    suites: [TIMEBASE, MATRIX],
+    expect: 'T-01/T-02 的「契约重算逐帧对齐」必须变红（实测时长与参考时长不是同一个数）',
+  },
+  {
+    id: 'M-09b',
+    title: '航段局部时间不重置（等价于用多段全局累计时间）',
+    file: 'src/engine/camera/CameraLegTrace.ts',
+    from: '    startEngineTime: startTime,',
+    to: '    startEngineTime: 0,',
+    suites: [TIMEBASE],
+    expect: 'T-03 的「每段 localT 都从 0 起」必须变红（第 2 段起会背上前几段的账）',
   },
   {
     id: 'M-10',
@@ -372,6 +393,25 @@ const PROBES = [
       'L-01（撞 8 秒上限的 23 条必须恰好停在 8.000）必须变红：这是 8 秒上限第一次有直接判据',
   },
   {
+    id: 'M-22',
+    title: 'positionProgress 忽略 profile（时间映射存在但从不参与求值）',
+    file: 'src/engine/camera/CameraSpeedProfile.ts',
+    from: '  return profile ? warpProgress(profile, eased) : eased;',
+    to: '  return eased;',
+    suites: [SHAPING, MATH],
+    expect:
+      'T-02（eased 不等于纯缓动）与 T-03（观感变好）必须变红：这才是「映射真的在跑」的直接判据',
+  },
+  {
+    id: 'M-23',
+    title: '【负对照】账本谎报「本段启用了时间映射」',
+    file: 'src/engine/camera/CameraLegTrace.ts',
+    from: '    shaped: run.profile !== null,',
+    to: '    shaped: true,',
+    suites: [SHAPING],
+    expect: 'T-02 的 `flat.legRuns[0].shaped === false` 必须变红（默认那段并没有映射）',
+  },
+  {
     id: 'M-21',
     title: '【负对照】伪造权威姿态量测字段：本帧没跑 ⑥ 也报「跑了」',
     file: 'src/engine/camera/CameraLegTrace.ts',
@@ -392,7 +432,11 @@ async function main() {
   const baseReportFile = path.join(OUT, '_baseline.report.json');
   // 基线必须覆盖**所有**被探针用到的套件，否则 `newFailures` 会把
   // 「本来就红的用例」算成「被探针咬出来的」，判别力被夸大。
-  const ALL_SUITES = [MATRIX, MATH, ARRIVAL, PRECISION, PARITY, SEED_SWEEP, PARAM_FREEZE, LAB_OWNERSHIP, ADJUDICATION, PLAN_LIMITS, NODE_JUMP];
+  const ALL_SUITES = [
+    MATRIX, MATH, ARRIVAL, PRECISION, PARITY, SEED_SWEEP, PARAM_FREEZE,
+    LAB_OWNERSHIP, ADJUDICATION, PLAN_LIMITS, NODE_JUMP,
+    TIMEBASE, SHAPING, TUNING_STATE, HISTORY,
+  ];
   for (const suite of ALL_SUITES) {
     const name = path.basename(suite, '.test.ts');
     const per = path.join(OUT, `_baseline.${name}.report.json`);

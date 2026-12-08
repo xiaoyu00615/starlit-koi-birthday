@@ -117,6 +117,74 @@ export function angleBetweenQuaternions(a: Quaternion, b: Quaternion): number {
 }
 
 /**
+ * 两个朝向之间夹角的**数值稳定**算法（CAMERA-03-A / A06）。
+ *
+ * ## 为什么不能直接用 `angleTo`（= `2·acos|dot|`）
+ *
+ * `acos` 在两个端点导数发散：
+ * - `dot → 1`（夹角 → 0）：`Δθ ≈ √(2Δdot)`，于是 `dot` 的 1 ulp 误差被放大成
+ *   `1e-4 rad` 量级的假角度。实测 1e-6 rad 的输入有 ~4e-11 rad 的量化台阶，
+ *   更小的输入直接量成 0（`w` 的四舍五入把旋转抹平）；
+ * - `dot → −1`（夹角 → 180°）：同样发散，且符号翻转处会跳。
+ *
+ * 判据 `preSnapResidual ≤ 1e-6 rad` 正好落在这个不稳定区。用它当量具，
+ * 「差一点点」与「量具噪声」分不开。
+ *
+ * ## 这个写法为什么稳
+ *
+ * 先把两个四元数归一化，再用**半角**三角式：
+ *
+ * ```text
+ * cos(θ/4) = ‖q₁ + q₂‖ / 2        sin(θ/4) = ‖q₁ − q₂‖ / 2
+ * θ        = 4·atan2(‖q₁ − q₂‖, ‖q₁ + q₂‖)
+ * ```
+ *
+ * 注意是 **4** 倍不是 2 倍：`|dot| = cos(θ/2)`，而
+ * `‖q₁ − q₂‖ = 2·sin(θ/4)`、`‖q₁ + q₂‖ = 2·cos(θ/4)`。
+ * 少乘一半会让「末帧整步转角」量成真值的一半（本阶段实测到的第一个坑：
+ * `snapCorrection` 恒为 `lastFrameAngle` 的 0.5 倍，一眼看去像"对齐只补了一半"）。
+ *
+ * `atan2` 的分子分母都是 `O(θ)` 与 `O(2−θ)` 量级的**直接相减**，没有 `acos`
+ * 那种「对 1 求差再开方」的抵消，所以在 0 与 π 两端都保精度。
+ *
+ * `dot < 0` 时把 `q₂` 取反：四元数 `q` 与 `−q` 是同一个旋转，不取反会走「长弧」，
+ * 得到 `θ` 而不是 `2π−θ`（`angleTo` 用 `|dot|` 做了这件事，这里同样必须做）。
+ *
+ * ## 它不是判据的替代品
+ *
+ * 本函数只改**量测**（`CameraLegTrace` 的派生字段），不改任何生产决策：
+ * `measureTurnBudget`、限速与末帧对齐仍用 `angleBetweenQuaternions`，
+ * 因此产品行为逐位不变。两套口径的差由 `camera-precision` 套件记录在案。
+ */
+export function quaternionAngleStable(a: Quaternion, b: Quaternion): number {
+  const aLength = Math.hypot(a.x, a.y, a.z, a.w);
+  const bLength = Math.hypot(b.x, b.y, b.z, b.w);
+
+  if (!(aLength > 1e-12) || !(bLength > 1e-12)) {
+    return 0;
+  }
+
+  const ax = a.x / aLength;
+  const ay = a.y / aLength;
+  const az = a.z / aLength;
+  const aw = a.w / aLength;
+  const bx = b.x / bLength;
+  const by = b.y / bLength;
+  const bz = b.z / bLength;
+  const bw = b.w / bLength;
+
+  const dot = ax * bx + ay * by + az * bz + aw * bw;
+  // 同一个旋转的两个表示（q 与 −q）：取短弧，否则得到 2π−θ。
+  const sign = dot < 0 ? -1 : 1;
+
+  const minus = Math.hypot(ax - sign * bx, ay - sign * by, az - sign * bz, aw - sign * bw);
+  const plus = Math.hypot(ax + sign * bx, ay + sign * by, az + sign * bz, aw + sign * bw);
+
+  // 两个分量同时为 0 只在「输入不是单位四元数且退化为零」时发生，上面已挡住。
+  return 4 * Math.atan2(minus, plus);
+}
+
+/**
  * 帧率无关的指数阻尼权重。
  *
  * `1 - exp(-λ·dt)`：无论 30fps 还是 120fps，同样的经过时间收敛到同样的比例。

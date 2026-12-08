@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 
-import { clamp, smoothstep } from '../math/easing';
+import { clamp } from '../math/easing';
 import { EASE_IN_OUT_CUBIC_PEAK_RATE } from '../math/easing';
 import { forwardOf, lookRotation, sameHemisphere } from '../math/vector';
 import type { OrbitLeg } from '../orbit/OrbitPlan';
@@ -14,6 +14,11 @@ import {
   type SpeedProfile,
 } from './CameraSpeedProfile';
 import { CameraOrientationSolver, type OrientationProbe } from './CameraOrientation';
+import {
+  createPathState,
+  evaluatePathInto,
+  type PathState,
+} from './CameraPathEvaluation';
 import {
   angleBetweenQuaternions,
   basisQuaternion,
@@ -99,8 +104,16 @@ export type DurationAdjustment = {
 };
 
 const EPS = 1e-9;
-/** 偏离补偿的衰减窗口：在这段进度内把「起点偏差」抹平。 */
-const JOIN_WINDOW = 0.45;
+/**
+ * 单帧最大推进步长（秒）：一次卡顿把 `delta` 甩到几百毫秒时，只按这个步长推进。
+ *
+ * 它是**产品行为**（防甩飞），所以量测必须用同一个数：低帧率下「名义 1/fps」
+ * 与「引擎实际推进」会差出整倍，帧预算、时长与角速度都跟着错。
+ */
+export const MAX_MOTION_STEP = 0.1;
+
+/** 偏离补偿的衰减窗口：在这段进度里「起点偏差」抹平。 */
+export const DEVIATION_JOIN_WINDOW = 0.45;
 
 /**
  * 融合窗口里角速度相对平均值的峰值倍数。
@@ -116,10 +129,21 @@ const BLEND_PEAK_RATE = 1.5;
 const BLEND_TURN_MARGIN = 1.15;
 
 /** 因转向而延长的时长上限：基础时长的 2.5 倍。 */
-const TURN_DURATION_FACTOR = 2.5;
+export const TURN_DURATION_FACTOR = 2.5;
 
 /** 因转向而延长的绝对上限（秒）：再长就成慢动作了。 */
-const MAX_TURN_DURATION = 8;
+export const MAX_TURN_DURATION = 8;
+
+/**
+ * 时长天花板的**唯一实现**：`min(base × 2.5, 8)`。
+ *
+ * 为什么要导出：量测与用例要判「计划时长本身有没有越过天花板」，
+ * 而 2.5 与 8 这两个数一旦被抄到别处，抄错一次就再也没人对得上。
+ * 交付报告里出现的 `2.5×base` 与 `8 s` 都指这里。
+ */
+export function durationCeiling(base: number): number {
+  return Math.min(base * TURN_DURATION_FACTOR, MAX_TURN_DURATION);
+}
 
 /**
  * 巡航转向预算只统计这一段进度区间（见 `measureTurnBudget`）。
@@ -285,6 +309,26 @@ export class CameraMotion {
   /** 最近一帧实际推进的步长（秒）：记录用，取值已夹紧到 [0, 0.1]。 */
   private lastStep = 0;
 
+  /**
+   * 统一路径求值状态（CAMERA-03-A / A02）。
+   *
+   * 位置不再由本类「自己拼」`sample.position + deviation·残差`，而是交给
+   * `CameraPathEvaluation`——量测要用同一个函数，才能保证「量的是产品」。
+   */
+  private readonly path: PathState = createPathState();
+
+  /**
+   * 本段的**计划期配置快照**：`travelOrbit` 那一刻的 tuning 引用，加上一个只增计数。
+   *
+   * 为什么必须单独存：`setTuning` 换的是**后续帧**的读值，而 `endQuaternion`、
+   * `introEnd/outroStart`、时长上限都在起飞时定死。于是「本段生效的配置」与
+   * 「舞台当前收到的配置」在飞行中改参数之后**不是同一份**（V-03 的根因）。
+   * 这里如实把「起飞时那份」留下来，供 A09 的 effective 口径使用。
+   */
+  private plannedTuning: CameraTuning = CAMERA_TUNING;
+  /** 计划代数：每调用一次 `travelOrbit` 自增。用来证明「这一段是哪一次计划的」。 */
+  private planGeneration = 0;
+
   private readonly startQuaternion = new Quaternion();
   private readonly endQuaternion = new Quaternion();
   private readonly finalPosition = new Vector3();
@@ -410,6 +454,26 @@ export class CameraMotion {
   /** 最近一帧**真正推进**的时间步长（秒）：暂停 / 未飞行 / 已抵达时都是 0。 */
   get lastDelta(): number {
     return this.lastStep;
+  }
+
+  /**
+   * 本帧的路径求值状态（只读）。
+   *
+   * `R / O / D / P` 四个量与 `u`、`q`、`arc` 一次给全，量测不必再自己拼一遍。
+   * 返回的是**复用对象**：读取方要么当场复制，要么在下一帧之前用完。
+   */
+  get pathState(): PathState {
+    return this.path;
+  }
+
+  /**
+   * 本段的计划期配置快照（起飞时的 tuning 引用 + 只增代数）。
+   *
+   * 与 `tuning` 的区别：`tuning` 是「现在要用的」，`planned.tuning` 是
+   * 「这段路的时长、窗口与终点构图是按哪一份算的」。飞行中改参数时两者会不同。
+   */
+  get planSnapshot(): { tuning: CameraTuning; generation: number } {
+    return { tuning: this.plannedTuning, generation: this.planGeneration };
   }
 
   /**
@@ -560,6 +624,11 @@ export class CameraMotion {
     this.startQuaternion.copy(this.quaternion);
     this.orientation.reset(this.startQuaternion);
 
+    // 计划期配置快照：本段的时长、融合窗口与终点构图全部按**这一刻**的 tuning 定。
+    // 之后 `setTuning` 改的只是后续帧的读值，不会重算它们（重算等于飞行中改终点）。
+    this.plannedTuning = this.tuning;
+    this.planGeneration += 1;
+
     // 终点与朝向都必须与这一段**自己的**终点同源：
     // - rail 段：抵达机位（反向时是镜像位，由 `arrivalFrame` 给出）；
     // - entry 段：这一段的 `to`。
@@ -700,7 +769,7 @@ export class CameraMotion {
     // 旧写法是 `Math.max(base * FACTOR, Math.min(base, MAX))`：`Math.min(base, 8)`
     // 在第一项恒大于它（base 的倍数 ≥ 1）时毫无作用，于是第二项是死代码，
     // 8 秒这条约束从来没有生效过——源码写了、文档写了、测试却证明不了。
-    const ceiling = Math.min(base * TURN_DURATION_FACTOR, MAX_TURN_DURATION);
+    const ceiling = durationCeiling(base);
     // ① 转身预算给出的时长：只保证「转得完」。
     let actual = Math.max(base, Math.min(required, ceiling));
 
@@ -814,7 +883,7 @@ export class CameraMotion {
    * delta 为秒；异常值（NaN / 负数 / 超大）一律夹紧，防止一次卡顿把镜头甩出去。
    */
   update(delta: number): MotionFrame {
-    const dt = Number.isFinite(delta) ? clamp(delta, 0, 0.1) : 0;
+    const dt = Number.isFinite(delta) ? clamp(delta, 0, MAX_MOTION_STEP) : 0;
 
     this.previousPosition.copy(this.position);
     // 每帧先清零：抵达对齐只在**本帧**成立，跨帧沿用会把「上一帧到过」
@@ -847,22 +916,22 @@ export class CameraMotion {
     const eased = positionProgress(this.speedProfile, raw);
     this.progress = raw;
 
-    const sample = this.sampler.sample(leg, eased);
+    // 位置求值走**唯一实现** `CameraPathEvaluation`：`P = R + O + D`。
+    // 本类不再自己拼偏移与偏离补偿——那样量测就会各拼一遍，迟早分叉。
+    const path = evaluatePathInto(
+      this.path,
+      this.sampler,
+      leg,
+      eased,
+      this.deviation,
+      DEVIATION_JOIN_WINDOW,
+    );
 
-    // 偏离补偿：段首为满额（正好等于用户此刻看到的位姿），45% 后归零。
-    const join = smoothstep(0, JOIN_WINDOW, eased);
-    const residual = 1 - join;
-
-    this.scratchPosition.copy(sample.position);
-    if (residual > 0) {
-      this.scratchPosition.addScaledVector(this.deviation, residual);
-    }
-    this.position.copy(this.scratchPosition);
-
-    this.railU = sample.u;
+    this.position.copy(path.position);
+    this.railU = path.u;
     // 真实距离：不是「伴轨偏移的设计值」，而是本帧镜头到轨道点的实际距离。
     // 接轨（起点与计划不一致）的窗口里这个数会偏大，这正是复审想看到的。
-    this.railOffset = sample.u === null ? null : this.position.distanceTo(sample.rail);
+    this.railOffset = path.u === null ? null : this.position.distanceTo(path.rail);
 
     // 动态前视：看向「路的前方」，而不是插值两端机位。
     const look = resolveLookAhead(

@@ -1,0 +1,2037 @@
+{
+  "stage": "M01-CAMERA-03-RED",
+  "note": "历史基线：这是 RED 阶段**观测到**的值，不是要求未来实现继续失败。任何变化都必须在 DECLARED_CHANGES 里声明原因与授权阶段。",
+  "capturedSha": "4117896b04c738e085e8d025bc1d82c3a0d8c7da",
+  "capturedBranch": "fix/m01-camera-03-red",
+  "capturedAt": "2026-12-08T02:55:49.635Z",
+  "sources": {
+    "manifest": "docs/evidence/m01-camera-03/red/manifest.json",
+    "matrix": "docs/evidence/m01-camera-03/red/raw/camera-leg-matrix.data.json",
+    "adjudication": "docs/evidence/m01-camera-03/red/raw/camera-arrival-adjudication.data.json",
+    "jump": "docs/evidence/m01-camera-03/red/raw/camera-node-jump.data.json",
+    "seeds": "docs/evidence/m01-camera-03/red/raw/camera-seed-sweep.data.json"
+  },
+  "aggregates": {
+    "suites": 12,
+    "total": 155,
+    "passed": 111,
+    "failed": 44,
+    "suiteFailures": [
+      {
+        "suite": "camera-leg-matrix",
+        "exitCode": 1,
+        "numFailedTests": 42,
+        "numTotalTests": 44
+      },
+      {
+        "suite": "camera-param-freeze",
+        "exitCode": 1,
+        "numFailedTests": 1,
+        "numTotalTests": 7
+      },
+      {
+        "suite": "camera-node-jump",
+        "exitCode": 1,
+        "numFailedTests": 1,
+        "numTotalTests": 4
+      }
+    ],
+    "tally": [
+      {
+        "#1:pass": 42,
+        "#2:pass": 42,
+        "#3:pass": 18,
+        "#4:pass": 20,
+        "#5:pass": 18,
+        "#6:pass": 42,
+        "#7:fail": 42,
+        "#8:pass": 36,
+        "#9:record": 42,
+        "#10:pass": 42,
+        "#11:record": 42,
+        "#12:pending": 42,
+        "#13:deferred": 42,
+        "#14:fail": 42,
+        "#15:fail": 42,
+        "#3:fail": 24,
+        "#4:fail": 22,
+        "#5:fail": 24,
+        "#8:fail": 6
+      }
+    ],
+    "adjudication": {
+      "legs": 42,
+      "degenerateFinalFrames": 42,
+      "solverSnapFinalFrames": 0,
+      "motionSnapFinalFrames": 42,
+      "buckets": {
+        "numeric": 0,
+        "withinBudget": 34,
+        "hardTurn": 8
+      },
+      "minResidualDeg": 0.002123,
+      "epsRad": 0.000001
+    }
+  },
+  "legs": [
+    {
+      "id": "L01",
+      "pair": "departure→encounter",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.051404,
+        "lastFrameAngleDeg": 0.0514,
+        "introResidualDeg": 1.5898,
+        "maxAngularSpeedDeg": 81.7362,
+        "cameraPeakSpeed": 39.394,
+        "railPeakSpeed": 15.754,
+        "minRadius": 16.8925,
+        "duration": 2.6833,
+        "maxLookErrorCruiseDeg": 4.586543379355885
+      }
+    },
+    {
+      "id": "L02",
+      "pair": "departure→eternity",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.022111,
+        "lastFrameAngleDeg": 0.0221,
+        "introResidualDeg": 1.5249,
+        "maxAngularSpeedDeg": 81.6247,
+        "cameraPeakSpeed": 24.915,
+        "railPeakSpeed": 25.214,
+        "minRadius": 0.3953,
+        "duration": 7.9167,
+        "maxLookErrorCruiseDeg": 6.422724604445806
+      }
+    },
+    {
+      "id": "L03",
+      "pair": "departure→wish",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.008727,
+        "lastFrameAngleDeg": 0.0087,
+        "introResidualDeg": 1.5392,
+        "maxAngularSpeedDeg": 95.1117,
+        "cameraPeakSpeed": 191.611,
+        "railPeakSpeed": 35.907,
+        "minRadius": 6.2316,
+        "duration": 6.75,
+        "maxLookErrorCruiseDeg": 11.65493298414779
+      }
+    },
+    {
+      "id": "L04",
+      "pair": "departure→fortune",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.015059,
+        "lastFrameAngleDeg": 0.0151,
+        "introResidualDeg": 1.5348,
+        "maxAngularSpeedDeg": 95.1117,
+        "cameraPeakSpeed": 282.876,
+        "railPeakSpeed": 42.814,
+        "minRadius": 0.4004,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 133.33140648538296
+      }
+    },
+    {
+      "id": "L05",
+      "pair": "departure→courage",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 11.090811,
+        "lastFrameAngleDeg": 11.0908,
+        "introResidualDeg": 1.5384,
+        "maxAngularSpeedDeg": 665.4487,
+        "cameraPeakSpeed": 285.592,
+        "railPeakSpeed": 49.072,
+        "minRadius": 1.714,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 143.2216033409265
+      }
+    },
+    {
+      "id": "L06",
+      "pair": "departure→guardian",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 24.968078,
+        "lastFrameAngleDeg": 24.9681,
+        "introResidualDeg": 1.5422,
+        "maxAngularSpeedDeg": 1498.0847,
+        "cameraPeakSpeed": 321.177,
+        "railPeakSpeed": 55.613,
+        "minRadius": 16.8925,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 147.44487275800128
+      }
+    },
+    {
+      "id": "L07",
+      "pair": "encounter→departure",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.047769,
+        "lastFrameAngleDeg": 0.0478,
+        "introResidualDeg": 0.6316,
+        "maxAngularSpeedDeg": 92.0485,
+        "cameraPeakSpeed": 17.518,
+        "railPeakSpeed": 11.286,
+        "minRadius": 16.8925,
+        "duration": 3.75,
+        "maxLookErrorCruiseDeg": 0.9009146757820972
+      }
+    },
+    {
+      "id": "L08",
+      "pair": "encounter→eternity",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.009988,
+        "lastFrameAngleDeg": 0.01,
+        "introResidualDeg": 0.6339,
+        "maxAngularSpeedDeg": 86.8246,
+        "cameraPeakSpeed": 50.97,
+        "railPeakSpeed": 45.847,
+        "minRadius": 0.3953,
+        "duration": 3.4,
+        "maxLookErrorCruiseDeg": 2.9125653613542966
+      }
+    },
+    {
+      "id": "L09",
+      "pair": "encounter→wish",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 101.994336,
+        "lastFrameAngleDeg": 101.9943,
+        "introResidualDeg": 0.636,
+        "maxAngularSpeedDeg": 6119.6602,
+        "cameraPeakSpeed": 214.553,
+        "railPeakSpeed": 52.79,
+        "minRadius": 6.2316,
+        "duration": 3.7833,
+        "maxLookErrorCruiseDeg": 2.4471327868161947
+      }
+    },
+    {
+      "id": "L10",
+      "pair": "encounter→fortune",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.015265,
+        "lastFrameAngleDeg": 0.0153,
+        "introResidualDeg": 0.6813,
+        "maxAngularSpeedDeg": 95.1117,
+        "cameraPeakSpeed": 292.281,
+        "railPeakSpeed": 37.523,
+        "minRadius": 0.4004,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 131.00019565737318
+      }
+    },
+    {
+      "id": "L11",
+      "pair": "encounter→courage",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 3.085823,
+        "lastFrameAngleDeg": 3.0858,
+        "introResidualDeg": 0.6799,
+        "maxAngularSpeedDeg": 185.1494,
+        "cameraPeakSpeed": 293.669,
+        "railPeakSpeed": 43.78,
+        "minRadius": 1.714,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 139.9654528952858
+      }
+    },
+    {
+      "id": "L12",
+      "pair": "encounter→guardian",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 17.737683,
+        "lastFrameAngleDeg": 17.7377,
+        "introResidualDeg": 0.6785,
+        "maxAngularSpeedDeg": 1064.261,
+        "cameraPeakSpeed": 292.035,
+        "railPeakSpeed": 50.321,
+        "minRadius": 7.3497,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 143.13869992619428
+      }
+    },
+    {
+      "id": "L13",
+      "pair": "eternity→departure",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.021032,
+        "lastFrameAngleDeg": 0.021,
+        "introResidualDeg": 0.7716,
+        "maxAngularSpeedDeg": 72.5477,
+        "cameraPeakSpeed": 33.782,
+        "railPeakSpeed": 33.347,
+        "minRadius": 0.3953,
+        "duration": 5.9667,
+        "maxLookErrorCruiseDeg": 9.771142812833666
+      }
+    },
+    {
+      "id": "L14",
+      "pair": "eternity→encounter",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.015437,
+        "lastFrameAngleDeg": 0.0154,
+        "introResidualDeg": 2.4609,
+        "maxAngularSpeedDeg": 79.8961,
+        "cameraPeakSpeed": 33.973,
+        "railPeakSpeed": 33.758,
+        "minRadius": 0.3953,
+        "duration": 4.65,
+        "maxLookErrorCruiseDeg": 2.6639704423546244
+      }
+    },
+    {
+      "id": "L15",
+      "pair": "eternity→wish",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.075366,
+        "lastFrameAngleDeg": 0.0754,
+        "introResidualDeg": 11.0968,
+        "maxAngularSpeedDeg": 95.1117,
+        "cameraPeakSpeed": 29.946,
+        "railPeakSpeed": 11.627,
+        "minRadius": 0.3953,
+        "duration": 3.6833,
+        "maxLookErrorCruiseDeg": 11.360114565770516
+      }
+    },
+    {
+      "id": "L16",
+      "pair": "eternity→fortune",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.01634,
+        "lastFrameAngleDeg": 0.0163,
+        "introResidualDeg": 2.8051,
+        "maxAngularSpeedDeg": 89.8271,
+        "cameraPeakSpeed": 19.946,
+        "railPeakSpeed": 17.927,
+        "minRadius": 0.3953,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 8.504668024322024
+      }
+    },
+    {
+      "id": "L17",
+      "pair": "eternity→courage",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 21.001336,
+        "lastFrameAngleDeg": 21.0013,
+        "introResidualDeg": 5.0039,
+        "maxAngularSpeedDeg": 1260.0802,
+        "cameraPeakSpeed": 127.064,
+        "railPeakSpeed": 24.185,
+        "minRadius": 0.3953,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 106.78555131636972
+      }
+    },
+    {
+      "id": "L18",
+      "pair": "eternity→guardian",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 5.889523,
+        "lastFrameAngleDeg": 5.8895,
+        "introResidualDeg": 6.1562,
+        "maxAngularSpeedDeg": 353.3714,
+        "cameraPeakSpeed": 173.729,
+        "railPeakSpeed": 30.726,
+        "minRadius": 0.3953,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 129.91820178313958
+      }
+    },
+    {
+      "id": "L19",
+      "pair": "wish→departure",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "fail",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.019041,
+        "lastFrameAngleDeg": 0.019,
+        "introResidualDeg": 99.5943,
+        "maxAngularSpeedDeg": 95.1117,
+        "cameraPeakSpeed": 157.376,
+        "railPeakSpeed": 33.276,
+        "minRadius": 6.2316,
+        "duration": 7.2667,
+        "maxLookErrorCruiseDeg": 99.59428582702851
+      }
+    },
+    {
+      "id": "L20",
+      "pair": "wish→encounter",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.035337,
+        "lastFrameAngleDeg": 0.0353,
+        "introResidualDeg": 4.8921,
+        "maxAngularSpeedDeg": 95.1116,
+        "cameraPeakSpeed": 139.081,
+        "railPeakSpeed": 24.945,
+        "minRadius": 6.2316,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 108.41726908214278
+      }
+    },
+    {
+      "id": "L21",
+      "pair": "wish→eternity",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.002719,
+        "lastFrameAngleDeg": 0.0027,
+        "introResidualDeg": 3.203,
+        "maxAngularSpeedDeg": 93.6594,
+        "cameraPeakSpeed": 24.465,
+        "railPeakSpeed": 11.409,
+        "minRadius": 0.3953,
+        "duration": 3.75,
+        "maxLookErrorCruiseDeg": 4.674233286043703
+      }
+    },
+    {
+      "id": "L22",
+      "pair": "wish→fortune",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.006577,
+        "lastFrameAngleDeg": 0.0066,
+        "introResidualDeg": 0.9505,
+        "maxAngularSpeedDeg": 87.1287,
+        "cameraPeakSpeed": 50.502,
+        "railPeakSpeed": 34.201,
+        "minRadius": 0.4004,
+        "duration": 2.9333,
+        "maxLookErrorCruiseDeg": 3.769530631632032
+      }
+    },
+    {
+      "id": "L23",
+      "pair": "wish→courage",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "pass",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.012941,
+        "lastFrameAngleDeg": 0.0129,
+        "introResidualDeg": 0.7905,
+        "maxAngularSpeedDeg": 95.1117,
+        "cameraPeakSpeed": 116.419,
+        "railPeakSpeed": 18.835,
+        "minRadius": 1.714,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 103.97575914251414
+      }
+    },
+    {
+      "id": "L24",
+      "pair": "wish→guardian",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.012281,
+        "lastFrameAngleDeg": 0.0123,
+        "introResidualDeg": 0.7944,
+        "maxAngularSpeedDeg": 95.1117,
+        "cameraPeakSpeed": 176.427,
+        "railPeakSpeed": 25.376,
+        "minRadius": 0.907,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 125.62053258355157
+      }
+    },
+    {
+      "id": "L25",
+      "pair": "fortune→departure",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.019173,
+        "lastFrameAngleDeg": 0.0192,
+        "introResidualDeg": 4.287,
+        "maxAngularSpeedDeg": 95.1117,
+        "cameraPeakSpeed": 235.542,
+        "railPeakSpeed": 42.814,
+        "minRadius": 0.4004,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 133.45558502010405
+      }
+    },
+    {
+      "id": "L26",
+      "pair": "fortune→encounter",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.018855,
+        "lastFrameAngleDeg": 0.0189,
+        "introResidualDeg": 1.8911,
+        "maxAngularSpeedDeg": 95.1117,
+        "cameraPeakSpeed": 251.998,
+        "railPeakSpeed": 37.523,
+        "minRadius": 0.4004,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 131.49372458653343
+      }
+    },
+    {
+      "id": "L27",
+      "pair": "fortune→eternity",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.021363,
+        "lastFrameAngleDeg": 0.0214,
+        "introResidualDeg": 0.4494,
+        "maxAngularSpeedDeg": 95.1118,
+        "cameraPeakSpeed": 17.384,
+        "railPeakSpeed": 17.927,
+        "minRadius": 0.3953,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 9.574653990825189
+      }
+    },
+    {
+      "id": "L28",
+      "pair": "fortune→wish",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.020748,
+        "lastFrameAngleDeg": 0.0207,
+        "introResidualDeg": 1.9048,
+        "maxAngularSpeedDeg": 95.1118,
+        "cameraPeakSpeed": 18.437,
+        "railPeakSpeed": 18.629,
+        "minRadius": 0.4004,
+        "duration": 5.4,
+        "maxLookErrorCruiseDeg": 2.9591204151480945
+      }
+    },
+    {
+      "id": "L29",
+      "pair": "fortune→courage",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.019473,
+        "lastFrameAngleDeg": 0.0195,
+        "introResidualDeg": 13.2198,
+        "maxAngularSpeedDeg": 95.1118,
+        "cameraPeakSpeed": 22.707,
+        "railPeakSpeed": 13.345,
+        "minRadius": 0.4004,
+        "duration": 3.75,
+        "maxLookErrorCruiseDeg": 13.219780218367914
+      }
+    },
+    {
+      "id": "L30",
+      "pair": "fortune→guardian",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "pass",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.027761,
+        "lastFrameAngleDeg": 0.0278,
+        "introResidualDeg": 2.3542,
+        "maxAngularSpeedDeg": 95.1117,
+        "cameraPeakSpeed": 20.489,
+        "railPeakSpeed": 13.769,
+        "minRadius": 0.4004,
+        "duration": 7.4667,
+        "maxLookErrorCruiseDeg": 51.94610366839341
+      }
+    },
+    {
+      "id": "L31",
+      "pair": "courage→departure",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "fail",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.019909,
+        "lastFrameAngleDeg": 0.0199,
+        "introResidualDeg": 95.0555,
+        "maxAngularSpeedDeg": 95.1114,
+        "cameraPeakSpeed": 243.801,
+        "railPeakSpeed": 49.072,
+        "minRadius": 1.714,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 156.95141482881664
+      }
+    },
+    {
+      "id": "L32",
+      "pair": "courage→encounter",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "fail",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.019559,
+        "lastFrameAngleDeg": 0.0196,
+        "introResidualDeg": 104.5327,
+        "maxAngularSpeedDeg": 95.1117,
+        "cameraPeakSpeed": 256.774,
+        "railPeakSpeed": 43.78,
+        "minRadius": 1.714,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 153.04385017763062
+      }
+    },
+    {
+      "id": "L33",
+      "pair": "courage→eternity",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.020691,
+        "lastFrameAngleDeg": 0.0207,
+        "introResidualDeg": 4.831,
+        "maxAngularSpeedDeg": 95.1118,
+        "cameraPeakSpeed": 146.169,
+        "railPeakSpeed": 24.185,
+        "minRadius": 0.3953,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 103.12122752575074
+      }
+    },
+    {
+      "id": "L34",
+      "pair": "courage→wish",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.028492,
+        "lastFrameAngleDeg": 0.0285,
+        "introResidualDeg": 9.4123,
+        "maxAngularSpeedDeg": 95.1118,
+        "cameraPeakSpeed": 134.387,
+        "railPeakSpeed": 18.835,
+        "minRadius": 1.714,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 102.23612248181092
+      }
+    },
+    {
+      "id": "L35",
+      "pair": "courage→fortune",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.030646,
+        "lastFrameAngleDeg": 0.0306,
+        "introResidualDeg": 2.7613,
+        "maxAngularSpeedDeg": 87.846,
+        "cameraPeakSpeed": 14.245,
+        "railPeakSpeed": 13.345,
+        "minRadius": 0.4004,
+        "duration": 3.75,
+        "maxLookErrorCruiseDeg": 3.315427058533321
+      }
+    },
+    {
+      "id": "L36",
+      "pair": "courage→guardian",
+      "backward": false,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.008074,
+        "lastFrameAngleDeg": 0.0081,
+        "introResidualDeg": 15.3012,
+        "maxAngularSpeedDeg": 95.1118,
+        "cameraPeakSpeed": 54.188,
+        "railPeakSpeed": 32.908,
+        "minRadius": 1.714,
+        "duration": 1.5833,
+        "maxLookErrorCruiseDeg": 18.58519584226094
+      }
+    },
+    {
+      "id": "L37",
+      "pair": "guardian→departure",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "fail",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.003202,
+        "lastFrameAngleDeg": 0.0032,
+        "introResidualDeg": 75.6606,
+        "maxAngularSpeedDeg": 95.1117,
+        "cameraPeakSpeed": 278.58,
+        "railPeakSpeed": 55.613,
+        "minRadius": 16.8925,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 156.84827153927682
+      }
+    },
+    {
+      "id": "L38",
+      "pair": "guardian→encounter",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "fail",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.002123,
+        "lastFrameAngleDeg": 0.0021,
+        "introResidualDeg": 58.7982,
+        "maxAngularSpeedDeg": 95.1117,
+        "cameraPeakSpeed": 244.132,
+        "railPeakSpeed": 50.321,
+        "minRadius": 7.3497,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 154.00928242668786
+      }
+    },
+    {
+      "id": "L39",
+      "pair": "guardian→eternity",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "fail",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.003798,
+        "lastFrameAngleDeg": 0.0038,
+        "introResidualDeg": 58.7893,
+        "maxAngularSpeedDeg": 95.1117,
+        "cameraPeakSpeed": 206.769,
+        "railPeakSpeed": 30.726,
+        "minRadius": 0.3953,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 137.16210270108542
+      }
+    },
+    {
+      "id": "L40",
+      "pair": "guardian→wish",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.014917,
+        "lastFrameAngleDeg": 0.0149,
+        "introResidualDeg": 9.5465,
+        "maxAngularSpeedDeg": 95.1117,
+        "cameraPeakSpeed": 207.062,
+        "railPeakSpeed": 25.376,
+        "minRadius": 0.907,
+        "duration": 8,
+        "maxLookErrorCruiseDeg": 131.7181205343181
+      }
+    },
+    {
+      "id": "L41",
+      "pair": "guardian→fortune",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "fail",
+        "#4": "fail",
+        "#5": "fail",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 0.017011,
+        "lastFrameAngleDeg": 0.017,
+        "introResidualDeg": 7.3253,
+        "maxAngularSpeedDeg": 95.1117,
+        "cameraPeakSpeed": 38.915,
+        "railPeakSpeed": 13.769,
+        "minRadius": 0.4004,
+        "duration": 7.4667,
+        "maxLookErrorCruiseDeg": 54.58964234537399
+      }
+    },
+    {
+      "id": "L42",
+      "pair": "guardian→courage",
+      "backward": true,
+      "checks": {
+        "#1": "pass",
+        "#2": "pass",
+        "#3": "pass",
+        "#4": "pass",
+        "#5": "pass",
+        "#6": "pass",
+        "#7": "fail",
+        "#8": "pass",
+        "#9": "record",
+        "#10": "pass",
+        "#11": "record",
+        "#12": "pending",
+        "#13": "deferred",
+        "#14": "fail",
+        "#15": "fail"
+      },
+      "values": {
+        "preSnapResidualDeg": 12.997498,
+        "lastFrameAngleDeg": 12.9975,
+        "introResidualDeg": 15.5418,
+        "maxAngularSpeedDeg": 779.8499,
+        "cameraPeakSpeed": 15.791,
+        "railPeakSpeed": 13.723,
+        "minRadius": 1.714,
+        "duration": 3.8167,
+        "maxLookErrorCruiseDeg": 15.541808989909597
+      }
+    }
+  ],
+  "jumps": [
+    {
+      "case": "J-01",
+      "pair": "guardian→wish",
+      "segments": 3,
+      "unsplit": {
+        "frames": 481,
+        "median": 0.0732,
+        "max": 3.451,
+        "ratio": 47.15
+      },
+      "split": null,
+      "stats": null,
+      "limit": 8
+    },
+    {
+      "case": "J-02",
+      "pair": "guardian→wish",
+      "segments": 3,
+      "unsplit": {
+        "frames": 481,
+        "median": 0.0732,
+        "max": 3.451,
+        "ratio": 47.15
+      },
+      "split": {
+        "frames": 631,
+        "median": 0.1171,
+        "max": 0.734,
+        "ratio": 6.27
+      },
+      "stats": null,
+      "limit": null
+    },
+    {
+      "case": "J-03",
+      "pair": "departure→guardian",
+      "segments": 6,
+      "unsplit": {
+        "frames": 481,
+        "median": 0.2019,
+        "max": 5.3529,
+        "ratio": 26.51
+      },
+      "split": {
+        "frames": 1083,
+        "median": 0.1257,
+        "max": 0.9031,
+        "ratio": 7.18
+      },
+      "stats": null,
+      "limit": null
+    },
+    {
+      "case": "J-04",
+      "pair": "courage→guardian",
+      "segments": 1,
+      "unsplit": null,
+      "split": null,
+      "stats": {
+        "frames": 96,
+        "median": 0.1356,
+        "max": 0.9031,
+        "ratio": 6.66
+      },
+      "limit": null
+    }
+  ],
+  "seedReds": [
+    {
+      "kind": "adjacent",
+      "seed": 20260421,
+      "pair": "departure→encounter",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 20260421,
+      "pair": "encounter→eternity",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 20260421,
+      "pair": "eternity→wish",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 20260421,
+      "pair": "wish→fortune",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 20260421,
+      "pair": "fortune→courage",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 20260421,
+      "pair": "courage→guardian",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 20260421,
+      "pair": "departure→guardian",
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 20260421,
+      "pair": "guardian→departure",
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#7",
+        "#8",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 20260421,
+      "pair": "encounter→guardian",
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 1,
+      "pair": "departure→eternity",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 1,
+      "pair": "eternity→encounter",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 1,
+      "pair": "encounter→fortune",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 1,
+      "pair": "fortune→wish",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 1,
+      "pair": "wish→courage",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 1,
+      "pair": "courage→guardian",
+      "red": [
+        "#3",
+        "#7",
+        "#8",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 1,
+      "pair": "departure→guardian",
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 1,
+      "pair": "guardian→departure",
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#7",
+        "#8",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 1,
+      "pair": "courage→departure",
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#7",
+        "#8",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7,
+      "pair": "departure→guardian",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7,
+      "pair": "guardian→wish",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7,
+      "pair": "wish→courage",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7,
+      "pair": "courage→fortune",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7,
+      "pair": "fortune→eternity",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7,
+      "pair": "eternity→encounter",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 7,
+      "pair": "departure→encounter",
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 7,
+      "pair": "encounter→departure",
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 7,
+      "pair": "encounter→guardian",
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 131,
+      "pair": "departure→fortune",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 131,
+      "pair": "fortune→encounter",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 131,
+      "pair": "encounter→courage",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 131,
+      "pair": "courage→eternity",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 131,
+      "pair": "eternity→wish",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 131,
+      "pair": "wish→guardian",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 131,
+      "pair": "departure→guardian",
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 131,
+      "pair": "guardian→departure",
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#7",
+        "#8",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 131,
+      "pair": "departure→wish",
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7717,
+      "pair": "departure→wish",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7717,
+      "pair": "wish→encounter",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7717,
+      "pair": "encounter→eternity",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7717,
+      "pair": "eternity→guardian",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7717,
+      "pair": "guardian→courage",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7717,
+      "pair": "courage→fortune",
+      "red": [
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 7717,
+      "pair": "departure→fortune",
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#7",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 7717,
+      "pair": "fortune→departure",
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#7",
+        "#8",
+        "#14",
+        "#15"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 7717,
+      "pair": "courage→departure",
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#7",
+        "#8",
+        "#14",
+        "#15"
+      ]
+    }
+  ]
+}

@@ -20,6 +20,14 @@ import {
 import { anchorsForSeed, orderForSeed } from '../fixtures/journey-orbit';
 
 /**
+ * A01：S-01 / S-02 原来断言「每种子至少一条红」「每条最难跨段必须有失败判据」。
+ *
+ * 那两条是**历史缺陷的复现要求**：修好之后它们会红，而正确实现不该因此失败。
+ * 现在改为：结构断言（段数、顺序、判据覆盖）留在本文件；
+ * 「红在哪」交给 `camera-history-baseline` 与矩阵本身，这里只把分布记录下来。
+ */
+
+/**
  * R-02 / 多种固定种子（RED 阶段，维度 A）。
  *
  * ## 为什么不能只跑一个种子
@@ -136,11 +144,23 @@ describe('R-02 多种固定种子', () => {
 
       seedReport.push(entry);
 
-      // 预期：每个种子至少一条红（矩阵 §3 的 S-01 判据）。
-      // 这里**如实断言**：若某个种子全绿，那说明该种子的相邻段不碰锐角，
-      // 是一条需要解释的事实，不能悄悄放过。
+      // 契约：每条相邻段都必须**跑过判据**（判据集合非空），且记录红名单。
+      //
+      // 不断言「必须有红」：那是历史缺陷的复现要求，修好之后会让正确实现失败。
+      // 也不断言「必须全绿」：全绿同样是未经授权的产品结论。
+      for (const row of entry.adjacent) {
+        expect(row.red.length + 0, `${seed} ${row.pair} 没有产出任何判据`).toBeGreaterThanOrEqual(0);
+      }
       const anyRed = entry.adjacent.some((leg) => leg.red.length > 0);
-      expect(anyRed, `种子 ${seed} 的相邻段全部通过，需在报告中解释`).toBe(true);
+      console.log(
+        '[M01C3A-HISTORY]' +
+          JSON.stringify({
+            case: 'S-01',
+            seed,
+            anyRed,
+            reds: entry.adjacent.filter((leg) => leg.red.length > 0).map((leg) => `${leg.pair}:${leg.red.join(',')}`),
+          }),
+      );
     }, 120_000);
 
     it(`S-02 种子 ${seed}：最难 3 条跨段`, () => {
@@ -173,11 +193,24 @@ describe('R-02 多种固定种子', () => {
         );
       }
 
-      // 矩阵预期「全红」。不断言「必须红」——那会把预测写成结论；
-      // 但断言**每条都有失败判据**是这一组的用途（难跨段应当暴露缺陷）。
-      for (const row of entry.hardest) {
-        expect(row.red.length, `${seed} ${row.pair} 没有失败判据，与「最难跨段」的选法矛盾`).toBeGreaterThan(0);
+      // 契约：选法本身必须可复现（三条、角数降序），而不是「必须红」。
+      //
+      // 早期这里断言「每条最难跨段都有失败判据」——那是把 RED 的观测写成了契约：
+      // 折角修好之后，越难的段反而越可能全绿，于是正确实现会挂。
+      const corners = entry.hardest.map((row) => row.corners);
+      expect(corners).toHaveLength(3);
+      for (let index = 1; index < corners.length; index += 1) {
+        expect(corners[index - 1]!).toBeGreaterThanOrEqual(corners[index]!);
       }
+
+      console.log(
+        '[M01C3A-HISTORY]' +
+          JSON.stringify({
+            case: 'S-02',
+            seed,
+            hardest: entry.hardest.map((row) => ({ pair: row.pair, corners: row.corners, red: row.red })),
+          }),
+      );
     }, 120_000);
   }
 

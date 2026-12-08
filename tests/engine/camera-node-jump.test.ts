@@ -125,12 +125,24 @@ describe('J 多节点航段的中途节点跳变', () => {
         }),
     );
 
-    // 切段后必须过判据：这就是「方案 C 接进生产」之后该有的样子。
+    // 契约：切段后必须过判据：这就是「方案 C 接进生产」之后该有的样子。
     expect(split.ratio, `切段后单帧位移 ${split.max} / 中位 ${split.median}`).toBeLessThanOrEqual(
       STEP_RATIO_LIMIT,
     );
-    // 并且必须**明显**好于未切段——否则这条对照什么也没证明。
-    expect(unsplit.max).toBeGreaterThan(split.max * 2);
+
+    // 「未切段必须明显更差」**不**是本用例的契约：那是历史缺陷的复现要求，
+    // 生产路径接上切段之后它自然消失，那时断言 `unsplit.max > split.max * 2`
+    // 会让正确实现失败（A01）。这里只把两者的关系记录在证据里。
+    console.log(
+      '[M01C3A-HISTORY]' +
+        JSON.stringify({
+          case: 'J-02',
+          unsplitMax: unsplit.max,
+          splitMax: split.max,
+          ratioOfMax: Number((unsplit.max / Math.max(1e-9, split.max)).toFixed(2)),
+          segmentedBetterBy2x: unsplit.max > split.max * 2,
+        }),
+    );
   });
 
   it('J-03 departure→guardian（途经 5 颗）同样红，且切段后回到量级', () => {
@@ -150,8 +162,18 @@ describe('J 多节点航段的中途节点跳变', () => {
         }),
     );
 
+    // 契约：切段后必须过判据。
     expect(split.ratio).toBeLessThanOrEqual(STEP_RATIO_LIMIT);
-    expect(unsplit.ratio).toBeGreaterThan(STEP_RATIO_LIMIT);
+    // 「未切段必须红」是历史缺陷的复现要求（A01），不再当契约；只记录。
+    console.log(
+      '[M01C3A-HISTORY]' +
+        JSON.stringify({
+          case: 'J-03',
+          unsplitRatio: unsplit.ratio,
+          splitRatio: split.ratio,
+          unsplitStillRed: unsplit.ratio > STEP_RATIO_LIMIT,
+        }),
+    );
   });
 
   it('J-04 相邻航段是判据地板：单段航段本来就接近上限', () => {

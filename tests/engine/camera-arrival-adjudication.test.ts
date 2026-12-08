@@ -11,6 +11,7 @@ import {
   buildLegs,
   runLeg,
 } from './red-harness';
+import { RED_BASELINE } from './historical-baseline';
 
 /**
  * R-07 / 抵达判据的**正式裁决**与四分量记录（RED 阶段，§IV）。
@@ -101,20 +102,56 @@ describe('R-07 抵达判据裁决', () => {
         }),
     );
 
-    // 如实记录今天的结构性事实：末帧全部走「视线落点与镜头重合」的早退，
-    // 因此 ⑥ 一次都没执行，对齐改由 `CameraMotion` 抵达分支完成。
-    expect(degenerate).toBe(legs.length);
-    expect(solverSnap).toBe(0);
-    expect(motionSnap).toBe(legs.length);
+    // **契约（产品行为）**：末帧必须被某一条路径对齐过。
+    //
+    // 这条不关心「是哪一条」：早退分支修好之后 ⑥ 会开始执行、`motionSnap`
+    // 会归零，但「末帧一定被对齐」这个事实必须一直成立。
+    // 早期这里写的是「42 条全部早退 / ⑥ 一次没跑」——那是**历史观测**，
+    // 修好之后必然改变，所以它搬到了 `camera-history-baseline`（A01）。
+    const unaligned = rows
+      .filter((row) => {
+        const flags = row.flags as { solverSnapExecuted: boolean; motionSnapExecuted: boolean };
+        return !flags.solverSnapExecuted && !flags.motionSnapExecuted;
+      })
+      .map((row) => `${row.id} ${row.pair}`);
+    expect(unaligned, '存在末帧既没跑 ⑥ 也没跑抵达对齐的航段').toEqual([]);
 
-    // `arrivalSnapDeg` 不承担判据（决策 ③），但它必须**真的被量到**：
-    // 42 条末帧都执行了 `CameraMotion` 的抵达对齐（`motionSnap = 42`），
-    // 所以它不可能结构性恒 0。把「恒零」这条路钉死之后，M-05 那种
-    // 「把该字段硬写 0」的伪造才会被抓住（否则它悄悄活下来也没有用例发觉）。
+    // `arrivalSnapDeg` 不承担判据（决策 ③），但它必须**真的被量到**。
+    // 判「被量到」不能写「必须 > 0」——真收敛时它本来就该是 0（浮点残差）。
+    // 能写的是：它等于 `preSnapResidualDeg`（早退帧上两者是同一个残差的不同读数），
+    // 或者等于 0 附近。M-05 那种「硬写 0」的伪造会破坏这条关系。
     const snaps = rows.map((row) => row.arrivalSnapDeg as number);
-    const minSnap = Math.min(...snaps);
-    expect(snaps.every((value) => value > 0), '存在 arrivalSnapDeg = 0 的航段').toBe(true);
-    expect(minSnap).toBeGreaterThanOrEqual(EPS_SNAP_RAD * DEG_PER_RAD * 10);
+    const residual = rows.map((row) => row.preSnapResidualDeg as number);
+    const mismatched = rows
+      .filter((row, index) => {
+        const flags = row.flags as { solverSnapExecuted: boolean; motionSnapExecuted: boolean };
+        // 早退帧：⑥ 没跑，`CameraMotion` 量的就是残差本身。
+        if (flags.motionSnapExecuted) {
+          return Math.abs(snaps[index]! - residual[index]!) > 1e-9;
+        }
+        return false;
+      })
+      .map((row) => `${row.id} ${row.pair}`);
+    expect(mismatched, '早退帧上 arrivalSnapDeg 与 preSnapResidualDeg 不相等').toEqual([]);
+
+    // 历史观测（不判红，只对照）：42 / 0 / 42 与 `numeric = 0`。
+    const historical = RED_BASELINE.aggregates.adjudication;
+    console.log(
+      '[M01C3A-HISTORY]' +
+        JSON.stringify({
+          case: 'A-01',
+          now: { degenerate, solverSnap, motionSnap },
+          baseline: {
+            degenerate: historical.degenerateFinalFrames,
+            solverSnap: historical.solverSnapFinalFrames,
+            motionSnap: historical.motionSnapFinalFrames,
+          },
+          changed:
+            degenerate !== historical.degenerateFinalFrames ||
+            solverSnap !== historical.solverSnapFinalFrames ||
+            motionSnap !== historical.motionSnapFinalFrames,
+        }),
+    );
   });
 
   it('A-02 42 条失败分三类：数值残差 / 预算内可吸收 / 硬转', () => {
@@ -165,13 +202,25 @@ describe('R-07 抵达判据裁决', () => {
         }),
     );
 
-    // 三类互斥且覆盖全部 42 条。
-    expect(
-      buckets.numeric.length + buckets.withinBudget.length + buckets.hardTurn.length,
-    ).toBe(legs.length);
+    // 契约：三类互斥、覆盖全部航段，且每一类的成员都不重复。
+    const all = [...buckets.numeric, ...buckets.withinBudget, ...buckets.hardTurn];
+    expect(all).toHaveLength(legs.length);
+    expect(new Set(all).size).toBe(legs.length);
 
-    // 今天没有一条落在 `numeric`：这就是 GREEN 要达到的那一档。
-    expect(buckets.numeric.length).toBe(0);
+    // 历史观测（不判红）：RED 阶段 `numeric = 0`，那是 GREEN 的目标而不是契约。
+    // 修好之后这里会变成 42，若断言「必须为 0」就把目标写成了现状。
+    console.log(
+      '[M01C3A-HISTORY]' +
+        JSON.stringify({
+          case: 'A-02',
+          now: {
+            numeric: buckets.numeric.length,
+            withinBudget: buckets.withinBudget.length,
+            hardTurn: buckets.hardTurn.length,
+          },
+          baseline: RED_BASELINE.aggregates.adjudication.buckets,
+        }),
+    );
   });
 
   it('A-03 101.99° 的身份：R1 的 L-08 与本稿的 L09 是同一对航段', () => {
@@ -187,10 +236,27 @@ describe('R-07 抵达判据裁决', () => {
     expect(encounterWish.id).toBe('L09');
     expect(encounterEternity.id).toBe('L08');
 
-    // 数值：101.99° 属于 `encounter→wish`，不属于 L08。
-    expect(encounterWish.trace.summary.preSnapResidualDeg).toBeGreaterThan(100);
-    expect(encounterWish.trace.summary.preSnapResidualDeg).toBeLessThan(103);
-    expect(encounterEternity.trace.summary.preSnapResidualDeg).toBeLessThan(100);
+    // 数值对照：**只记录**。RED 阶段这一条是 101.99°（历史缺陷），
+    // 把它写成「必须落在 100–103」等于要求缺陷永存（A01 明确禁止）。
+    const baselineLeg = RED_BASELINE.legs.find((leg) => leg.id === encounterWish.id);
+    const baselineResidual = baselineLeg?.values.preSnapResidualDeg ?? null;
+    console.log(
+      '[M01C3A-HISTORY]' +
+        JSON.stringify({
+          case: 'A-03',
+          pair: 'encounter→wish',
+          id: encounterWish.id,
+          r1Label: 'L-08',
+          now: Number(encounterWish.trace.summary.preSnapResidualDeg.toFixed(4)),
+          baseline: baselineResidual,
+          collisionId: encounterEternity.id,
+        }),
+    );
+
+    // 契约只剩「身份」这一层：编号与 `pair` 的对应关系不能漂，
+    // 否则跨稿对账会全部错位（R1 与本稿的编号本来就差 1）。
+    expect(legs.find((spec) => spec.id === encounterWish.id)!.pair).toBe('encounter→wish');
+    expect(legs.find((spec) => spec.id === encounterEternity.id)!.pair).toBe('encounter→eternity');
 
     console.log(
       '[M01C3-ARRIVAL]' +
@@ -270,10 +336,14 @@ describe('R-07 抵达判据裁决', () => {
     expect(EPS_SNAP_RAD).toBe(1e-6);
     // 换算成度的预算：5.7296e-5°。断言它与判据同源，而不是另抄一个数。
     expect(EPS_SNAP_RAD * DEG_PER_RAD).toBeCloseTo(5.729577951308232e-5, 12);
-    // 42 条腿里，最小残差也远超这一档 ⇒ 不是「差一点点」。
+    // 残差必须是非负有限量：这是判据能成立的前提（负数会让「≤ 阈值」恒真）。
     const residuals = legs.map((spec) => runLeg(spec.leg).summary.preSnapResidualDeg);
     const minResidual = Math.min(...residuals);
-    expect(minResidual).toBeGreaterThan(EPS_SNAP_RAD * DEG_PER_RAD * 10);
+    expect(Number.isFinite(minResidual)).toBe(true);
+    expect(minResidual).toBeGreaterThanOrEqual(0);
+
+    // 历史观测（不判红）：RED 阶段的最小残差 0.002123°，远大于 1e-6 rad 的预算。
+    // 修好之后它应当落到预算之内——「必须远大于预算」是历史缺陷，不是契约。
     console.log(
       '[M01C3-ARRIVAL]' +
         JSON.stringify({

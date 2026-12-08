@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { traceLegs } from '../../src/engine/camera/CameraLegTrace';
+import { traceLeg, traceLegs } from '../../src/engine/camera/CameraLegTrace';
+import {
+  MAX_MOTION_STEP,
+  MAX_TURN_DURATION,
+  TURN_DURATION_FACTOR,
+  durationCeiling,
+} from '../../src/engine/camera/CameraMotion';
 import { splitLegAtNodes } from '../../src/engine/orbit/OrbitPlan';
 
 import { buildLegs, plan, runLeg } from './red-harness';
@@ -37,15 +43,21 @@ describe('R-08 计划结构限制', () => {
       return {
         pair: spec.pair,
         base: trace.summary.baseDuration,
+        /** 计划时长（`DurationAdjustment.actual`）：A07 的判据对象。 */
+        planned: trace.summary.plannedDuration,
+        /** 实测引擎时间（帧量化后）。 */
         actual: trace.summary.duration,
+        /** 天花板 `min(base×2.5, 8)`：从产品导出，不手抄。 */
+        ceiling: durationCeiling(trace.summary.baseDuration),
+        quantized: trace.summary.frameQuantization,
         capped: trace.summary.capped,
       };
     });
 
     const capped = rows.filter((row) => row.capped);
     // 天花板由 8 秒决定的那些腿：base × 2.5 ≥ 8 ⇒ base ≥ 3.2。
-    const ceilingIsEight = capped.filter((row) => row.base * 2.5 >= 8 - 1e-6);
-    const ceilingIsFactor = capped.filter((row) => row.base * 2.5 < 8 - 1e-6);
+    const ceilingIsEight = capped.filter((row) => row.base * TURN_DURATION_FACTOR >= MAX_TURN_DURATION - 1e-6);
+    const ceilingIsFactor = capped.filter((row) => row.base * TURN_DURATION_FACTOR < MAX_TURN_DURATION - 1e-6);
 
     console.log(
       '[M01C3-LIMIT]' +
@@ -62,15 +74,13 @@ describe('R-08 计划结构限制', () => {
           })),
           // 实测时长是**帧量化**的（末帧 t = n/60，n = ceil(计划时长 × 60)），
           // 与计划时长最多差一整帧。这里把最大量化量打出来，供报告核对。
-          maxFrameQuantization: Number(
-            Math.max(
-              0,
-              ...rows.map((row) =>
-                row.actual - Math.max(row.base, Math.min(row.base * 2.5, 8)),
-              ),
-            ).toFixed(6),
-          ),
+          maxFrameQuantization: Number(Math.max(...rows.map((row) => row.quantized)).toFixed(6)),
           frameSeconds: Number((1 / 60).toFixed(6)),
+          // A07：**计划**时长越过天花板的次数（与「实测被帧量化」是两件事）。
+          plannedOverCeiling: rows.filter((row) => row.planned > row.ceiling + 1e-9).map((row) => row.pair),
+          plannedUnderBase: rows.filter((row) => row.planned < row.base - 1e-9).map((row) => row.pair),
+          maxPlanned: Number(Math.max(...rows.map((row) => row.planned)).toFixed(9)),
+          maxQuantization: Number(Math.max(...rows.map((row) => row.quantized)).toFixed(9)),
         }),
     );
 
@@ -101,7 +111,22 @@ describe('R-08 计划结构限制', () => {
 
     // 全表没有任何一条超过 8 秒。
     for (const row of rows) {
-      expect(row.actual, `${row.pair} 超过 8s 上限`).toBeLessThanOrEqual(8 + 1e-9);
+      expect(row.actual, `${row.pair} 超过 8s 上限`).toBeLessThanOrEqual(MAX_TURN_DURATION + 1e-9);
+    }
+
+    // —— A07：判据必须落在**计划时长**上，不是只靠「实测减一帧」——
+    //
+    // 旧写法只检查 `actual ≤ 8`，而 `actual` 是帧量化后的实测值：即便计划时长
+    // 真的超了，只要量化把它「抹」回 8 附近，断言也看不出来。计划时长是产品
+    // 自己算的那个数，天花板约束的对象就是它。
+    for (const row of rows) {
+      expect(row.planned, `${row.pair} 的计划时长低于基础时长`).toBeGreaterThanOrEqual(
+        row.base - 1e-9,
+      );
+      expect(
+        row.planned,
+        `${row.pair} 的计划时长 ${row.planned}s 超过天花板 ${row.ceiling}s`,
+      ).toBeLessThanOrEqual(row.ceiling + 1e-9);
     }
   });
 
@@ -203,5 +228,97 @@ describe('R-08 计划结构限制', () => {
     expect(segments[0]).toBe(spec.leg);
 
     console.log('[M01C3-LIMIT]' + JSON.stringify({ case: 'L-04', segments: segments.length }));
+  });
+
+  it('L-05 帧量化只允许一帧：实测引擎时间 ∈ [计划时长, 计划时长 + 1/60]', () => {
+    const rows = buildLegs().map((spec) => {
+      const trace = runLeg(spec.leg);
+      return {
+        pair: spec.pair,
+        planned: trace.summary.plannedDuration,
+        measured: trace.summary.duration,
+        quantized: trace.summary.frameQuantization,
+        frames: trace.frames.length,
+      };
+    });
+
+    const worst = Math.max(...rows.map((row) => row.quantized));
+    const negative = rows.filter((row) => row.quantized < -1e-9).map((row) => row.pair);
+
+    console.log(
+      '[M01C3-LIMIT]' +
+        JSON.stringify({
+          case: 'L-05',
+          worstQuantization: Number(worst.toFixed(9)),
+          frameSeconds: Number((1 / 60).toFixed(9)),
+          negative,
+          frames: rows.map((row) => row.frames).slice(0, 5),
+        }),
+    );
+
+    // 时长必须是「跑满到 isTraveling 变假」，不能提前收尾（提前收尾会得到负的量化量）。
+    expect(negative).toEqual([]);
+    // 量化量最多一帧：这正是「实测 ≠ 计划」的全部来源。
+    expect(worst).toBeLessThanOrEqual(1 / 60 + 1e-9);
+  });
+
+  it('L-06 非固定帧率与大时间步：引擎时间仍等于计划时长，名义帧时间会放大', () => {
+    const spec = buildLegs().find((row) => row.pair === 'guardian→wish')!;
+    const rows = [60, 30, 10, 5, 2].map((fps) => {
+      const trace = traceLeg(plan(), spec.leg, { fps, geometryPoints: 2 });
+      const last = trace.frames[trace.frames.length - 1]!;
+      return {
+        fps,
+        planned: Number(trace.summary.plannedDuration.toFixed(9)),
+        measured: Number(trace.summary.duration.toFixed(9)),
+        nominalLastT: Number(last.t.toFixed(6)),
+        actualLastT: Number(last.tActual.toFixed(6)),
+        frames: trace.frames.length,
+        engineStep: Number(Math.min(1 / fps, MAX_MOTION_STEP).toFixed(6)),
+        quantized: Number(trace.summary.frameQuantization.toFixed(9)),
+      };
+    });
+
+    console.log('[M01C3-LIMIT]' + JSON.stringify({ case: 'L-06', pair: spec.pair, rows }));
+
+    for (const row of rows) {
+      // 引擎时间与计划时长之差不超过**一个引擎步长**（不是名义一帧）。
+      expect(
+        row.quantized,
+        `${row.fps} fps 的实测时长偏离计划时长超过一个引擎步长`,
+      ).toBeLessThanOrEqual(Math.min(1 / row.fps, MAX_MOTION_STEP) + 1e-9);
+      expect(row.quantized).toBeGreaterThanOrEqual(-1e-9);
+      // 帧预算没有被截断：末帧一定已经抵达（否则 measured 会明显小于 planned）。
+      expect(row.measured).toBeGreaterThanOrEqual(row.planned - 1e-9);
+    }
+
+    // 低帧率下名义帧时间会**放大**：fps=2 时名义末帧 t ≈ 17 s，而引擎只走了 8 s。
+    // 这不是缺陷（`update` 有防甩飞夹紧），但把两者混用就会写出「17 秒的航段」
+    // 这种读数——A07 要求把它们分开记。
+    const slow = rows.find((row) => row.fps === 2)!;
+    expect(slow.nominalLastT).toBeGreaterThan(slow.actualLastT * 1.5);
+  });
+
+  it('L-07 天花板的解析式：min(2.5×base, 8) 对任意基础时长都成立', () => {
+    const rows = [0.2, 1.5, 3.2, 3.4, 5, 10, 100].map((base) => ({
+      base,
+      ceiling: durationCeiling(base),
+      expected: Math.min(base * TURN_DURATION_FACTOR, MAX_TURN_DURATION),
+    }));
+
+    console.log('[M01C3-LIMIT]' + JSON.stringify({ case: 'L-07', rows }));
+
+    // 与产品导出同源：这里只是把「两个上限取更紧的一条」变成可判的等式。
+    for (const row of rows) {
+      expect(row.ceiling).toBe(row.expected);
+      expect(row.ceiling).toBeLessThanOrEqual(MAX_TURN_DURATION);
+    }
+
+    // base 超过绝对上限（8 / 2.5 = 3.2）之后，天花板恒为 8 秒：
+    // 这就是「基础时长已经超过绝对上限」的边界情形，产品规则一条没改。
+    expect(durationCeiling(3.2)).toBeCloseTo(MAX_TURN_DURATION, 12);
+    expect(durationCeiling(100)).toBe(MAX_TURN_DURATION);
+    // 短段永远由 2.5 倍管：base × 2.5 < 8 时天花板必须小于 8。
+    expect(durationCeiling(1.5)).toBeCloseTo(3.75, 12);
   });
 });

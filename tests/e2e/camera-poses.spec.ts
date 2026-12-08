@@ -86,6 +86,8 @@ async function startSampling(page: Page): Promise<void> {
       __MEMORIA_STAGE__?: {
         getCameraSnapshot: () => Snap;
         getEffectiveTuning?: () => unknown;
+        getDesiredTuning?: () => unknown;
+        getTuningState?: () => unknown;
         getOrbitSnapshot?: () => Snap;
       };
       __POSE_SAMPLES__?: unknown[];
@@ -102,9 +104,12 @@ async function startSampling(page: Page): Promise<void> {
     // 逐帧的 `tuningRevision` 已经能标出「什么时候换了配置」。
     scope.__POSE_CONFIG__ = {
       orbit: stage.getOrbitSnapshot ? stage.getOrbitSnapshot() : null,
-      // `getOrbitSnapshot().tuning` 报的是常量（已知缺陷 V-03），所以
-      // 真正「这一帧用的是哪份配置」从这里读。
+      // A09 之后这里读的是**本段生效**的那份（起飞时抓的快照），
+      // 而不是「舞台当前收到的」。`getTuningState()` 把 desired / effective /
+      // pending 三档一次说清，证据里三档都留。
+      state: stage.getTuningState ? stage.getTuningState() : null,
       effective: stage.getEffectiveTuning ? stage.getEffectiveTuning() : null,
+      desired: stage.getDesiredTuning ? stage.getDesiredTuning() : null,
     };
 
     const round = (value: number, digits = 9): number => Number(value.toFixed(digits));
@@ -115,6 +120,9 @@ async function startSampling(page: Page): Promise<void> {
       const leg = snap.leg as { fromId: string; toId: string; kind: string } | null;
       const flags = snap.solverFlags as Record<string, boolean>;
       scope.__POSE_SAMPLES__!.push({
+        // 引擎帧序号：用来判「采样有没有重复帧 / 漏帧」。它由舞台自增，
+        // 与采样的 rAF 队列无关（两条队列不同序，光看采样序号分不清）。
+        frameIndex: snap.frameIndex,
         t: round(performance.now(), 3),
         phase: snap.phase,
         traveling: snap.traveling,

@@ -1,13 +1,24 @@
-import { Vector3, type Quaternion } from 'three';
+import { Quaternion, Vector3 } from 'three';
 
 import { clamp } from '../math/easing';
 import { forwardOf, lookRotation } from '../math/vector';
 import type { OrbitLeg, OrbitPlan } from '../orbit/OrbitPlan';
 import { OrbitSampler } from '../orbit/OrbitSampler';
 import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
-import { CameraMotion } from './CameraMotion';
+import {
+  CameraMotion,
+  DEVIATION_JOIN_WINDOW,
+  MAX_MOTION_STEP,
+  durationCeiling,
+} from './CameraMotion';
+import {
+  createPathState,
+  evaluatePathInto,
+  type PathState,
+} from './CameraPathEvaluation';
 import { positionProgress, type SpeedProfile } from './CameraSpeedProfile';
 import { resolveLookAhead } from './CameraLookAhead';
+import { quaternionAngleStable } from './CameraRotation';
 import { angleBetweenDirections, rotationBetween } from './CameraTelemetry';
 
 /**
@@ -53,19 +64,47 @@ export type LegGeometryPoint = {
 };
 
 export type LegTraceFrame = {
-  /** 引擎时间（秒）。 */
+  /**
+   * **名义**帧时间（秒）= `帧号 ÷ fps`。
+   *
+   * 它保留旧口径（历史位姿指纹按它逐位对账），但**不是**引擎真正推进的时间：
+   * `CameraMotion.update` 会把步长夹紧到 0.1 s，低帧率下两者会差出整倍。
+   * 要「实际推进了多少」请用 `tActual`（A07 的判据对象）。
+   */
   t: number;
+  /** **真实**累计推进时间（秒）：`Σ 本帧实际步长`，夹紧之后的值。 */
+  tActual: number;
+  /** 引擎帧编号（0 = 起飞前那一刻）。浏览器证据用的也是这个编号。 */
+  index: number;
+  /** 第几段（多段连飞时从 0 开始）。单段恒为 0。 */
+  legIndex: number;
+  /** 段标识：`fromId→toId`。跨稿对账用它，不用编号。 */
+  legId: string;
+  /** **航段局部时间**（秒）：本段起飞以来的真实推进时间，A04 的判据对象。 */
+  localT: number;
   /** 线性进度（时间进度）。 */
   raw: number;
   /** 位置进度（缓动后的 s）。 */
   eased: number;
   u: number | null;
-  /** 摄像机位置。 */
+  /** 摄像机位置 `P`。 */
   position: [number, number, number];
-  /** 本帧轨道点（可见星轨上的点）。 */
+  /** 本帧轨道点 `R`（可见星轨上的点）。 */
   railPoint: [number, number, number];
   /** 本帧前视目标。 */
   lookTarget: [number, number, number];
+  /** 伴轨偏移模长 `‖O‖`（设计值，不含偏离补偿）。 */
+  offsetLength: number;
+  /** 相邻帧伴轨偏移的变化量 `‖O_n − O_{n−1}‖`（世界单位）。 */
+  offsetDelta: number;
+  /** 起点偏离补偿的本帧施加量模长 `‖D‖`（已衰减）。 */
+  deviationLength: number;
+  /** 相邻帧偏离补偿的变化量 `‖D_n − D_{n−1}‖`。 */
+  deviationDelta: number;
+  /** 本帧位移 `‖P_n − P_{n−1}‖`（世界单位）。 */
+  step: number;
+  /** 本帧轨道点位移 `‖R_n − R_{n−1}‖`：与 `step` 对照就能看出「偏移走了多少」。 */
+  railStep: number;
   /** 视线误差：真实朝向 vs 前视目标（度）。 */
   lookErrorDeg: number;
   /** 航向误差：真实朝向 vs 前进方向（度）。 */
@@ -209,6 +248,57 @@ export type LegTraceSummary = {
   minRadius: number;
   /** 采样帧数。 */
   frames: number;
+  /** 本段（或多段之和）的计划时长：`DurationAdjustment.actual` 的合计（秒）。 */
+  plannedDuration: number;
+  /** 时长天花板 `Σ min(base×2.5, 8)`：判「计划时长本身有没有越界」的直接对照。 */
+  ceiling: number;
+  /**
+   * 实测引擎时间与计划时长之差（秒）。
+   *
+   * `traceLegs` 跑到 `isTraveling` 变假为止，末帧 `t = N·dt`，
+   * 而 `elapsed` 被夹到恰好 `plannedDuration`，所以
+   * `measuredDuration − plannedDuration ∈ [0, 一帧]`。它**不是**天花板失效，
+   * 是帧量化。A07 要求把「计划时长满足天花板」与「实测时长被帧量化」分开判。
+   */
+  frameQuantization: number;
+  /** 参与连飞的段数。 */
+  legs: number;
+  /** 镜头实际走过的路径长度 `Σ‖ΔP‖`（世界单位）：**不是**轨道弧长。 */
+  pathLength: number;
+  /** 轨道点走过的长度 `Σ‖ΔR‖`：与 `pathLength` 对照可看出偏移贡献了多少路。 */
+  railPathLength: number;
+  /** 伴轨偏移变化速度峰 `max ‖ΔO‖/dt`（世界单位 / 秒）。 */
+  offsetPeakSpeed: number;
+  /** 起点偏离补偿变化速度峰 `max ‖ΔD‖/dt`（世界单位 / 秒）。 */
+  deviationPeakSpeed: number;
+  /** 单帧位移峰值（世界单位）：与 `cameraPeakSpeed` 同源，只是不除 dt。 */
+  maxStep: number;
+};
+
+/**
+ * 一段飞行的**计划期账本**（A04 / A07 的直接证据）。
+ *
+ * 它回答「这一段按什么算的」：计划时长是延长后的实际值，天花板是
+ * `min(base×2.5, 8)`，窗口与时序映射都是起飞那一刻定的。
+ * 量测若要按「本段自己的」时间基准重算，必须从这里取，而不是从多段合计里反推。
+ */
+export type LegRunSummary = {
+  legIndex: number;
+  fromId: string;
+  toId: string;
+  /** 本段的实际计划时长（`DurationAdjustment.actual`）。 */
+  plannedDuration: number;
+  /** 本段的几何基础时长。 */
+  baseDuration: number;
+  /** 本段的天花板 `min(base×2.5, 8)`。 */
+  ceiling: number;
+  introEnd: number;
+  outroStart: number;
+  capped: boolean;
+  /** 是否启用了曲率自适应时间映射。 */
+  shaped: boolean;
+  /** 本段实际推进的帧数。 */
+  frames: number;
 };
 
 export type LegTrace = {
@@ -216,6 +306,8 @@ export type LegTrace = {
   frames: LegTraceFrame[];
   /** 几何采样（默认 1200 点，与时间无关）。 */
   geometry: LegGeometryPoint[];
+  /** 每段的计划期账本，与 `frame.legIndex` 对齐。 */
+  legRuns: LegRunSummary[];
 };
 
 export type LegTraceOptions = {
@@ -358,8 +450,6 @@ export function traceLegs(
 
   motion.travelOrbit(firstLeg, endLookAt);
 
-  const windows = motion.blendWindows;
-  const adjustment = motion.durationAdjustment;
   const frames: LegTraceFrame[] = [];
   const dt = 1 / Math.max(1, fps);
   // 帧预算必须按**所有段**的时长算，不能只看首段。
@@ -376,62 +466,130 @@ export function traceLegs(
     (sum, item) => sum + Math.max(item.duration * 3, item.duration + 1),
     1,
   );
-  const maxFrames = options.maxFrames ?? Math.ceil(frameBudgetSeconds * fps) + 8;
+  // 帧预算按**引擎实际步长**算，不是名义 `1/fps`：`update` 会把步长夹到
+  // `MAX_MOTION_STEP`（0.1 s），fps < 10 时一帧只推进 0.1 s，需要的帧数更多。
+  // 用名义步长会把低帧率的量测**截断**在半路（看起来像「不收敛」）。
+  const engineStep = Math.min(dt, MAX_MOTION_STEP);
+  const maxFrames = options.maxFrames ?? Math.ceil(frameBudgetSeconds / engineStep) + 8;
 
   // 需求角速度用更细的步长算：60fps 的步长会把急弯的峰值抹平
   // （实测峰 2152°/s 在 1/60 步长下只读到 640）。
   const demandStep = 1 / 240;
 
-  let previousQuaternion: Quaternion | null = null;
-  let guard = 0;
-  let activeLeg: OrbitLeg = firstLeg;
+  // —— 每段的计划期账本（A04 / A07）——
+  //
+  // 每段自己的**计划时长 / 基础时长 / 时间映射 / 融合窗口**都在起飞那一刻记下来。
+  // 量测必须用这一段自己的时间基准：早先传的是「多段全局累计 t + 基础时长」，
+  // 第 2 段起 `raw = t / base` 立刻大于 1 并被夹到 1，需求角速度整段读成末值。
+  const runs: LegRun[] = [];
+  let engineTime = 0;
+  let activeRun: LegRun = beginRun(motion, firstLeg, 0, 0);
+  runs.push(activeRun);
 
-  const push = (t: number, raw: number): void => {
-    const position = motion.getPosition();
+  // 首帧：`motion.pathState` 还没被推进过，用采样器在 q=0 处的几何（R、O）
+  // 加**实际起点位姿**反解偏离补偿 D，与 `CameraMotion.travelOrbit` 的定义一致。
+  const initialState = evaluatePathInto(
+    createPathState(),
+    sampler,
+    firstLeg,
+    0,
+    null,
+    DEVIATION_JOIN_WINDOW,
+  );
+  const startPosition = motion.getPosition();
+  initialState.deviation.copy(startPosition).sub(initialState.position);
+  initialState.deviationLength = initialState.deviation.length();
+  initialState.deviationFull = initialState.deviationLength;
+  initialState.position.copy(startPosition);
+
+  let previousQuaternion: Quaternion | null = null;
+  let previousTime = 0;
+  let guard = 0;
+  let index = 0;
+  let hasPrevious = false;
+  const previousPosition = new Vector3();
+  const previousRail = new Vector3();
+  const previousOffset = new Vector3();
+  const previousDeviation = new Vector3();
+
+  const push = (path: PathState, raw: number): void => {
+    // 位置取**实际交付**的值（`CameraMotion` 的 position），不是路径求值的副本：
+    // 抵达那一帧控制器会把位姿对齐到 `finalPosition`，两者可能差 1 ulp。
+    // 量测要记录「屏幕上那一帧在哪」，所以以交付值为准；
+    // `R / O / D` 仍来自路径求值——它们是几何量，不受末帧对齐影响。
+    const delivered = motion.getPosition();
     const quaternion = motion.getQuaternion();
-    const railU = motion.currentRailU;
-    const railPoint = new Vector3();
-    const hasRail = motion.railPoint(railPoint) !== null;
     const lookTarget = motion.lookAheadTarget.clone();
     const forward = forwardOf(quaternion, new Vector3());
     const travelDirection = motion.travelDirection(new Vector3());
+    const deg = (radians: number): number => (radians * 180) / Math.PI;
 
-    const lookError = angleBetweenDirections(forward, lookTarget.clone().sub(position).normalize());
+    const toTarget = lookTarget.clone().sub(delivered);
+    const lookError = toTarget.lengthSq() < 1e-18 ? 0 : angleBetweenDirections(forward, toTarget.normalize());
     const headingError =
       travelDirection === null ? 0 : angleBetweenDirections(forward, travelDirection);
 
+    // 角速度必须除**这一帧真正推进的时间**，不是名义 `1/fps`：
+    // 低帧率下 `update` 会把步长夹到 0.1 s（fps=5 名义 0.2 s），除 nominal 会把
+    // 角速度少报一半。60 fps 及以上时两者逐位相同。
+    const frameSeconds = hasPrevious ? engineTime - previousTime : dt;
     const angular =
-      previousQuaternion === null ? 0 : rotationBetween(previousQuaternion, quaternion) / dt;
+      previousQuaternion === null || !(frameSeconds > 1e-9)
+        ? 0
+        : rotationBetween(previousQuaternion, quaternion) / frameSeconds;
     previousQuaternion = quaternion;
+    previousTime = engineTime;
 
-    const activeWindows = motion.blendWindows;
+    // 四个「这一帧走了多少」的量分开记：位移、轨道位移、偏移变化、偏离补偿变化。
+    // 只报位移会看不出「多出来的路是偏移走的还是偏离补偿走的」（A03）。
+    const step = hasPrevious ? delivered.distanceTo(previousPosition) : 0;
+    const railStep = hasPrevious ? path.rail.distanceTo(previousRail) : 0;
+    const offsetDelta = hasPrevious ? path.offset.distanceTo(previousOffset) : 0;
+    const deviationDelta = hasPrevious ? path.deviation.distanceTo(previousDeviation) : 0;
+
+    previousPosition.copy(delivered);
+    previousRail.copy(path.rail);
+    previousOffset.copy(path.offset);
+    previousDeviation.copy(path.deviation);
+    hasPrevious = true;
+
     const probe = motion.orientationProbe;
     const flags = motion.solverFlags;
-    const deg = (radians: number): number => (radians * 180) / Math.PI;
 
     frames.push({
-      t,
+      t: index * dt,
+      tActual: engineTime,
+      index,
+      legIndex: activeRun.index,
+      legId: `${activeRun.leg.fromId}→${activeRun.leg.toId}`,
+      localT: engineTime - activeRun.startEngineTime,
       raw,
-      eased: easedOf(activeLeg, railU),
-      u: railU,
-      position: [position.x, position.y, position.z],
-      railPoint: hasRail ? [railPoint.x, railPoint.y, railPoint.z] : [position.x, position.y, position.z],
+      eased: path.q,
+      u: path.u,
+      position: [delivered.x, delivered.y, delivered.z],
+      railPoint: [path.rail.x, path.rail.y, path.rail.z],
       lookTarget: [lookTarget.x, lookTarget.y, lookTarget.z],
+      offsetLength: path.offsetLength,
+      offsetDelta,
+      deviationLength: path.deviationLength,
+      deviationDelta,
+      step,
+      railStep,
       lookErrorDeg: (lookError * 180) / Math.PI,
       headingErrorDeg: (headingError * 180) / Math.PI,
       angularSpeedDeg: (angular * 180) / Math.PI,
       requiredRateDeg: requiredRateAt(
         sampler,
-        activeLeg,
+        activeRun.leg,
         tuning,
-        Math.max(1e-6, activeLeg.duration),
-        t + dt * 0.5,
+        activeRun.plannedDuration,
+        raw,
         demandStep,
-        motion.activeSpeedProfile,
+        activeRun.profile,
       ),
-      curvature: curvatureAt(sampler, railU),
+      curvature: curvatureAt(sampler, path.u),
       speed: motion.currentSpeed,
-      cruise: raw > activeWindows.introEnd && raw < activeWindows.outroStart,
+      cruise: raw > activeRun.introEnd && raw < activeRun.outroStart,
       limitedStepDeg: deg(probe.limitedStepRad),
       limitShortfallDeg: deg(probe.limitShortfallRad),
       preSnapResidualDeg: deg(probe.preSnapResidualRad),
@@ -450,7 +608,8 @@ export function traceLegs(
     });
   };
 
-  push(0, 0);
+  push(initialState, 0);
+  index = 1;
 
   let legIndex = 0;
 
@@ -458,7 +617,12 @@ export function traceLegs(
     while (motion.isTraveling && guard < maxFrames) {
       guard += 1;
       motion.update(dt);
-      push(guard * dt, motion.getProgress());
+      // 引擎时间按**真正推进了多少**累加，不是 `帧号 ÷ 名义 fps`。
+      // `CameraMotion.update` 会把步长夹紧到 0.1 s：fps=5 时名义步长 0.2 s，
+      // 80 帧就是「16 s」，而引擎里其实只走了 8 s——这正是 A07 要分开的两个时间。
+      engineTime += motion.lastDelta;
+      push(motion.pathState, motion.getProgress());
+      index += 1;
     }
 
     legIndex += 1;
@@ -469,27 +633,96 @@ export function traceLegs(
     }
 
     // 接上下一段：起点就是此刻的位姿（`travelOrbit` 自己取），终点构图换下一颗星。
-    activeLeg = next;
     const nextArrival = sampler.arrivalFrame(next);
     const nextRail = nextArrival ? nextArrival.railPoint : sampler.sample(next, 1).rail;
     motion.travelOrbit(next, endLookAtFor(nextRail, tuning, offset));
+    activeRun = beginRun(motion, next, runs.length, engineTime);
+    runs.push(activeRun);
   }
 
   const geometry = legs.flatMap((item) =>
     sampleLegGeometry(sampler, item, options.geometryPoints ?? 1200),
   );
+
+  const plannedDuration = runs.reduce((sum, run) => sum + run.plannedDuration, 0);
+  // 实测时长取**真实推进时间**：低帧率下名义 `帧号 ÷ fps` 会把它放大整倍。
+  const measuredDuration =
+    frames.length > 0 ? (frames[frames.length - 1]!.tActual ?? 0) : plannedDuration;
+
+  const legRuns: LegRunSummary[] = runs.map((run) => ({
+    legIndex: run.index,
+    fromId: run.leg.fromId,
+    toId: run.leg.toId,
+    plannedDuration: run.plannedDuration,
+    baseDuration: run.baseDuration,
+    ceiling: durationCeiling(run.baseDuration),
+    introEnd: run.introEnd,
+    outroStart: run.outroStart,
+    capped: run.capped,
+    shaped: run.profile !== null,
+    frames: frames.filter((frame) => frame.legIndex === run.index).length,
+  }));
+
   const summary = summarize(frames, geometry, {
-    duration: frames.length > 0 ? (frames[frames.length - 1]?.t ?? 0) : adjustment.actual,
-    baseDuration: adjustment.base,
-    capped: adjustment.capped,
-    introEnd: windows.introEnd,
-    outroStart: windows.outroStart,
+    duration: measuredDuration,
+    plannedDuration,
+    ceiling: runs.reduce((sum, run) => sum + durationCeiling(run.baseDuration), 0),
+    baseDuration: runs[0]!.baseDuration,
+    capped: runs.some((run) => run.capped),
+    introEnd: runs[0]!.introEnd,
+    outroStart: runs[0]!.outroStart,
     arrivalSnapDeg: (motion.arrivalSnapAngle * 180) / Math.PI,
     fps,
     arcLength: legs.reduce((sum, item) => sum + item.arcLength, 0),
+    legs: runs.length,
+    planGeneration: motion.planSnapshot.generation,
   });
 
-  return { summary, frames, geometry };
+  return { summary, frames, geometry, legRuns };
+}
+
+/** 一段的计划期账本：起飞那一刻读一次，之后只读。 */
+type LegRun = {
+  leg: OrbitLeg;
+  /** 第几段（0 起）。 */
+  index: number;
+  /** 本段起飞时的真实引擎时间（秒）。 */
+  startEngineTime: number;
+  /** 本段的**实际计划时长**（`DurationAdjustment.actual`，不是基础时长）。 */
+  plannedDuration: number;
+  /** 本段的几何基础时长。 */
+  baseDuration: number;
+  /** 本段的时间—位置映射（未启用曲率自适应时为 null）。 */
+  profile: SpeedProfile | null;
+  introEnd: number;
+  outroStart: number;
+  capped: boolean;
+};
+
+/**
+ * 起飞后立刻读一次本段的计划参数。
+ *
+ * 必须**在 `travelOrbit` 之后**调用：时长、窗口、时间映射都是那次调用算出来的。
+ * 提前读会拿到上一段的值（或全零），这是 A04 那类时间基准错位的同一种病。
+ */
+function beginRun(
+  motion: CameraMotion,
+  leg: OrbitLeg,
+  index: number,
+  startTime: number,
+): LegRun {
+  const windows = motion.blendWindows;
+  return {
+    leg,
+    index,
+    startEngineTime: startTime,
+    plannedDuration: motion.durationSeconds,
+    baseDuration: motion.durationAdjustment.base,
+    profile: motion.activeSpeedProfile,
+    introEnd: windows.introEnd,
+    outroStart: windows.outroStart,
+    capped: motion.durationAdjustment.capped,
+  };
 }
 
 function resolveStart(
@@ -527,37 +760,26 @@ function resolveStart(
   };
 }
 
-/** 传入的 u 落在本段什么位置（0→1）；入场段没有主轨道参数，返回 NaN。 */
-function easedOf(leg: OrbitLeg, u: number | null): number {
-  if (u === null || leg.kind !== 'rail') {
-    return Number.NaN;
-  }
-  const low = Math.min(leg.uFrom, leg.uTo);
-  const high = Math.max(leg.uFrom, leg.uTo);
-  const span = high - low;
-
-  if (span < 1e-9) {
-    return 0;
-  }
-
-  // 反向段：u 从大到小，进度是 (high - u) / span。
-  const value = leg.backward ? (high - u) / span : (u - low) / span;
-
-  return clamp(value, 0, 1);
-}
-
 /**
  * 两个四元数之间的夹角（度），入参是 `[x, y, z, w]` 元组。
  *
- * 与 `angleBetweenQuaternions` 同一口径（`2·acos|dot|`），只是入参形态不同：
- * 量测要落在 `LegTraceFrame` 里，存元组比存对象更省事，也更方便写成 JSON 证据。
+ * **A06 起改用数值稳定式**（`quaternionAngleStable`：半角 `atan2`），
+ * 不再用 `2·acos|dot|`：后者在 0 与 180° 两端导数发散，而 `preSnapResidual`
+ * 的判据恰好是 1e-6 rad，正落在它的不稳定区。
+ *
+ * 只改量测：生产侧（时长预算、限速、末帧对齐）仍用 `angleBetweenQuaternions`。
  */
+const tupleA = new Quaternion();
+const tupleB = new Quaternion();
+
+/** `[x, y, z, w]` → 夹角（度），走数值稳定式。 */
 function quaternionAngleDeg(
   a: readonly [number, number, number, number],
   b: readonly [number, number, number, number],
 ): number {
-  const dot = Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]));
-  return (2 * Math.acos(dot) * 180) / Math.PI;
+  tupleA.set(a[0], a[1], a[2], a[3]);
+  tupleB.set(b[0], b[1], b[2], b[3]);
+  return (quaternionAngleStable(tupleA, tupleB) * 180) / Math.PI;
 }
 
 function curvatureAt(sampler: OrbitSampler, u: number | null): number {
@@ -582,36 +804,62 @@ function curvatureAt(sampler: OrbitSampler, u: number | null): number {
 }
 
 /**
- * 时刻 `t` 处「理想轨迹」的视线方向变化率（度 / 秒）。
+ * 某个**航段局部进度** `raw` 处「理想轨迹」的视线方向变化率（度 / 秒）。
  *
- * 理想轨迹 = 不做阻尼、不限速，位置就是 `sampler.sample(leg, ease(t))`，
+ * 理想轨迹 = 不做阻尼、不限速，位置就是 `sampler.sample(leg, s(raw, profile))`，
  * 朝向就是「看向本帧前视目标」。这个数回答的是「这条路要求镜头转多快」，
  * 与实际角速度无关；两者之差才是控制器跟不上的量。
  *
- * 用 `demandStep`（默认 1/240 秒）而不是帧步长：60fps 的步长会把急弯的
- * 峰值抹平——实测同一处需求峰在 1/60 步长下只读到 640°/s，在 1/240 下是 2152°/s。
+ * ## A04：时间基准只用**这一段自己的**
+ *
+ * 入参是 `raw`（本段归一化时间进度 0→1）与 `duration`（本段的**实际计划时长**，
+ * 即 `DurationAdjustment.actual`），不是「多段累计秒数」也不是「几何基础时长」。
+ *
+ * 旧写法传的是 `t / base`：多段连飞时 `t` 是全局累计，第 2 段起 `raw > 1`
+ * 立刻被夹到 1（需求角速度整段读成末值）；单段时 `base ≤ actual`，于是
+ * `raw` 又系统性偏大，量到的不是这一帧在曲线上的位置。两种错位都只影响量测，
+ * 但量测错了就没法判「控制器跟不跟得上」。
+ *
+ * ## 为什么用中心差分
+ *
+ * 中心差分 `(dir(raw−h) → dir(raw+h))` 的截断误差是 `O(h²)`，前向差分是 `O(h)`；
+ * 分母取**两点的真实时间跨度**（而不是标称 `demandStep`），端点上被夹紧之后
+ * 跨度自然变小，比值仍然成立，不会凭空放大成峰。
+ *
+ * `demandStep` 取 1/240 秒：60fps 的步长会把急弯的峰值抹平
+ * （实测同一处需求峰在 1/60 步长下只读到 640°/s，在 1/240 下是 2152°/s）。
  */
 function requiredRateAt(
   sampler: OrbitSampler,
   leg: OrbitLeg,
   tuning: CameraTuning,
   duration: number,
-  t: number,
+  raw: number,
   demandStep: number,
   profile: SpeedProfile | null,
 ): number {
-  const before = idealLookDirection(sampler, leg, tuning, duration, t, profile);
-  const after = idealLookDirection(sampler, leg, tuning, duration, t + demandStep, profile);
+  const safeDuration = Math.max(1e-6, duration);
+  const halfRaw = (demandStep * 0.5) / safeDuration;
+  const beforeRaw = clamp(raw - halfRaw, 0, 1);
+  const afterRaw = clamp(raw + halfRaw, 0, 1);
+  const seconds = (afterRaw - beforeRaw) * safeDuration;
+
+  if (!(seconds > 1e-9)) {
+    return 0;
+  }
+
+  const before = idealLookDirection(sampler, leg, tuning, safeDuration, beforeRaw, profile);
+  const after = idealLookDirection(sampler, leg, tuning, safeDuration, afterRaw, profile);
 
   if (before === null || after === null) {
     return 0;
   }
 
-  return (angleBetweenDirections(before, after) * 180) / Math.PI / demandStep;
+  return (angleBetweenDirections(before, after) * 180) / Math.PI / seconds;
 }
 
 /**
- * 理想轨迹在 `t` 时刻的视线方向（单位向量）。
+ * 理想轨迹在**本段进度 `raw`** 处的视线方向（单位向量）。
  *
  * 位置取自采样器、前视目标取自同一个 `resolveLookAhead`，所以这里量到的
  * 就是「几何要求」，不掺任何控制器的滞后。
@@ -621,19 +869,26 @@ function idealLookDirection(
   leg: OrbitLeg,
   tuning: CameraTuning,
   duration: number,
-  t: number,
+  raw: number,
   profile: SpeedProfile | null,
 ): Vector3 | null {
-  const clamped = clamp(t, 0, Math.max(1e-9, duration));
-  const raw = clamped / Math.max(1e-9, duration);
-  const eased = positionProgress(profile, raw);
-  const sample = sampler.sample(leg, eased);
+  const clamped = clamp(raw, 0, 1);
+  const eased = positionProgress(profile, clamped);
+  // 位置走**与产品同一个**求值函数（只是不带偏离补偿：理想轨迹从轨道上出发）。
+  const sample = evaluatePathInto(demandPath, sampler, leg, eased, null, DEVIATION_JOIN_WINDOW);
   const position = sample.position.clone();
 
   // 速度用同一段轨迹的有限差分：前视距离依赖它，别处给不出更准的值。
-  const probeRaw = clamp(raw + 1e-3, 0, 1);
-  const probe = sampler.sample(leg, positionProgress(profile, probeRaw));
-  const probeSeconds = Math.max(1e-6, (probeRaw - raw) * duration);
+  const probeRaw = clamp(clamped + 1e-3, 0, 1);
+  const probe = evaluatePathInto(
+    demandProbe,
+    sampler,
+    leg,
+    positionProgress(profile, probeRaw),
+    null,
+    DEVIATION_JOIN_WINDOW,
+  );
+  const probeSeconds = Math.max(1e-6, (probeRaw - clamped) * duration);
   const speed = position.distanceTo(probe.position) / probeSeconds;
 
   const look = resolveLookAhead(sampler, leg, position, sample.u, speed, tuning);
@@ -642,11 +897,17 @@ function idealLookDirection(
   return direction.lengthSq() < 1e-12 ? null : direction.normalize();
 }
 
+/** 需求角速度求值用的两份复用状态（每帧最多各用一次）。 */
+const demandPath = createPathState();
+const demandProbe = createPathState();
+
 function summarize(
   frames: LegTraceFrame[],
   geometry: LegGeometryPoint[],
   meta: {
     duration: number;
+    plannedDuration: number;
+    ceiling: number;
     baseDuration: number;
     capped: boolean;
     introEnd: number;
@@ -655,6 +916,10 @@ function summarize(
     fps: number;
     /** 本段（或多段之和）的弧长（世界单位）：算轨道参考速度要用。 */
     arcLength: number;
+    /** 参与连飞的段数。 */
+    legs: number;
+    /** 最后一次 `travelOrbit` 的计划代数（A09 的 effective 版本号来源）。 */
+    planGeneration: number;
   },
 ): LegTraceSummary {
   const dt = 1 / Math.max(1, meta.fps);
@@ -761,11 +1026,13 @@ function summarize(
 
   // —— R2/RED 新增：四个抵达量 + 出发绝对残余 + 两个速度峰 ——
   //
-  // lastFrameAngle 用 `angularSpeedDeg · dt` 而不是再存一份四元数：
-  // `angularSpeedDeg` 本身就是 `rotationBetween(上一帧, 本帧) / dt`，
+  // lastFrameAngle 用 `angularSpeedDeg · 本帧真实步长` 而不是再存一份四元数：
+  // `angularSpeedDeg` 本身就是 `rotationBetween(上一帧, 本帧) / 步长`，
   // 两者相乘**恒等**于那个夹角，不是近似（避免「减一个限速步长」的推导）。
   const last = frames.length > 0 ? frames[frames.length - 1] : undefined;
-  const lastFrameAngleDeg = last ? last.angularSpeedDeg * dt : 0;
+  const lastStepSeconds =
+    frames.length > 1 ? last!.tActual - frames[frames.length - 2]!.tActual : dt;
+  const lastFrameAngleDeg = last ? last.angularSpeedDeg * lastStepSeconds : 0;
   const preSnapResidualDeg = last ? last.preSnapResidualDeg : 0;
   const snapCorrectionDeg = last
     ? quaternionAngleDeg(last.limitedQuaternion, last.outputQuaternion)
@@ -779,25 +1046,38 @@ function summarize(
   for (let index = 1; index < frames.length - 1; index += 1) {
     const previous = frames[index - 1]!;
     const current = frames[index]!;
+    const seconds = Math.max(1e-9, current.tActual - previous.tActual);
     if (Number.isFinite(previous.speed) && Number.isFinite(current.speed)) {
-      maxAccelBody = Math.max(maxAccelBody, Math.abs(current.speed - previous.speed) / dt);
+      maxAccelBody = Math.max(maxAccelBody, Math.abs(current.speed - previous.speed) / seconds);
     }
   }
 
   let railPeakSpeed = 0;
   let cameraPeakSpeed = 0;
+  let offsetPeakSpeed = 0;
+  let deviationPeakSpeed = 0;
+  let maxStep = 0;
+  let pathLength = 0;
+  let railPathLength = 0;
 
   for (let index = 1; index < frames.length; index += 1) {
     const previous = frames[index - 1]!;
     const current = frames[index]!;
+    // 步长一律取**这一帧真实的引擎时间差**：`dt` 只是名义值，低帧率下会被夹紧。
+    const seconds = Math.max(1e-9, current.tActual - previous.tActual);
     const easedStep = Math.abs(current.eased - previous.eased);
     if (Number.isFinite(easedStep)) {
-      railPeakSpeed = Math.max(railPeakSpeed, (easedStep * meta.arcLength) / dt);
+      railPeakSpeed = Math.max(railPeakSpeed, (easedStep * meta.arcLength) / seconds);
     }
-    const ax = current.position[0] - previous.position[0];
-    const ay = current.position[1] - previous.position[1];
-    const az = current.position[2] - previous.position[2];
-    cameraPeakSpeed = Math.max(cameraPeakSpeed, Math.hypot(ax, ay, az) / dt);
+
+    // 位移、轨道位移、偏移变化、偏离补偿变化：四个量分开记。
+    // 「原始星轨长度」不等于「镜头路径长度」——本段两者都在这里算出来，供报告对照。
+    maxStep = Math.max(maxStep, current.step);
+    pathLength += current.step;
+    railPathLength += current.railStep;
+    cameraPeakSpeed = Math.max(cameraPeakSpeed, current.step / seconds);
+    offsetPeakSpeed = Math.max(offsetPeakSpeed, current.offsetDelta / seconds);
+    deviationPeakSpeed = Math.max(deviationPeakSpeed, current.deviationDelta / seconds);
   }
 
   return {
@@ -826,12 +1106,21 @@ function summarize(
     lastFrameAngleDeg,
     preSnapResidualDeg,
     snapCorrectionDeg,
-    lastFrameRateDeg: lastFrameAngleDeg / dt,
+    lastFrameRateDeg: lastFrameAngleDeg / Math.max(1e-9, lastStepSeconds),
     introResidualDeg,
     railPeakSpeed,
     cameraPeakSpeed,
     maxCurvature,
     minRadius: maxCurvature > 1e-9 ? 1 / maxCurvature : Number.POSITIVE_INFINITY,
     frames: frames.length,
+    plannedDuration: meta.plannedDuration,
+    ceiling: meta.ceiling,
+    frameQuantization: meta.duration - meta.plannedDuration,
+    legs: meta.legs,
+    pathLength,
+    railPathLength,
+    offsetPeakSpeed,
+    deviationPeakSpeed,
+    maxStep,
   };
 }

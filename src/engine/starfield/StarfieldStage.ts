@@ -2,7 +2,12 @@ import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 
 import { CameraRig } from '../camera/CameraRig';
 import { CameraMotion, type SolverFlags } from '../camera/CameraMotion';
-import { CAMERA_TUNING, CAMERA_TUNING_BOUNDS, readTuningNumber, type CameraTuning } from '../camera/CameraConfig';
+import { CAMERA_TUNING, type CameraTuning } from '../camera/CameraConfig';
+import {
+  TuningTracker,
+  type TuningSnapshot,
+  type TuningState,
+} from '../camera/CameraTuningState';
 import { lookRotation } from '../math/vector';
 import { IGNITION_SECONDS, type StarNodeSpec } from '../nodes/StarNodeConfig';
 import { projectNodes, type ProjectedNode } from '../nodes/StarNodeInteraction';
@@ -89,6 +94,14 @@ export type CameraSnapshot = {
   frameDelta: number;
   /** 本帧控制器**真正**推进的秒数（暂停、未飞行、已抵达时都是 0）。 */
   motionDelta: number;
+  /**
+   * 舞台的**帧序号**：每进入一次 `handleFrame` 自增（暂停时也自增）。
+   *
+   * 用途只有一个：让浏览器采样能回答「有没有重复帧 / 漏帧」。
+   * 采样的 rAF 与引擎的 rAF 是**两条队列**，光看采样序号分不清
+   * 「同一帧被采了两次」与「引擎真的少推进了一帧」。
+   */
+  frameIndex: number;
   /** 当前航段（`null` = 没在飞）；`kind` 区分轨道段与入场段。 */
   leg: { fromId: string; toId: string; kind: string } | null;
   /** 本帧的求解分支四标志（RED §IV：谁真的执行了）。 */
@@ -237,10 +250,19 @@ export class StarfieldStage {
   private frameAngularSpeed: number | null = null;
   /** 最近一帧舞台推进的秒数（暂停为 0）：位姿快照的 `frameDelta`。 */
   private frameStep = 0;
-  /** 参数版本号：只由 `setCameraTuning` 自增，快照只读。 */
-  private tuningRevision = 0;
-  /** 当前**生效**的参数（`setCameraTuning` 换的就是它）。 */
+  /** 舞台帧序号：只增，快照只读（观测用，不参与任何决策）。 */
+  private frameIndex = 0;
+  /** 配置读取契约（A09）：`desired / pending / effective` 的唯一实现。 */
+  private readonly tuningTracker = new TuningTracker();
+  /**
+   * 用户**请求**的参数（`setCameraTuning` 换的就是它）。
+   *
+   * 注意它不等于「本段生效的参数」：时长、融合窗口与终点构图在 `travelOrbit`
+   * 那一刻就定死了，之后换 tuning 只影响后续帧的读值。三者的区分见
+   * `getTuningState()`（CAMERA-03-A / A09）。
+   */
   private tuning: CameraTuning = CAMERA_TUNING;
+
   private lastMetricsAt = 0;
   private width = 1;
   private height = 1;
@@ -384,7 +406,7 @@ export class StarfieldStage {
     // 中途换等于在飞行途中改时间映射，位置会跳。
     this.motion.setSpeedShaping(tuning.speedShaping);
     // 版本号只加不减：它不进求解，只让位姿证据能分辨「这一段用的是哪份配置」。
-    this.tuningRevision += 1;
+    this.tuningTracker.install(tuning);
   }
 
   /** 最近一次飞行的起止（Camera Lab 用来重播这一段）。 */
@@ -393,24 +415,41 @@ export class StarfieldStage {
   }
 
   /**
-   * **当前生效**的 18 个可调参数（值来自运行时，不是常量）。
+   * **用户请求**的 18 个可调参数（`desired`）。
    *
-   * 为什么需要它：`getOrbitSnapshot().tuning` 报的是 `CAMERA_TUNING` 常量，
-   * Camera Lab 改过参数之后它仍然显示默认值——这是已记录的缺陷
-   * （`docs/reports/M01-CAMERA-03-PRE.md` §P-04、RED-MATRIX V-03 预期红），
-   * 按 RED 阶段纪律**本轮不修**。
-   *
-   * 但浏览器位姿证据必须能回答「这一帧用的是哪份配置」，否则
-   * 「飞行中改参数」与「参数没生效」就分不开。所以另给一个只读入口：
-   * 它不参与求解、不改变任何行为，只是把 `setCameraTuning` 换进去的那份
-   * 原样读出来。GREEN 阶段应当把两处合并成一个真值来源。
+   * 命名曾经是 `getEffectiveTuning`，但它读的是 `setCameraTuning` 装进来的那份，
+   * 也就是**请求值**，不是「本段生效值」——飞行中改参数后两者会不同。
+   * A09 把契约拆成 `desired / pending / effective` 三档，见 `getTuningState()`。
    */
-  getEffectiveTuning(): { revision: number; values: Record<string, number> } {
-    const values: Record<string, number> = {};
-    for (const bound of CAMERA_TUNING_BOUNDS) {
-      values[bound.key] = readTuningNumber(this.tuning, bound.key);
-    }
-    return { revision: this.tuningRevision, values };
+  getDesiredTuning(): TuningSnapshot {
+    return this.tuningTracker.desired();
+  }
+
+  /**
+   * **本段生效**的 18 个可调参数（`effective`）。
+   *
+   * 来源是 `CameraMotion.planSnapshot`：`travelOrbit` 那一刻抓的 tuning 引用；
+   * 本段的时长、融合窗口与终点构图都是按它算的。
+   *
+   * 没在飞的时候 `generation = 0`：没有「本段」，此时如实退化为 `desired`，
+   * 而不是伪造成「有一段生效配置」。
+   */
+  getEffectiveTuning(): TuningSnapshot & { generation: number } {
+    return this.tuningTracker.effective(this.motion.planSnapshot);
+  }
+
+  /**
+   * 配置读取契约（A09）：`desired / pending / effective` 一次说清。
+   *
+   * - `desired`：用户最后一次请求的；
+   * - `effective`：**本段**计划时真正使用的；
+   * - `pending`：两者不是同一版 ⇒ 新配置要等下一次 `travelOrbit` 才生效。
+   *
+   * 本阶段只建立**读取**契约；参数冻结策略、过渡动画与 Camera Lab UI 重构
+   * 留给后续阶段，不在这里拍板。
+   */
+  getTuningState(): TuningState {
+    return this.tuningTracker.state(this.motion.planSnapshot);
   }
 
   /**
@@ -857,9 +896,10 @@ export class StarfieldStage {
       railU: this.motion.currentRailU,
       frameDelta: this.frameStep,
       motionDelta: this.motion.lastDelta,
+      frameIndex: this.frameIndex,
       leg: this.motion.currentLeg,
       solverFlags: this.motion.solverFlags,
-      tuningRevision: this.tuningRevision,
+      tuningRevision: this.tuningTracker.desiredRevision,
       durationAdjustment: this.motion.durationAdjustment,
       arrivalSnapDeg: (this.motion.arrivalSnapAngle * 180) / Math.PI,
       blendWindows: this.motion.blendWindows,
@@ -939,13 +979,16 @@ export class StarfieldStage {
         to: [this.plan.entry.to.x, this.plan.entry.to.y, this.plan.entry.to.z],
         length: this.plan.entry.length,
       },
+      // A09：报**用户请求的**那份（V-03：早期这里写死 `CAMERA_TUNING` 常量，
+      // 于是 Camera Lab 改过参数之后面板仍显示默认值）。只读，不改任何行为；
+      // 「本段生效值」请看 `getTuningState().effective`。
       tuning: {
-        cruiseSpeed: CAMERA_TUNING.cruiseSpeed,
-        maxMeanSpeed: CAMERA_TUNING.maxMeanSpeed,
-        minDuration: CAMERA_TUNING.minDuration,
-        maxDuration: CAMERA_TUNING.maxDuration,
-        arrivalDistance: CAMERA_TUNING.arrivalDistance,
-        arrivalRise: CAMERA_TUNING.arrivalRise,
+        cruiseSpeed: this.tuning.cruiseSpeed,
+        maxMeanSpeed: this.tuning.maxMeanSpeed,
+        minDuration: this.tuning.minDuration,
+        maxDuration: this.tuning.maxDuration,
+        arrivalDistance: this.tuning.arrivalDistance,
+        arrivalRise: this.tuning.arrivalRise,
       },
     };
   }
@@ -1054,6 +1097,7 @@ export class StarfieldStage {
     const frozen = this.isPaused();
     const step = frozen ? 0 : delta;
     this.frameStep = step;
+    this.frameIndex += 1;
     const announce = this.arrivalWindow.advance(delta, frozen);
 
     const frame = this.motion.update(delta);
