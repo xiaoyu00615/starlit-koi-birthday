@@ -427,6 +427,7 @@ CameraLegTrace.requiredRateAt(sampler, leg, tuning, run.plannedDuration, frame.r
 | **42 条腿的观感判据** | **红**（`camera-leg-matrix`） | 折角在窗口内 / 出发残余泄漏 / 窗口被截断，三类 |
 | `N2/N3` 绝对与相对速度预算 | `POLICY_PENDING` | 需要 `V_max` 与 `ρ` 的产品授权 |
 | **【本轮新发现】采样峰 ≠ 逐帧峰** | 记录（`camera-speed-shaping` T-03b） | `resolveWindows` 用 `peakSpeedOf(96)` 采样峰判「不加速任何一处」，逐帧口径实测 `departure→eternity` 超出 **3.5%** ⇒ F02 的 `confirm()` 仍然缺位 |
+| **生产构建的 stdout 未入库** | 证据缺口 | `npm run build` 执行过且退出码 0，但采集器的 `gates/` 没有包含它；复审需重跑一次（约 4 s） |
 | `W`（包络宽度）/ 最终构图 | 待 PROTOTYPE | 见 PRE §8 |
 | **S01-B** 凭据隔离 | **独立安全任务，未关闭** | `.canary-tmp` 未被 `.gitignore` 覆盖；旧 Canary 继续**禁止执行**；凭据轮换仍标 `USER_ACTION_UNCONFIRMED` |
 | V-03 的**冻结策略** | 部分完成 | 读取契约（desired/pending/effective）与「面板报真值」已完成；`setTuning` 仍会影响后续帧的 `lookAhead`/`companion` 读值，属 B 阶段 |
@@ -450,22 +451,49 @@ CameraLegTrace.requiredRateAt(sampler, leg, tuning, run.plannedDuration, frame.r
 | --- | --- |
 | 分支 | `fix/m01-camera-03-a-path-evaluation` |
 | 父提交 | `b656430bcd69115953577883d75a0c1cb8422f5a` |
-| 本阶段提交 | 见 §10.1（源码提交 + 证据提交） |
-| 远端 | 见 §10.2 |
-| 证据目录 | `docs/evidence/m01-camera-03/a/`（含 `manifest.json` / `hashes.txt` / `hashes-all.txt` / `browser/` / `probes/`） |
-| 历史证据 | `docs/evidence/m01-camera-03/red/` **160 文件原样未动**（采集前已逐文件复核） |
+| **源码提交** | **`09d6f7da22f0b94725259ef2552b28fa84b48af8`** |
+| **证据提交** | **`b19d2c3308062a5fbfd1fea10df8d8dd6204ed91`** |
+| 远端分支 | `b19d2c3`（SSH 推送；`git ls-remote` 已核） |
+| `main` | `e7193fc2c90cdd343f7911723cf5e3f55c428998`（本地与远端一致，**未动**） |
+| 源码差异（`b656430..09d6f7d`） | 23 文件 `+6292 / −249` |
+| 证据差异（`09d6f7d..b19d2c3`） | 192 文件 `+98588 / −0`，**全部**在 `docs/evidence/m01-camera-03/a/` |
+| RED 历史证据 | `docs/evidence/m01-camera-03/red/` 改动文件数 **0**（采集前逐文件复核过 160 个哈希） |
 
-### 10.1 提交
+### 10.1 「证据 → 源码」的对应关系
 
-（提交完成后由交付脚本回填，见文末「交付回填」。）
+`manifest.json` 记的是 `testedCommit = 09d6f7d`、`worktreeDirtyAtCapture = true`。
+后者**不是**含糊其辞，而是精确的事实：采集时 `docs/evidence/m01-camera-03/a/`
+还没有入库，所以工作区是脏的；随后这些文件被原样提交成 `b19d2c3`，两者之差
+就是证据本身（192 文件、`+98588`，无一文件在 `docs/evidence/` 之外）。
 
-### 10.2 远端与 CI
+浏览器位姿样本（`browser/`）是在 `09d6f7d` 之前采集的：那一轮之后 `src/**`
+**一个字节都没改**（`git status --porcelain` 在该区间内只显示 `docs/` 与 `scripts/`），
+所以样本对应的源码树与 `09d6f7d` 相同。
 
-（同上。GitHub Actions 预期形态：类型检查 / ESLint / 证据门禁 `success`，
-`Vitest` **`failure`**（44 条预期红），生产构建与 Playwright 按既有短路契约 `skipped`。
-不修改 CI 来制造通过。）
+### 10.2 哈希
 
----
+| 文件 | 覆盖 |
+| --- | --- |
+| `docs/evidence/m01-camera-03/a/hashes.txt` | 采集器自己写出的 55 个产物（manifest + 16×3 套件产物 + 5 门禁） |
+| `docs/evidence/m01-camera-03/a/hashes-all.txt` | **191** 行：整个 `a/` 目录（192 文件，去掉 `hashes-all.txt` 自身） |
+
+复核方式：`cd docs/evidence/m01-camera-03/a && while read h f; do [ "$(sha256sum "$f"|cut -d' ' -f1)" = "$h" ] || echo MISS $f; done < hashes-all.txt`
+
+### 10.3 GitHub Actions（保留预期红）
+
+| 项 | 值 |
+| --- | --- |
+| Run | **#39 / `48086158476`** |
+| 提交 | `b19d2c3`（证据提交） |
+| 结论 | **`failure`（预期）** |
+| 逐步 | 类型检查 `success` / ESLint `success` / 证据安全检查 `success` / **Vitest `failure`** / 生产构建 `skipped` / Playwright `skipped` |
+
+形态与 RED-R1 的 Run #37 **完全一致**：Vitest 红是因为 44 条产品缺陷是**设计内**的，
+构建与 Playwright 按既有短路契约跳过。**没有**关断言、跳测试或改 CI 来制造通过。
+
+`npm run build` 在交付前本地单独执行，退出码 0；**它的 stdout 不在证据目录里**
+——采集器的 `gates/` 只跑了 5 道快检查，构建没有纳入。这是本阶段的一处
+**证据缺口**，如实记在 §9.1，不用一份手写的日志冒充采集产物。
 
 ## 11. 状态
 
