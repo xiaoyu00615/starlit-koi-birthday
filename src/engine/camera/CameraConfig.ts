@@ -219,6 +219,39 @@ export function readTuningNumber(tuning: CameraTuning, key: string): number {
 }
 
 /**
+ * 深冻结一份参数，返回**拷贝**（CAMERA-03-B / B00-4）。
+ *
+ * ## 为什么拷贝而不只是 `Object.freeze`
+ *
+ * `Object.freeze` 是浅的：`companion` / `lookAhead` / `orientation` 三组与
+ * `desktopLookOffset` 仍然可写。而伴轨偏移恰好是最常被 Camera Lab 拖动的
+ * 一组——只要那一组还能被外部改，「本段生效的几何」就仍然是一个活引用。
+ *
+ * ## 为什么必须冻结而不是「小心点别改」
+ *
+ * 起飞时控制器抓的是**引用**，不是值。外部（Camera Lab 的滑块、测试里的
+ * `withTuningNumber`）随后改原对象，飞行中的几何会跟着变——这就是 B-03：
+ * 参数污染当前航段。有了冻结拷贝，「本段用什么」在起飞那一刻就物理确定。
+ *
+ * 注意：拷贝会丢掉「调用方对象身份」。所以装载顺序必须是
+ * 「先 `install`（得到冻结拷贝）→ 再把拷贝发给控制器」，而不是反过来。
+ */
+export function freezeTuning(tuning: CameraTuning): CameraTuning {
+  const companion: CompanionTuning = Object.freeze({ ...tuning.companion });
+  const lookAhead: LookAheadTuning = Object.freeze({ ...tuning.lookAhead });
+  const orientation: OrientationTuning = Object.freeze({ ...tuning.orientation });
+
+  return Object.freeze({
+    ...tuning,
+    desktopLookOffset: Object.freeze([...tuning.desktopLookOffset]) as Vec3Tuple,
+    portraitLookOffset: Object.freeze([...tuning.portraitLookOffset]) as Vec3Tuple,
+    companion,
+    lookAhead,
+    orientation,
+  });
+}
+
+/**
  * 写一个点号路径上的数值。
  *
  * 返回新对象（不改原对象），避免热路径上被就地改参数导致

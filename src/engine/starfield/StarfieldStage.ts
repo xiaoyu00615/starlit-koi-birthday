@@ -399,14 +399,19 @@ export class StarfieldStage {
    * 明确标注「刷新后生效」，并存进本地存储，下次创建舞台时生效。
    */
   setCameraTuning(tuning: CameraTuning): void {
-    this.tuning = tuning;
-    this.motion.setTuning(tuning);
-    this.sampler.setTuning(tuning);
+    // 顺序是**先登记、再分发**（B00-4）：`install` 会深冻结一份拷贝并给出版本号，
+    // 之后所有下游拿到的都是这份不可变拷贝。反过来（先分发原对象）会让
+    // 「本段生效值」重新变成活引用，B-03 就回来了。
+    const revision = this.tuningTracker.install(tuning);
+    const installed = this.tuningTracker.desiredTuning;
+    void revision;
+
+    this.tuning = installed;
+    this.motion.setTuning(installed);
+    this.sampler.setTuning(installed);
     // 曲率自适应速度的增益只对**下一段**生效：本段的密度曲线在起飞时已算好，
     // 中途换等于在飞行途中改时间映射，位置会跳。
-    this.motion.setSpeedShaping(tuning.speedShaping);
-    // 版本号只加不减：它不进求解，只让位姿证据能分辨「这一段用的是哪份配置」。
-    this.tuningTracker.install(tuning);
+    this.motion.setSpeedShaping(installed.speedShaping);
   }
 
   /** 最近一次飞行的起止（Camera Lab 用来重播这一段）。 */

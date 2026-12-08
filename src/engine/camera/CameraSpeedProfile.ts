@@ -5,6 +5,7 @@ import type { OrbitLeg } from '../orbit/OrbitPlan';
 import type { OrbitSampler } from '../orbit/OrbitSampler';
 import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
 import { resolveLookAhead } from './CameraLookAhead';
+import { createPathState, evaluatePathInto } from './CameraPathEvaluation';
 
 /**
  * 曲率自适应速度（M01-CAMERA-02 的方案 A）。
@@ -228,6 +229,17 @@ export function positionProgress(
  * 会低估计一个数量级，判不出「会不会冲出去」。
  *
  * 采样点不多（默认 96）：这里只用来定一个时长下限，不需要高精度。
+ *
+ * ## B00-1：位置必须走统一求值，且要能带上起点偏离补偿
+ *
+ * 旧实现直接取 `sampler.sample(leg, eased).position`——那是 `R + O`，
+ * 也就是**参考路径**。而 `deviation`（接轨补偿）在段首会额外走一段路，
+ * 那段路的峰值不在参考路径上。两者之差正是「估峰偏低、于是时长给得太短」
+ * 的来源之一（F02 / M-10 的 `NO_OP` 归因）。
+ *
+ * `deviation` 默认 `null`：**默认行为逐位不变**，因为「规划器改用完整路径」
+ * 会改变时长（`resolveWindows` 拿它当又一条时长下限），那属于产品行为变更，
+ * 按 B00-1 的要求隔离在候选接口后面，不在这里擅自接线。
  */
 export function peakSpeedOf(
   sampler: OrbitSampler,
@@ -235,23 +247,32 @@ export function peakSpeedOf(
   profile: SpeedProfile | null,
   duration: number,
   samples = 96,
+  deviation: Vector3 | null = null,
+  joinWindow = 0,
 ): number {
   if (!(duration > 1e-9)) return Number.POSITIVE_INFINITY;
 
   const dt = duration / samples;
-  let previous: Vector3 | null = null;
+  const path = createPathState();
+  let hasPrevious = false;
+  let previousX = 0;
+  let previousY = 0;
+  let previousZ = 0;
   let peak = 0;
 
   for (let index = 0; index <= samples; index += 1) {
     const raw = index / samples;
     const eased = positionProgress(profile, raw);
-    const sample = sampler.sample(leg, eased);
-    const position = sample.position.clone();
+    const state = evaluatePathInto(path, sampler, leg, eased, deviation, joinWindow);
+    const { x, y, z } = state.position;
 
-    if (previous) {
-      peak = Math.max(peak, previous.distanceTo(position) / dt);
+    if (hasPrevious) {
+      peak = Math.max(peak, Math.hypot(x - previousX, y - previousY, z - previousZ) / dt);
     }
-    previous = position;
+    previousX = x;
+    previousY = y;
+    previousZ = z;
+    hasPrevious = true;
   }
 
   return peak;

@@ -467,6 +467,17 @@ export class CameraMotion {
   }
 
   /**
+   * 本段的**起点偏离补偿满额向量**（`D`，未按 `q` 衰减）。
+   *
+   * 为什么不直接用 `pathState.deviation`：那是**本帧**的残值（已衰减）。
+   * 量测要在「这条路上」重算任意 `q` 处的位姿，必须拿满额值 + `q` 重新衰减；
+   * 用残值会得到一条被压扁的路（B00-1）。返回复用对象，读完即用。
+   */
+  get plannedDeviation(): Vector3 {
+    return this.deviation;
+  }
+
+  /**
    * 本段的计划期配置快照（起飞时的 tuning 引用 + 只增代数）。
    *
    * 与 `tuning` 的区别：`tuning` 是「现在要用的」，`planned.tuning` 是

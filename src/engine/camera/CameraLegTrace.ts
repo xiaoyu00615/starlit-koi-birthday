@@ -239,8 +239,21 @@ export type LegTraceSummary = {
   lastFrameRateDeg: number;
   /** 出发融合结束后第一帧的**绝对**视线误差（度）：判据 #8 的直接来源。 */
   introResidualDeg: number;
-  /** 轨道参考速度峰（世界单位 / 秒）＝ `弧长 × |Δs| / dt` 的最大值。 */
+  /**
+   * 轨道参考速度峰（世界单位 / 秒）＝ **本段**弧长 × |Δ本段进度| / dt 的最大值。
+   *
+   * B00-2 修的是这里：旧写法乘的是 `Σ 所有段弧长`，而 `eased` 在段切换时
+   * 从 1 跳回 0（每段各有自己的进度），于是「跨段那一帧」会算出一个
+   * `Σarc / dt` 的假峰——多段连飞时这个数完全不是速度。
+   * 现在跨段帧**不参与**该量的计算，段切换单独记（见 `maxLegBoundaryStep`）。
+   */
   railPeakSpeed: number;
+  /** 轨道点的**物理**速度峰（世界单位 / 秒）＝ `‖ΔR‖ / dt` 的最大值。 */
+  railPeakSpeedPhysical: number;
+  /** 段切换次数（多段连飞时 = 段数 − 1）。 */
+  legBoundaries: number;
+  /** 段切换那一帧的位移最大值（世界单位）：连续性要看它，不能混进速度。 */
+  maxLegBoundaryStep: number;
   /** 镜头实际速度峰（世界单位 / 秒）＝ `|ΔP| / dt` 的最大值（**含抵达帧**）。 */
   cameraPeakSpeed: number;
   /** 曲率峰值（1 / 世界单位）与半径最小值（世界单位）。 */
@@ -299,6 +312,12 @@ export type LegRunSummary = {
   shaped: boolean;
   /** 本段实际推进的帧数。 */
   frames: number;
+  /** 本段的物理弧长（世界单位）：**不是**「多段之和」，跨段量测必须按段取。 */
+  arcLength: number;
+  /** 本段的起点偏离补偿满额模长（`‖D‖`，段首那一刻）：0 表示起点就在轨道上。 */
+  deviationFull: number;
+  /** 同一份偏离的**向量**（满额，未按 `q` 衰减）：量测重算规划路径要用它。 */
+  deviation: [number, number, number];
 };
 
 export type LegTrace = {
@@ -581,11 +600,12 @@ export function traceLegs(
       requiredRateDeg: requiredRateAt(
         sampler,
         activeRun.leg,
-        tuning,
+        activeRun.plannedTuning,
         activeRun.plannedDuration,
         raw,
         demandStep,
         activeRun.profile,
+        activeRun.deviation.vector,
       ),
       curvature: curvatureAt(sampler, path.u),
       speed: motion.currentSpeed,
@@ -661,6 +681,9 @@ export function traceLegs(
     capped: run.capped,
     shaped: run.profile !== null,
     frames: frames.filter((frame) => frame.legIndex === run.index).length,
+    arcLength: run.leg.arcLength,
+    deviationFull: run.deviation.full,
+    deviation: [run.deviation.vector.x, run.deviation.vector.y, run.deviation.vector.z],
   }));
 
   const summary = summarize(frames, geometry, {
@@ -673,7 +696,7 @@ export function traceLegs(
     outroStart: runs[0]!.outroStart,
     arrivalSnapDeg: (motion.arrivalSnapAngle * 180) / Math.PI,
     fps,
-    arcLength: legs.reduce((sum, item) => sum + item.arcLength, 0),
+    legArcLengths: legs.map((item) => item.arcLength),
     legs: runs.length,
     planGeneration: motion.planSnapshot.generation,
   });
@@ -681,9 +704,23 @@ export function traceLegs(
   return { summary, frames, geometry, legRuns };
 }
 
+/**
+ * 一段的**起点偏离补偿**快照（B00-1）。
+ *
+ * 需求角速度要在「镜头真正会走的那条路」上量。接轨窗口里镜头不在参考路径上，
+ * 两条路的视线方向差得出来——所以段首那一刻的满额 `D` 必须留在这里，
+ * 而不是每帧从控制器要（那会拿到已衰减的值，且多段连飞时还可能拿错段）。
+ */
+type LegDeviation = {
+  vector: Vector3;
+  /** 满额模长 `‖D‖`；0 表示起点就在计划位上。 */
+  full: number;
+};
+
 /** 一段的计划期账本：起飞那一刻读一次，之后只读。 */
 type LegRun = {
   leg: OrbitLeg;
+  deviation: LegDeviation;
   /** 第几段（0 起）。 */
   index: number;
   /** 本段起飞时的真实引擎时间（秒）。 */
@@ -694,6 +731,8 @@ type LegRun = {
   baseDuration: number;
   /** 本段的时间—位置映射（未启用曲率自适应时为 null）。 */
   profile: SpeedProfile | null;
+  /** 本段生效的那份参数（起飞快照，不是「现在舞台收到的」）。 */
+  plannedTuning: CameraTuning;
   introEnd: number;
   outroStart: number;
   capped: boolean;
@@ -712,13 +751,16 @@ function beginRun(
   startTime: number,
 ): LegRun {
   const windows = motion.blendWindows;
+  const deviation = motion.plannedDeviation.clone();
   return {
     leg,
+    deviation: { vector: deviation, full: deviation.length() },
     index,
     startEngineTime: startTime,
     plannedDuration: motion.durationSeconds,
     baseDuration: motion.durationAdjustment.base,
     profile: motion.activeSpeedProfile,
+    plannedTuning: motion.planSnapshot.tuning,
     introEnd: windows.introEnd,
     outroStart: windows.outroStart,
     capped: motion.durationAdjustment.capped,
@@ -837,6 +879,7 @@ function requiredRateAt(
   raw: number,
   demandStep: number,
   profile: SpeedProfile | null,
+  deviation: Vector3 | null = null,
 ): number {
   const safeDuration = Math.max(1e-6, duration);
   const halfRaw = (demandStep * 0.5) / safeDuration;
@@ -848,8 +891,8 @@ function requiredRateAt(
     return 0;
   }
 
-  const before = idealLookDirection(sampler, leg, tuning, safeDuration, beforeRaw, profile);
-  const after = idealLookDirection(sampler, leg, tuning, safeDuration, afterRaw, profile);
+  const before = idealLookDirection(sampler, leg, tuning, safeDuration, beforeRaw, profile, deviation);
+  const after = idealLookDirection(sampler, leg, tuning, safeDuration, afterRaw, profile, deviation);
 
   if (before === null || after === null) {
     return 0;
@@ -871,11 +914,16 @@ function idealLookDirection(
   duration: number,
   raw: number,
   profile: SpeedProfile | null,
+  deviation: Vector3 | null = null,
 ): Vector3 | null {
   const clamped = clamp(raw, 0, 1);
   const eased = positionProgress(profile, clamped);
-  // 位置走**与产品同一个**求值函数（只是不带偏离补偿：理想轨迹从轨道上出发）。
-  const sample = evaluatePathInto(demandPath, sampler, leg, eased, null, DEVIATION_JOIN_WINDOW);
+  // 位置走**与产品同一个**求值函数。`deviation` 是本段**起飞那一刻**的满额值：
+  // `evaluatePathInto` 会按 `q` 自己衰减它，所以这里传满额、不传「当前残值」。
+  //
+  // B00-1 之前这里恒传 `null`，等于在**参考路径**上量需求；接轨窗口里镜头其实
+  // 走在另一条路上（段首要抹掉最多 7 个单位），那段的需求角速度因此被低估。
+  const sample = evaluatePathInto(demandPath, sampler, leg, eased, deviation, DEVIATION_JOIN_WINDOW);
   const position = sample.position.clone();
 
   // 速度用同一段轨迹的有限差分：前视距离依赖它，别处给不出更准的值。
@@ -885,7 +933,7 @@ function idealLookDirection(
     sampler,
     leg,
     positionProgress(profile, probeRaw),
-    null,
+    deviation,
     DEVIATION_JOIN_WINDOW,
   );
   const probeSeconds = Math.max(1e-6, (probeRaw - clamped) * duration);
@@ -914,8 +962,8 @@ function summarize(
     outroStart: number;
     arrivalSnapDeg: number;
     fps: number;
-    /** 本段（或多段之和）的弧长（世界单位）：算轨道参考速度要用。 */
-    arcLength: number;
+    /** 逐段弧长（世界单位），下标与 `frame.legIndex` 对齐：跨段量测按段取。 */
+    legArcLengths: readonly number[];
     /** 参与连飞的段数。 */
     legs: number;
     /** 最后一次 `travelOrbit` 的计划代数（A09 的 effective 版本号来源）。 */
@@ -1053,6 +1101,9 @@ function summarize(
   }
 
   let railPeakSpeed = 0;
+  let railPeakSpeedPhysical = 0;
+  let legBoundaries = 0;
+  let maxLegBoundaryStep = 0;
   let cameraPeakSpeed = 0;
   let offsetPeakSpeed = 0;
   let deviationPeakSpeed = 0;
@@ -1065,10 +1116,23 @@ function summarize(
     const current = frames[index]!;
     // 步长一律取**这一帧真实的引擎时间差**：`dt` 只是名义值，低帧率下会被夹紧。
     const seconds = Math.max(1e-9, current.tActual - previous.tActual);
+
+    // 段切换帧单独记：`eased` 会从上一段的 1 跳回本段的 0，两者不是同一个进度，
+    // 相减得到「差一整段」——它既不是速度也不是跳变（位置是连续的）。
+    // 旧写法正是把这一帧当速度算，于是多段连飞时 `railPeakSpeed ≈ Σarc/dt`。
+    if (current.legIndex !== previous.legIndex) {
+      legBoundaries += 1;
+      maxLegBoundaryStep = Math.max(maxLegBoundaryStep, current.step);
+      railPeakSpeedPhysical = Math.max(railPeakSpeedPhysical, current.railStep / seconds);
+      continue;
+    }
+
+    const legArc = meta.legArcLengths[current.legIndex] ?? 0;
     const easedStep = Math.abs(current.eased - previous.eased);
     if (Number.isFinite(easedStep)) {
-      railPeakSpeed = Math.max(railPeakSpeed, (easedStep * meta.arcLength) / seconds);
+      railPeakSpeed = Math.max(railPeakSpeed, (easedStep * legArc) / seconds);
     }
+    railPeakSpeedPhysical = Math.max(railPeakSpeedPhysical, current.railStep / seconds);
 
     // 位移、轨道位移、偏移变化、偏离补偿变化：四个量分开记。
     // 「原始星轨长度」不等于「镜头路径长度」——本段两者都在这里算出来，供报告对照。
@@ -1109,6 +1173,9 @@ function summarize(
     lastFrameRateDeg: lastFrameAngleDeg / Math.max(1e-9, lastStepSeconds),
     introResidualDeg,
     railPeakSpeed,
+    railPeakSpeedPhysical,
+    legBoundaries,
+    maxLegBoundaryStep,
     cameraPeakSpeed,
     maxCurvature,
     minRadius: maxCurvature > 1e-9 ? 1 / maxCurvature : Number.POSITIVE_INFINITY,

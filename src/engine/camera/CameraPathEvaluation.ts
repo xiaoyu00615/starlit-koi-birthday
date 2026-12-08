@@ -180,6 +180,53 @@ export function evaluatePathInto(
 }
 
 /**
+ * 三种「路径」，本模块只负责前两种，第三种归控制器（CAMERA-03-B / B00-1）。
+ *
+ * | 角色 | 定义 | 谁用 |
+ * | --- | --- | --- |
+ * | `reference` | `P_ref(q) = R(q) + O(q)`，不含起点偏离补偿 | 需求角速度、几何上界 |
+ * | `planned` | `P_plan(q) = R(q) + O(q) + D(q)`，段首吸收真实位姿 | 控制器推进、逐帧量测 |
+ * | `delivered` | 控制器**实际交付**给渲染的那一个位姿 | 位姿证据、末帧对齐 |
+ *
+ * 为什么要写成显式角色而不是「传不传 deviation」：A 阶段发现两处混用——
+ * `peakSpeedOf` 估峰时漏了 `O` 的一半（只调 `sampler.sample(...).position`，
+ * 没有 deviation），`requiredRateAt` 又明确传 `null` deviation 去算「这条路
+ * 要求转多快」。两者都在算「镜头的路」，却各用了不同的路径。
+ *
+ * `delivered` **不在这里**：它只在控制器里存在（末帧对齐会把位姿改写成
+ * `finalPosition`），任何在这里复算出来的值都只是它的近似。
+ */
+export type PathRole = 'reference' | 'planned';
+
+/** 理想参考路径 `R + O`（不含起点偏离补偿）：几何要求用它。 */
+export function referencePathInto(
+  out: PathState,
+  sampler: OrbitSampler,
+  leg: OrbitLeg,
+  q: number,
+  joinWindow: number = 0,
+): PathState {
+  return evaluatePathInto(out, sampler, leg, q, null, joinWindow);
+}
+
+/**
+ * 实际规划路径 `R + O + D`：控制器推进与逐帧量测用它。
+ *
+ * `deviation` 传 `null` 时与 `referencePathInto` 逐位相同——这不是巧合，
+ * 而是「没有接轨偏差时两条路重合」这件事本身。
+ */
+export function plannedPathInto(
+  out: PathState,
+  sampler: OrbitSampler,
+  leg: OrbitLeg,
+  q: number,
+  deviation: Vector3 | null,
+  joinWindow: number,
+): PathState {
+  return evaluatePathInto(out, sampler, leg, q, deviation, joinWindow);
+}
+
+/**
  * 分配式便捷封装（测试与一次性求值用）。
  *
  * 逐帧路径**不要**用它：每次都会新建一组 `Vector3`，60 fps 下是每秒数百个临时对象。

@@ -65,13 +65,14 @@ function idealDirection(
   duration: number,
   raw: number,
   profile: SpeedProfile | null,
+  deviation: Vector3 | null,
 ): Vector3 | null {
   const position = evaluatePathInto(
     pathState,
     sampler,
     leg,
     positionProgress(profile, raw),
-    null,
+    deviation,
     DEVIATION_JOIN_WINDOW,
   ).position.clone();
 
@@ -81,12 +82,12 @@ function idealDirection(
     sampler,
     leg,
     positionProgress(profile, probeRaw),
-    null,
+    deviation,
     DEVIATION_JOIN_WINDOW,
   );
   const seconds = Math.max(1e-6, (probeRaw - raw) * duration);
   const speed = position.distanceTo(probe.position) / seconds;
-  const u = evaluatePathInto(pathState, sampler, leg, positionProgress(profile, raw), null, DEVIATION_JOIN_WINDOW).u;
+  const u = evaluatePathInto(pathState, sampler, leg, positionProgress(profile, raw), deviation, DEVIATION_JOIN_WINDOW).u;
   const look = resolveLookAhead(sampler, leg, position, u, speed, tuning);
   const direction = new Vector3().subVectors(look.target, position);
 
@@ -100,6 +101,7 @@ function referenceDemand(
   duration: number,
   raw: number,
   profile: SpeedProfile | null,
+  deviation: Vector3 | null,
   tuning: CameraTuning = CAMERA_TUNING,
 ): number {
   const safe = Math.max(1e-6, duration);
@@ -112,8 +114,8 @@ function referenceDemand(
     return 0;
   }
 
-  const before = idealDirection(sampler, leg, tuning, safe, low, profile);
-  const after = idealDirection(sampler, leg, tuning, safe, high, profile);
+  const before = idealDirection(sampler, leg, tuning, safe, low, profile, deviation);
+  const after = idealDirection(sampler, leg, tuning, safe, high, profile, deviation);
 
   if (before === null || after === null) {
     return 0;
@@ -130,6 +132,11 @@ function worstDemandGap(
   profile: SpeedProfile | null,
   plannedDurations: readonly number[],
 ): { worst: number; frames: number; worstDetail: Record<string, unknown> | null } {
+  const deviationOf = (legIndex: number): Vector3 | null => {
+    const run = trace.legRuns[legIndex];
+    if (!run || run.deviationFull <= 0) return null;
+    return new Vector3(run.deviation[0], run.deviation[1], run.deviation[2]);
+  };
   let worst = 0;
   let frames = 0;
   let worstDetail: Record<string, unknown> | null = null;
@@ -138,7 +145,9 @@ function worstDemandGap(
     const leg = legs[frame.legIndex];
     const duration = plannedDurations[frame.legIndex] ?? 0;
     if (!leg || !(duration > 0)) continue;
-    const expected = referenceDemand(sampler, leg, duration, frame.raw, profile);
+    // B00-1：需求角速度按**规划路径**量（含本段的起点偏离补偿），
+    // 所以契约层重算也必须带上同一份偏离，否则比的是两条不同的路。
+    const expected = referenceDemand(sampler, leg, duration, frame.raw, profile, deviationOf(frame.legIndex));
     // 两端退化帧（视线落点与镜头重合）上「视线方向」没有定义，重算会给 0，
     // 实现给一个 1e-3 量级的残渣。判据不比这种点，但要求**两边都小**才放过。
     if (Math.abs(expected) < 0.01 && Math.abs(frame.requiredRateDeg) < 0.01) {

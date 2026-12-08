@@ -151,24 +151,74 @@ describe('R-12 配置读取契约（A09）', () => {
     );
   });
 
-  it('U-04 版本号只增不减，且同一对象重复装载也算新版本', () => {
+  it('U-04 版本号只增不减，且同一份对象重复装载得到**两个不同快照**', () => {
     const tracker = new TuningTracker(BASE);
     expect(tracker.install(SLOWER)).toBe(1);
+    const firstSnapshot = tracker.desiredTuning;
     expect(tracker.install(SLOWER)).toBe(2);
+    const secondSnapshot = tracker.desiredTuning;
     expect(tracker.install(WIDER)).toBe(3);
     expect(tracker.desiredRevision).toBe(3);
-    // 反查生效版本时，同一对象取**最后一次**装载的版本。
-    expect(tracker.effective({ tuning: SLOWER, generation: 7 }).revision).toBe(2);
+
+    // B00-4：同一份源对象装载两次，得到的是两份**不同身份**的冻结拷贝。
+    // 旧实现直接登记源对象，第二次装载会把第一次的版本号覆盖掉——
+    // 那时 `effective({tuning: firstSnapshot})` 会报出 2（错），而不是 1。
+    expect(firstSnapshot).not.toBe(secondSnapshot);
+    expect(firstSnapshot).not.toBe(SLOWER);
+    expect(Object.isFrozen(firstSnapshot)).toBe(true);
+    expect(tracker.effective({ tuning: firstSnapshot, generation: 7 }).revision).toBe(1);
+    expect(tracker.effective({ tuning: secondSnapshot, generation: 7 }).revision).toBe(2);
     expect(tracker.effective({ tuning: WIDER, generation: 8 }).revision).toBe(3);
 
-    // 未登记过的对象（例如从别处直接构造而不是经 `install`）退化为当前请求版本，
-    // 而不是报 0 或 NaN——「不知道」必须表现为「按最新的算」，不能伪装成已知。
+    // 未登记过的对象（例如从别处直接构造）退化为「按最新的算」，
+    // 而不是报 0 或 NaN——「不知道」不能伪装成已知。
     const stranger = withTuningNumber(BASE, 'arrivalRise', 0.5);
     expect(tracker.effective({ tuning: stranger, generation: 9 }).revision).toBe(3);
 
     console.log(
-      '[M01C3A-TUNING]' + JSON.stringify({ case: 'U-04', desiredRevision: tracker.desiredRevision }),
+      '[M01C3A-TUNING]' +
+        JSON.stringify({
+          case: 'U-04',
+          desiredRevision: tracker.desiredRevision,
+          distinctSnapshots: firstSnapshot !== secondSnapshot,
+          frozen: Object.isFrozen(firstSnapshot),
+        }),
     );
+  });
+
+  it('U-06 装载后外部继续改原对象，不会污染已装载的那份（冻结的是值，不是引用）', () => {
+    const tracker = new TuningTracker(BASE);
+    const source = { ...BASE, companion: { ...BASE.companion } };
+    tracker.install(source);
+
+    const installed = tracker.desiredTuning;
+    const before = tracker.desired().values;
+
+    // 直接改源对象：如果装载的是引用，这里就会「生效」，而这正是 B-03 的成因。
+    source.companion.midLateral = 0;
+    source.arrivalDistance = 1;
+    // 再改装载后的拷贝：必须抛（严格模式下冻结对象不可写）。
+    let threw = false;
+    try {
+      (installed as { companion: { midLateral: number } }).companion.midLateral = 99;
+    } catch {
+      threw = true;
+    }
+
+    const after = tracker.desired().values;
+    console.log(
+      '[M01C3A-TUNING]' +
+        JSON.stringify({
+          case: 'U-06',
+          frozenWriteThrew: threw,
+          unchanged: JSON.stringify(before) === JSON.stringify(after),
+          midLateral: after['companion.midLateral'],
+        }),
+    );
+
+    expect(after).toEqual(before);
+    expect(after['companion.midLateral']).toBe(BASE.companion.midLateral);
+    expect(threw).toBe(true);
   });
 
   it('U-05 读数覆盖面：18 个可调量逐个可被真实改动看见（V-03 的机制前提）', () => {
