@@ -375,14 +375,29 @@ B 阶段新增 5 个套件、**+31 例**：`camera-leg-speed` 4 / `camera-path-r
 | --- | --- |
 | 分支 | `fix/m01-camera-03-b-continuous-path` |
 | 父提交 | `af279bbac674edd4cc456fb1a605554c50b8ebbe` |
-| B00 检查点 | `ce9396a` |
+| B00 检查点 | `ce9396a`（基础契约收口，独立提交） |
 | B01–B05 实现 | `ba79b68` |
-| `main` | `e7193fc2c90cdd343f7911723cf5e3f55c428998`（**未动**） |
-| 证据 | `docs/evidence/m01-camera-03/b/`（逐文件 SHA-256 见 `hashes-all.txt`） |
-| RED / A 证据 | 原样保留，改动文件数 **0** |
+| 报告与采集器 | `4c54531` |
+| 证据提交（远端 tip） | **`a6b7a9d5dd8315eccc2a5b5b5b54dd8bd4dfe3fe`** |
+| `main` | `e7193fc2c90cdd343f7911723cf5e3f55c428998`（本地与远端一致，**未动**） |
+| 源码差异（`af279bb..ba79b68`） | 28 文件 `+11213 / −238` |
+| 报告差异（`ba79b68..4c54531`） | 5 文件 `+762 / −8` |
+| 证据差异（`4c54531..a6b7a9d`） | 225 文件 `+101266 / −11`，全部在 `docs/evidence/m01-camera-03/b/` |
+| 合计（`af279bb..a6b7a9d`） | 255 文件 `+113230 / −246` |
+| RED / A 证据 | 改动文件数 **0 / 0**（`git diff --name-only` 逐目录核对） |
 
-CI 与最终 SHA 见 §11。
+哈希：`docs/evidence/m01-camera-03/b/hashes-all.txt` **224 行**（225 文件，去掉自身）。
+复核：`cd docs/evidence/m01-camera-03/b && while read h f; do [ "$(sha256sum "$f"|cut -d' ' -f1)" = "$h" ] || echo MISS $f; done < hashes-all.txt`
 
 ## 11. 真实 CI
 
-（见提交后的补充）
+| 项 | 值 |
+| --- | --- |
+| Run | **#42 / `48109362941`** |
+| 提交 | `a6b7a9d`（证据提交 = 远端 tip） |
+| 结论 | **`failure`（预期）** |
+| 逐步 | 安装依赖 `success` / 类型检查 `success` / ESLint `success` / 证据安全检查 `success` / **Vitest `failure`** / 生产构建 `skipped` / Playwright `skipped` |
+
+形态与 A 阶段（Run #39 / #40）**完全一致**：Vitest 红来自 `camera-leg-matrix` 的 42 条观感判据
+（B06 明令本阶段不得关闭），构建与 Playwright 按既有短路契约跳过。**没有**关断言、跳测试、
+改 CI 或删用例来制造通过。生产构建已在本地独立执行并入库（`gates/build.txt`，退出码 0）。
