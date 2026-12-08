@@ -19,6 +19,7 @@ import {
   evaluatePathInto,
   type PathState,
 } from './CameraPathEvaluation';
+import { CURRENT_POLICY, createPathPlan, type PathPlan } from './CameraPathPlan';
 import {
   angleBetweenQuaternions,
   basisQuaternion,
@@ -326,8 +327,19 @@ export class CameraMotion {
    * 这里如实把「起飞时那份」留下来，供 A09 的 effective 口径使用。
    */
   private plannedTuning: CameraTuning = CAMERA_TUNING;
+  /** 本段生效配置的版本号（由舞台在分发时注入；未注入时为 0）。 */
+  private plannedRevision = 0;
   /** 计划代数：每调用一次 `travelOrbit` 自增。用来证明「这一段是哪一次计划的」。 */
   private planGeneration = 0;
+
+  /**
+   * 本段的**不可变路径计划**（B01）。飞行中只读；换计划 = 换一个对象。
+   *
+   * 它存在的理由不是「缓存」，而是**边界**：哪些值在起飞那一刻定死了、
+   * 哪些还允许变（只有渲染参数）。没有这条边界，B-03 那种
+   * 「一半跟着滑块变、一半不变」的中间态就无法被审查。
+   */
+  private plan: PathPlan | null = null;
 
   private readonly startQuaternion = new Quaternion();
   private readonly endQuaternion = new Quaternion();
@@ -386,7 +398,18 @@ export class CameraMotion {
    * 改变终点朝向，那就是一次瞬移。要立刻看见新构图就重播当前航段。
    */
   setTuning(tuning: CameraTuning): void {
+    // 只换「后续帧要用的那份」（desired）。本段的计划、时长、窗口与几何
+    // 一律按 `plannedTuning` 走——B-03 的修法就在这一行之后（见 `update`）。
     this.tuning = tuning;
+  }
+
+  /**
+   * 注入本段配置的版本号（舞台在 `travelOrbit` 之前调用）。
+   *
+   * 版本号不参与求解，只进计划与证据：复审要能回答「这一段是第几版配置」。
+   */
+  setPlannedRevision(revision: number): void {
+    this.plannedRevision = Number.isFinite(revision) ? revision : 0;
   }
 
   get isTraveling(): boolean {
@@ -485,6 +508,16 @@ export class CameraMotion {
    */
   get planSnapshot(): { tuning: CameraTuning; generation: number } {
     return { tuning: this.plannedTuning, generation: this.planGeneration };
+  }
+
+  /**
+   * 本段的**不可变路径计划**（B01）；没在飞或飞完时为 `null`。
+   *
+   * 只读。要改计划只能重新起飞——这就是「参数冻结」的可执行定义：
+   * 飞行中唯一的合法变化是**渲染**参数，几何、前视、限速全部读这份计划。
+   */
+  get pathPlan(): PathPlan | null {
+    return this.plan;
   }
 
   /**
@@ -634,6 +667,10 @@ export class CameraMotion {
   travelOrbit(leg: OrbitLeg, endLookAt: Vector3): number {
     this.startQuaternion.copy(this.quaternion);
     this.orientation.reset(this.startQuaternion);
+    // 起点位姿先在**任何改写之前**留一份：计划里的 `start` 必须是「起飞那一刻
+    // 屏幕上/世界里真实的位姿」，不是「按计划算出来的位姿」。
+    const startPosition = this.position.clone();
+    const startRailU = this.railU;
 
     // 计划期配置快照：本段的时长、融合窗口与终点构图全部按**这一刻**的 tuning 定。
     // 之后 `setTuning` 改的只是后续帧的读值，不会重算它们（重算等于飞行中改终点）。
@@ -645,11 +682,11 @@ export class CameraMotion {
     // - entry 段：这一段的 `to`。
     // 早期 entry 段固定用 `stanceOf(leg.toId)`，而引导线端点写死第一颗星，
     // 改道后两者不是同一个点，最后一帧只能靠 `position.copy(finalPosition)` 瞬移。
-    const arrival = this.sampler.arrivalFrame(leg);
+    const arrival = this.sampler.arrivalFrame(leg, this.plannedTuning);
     // 兜底终点：`arrivalFrame` 对合法航段恒有值，这里只是让类型收窄，
     // 顺便保证「万一没有」也不会落到 undefined 上。
     const legEnd =
-      leg.kind === 'entry' ? leg.to : this.sampler.sample(leg, 1).position;
+      leg.kind === 'entry' ? leg.to : this.sampler.sample(leg, 1, this.plannedTuning).position;
     this.finalPosition.copy(arrival ? arrival.position : legEnd);
 
     this.scratchDirection.subVectors(endLookAt, this.finalPosition);
@@ -668,12 +705,12 @@ export class CameraMotion {
     sameHemisphere(this.startQuaternion, this.endQuaternion);
 
     // 起点偏差：正常情况下为 0（摄像机就停在上一个节点的停靠位）。
-    const startSample = this.sampler.sample(leg, 0);
+    const startSample = this.sampler.sample(leg, 0, this.plannedTuning);
     this.deviation.copy(this.position).sub(startSample.position);
 
     // 时间—位置映射要在算窗口之前定好：它决定了「不急弯降速时需要多长」，
     // 而窗口是按时长折算成进度的。
-    this.speedProfile = buildSpeedProfile(this.sampler, leg, this.speedShaping, this.tuning);
+    this.speedProfile = buildSpeedProfile(this.sampler, leg, this.speedShaping, this.plannedTuning);
     this.resolveWindows(
       leg,
       arrival ? arrival.travelDirection : this.scratchDirection,
@@ -707,6 +744,36 @@ export class CameraMotion {
     this.traveling = true;
     this.paused = false;
 
+    this.plan = createPathPlan({
+      leg,
+      start: { position: startPosition, quaternion: this.startQuaternion, railU: startRailU },
+      end: {
+        position: this.finalPosition,
+        quaternion: this.endQuaternion,
+        lookAt: endLookAt,
+        travelDirection: arrival ? arrival.travelDirection : this.scratchDirection,
+        railU: arrival ? arrival.u : null,
+      },
+      deviation: this.deviation,
+      tuning: this.plannedTuning,
+      plan: this.sampler.orbitPlan,
+      sampler: this.sampler,
+      windows: { introEnd: this.introEnd, outroStart: this.outroStart },
+      duration: {
+        base: this.adjustment.base,
+        actual: this.adjustment.actual,
+        capped: this.adjustment.capped,
+        reason: this.adjustment.reason,
+      },
+      speedShaping: {
+        gain: this.speedShaping,
+        applied: this.speedProfile !== null,
+        skipped: this.shapingSkipped,
+      },
+      policy: CURRENT_POLICY,
+      revision: this.plannedRevision,
+    });
+
     return this.duration;
   }
 
@@ -726,7 +793,7 @@ export class CameraMotion {
     endTravelDirection: Vector3,
     profile: SpeedProfile | null,
   ): void {
-    const { orientation } = this.tuning;
+    const { orientation } = this.plannedTuning;
 
     // 出发方向：用本段 s=0 处的前视点推出朝向，而不是直接拿切向——
     // 伴轨横移会让「切向」与「实际该看的方向」差十几度。
@@ -737,7 +804,7 @@ export class CameraMotion {
       this.position,
       startRailU,
       0,
-      this.tuning,
+      this.plannedTuning,
     );
     const startDirection = this.scratchPosition.subVectors(startLook.target, this.position);
     forwardOf(this.startQuaternion, this.scratchForward);
@@ -855,7 +922,7 @@ export class CameraMotion {
     return measureTurnBudget(
       this.sampler,
       leg,
-      this.tuning,
+      this.plannedTuning,
       this.startQuaternion,
       this.endQuaternion,
       endTravelDirection,
@@ -936,6 +1003,7 @@ export class CameraMotion {
       eased,
       this.deviation,
       DEVIATION_JOIN_WINDOW,
+      this.plannedTuning,
     );
 
     this.position.copy(path.position);
@@ -951,7 +1019,7 @@ export class CameraMotion {
       this.position,
       this.railU,
       this.speed,
-      this.tuning,
+      this.plannedTuning,
       this.lookAhead,
     );
     this.lookTarget.copy(look.target);
@@ -966,7 +1034,7 @@ export class CameraMotion {
         introEnd: this.introEnd,
         outroStart: this.outroStart,
         delta: dt,
-        tuning: this.tuning.orientation,
+        tuning: this.plannedTuning.orientation,
       },
       this.quaternion,
     );

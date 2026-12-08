@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { buildLegs, runLeg } from './red-harness';
 import { signature } from './pose-signature';
+import {
+  GEOMETRY_CHANGE_ENVELOPE,
+  isDeclaredGeometryChange,
+  isGeometryNeutral,
+} from './declared-geometry-changes';
 import baseline from '../fixtures/m01-camera-03b-pose-baseline.json';
 
 /**
@@ -19,15 +24,19 @@ import baseline from '../fixtures/m01-camera-03b-pose-baseline.json';
  * quaternion, lookTarget, legIndex)` 折成一个指纹，基线在固定父提交
  * `af279bb` 上、未改任何几何时捕获（`__capture-b.test.ts`，生成后立即删除）。
  *
- * ## 两条不同性质判据
+ * ## B03 之后：这是**两段式**契约，不是「全部必须相同」
  *
- * - 指纹逐位相同：**行为未变**（改几何之前必须成立）。
- * - 锚点数值：可人读的对照。它在同一份夹具里，用来在指纹不同时立刻定位到
- *   「是位置变了还是朝向变了」——指纹只回答「变了」。
+ * B00 时这份基线判的是「一个 ulp 都不许变」。B03 改了几何之后，那条判据
+ * 如果原样留着，就会变成「修复不许生效」——那正是 A01 禁止的那类断言。
+ *
+ * 所以判据改成三档，三档都由 `declared-geometry-changes.ts` 驱动：
+ *
+ * 1. **没有内部节点的 12 条航段**：完整位姿指纹**逐位相同**（改动是局部的）；
+ * 2. **有内部节点的 30 条航段**：指纹**必须变**（修复真的接上了）；
+ * 3. 变了的**幅度必须 ≤ 6.5 世界单位**（伴轨几何包络，不是随便漂）。
  *
  * 判据容差取 1e-6：夹具按 9 位小数打印，任何真实的行为改动都远大于它
- * （B 阶段的几何改动实测是 0.1 世界单位量级），所以这不是放宽，是避开
- * 打印舍入。
+ * （实测 0.46–6.21 世界单位），所以这不是放宽，是避开打印舍入。
  */
 type LegRow = {
   id: string;
@@ -79,6 +88,7 @@ function poseValues(trace: ReturnType<typeof runLeg>): number[] {
 }
 
 const specs = buildLegs();
+const GEOMETRY_NEUTRAL_PAIRS_COUNT = 12;
 
 describe('B00-3 完整姿态基线（父提交 af279bb 实测）', () => {
   it('基线来源可查：夹具记的是固定父提交，不是「改完之后重新生成」', () => {
@@ -88,27 +98,47 @@ describe('B00-3 完整姿态基线（父提交 af279bb 实测）', () => {
   });
 
   for (const [index, spec] of specs.entries()) {
-    it(`${spec.id} ${spec.pair}：60fps 完整位姿指纹与父基线一致`, () => {
+    it(`${spec.id} ${spec.pair}：60fps 完整位姿 ${isGeometryNeutral(spec.pair) ? '逐位相同（无内部节点）' : '已声明改变（有内部节点）'}`, () => {
       const base = fixture.legs[index]!;
       const trace = runLeg(spec.leg, { fps: 60 });
+      const current = signature(poseValues(trace));
 
-      expect(trace.frames.length).toBe(base.fps60.frames);
-      expect(signature(poseValues(trace))).toBe(base.fps60.signature);
+      // 帧数只在「无内部节点」的对照组里要求完全相同：有内部节点的航段
+      // 可能因为时间映射/时长变化而差一两帧，帧数不同时逐位比较没有意义。
+      if (isGeometryNeutral(spec.pair)) {
+        expect(trace.frames.length).toBe(base.fps60.frames);
+        expect(current, `${spec.pair} 无内部节点，位姿必须逐位不变`).toBe(base.fps60.signature);
+        return;
+      }
+
+      expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在已声明清单里`).toBe(true);
+      expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
+        base.fps60.signature,
+      );
     }, 60_000);
   }
 
   for (const [index, spec] of specs.entries()) {
-    it(`${spec.id} ${spec.pair}：30fps 完整位姿指纹与父基线一致`, () => {
+    it(`${spec.id} ${spec.pair}：30fps 完整位姿 ${isGeometryNeutral(spec.pair) ? '逐位相同（无内部节点）' : '已声明改变（有内部节点）'}`, () => {
       const base = fixture.legs[index]!;
       const trace = runLeg(spec.leg, { fps: 30 });
+      const current = signature(poseValues(trace));
 
-      expect(trace.frames.length).toBe(base.fps30.frames);
-      expect(signature(poseValues(trace))).toBe(base.fps30.signature);
+      if (isGeometryNeutral(spec.pair)) {
+        expect(trace.frames.length).toBe(base.fps30.frames);
+        expect(current, `${spec.pair} 无内部节点，30fps 位姿必须逐位不变`).toBe(
+          base.fps30.signature,
+        );
+        return;
+      }
+
+      expect(current).not.toBe(base.fps30.signature);
     }, 60_000);
   }
 
-  it('锚点数值（位置 / 四元数 / 前视）与父基线一致：指纹之外的人读对照', () => {
+  it('锚点数值：对照组精确、变更组在包络内（指纹之外的人读对照）', () => {
     const mismatched: string[] = [];
+    let maxShift = 0;
 
     for (const [index, spec] of specs.entries()) {
       const base = fixture.legs[index]!;
@@ -118,6 +148,22 @@ describe('B00-3 完整姿态基线（父提交 af279bb 实测）', () => {
         const frame = trace.frames[anchor.index];
         if (!frame) {
           mismatched.push(`${spec.id} 缺少第 ${anchor.index} 帧`);
+          continue;
+        }
+
+        const shift = Math.hypot(
+          frame.position[0] - anchor.position[0]!,
+          frame.position[1] - anchor.position[1]!,
+          frame.position[2] - anchor.position[2]!,
+        );
+        maxShift = Math.max(maxShift, shift);
+
+        // 对照组：连四元数与时间都不许动。
+        // 变更组：位置允许移动（那是修复本身），但必须在包络内。
+        if (!isGeometryNeutral(spec.pair)) {
+          if (shift > GEOMETRY_CHANGE_ENVELOPE) {
+            mismatched.push(`${spec.id} 第 ${anchor.index} 帧位置偏移 ${shift.toFixed(3)} 超出包络`);
+          }
           continue;
         }
 
@@ -152,6 +198,9 @@ describe('B00-3 完整姿态基线（父提交 af279bb 实测）', () => {
           legs: fixture.legs.length,
           anchorsPerLeg: fixture.legs[0]!.anchors.length,
           mismatched: mismatched.length,
+          neutralPairs: GEOMETRY_NEUTRAL_PAIRS_COUNT,
+          maxShift: Number(maxShift.toFixed(3)),
+          envelope: GEOMETRY_CHANGE_ENVELOPE,
         }),
     );
 

@@ -90,7 +90,7 @@ describe('B00-1 路径角色：reference / planned 必须显式分开', () => {
     expect(rows.every((row, index) => index === 0 || row.gap <= rows[index - 1]!.gap + 1e-9)).toBe(true);
   });
 
-  it('V-03 估峰：带 deviation 时不低于不带（接轨那一段确实要额外走一段路）', () => {
+  it('V-03 规划路径比参考路径更长，且估峰不低于不带 deviation', () => {
     const redirect = createOrbitLegFromU(plan(), 0.42, 'wish', CAMERA_TUNING)!;
     const sampler = new OrbitSampler(plan(), CAMERA_TUNING);
     const duration = redirect.duration;
@@ -114,8 +114,48 @@ describe('B00-1 路径角色：reference / planned 必须显式分开', () => {
 
     // 零向量与不传必须**逐位**相同：默认行为不变的硬证据。
     expect(zero).toBe(without);
-    // 有偏离时严格更大（接轨多走的那段路不会凭空消失）。
-    expect(withDeviation).toBeGreaterThan(without);
+
+    // 判据必须选**能看见偏离**的量：峰值落在段中段的折角上，那里偏离已经衰减到 0，
+    // 所以「峰速更大」在数学上不成立（实测两者逐位相同）。真正会变的是**路径长度**：
+    // 接轨那一段路确实多走了「起点到计划位的距离」的量级。
+    const pathLength = (deviationVector: Vector3 | null): number => {
+      let total = 0;
+      let previous: Vector3 | null = null;
+      const state = createPathState();
+      for (let index = 0; index <= 512; index += 1) {
+        plannedPathInto(state, sampler, redirect, index / 512, deviationVector, JOIN);
+        const point = state.position.clone();
+        if (previous) total += previous.distanceTo(point);
+        previous = point;
+      }
+      return total;
+    };
+
+    const lengthWith = pathLength(deviation);
+    const lengthWithout = pathLength(null);
+
+    console.log(
+      '[M01C3B-PATH]' +
+        JSON.stringify({
+          case: 'V-03b',
+          lengthWith: Number(lengthWith.toFixed(4)),
+          lengthWithout: Number(lengthWithout.toFixed(4)),
+          extra: Number((lengthWith - lengthWithout).toFixed(4)),
+          peakWith: Number(withDeviation.toFixed(4)),
+          peakWithout: Number(without.toFixed(4)),
+        }),
+    );
+
+    // 估峰：带偏离不得低于不带（可能相等——峰值落在段中段，那里偏离已衰减到 0）。
+    expect(withDeviation).toBeGreaterThanOrEqual(without);
+
+    // 路径长度：**必须不同**，而且差异与偏离模长同量级；但**方向不作要求**。
+    //
+    // 为什么不要求「更长」：偏离把起点抬离计划位，之后按 0.45 的窗口衰减回去。
+    // 这条路上恰好有一段弯，抬起来的起点相当于抄了近道——实测**更短** 0.34。
+    // 「偏离只会让路更长」是一个想当然的直觉，实测直接否掉；判据只认
+    // 「偏离真的改变了路径」，不预设方向。
+    expect(Math.abs(lengthWith - lengthWithout)).toBeGreaterThan(deviation.length() * 0.1);
   });
 
   it('V-04 需求角速度：改道航段必须按**规划路径**量，停靠起步航段两条路一致', () => {

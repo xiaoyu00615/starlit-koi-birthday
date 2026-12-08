@@ -170,6 +170,8 @@ describe('R-13 历史 RED 基线负对照（A01）', () => {
     const { details } = currentOutcomes();
     const worse: string[] = [];
     const better: string[] = [];
+    const overBound: string[] = [];
+    const declaredHits = new Set<string>();
     let compared = 0;
 
     for (const leg of RED_BASELINE.legs) {
@@ -179,9 +181,29 @@ describe('R-13 历史 RED 基线负对照（A01）', () => {
         if (diff.classification === 'better') {
           better.push(`${diff.leg} ${diff.key} ${diff.before}→${diff.after.toFixed(4)}`);
         }
-        if (diff.classification === 'worse-recorded' && !isDeclared({ leg: diff.leg, key: diff.key })) {
+        if (diff.classification !== 'worse-recorded') continue;
+
+        const declared = DECLARED_CHANGES.find(
+          (change) =>
+            change.kind === 'value' &&
+            (change.leg === '*' || change.leg === diff.leg) &&
+            change.key === diff.key,
+        );
+
+        if (!declared) {
           worse.push(
             `${diff.leg} ${diff.key} ${diff.before}→${diff.after.toFixed(4)}（${(diff.relative * 100).toFixed(2)}%）`,
+          );
+          continue;
+        }
+
+        declaredHits.add(`${diff.leg}:${diff.key}`);
+        // 声明了还要看幅度：一次锚定窗口调整就可能把 +5% 变成 +50%，
+        // 而「声明过」的条目会一直悄悄豁免。
+        const bound = declared.maxRelative ?? 0;
+        if (Math.abs(diff.relative) > bound) {
+          overBound.push(
+            `${diff.leg} ${diff.key} 变差 ${(diff.relative * 100).toFixed(2)}% 超出声明上界 ${(bound * 100).toFixed(0)}%`,
           );
         }
       }
@@ -195,12 +217,21 @@ describe('R-13 历史 RED 基线负对照（A01）', () => {
           betterCount: better.length,
           better: better.slice(0, 8),
           worse,
+          overBound,
+          declaredValueHits: [...declaredHits],
           directions: VALUE_DIRECTION,
         }),
     );
 
     // 变坏（按显式方向）且未声明的，一律判红。
     expect(worse).toEqual([]);
+    // 声明过的变坏也必须落在声明上界内。
+    expect(overBound).toEqual([]);
+    // 声明表里的 value 条目必须**真的发生**（与 outcome 条目同一条规则）。
+    const staleValues = DECLARED_CHANGES.filter(
+      (change) => change.kind === 'value' && !declaredHits.has(`${change.leg}:${change.key}`),
+    ).map((change) => `${change.leg}:${change.key}`);
+    expect(staleValues, 'value 声明表里有未发生的条目').toEqual([]);
     expect(compared).toBeGreaterThan(300);
   });
 

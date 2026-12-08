@@ -193,18 +193,24 @@ export const CAMERA_TUNING_BOUNDS: readonly CameraTuningBound[] = [
   { key: 'arrivalDistance', label: '抵达停靠距离', unit: 'u', min: 3, max: 16, step: 0.1, rebuild: 'segment' },
   { key: 'arrivalRise', label: '抵达抬升', unit: 'u', min: 0, max: 3, step: 0.05, rebuild: 'segment' },
   { key: 'speedShaping', label: '急弯降速增益', unit: '×', min: 0, max: 8, step: 0.1, rebuild: 'segment' },
-  { key: 'lookAhead.base', label: '前视距离', unit: 'u', min: 1, max: 24, step: 0.1, rebuild: 'live' },
-  { key: 'lookAhead.speedGain', label: '速度→前视增益', unit: 's', min: 0, max: 1.2, step: 0.01, rebuild: 'live' },
-  { key: 'lookAhead.min', label: '前视下限', unit: 'u', min: 0.5, max: 12, step: 0.1, rebuild: 'live' },
-  { key: 'lookAhead.max', label: '前视上限', unit: 'u', min: 4, max: 40, step: 0.5, rebuild: 'live' },
-  { key: 'lookAhead.maxChord', label: '前视弦角上限', unit: 'rad', min: 0.09, max: 0.87, step: 0.01, rebuild: 'live' },
-  { key: 'orientation.maxTurnRate', label: '最大角速度', unit: 'rad/s', min: 0.4, max: 4, step: 0.01, rebuild: 'live' },
-  { key: 'orientation.damping', label: '旋转阻尼', unit: '1/s', min: 0.5, max: 20, step: 0.1, rebuild: 'live' },
-  // 伴轨三项是**逐样本**读取的，所以改动当帧就生效。
-  { key: 'companion.midPullBack', label: '伴轨后撤', unit: 'u', min: 0, max: 8, step: 0.1, rebuild: 'live' },
-  { key: 'companion.midRise', label: '伴轨高度', unit: 'u', min: 0, max: 4, step: 0.05, rebuild: 'live' },
-  { key: 'companion.midLateral', label: '伴轨横向距离', unit: 'u', min: 0, max: 8, step: 0.1, rebuild: 'live' },
-  { key: 'companion.edge', label: '端点收拢区间', unit: '比例', min: 0.05, max: 0.45, step: 0.01, rebuild: 'live' },
+  // —— CAMERA-03-B / B02：运动规划类参数一律 `segment` ——
+  //
+  // 为什么不是 `live`：前视决定镜头看哪、进而决定需求角速度；伴轨决定位置；
+  // `maxTurnRate` 定时长预算。三者只要在飞行中变，本段的计划就不再成立——
+  // 要么几何跟着滑块漂（B-03），要么「计划」这个词失去意义。
+  // 旧契约把这些键标成 `live`，实测也确实当帧生效；那是**被修掉的行为**，
+  // 历史记录留在 `docs/reports/M01-CAMERA-03-B.md` §6，不放宽。
+  { key: 'lookAhead.base', label: '前视距离', unit: 'u', min: 1, max: 24, step: 0.1, rebuild: 'segment' },
+  { key: 'lookAhead.speedGain', label: '速度→前视增益', unit: 's', min: 0, max: 1.2, step: 0.01, rebuild: 'segment' },
+  { key: 'lookAhead.min', label: '前视下限', unit: 'u', min: 0.5, max: 12, step: 0.1, rebuild: 'segment' },
+  { key: 'lookAhead.max', label: '前视上限', unit: 'u', min: 4, max: 40, step: 0.5, rebuild: 'segment' },
+  { key: 'lookAhead.maxChord', label: '前视弦角上限', unit: 'rad', min: 0.09, max: 0.87, step: 0.01, rebuild: 'segment' },
+  { key: 'orientation.maxTurnRate', label: '最大角速度', unit: 'rad/s', min: 0.4, max: 4, step: 0.01, rebuild: 'segment' },
+  { key: 'orientation.damping', label: '旋转阻尼', unit: '1/s', min: 0.5, max: 20, step: 0.1, rebuild: 'segment' },
+  { key: 'companion.midPullBack', label: '伴轨后撤', unit: 'u', min: 0, max: 8, step: 0.1, rebuild: 'segment' },
+  { key: 'companion.midRise', label: '伴轨高度', unit: 'u', min: 0, max: 4, step: 0.05, rebuild: 'segment' },
+  { key: 'companion.midLateral', label: '伴轨横向距离', unit: 'u', min: 0, max: 8, step: 0.1, rebuild: 'segment' },
+  { key: 'companion.edge', label: '端点收拢区间', unit: '比例', min: 0.05, max: 0.45, step: 0.01, rebuild: 'segment' },
 ];
 
 /** 读一个点号路径上的数值（Camera Lab 与导入校验共用）。 */

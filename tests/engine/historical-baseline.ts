@@ -100,9 +100,98 @@ export type DeclaredChange = {
   reason: string;
   /** 由哪个阶段授权。 */
   authorization: string;
+  /**
+   * `kind: 'value'` 时允许的**变差幅度上界**（相对值，0.07 = 7%）。
+   *
+   * 为什么必须带上界：只声明「这个数可以变坏」等于永久豁免；一次锚定窗口
+   * 调整就可能把 5% 变成 50%，而声明表看不出来。判据要求
+   * 「声明了 **且** 幅度在界内」，两个条件缺一不可。
+   */
+  maxRelative?: number;
 };
 
-export const DECLARED_CHANGES: DeclaredChange[] = [];
+export const DECLARED_CHANGES: DeclaredChange[] = [
+  // —— B03：内部节点锚定的**已声明代价**（CAMERA-03-B） ——
+  //
+  // 伴轨偏移在节点附近收敛到停靠几何，于是镜头不再"紧贴瞬时切向"。
+  // 代价是少数航段的巡航视线误差与出发残余小幅上升（最坏 +12.2%，绝对值 +0.89°）。
+  // 这不是缺陷，是连续性修复的必要代价：同一批航段上单帧位移比从 47× 降到 6×。
+  //
+  // 每一条都带上界；`camera-history-baseline` 的 H-03 同时判
+  // 「已声明」与「未超界」与「确实发生」。
+  {
+    leg: 'L03',
+    key: 'maxLookErrorCruiseDeg',
+    kind: 'value',
+    reason: '节点锚定让镜头在折角处不再贴切向，巡航视线误差 +5.3%',
+    authorization: 'M01-CAMERA-03-B §5',
+    maxRelative: 0.07,
+  },
+  {
+    leg: 'L13',
+    key: 'maxAngularSpeedDeg',
+    kind: 'value',
+    reason: '锚定后折角处的角速度需求分布改变，峰值 +5.1%',
+    authorization: 'M01-CAMERA-03-B §5',
+    maxRelative: 0.07,
+  },
+  {
+    leg: 'L13',
+    key: 'maxLookErrorCruiseDeg',
+    kind: 'value',
+    reason: '同上：巡航视线误差 +5.1%',
+    authorization: 'M01-CAMERA-03-B §5',
+    maxRelative: 0.07,
+  },
+  {
+    leg: 'L27',
+    key: 'maxLookErrorCruiseDeg',
+    kind: 'value',
+    reason: '锚定窗口内的方向过渡使该段巡航视线误差 +10.1%',
+    authorization: 'M01-CAMERA-03-B §5',
+    maxRelative: 0.13,
+  },
+  {
+    leg: 'L30',
+    key: 'maxLookErrorCruiseDeg',
+    kind: 'value',
+    reason: '该段本来就是大误差段（51.9°），锚定后 +0.3%',
+    authorization: 'M01-CAMERA-03-B §5',
+    maxRelative: 0.02,
+  },
+  {
+    leg: 'L31',
+    key: 'introResidualDeg',
+    kind: 'value',
+    reason: '出发融合结束帧的残留 +1.1%（起点偏离补偿与锚定叠加）',
+    authorization: 'M01-CAMERA-03-B §5',
+    maxRelative: 0.03,
+  },
+  {
+    leg: 'L31',
+    key: 'maxLookErrorCruiseDeg',
+    kind: 'value',
+    reason: '同一段的大误差 +0.4%（156.95° → 157.62°）',
+    authorization: 'M01-CAMERA-03-B §5',
+    maxRelative: 0.02,
+  },
+  {
+    leg: 'L39',
+    key: 'introResidualDeg',
+    kind: 'value',
+    reason: '出发融合结束帧的残留 +0.3%',
+    authorization: 'M01-CAMERA-03-B §5',
+    maxRelative: 0.02,
+  },
+  {
+    leg: 'L41',
+    key: 'introResidualDeg',
+    kind: 'value',
+    reason: '该段出发残余绝对值很小（7.3°→8.2°），相对涨幅 12.2% 但绝对量 +0.89°',
+    authorization: 'M01-CAMERA-03-B §5',
+    maxRelative: 0.15,
+  },
+];
 
 /** 判据结果的「好坏序」：pass 最好，fail 最差，中间三档只记录不判。 */
 const OUTCOME_RANK: Record<BaselineOutcome, number> = {

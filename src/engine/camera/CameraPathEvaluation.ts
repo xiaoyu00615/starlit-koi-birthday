@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { smoothstep } from '../math/easing';
 import type { OrbitLeg } from '../orbit/OrbitPlan';
 import type { OrbitSampler } from '../orbit/OrbitSampler';
+import type { CameraTuning } from './CameraConfig';
 
 /**
  * 统一路径求值（CAMERA-03-A / A02）。
@@ -139,11 +140,13 @@ export function evaluatePathInto(
   q: number,
   deviation: Vector3 | null,
   joinWindow: number,
+  tuning?: CameraTuning,
 ): PathState {
   const clamped = Math.min(1, Math.max(0, Number.isFinite(q) ? q : 0));
 
   // 采样器返回的是**共享缓冲区**，必须当场复制：本函数返回后它会被下一次采样覆盖。
-  const sample = sampler.sample(leg, clamped);
+  // `tuning` 省略时用采样器当前那份；控制器飞行中必须传本段**冻结快照**（B02）。
+  const sample = sampler.sample(leg, clamped, tuning);
   out.rail.copy(sample.rail);
   out.tangent.copy(sample.tangent);
   out.u = sample.u;
@@ -205,8 +208,9 @@ export function referencePathInto(
   leg: OrbitLeg,
   q: number,
   joinWindow: number = 0,
+  tuning?: CameraTuning,
 ): PathState {
-  return evaluatePathInto(out, sampler, leg, q, null, joinWindow);
+  return evaluatePathInto(out, sampler, leg, q, null, joinWindow, tuning);
 }
 
 /**
@@ -222,8 +226,9 @@ export function plannedPathInto(
   q: number,
   deviation: Vector3 | null,
   joinWindow: number,
+  tuning?: CameraTuning,
 ): PathState {
-  return evaluatePathInto(out, sampler, leg, q, deviation, joinWindow);
+  return evaluatePathInto(out, sampler, leg, q, deviation, joinWindow, tuning);
 }
 
 /**

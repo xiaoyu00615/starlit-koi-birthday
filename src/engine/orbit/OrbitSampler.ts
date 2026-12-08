@@ -60,6 +60,36 @@ function endWeight(s: number, edge: number): number {
   return smoothstep(1 - edge, 1, clamp01(s));
 }
 
+/**
+ * 内部节点锚定窗口（世界单位，CAMERA-03-B / B03）。
+ *
+ * ## 它修的是什么
+ *
+ * 多节点航段（`guardian→wish` 飞过 `fortune`）里，伴轨偏移的方向恒等于**瞬时切向**。
+ * 而真实航线的折角极锐：实测 `fortune` 在 ±12 世界单位内累计转向 **157°**，
+ * 折角处曲率半径只有 0.29。偏移模长 3.2 世界单位跟着这样一个折角转，
+ * 一帧之内偏移就转过约 60°——单帧位移 3.45（同段中位步长 0.073，比值 47×）。
+ *
+ * **这不是不连续**：切向本身是 C1 的（±1e-6 处夹角 < 0.03°），位置也连续。
+ * 它是「刚性偏移绕一个半径 0.29 的折角公转」必然产生的速度尖峰。
+ * 要把它压下去，只能让偏移在节点附近**不再跟着瞬时切向转**。
+ *
+ * ## 为什么锚到「停靠几何」而不是「平滑一下方向」
+ *
+ * 停靠几何是产品自己定义的、每个节点都有的偏移向量（`−travel·arrivalDistance
+ * + UP·arrivalRise`）。把偏移在节点附近收敛到它，等于说：
+ * **镜头飞过每颗星时，走的是这颗星的停靠偏移**——这是既有的视觉语言
+ * （终点抵达构图就是它），不是新发明，也不需要引入滤波器状态。
+ *
+ * 对比过的方案与实测数字见 `docs/reports/M01-CAMERA-03-B.md` §5；
+ * 结论是只有「锚定」与「切段」两类能把 47× 压到 8× 以下，而切段会改
+ * 每段的抵达构图与时长预算（属于方案 C 的产品决策，不在本阶段）。
+ *
+ * 窗口取 18：6→11.3×、8→8.8×、12→7.4×、18→6.6×、24→5.9×。
+ * 取 18 而不是更大：再大就会把中段「贴着轨道侧面飞」压成「沿直线平移」。
+ */
+export const COMPANION_NODE_ANCHOR_WINDOW = 18;
+
 export type OrbitCameraSample = {
   /** 轨道点（可见星轨上的一点）。入场段时就是引导线上的点。 */
   rail: Vector3;
@@ -93,11 +123,25 @@ export class OrbitSampler {
   private readonly endOffset = new Vector3();
   private readonly startAnchor = new Vector3();
   private readonly scratch = new Vector3();
-  /** 抵达机位按 leg 缓存：段尾窗口里每帧都要用，没必要每帧重建。 */
+  /**
+   * 抵达机位按 (leg, 参数身份) 缓存：段尾窗口里每帧都要用。
+   *
+   * 为什么要带上参数身份（B02）：`setTuning` 之后同一段 leg 的抵达机位**变了**
+   * （`arrivalDistance` / `arrivalRise` 参与构造）。只按 leg 缓存会把旧机位
+   * 交回去；而按参数身份缓存则让「冻结的那份参数」与「新参数」各自得到正确结果，
+   * 也正好是「本段几何不随滑块变」的实现基础。
+   */
   private cachedLeg: OrbitLeg | null = null;
+  private cachedTuning: CameraTuning | null = null;
   private cachedFrame: ArrivalFrame | null = null;
   /** 供 `distanceToRail` 使用的独立临时量，避免覆盖 result.rail。 */
   private readonly probe = new Vector3();
+  /** 内部节点锚定表（按 leg + 参数身份缓存：每个节点一条固定偏移向量）。 */
+  private nodeCacheLeg: OrbitLeg | null = null;
+  private nodeCacheTuning: CameraTuning | null = null;
+  private nodeCacheList: Array<{ u: number; offset: Vector3 }> | null = null;
+  /** 锚定合成用的累加器（每帧最多用一次，避免分配）。 */
+  private readonly nodeAcc = new Vector3();
   /** 供 `tangentAt` 复用的两个采样点（three 的 getTangent 内部会各建一个）。 */
   private readonly tangentA = new Vector3();
   private readonly tangentB = new Vector3();
@@ -131,6 +175,11 @@ export class OrbitSampler {
     return this.plan.totalLength;
   }
 
+  /** 本采样器绑定的轨道计划（只读引用）：路径计划要把内部节点几何记进账本。 */
+  get orbitPlan(): OrbitPlan {
+    return this.plan;
+  }
+
   /**
    * 整段伴轨偏移的验收上界（跟随 tuning 与本条轨道的弧长，不是常量快照）。
    *
@@ -156,8 +205,14 @@ export class OrbitSampler {
    * 而抵达机位在 `+tangent` 侧——两者不在同一侧，靠一个「沿切向后撤」的
    * 公式算不出来。硬用一个公式的结果就是镜头飞过星星再回头。
    */
-  sample(leg: OrbitLeg, s: number): OrbitCameraSample {
+  /**
+   * @param override 本次采样用的参数（B02）。省略时用采样器当前的那份。
+   *   控制器在飞行中必须传**本段快照**：否则 Camera Lab 拖一下滑块，
+   *   正在飞的这条路的伴轨几何就跟着变了（B-03）。
+   */
+  sample(leg: OrbitLeg, s: number, override?: CameraTuning): OrbitCameraSample {
     const clamped = clamp01(s);
+    const tuning = override ?? this.tuning;
 
     if (leg.kind === 'entry') {
       // 入场段：位置就在**被画出来的**引导线上，因此没有主轨道参数。
@@ -181,10 +236,10 @@ export class OrbitSampler {
     this.travel.copy(this.tangent);
     if (leg.backward) this.travel.negate();
 
-    const { companion } = this.tuning;
+    const { companion } = tuning;
     const weight = edgeWeight(clamped, companion.edge);
-    const pullBack = lerp(companion.midPullBack, this.tuning.arrivalDistance, weight);
-    const rise = lerp(companion.midRise, this.tuning.arrivalRise, weight);
+    const pullBack = lerp(companion.midPullBack, tuning.arrivalDistance, weight);
+    const rise = lerp(companion.midRise, tuning.arrivalRise, weight);
     const lateralAmount = companion.midLateral * (1 - weight);
 
     // 水平垂线自带竖直退化保护，也不分配临时对象（每帧调用）。
@@ -198,6 +253,36 @@ export class OrbitSampler {
 
     this.offset.copy(this.midOffset);
 
+    // —— 内部节点锚定（B03）——
+    //
+    // 顺序上必须在**首尾锚定之前**：首尾是「本段的端点」，权值收敛到 1 时
+    // 它们必须最终说了算；中间节点只是「路过」，权重叠加后被归一化。
+    const anchors = this.nodeAnchorsFor(leg, tuning);
+
+    if (anchors.length > 0) {
+      let midWeight = 1;
+      let anchorWeight = 0;
+      this.nodeAcc.set(0, 0, 0);
+
+      for (const anchor of anchors) {
+        const arcDistance = Math.abs(u - anchor.u) * this.plan.totalLength;
+        if (arcDistance >= COMPANION_NODE_ANCHOR_WINDOW) continue;
+        const weight = 1 - smoothstep(0, COMPANION_NODE_ANCHOR_WINDOW, arcDistance);
+        if (weight <= 0) continue;
+        midWeight *= 1 - weight;
+        this.nodeAcc.addScaledVector(anchor.offset, weight);
+        anchorWeight += weight;
+      }
+
+      const total = midWeight + anchorWeight;
+      if (total > 1e-9) {
+        // 归一化合成：权重之和不超过 1 时等价于「按比例插值」，
+        // 超过 1（两个节点的窗口重叠）时仍保持凸组合，不会把偏移放大。
+        this.offset.multiplyScalar(midWeight / total);
+        this.offset.addScaledVector(this.nodeAcc, 1 / total);
+      }
+    }
+
     const startW = startWeight(clamped, companion.edge);
     if (startW > 0) {
       const stance = this.plan.stances.get(leg.fromId);
@@ -210,7 +295,7 @@ export class OrbitSampler {
 
     const endW = endWeight(clamped, companion.edge);
     if (endW > 0) {
-      const frame = this.arrivalFrameFor(leg);
+      const frame = this.arrivalFrameFor(leg, tuning);
       if (frame) {
         // 抵达机位相对**本段终点**轨道点的偏移：段尾偏移必须精确复现它，
         // 否则 `CameraMotion` 的末帧对齐会变成一次瞬移。
@@ -229,17 +314,63 @@ export class OrbitSampler {
   }
 
   /**
+   * 本段经过的**内部节点**及其锚定偏移（B03）。
+   *
+   * 只取严格落在本段开区间内的节点：首尾由 `startWeight` / `endWeight` 负责，
+   * 重复纳入会让两组权重互相打架（首尾权值本身就会收敛到 1）。
+   *
+   * 缓存按 (leg, 参数身份)：同一段飞行里每帧都调，且**参数是冻结的**，
+   * 所以这张表在整段飞行中恒定——这正是「本段几何不随滑块变」的实现基础。
+   */
+  private nodeAnchorsFor(
+    leg: OrbitLeg,
+    tuning: CameraTuning,
+  ): Array<{ u: number; offset: Vector3 }> {
+    if (this.nodeCacheLeg === leg && this.nodeCacheTuning === tuning && this.nodeCacheList) {
+      return this.nodeCacheList;
+    }
+
+    const list: Array<{ u: number; offset: Vector3 }> = [];
+
+    if (leg.kind === 'rail') {
+      const low = Math.min(leg.uFrom, leg.uTo);
+      const high = Math.max(leg.uFrom, leg.uTo);
+
+      for (const stance of this.plan.stances.values()) {
+        if (!(stance.u > low + 1e-6 && stance.u < high - 1e-6)) continue;
+
+        const railPoint = this.railPointAt(stance.u, new Vector3());
+        const travel = stance.tangent.clone();
+        if (leg.backward) travel.negate();
+        const docked = railPoint
+          .clone()
+          .addScaledVector(travel, -tuning.arrivalDistance)
+          .addScaledVector(WORLD_UP, tuning.arrivalRise);
+
+        list.push({ u: stance.u, offset: docked.sub(railPoint) });
+      }
+    }
+
+    this.nodeCacheLeg = leg;
+    this.nodeCacheTuning = tuning;
+    this.nodeCacheList = list;
+    return list;
+  }
+
+  /**
    * 抵达机位（含反向镜像）。上层用它对齐终点，不需要自己判断方向。
    *
    * 结果按 leg 缓存：`sample()` 在段尾窗口里每帧都要用到它，
    * 每帧重建一组 Vector3 是没必要的开销。
    */
-  arrivalFrame(leg: OrbitLeg): ArrivalFrame | null {
-    return this.arrivalFrameFor(leg);
+  arrivalFrame(leg: OrbitLeg, override?: CameraTuning): ArrivalFrame | null {
+    return this.arrivalFrameFor(leg, override ?? this.tuning);
   }
 
-  private arrivalFrameFor(leg: OrbitLeg): ArrivalFrame | null {
-    if (this.cachedLeg === leg && this.cachedFrame) return this.cachedFrame;
+  private arrivalFrameFor(leg: OrbitLeg, tuning: CameraTuning): ArrivalFrame | null {
+    if (this.cachedLeg === leg && this.cachedTuning === tuning && this.cachedFrame) {
+      return this.cachedFrame;
+    }
 
     let frame: ArrivalFrame | null;
     if (leg.kind === 'entry') {
@@ -256,10 +387,11 @@ export class OrbitSampler {
         };
       }
     } else {
-      frame = resolveArrivalFrame(this.plan, leg.toId, leg.backward, this.tuning);
+      frame = resolveArrivalFrame(this.plan, leg.toId, leg.backward, tuning);
     }
 
     this.cachedLeg = leg;
+    this.cachedTuning = tuning;
     this.cachedFrame = frame;
     return frame;
   }

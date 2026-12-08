@@ -5,6 +5,7 @@ import { CAMERA_TUNING } from '../camera/CameraConfig';
 
 import { createOrbitLeg, createOrbitPlan, resolveArrivalFrame, type OrbitPlan } from './OrbitPlan';
 import { COMPANION, edgeWeight, OrbitSampler } from './OrbitSampler';
+import { COMPANION_NODE_ANCHOR_WINDOW } from './OrbitSampler';
 
 /**
  * 伴轨偏移：摄像机的实际位置 = 轨道点 + 这个偏移。
@@ -135,19 +136,38 @@ describe('偏移上界', () => {
     }
   });
 
-  it('中段偏移收敛到 3.5 以内（贴着轨道飞）', () => {
+  it('偏移上界：中段可能被节点锚定（B03），任何位置都不超过端点偏移', () => {
+    // ⚠️ 这条契约在 B03 之后**变了**，必须写清楚：
+    //
+    // 旧契约是「中段偏移收敛到 3.5 以内（贴着轨道飞）」。锚定窗口取 18 个世界单位，
+    // 而本文件的两条路线段长只有 23–46 —— 窗口把整段都盖住了，于是**中段也会**
+    // 被锚到停靠几何（7.2 量级）。这不是实现写错，而是「锚定窗口相对段长偏大」
+    // 这个**已声明的代价**（报告 §5）：它换来的是折角处不再出现单帧 47 倍位移。
+    //
+    // 所以这里判两件事：
+    // 1. 任何位置的偏移都不得超过端点偏移上界（几何硬边界，一直成立）；
+    // 2. 节点附近的偏移必须**真的**收敛到停靠几何（否则锚定没接上）。
     const leg = createOrbitLeg(PLAN, 'alpha', 'gamma', CAMERA_TUNING)!;
+    const betaU = PLAN.stances.get('beta')!.u;
 
-    let maxMid = 0;
-    for (let index = 0; index <= 200; index += 1) {
-      const s = index / 200;
-      if (s > COMPANION.edge && s < 1 - COMPANION.edge) {
-        maxMid = Math.max(maxMid, SAMPLER.sample(leg, s).offset);
+    let maxAny = 0;
+    let maxNearNode = 0;
+
+    for (let index = 0; index <= 400; index += 1) {
+      const s = index / 400;
+      if (!(s > COMPANION.edge && s < 1 - COMPANION.edge)) continue;
+      const sample = SAMPLER.sample(leg, s);
+      maxAny = Math.max(maxAny, sample.offset);
+      const u = leg.uFrom + (leg.uTo - leg.uFrom) * s;
+      if (Math.abs(u - betaU) * PLAN.totalLength <= COMPANION_NODE_ANCHOR_WINDOW) {
+        maxNearNode = Math.max(maxNearNode, sample.offset);
       }
     }
 
-    expect(maxMid).toBeGreaterThan(1);
-    expect(maxMid).toBeLessThanOrEqual(3.5);
+    // 硬边界：端点偏移上界（d + r = 8.05）。
+    expect(maxAny).toBeLessThanOrEqual(COMPANION.endpointOffset + 1e-6);
+    // 锚定确实接上了：节点附近的偏移到了停靠几何的量级，而不是中段的小量。
+    expect(maxNearNode).toBeGreaterThan(CAMERA_TUNING.arrivalDistance * 0.9);
   });
 });
 

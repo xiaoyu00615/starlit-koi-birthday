@@ -11,7 +11,7 @@ import type { CameraTuning } from '../../src/engine/camera/CameraConfig';
 import { CameraMotion } from '../../src/engine/camera/CameraMotion';
 import { arrivalPoseAt, endLookAtFor } from '../../src/engine/camera/CameraLegTrace';
 import { OrbitSampler } from '../../src/engine/orbit/OrbitSampler';
-import { createOrbitLeg } from '../../src/engine/orbit/OrbitPlan';
+import { createOrbitLeg, createOrbitLegFromU } from '../../src/engine/orbit/OrbitPlan';
 
 import { buildLegs, plan, type LegSpec } from './red-harness';
 
@@ -221,57 +221,115 @@ describe('R-05 飞行中修改参数：desired / pending / effective', () => {
     );
   });
 
-  it('B-04 前视参数是 live，但限速器仍守住每帧转角', () => {
-    const rig = createRig(LONG_PAIR);
-    advance(rig.motion, 240);
+  it('B-04 前视参数按段冻结：飞行中改前视，本段位姿序列与未改动时**逐位相同**', () => {
+    // B02 把这张契约改了：前视距离属于**运动规划**参数（它决定镜头看哪、
+    // 进而决定需求角速度），飞行中不许变。旧契约说它是 live——
+    // 那条旧行为作为历史记录留在报告 §6，这里判的是新契约。
+    //
+    // 判法必须用**双胞胎对照**：同一段、同样帧数，一个改参数一个不改，
+    // 逐帧比位置与四元数。只看「改完那一帧的位移」会被「本来就该动」骗过
+    // （镜头每帧都在走，位移不为零并不说明污染）。
+    const control = createRig(LONG_PAIR);
+    const treated = createRig(LONG_PAIR);
+    advance(control.motion, 240);
+    advance(treated.motion, 240);
 
-    const lookBefore = rig.motion.lookAheadTarget.clone();
     const desired = withTuningNumber(CAMERA_TUNING, 'lookAhead.base', 20);
-    rig.motion.setTuning(desired);
-    rig.motion.update(1 / 60);
+    treated.motion.setTuning(desired);
+    treated.sampler.setTuning(desired);
 
-    const lookAfter = rig.motion.lookAheadTarget.clone();
-    const probe = rig.motion.orientationProbe;
-    const budget = CAMERA_TUNING.orientation.maxTurnRate * (1 / 60) * 1.00001;
+    let maxPositionGap = 0;
+    let maxQuaternionGap = 0;
+    for (let index = 0; index < 120; index += 1) {
+      control.motion.update(1 / 60);
+      treated.motion.update(1 / 60);
+      maxPositionGap = Math.max(
+        maxPositionGap,
+        control.motion.getPosition().distanceTo(treated.motion.getPosition()),
+      );
+      // 逐分量比，不比点积：单位四元数**自己**的点积是 1±1e-16，
+      // 拿「点积 == 1」当等式的判据会在完全相同的位姿上偶然失败。
+      const a = control.motion.getQuaternion();
+      const b = treated.motion.getQuaternion();
+      maxQuaternionGap = Math.max(
+        maxQuaternionGap,
+        Math.abs(a.x - b.x),
+        Math.abs(a.y - b.y),
+        Math.abs(a.z - b.z),
+        Math.abs(a.w - b.w),
+      );
+    }
+
+    // 正对照：同一条腿**用新参数重建**之后前视距离真的变长了。
+    const fresh = createRig(LONG_PAIR, desired);
+    advance(fresh.motion, 240);
+    const freshLook = fresh.motion.getPosition().distanceTo(fresh.motion.lookAheadTarget);
+    const baseLook = control.motion.getPosition().distanceTo(control.motion.lookAheadTarget);
 
     console.log(
       '[M01C3-PARAM]' +
         JSON.stringify({
           case: 'B-04',
-          lookTargetMoved: Number(lookBefore.distanceTo(lookAfter).toFixed(4)),
-          limitedStepRad: probe.limitedStepRad,
-          budgetRad: budget,
+          maxPositionGap: Number(maxPositionGap.toExponential(2)),
+          maxQuaternionGap: Number(maxQuaternionGap.toExponential(2)),
+          baseLook: Number(baseLook.toFixed(3)),
+          freshLook: Number(freshLook.toFixed(3)),
         }),
     );
 
-    // effective：前视距离真的变大了（否则这条测的是空气）。
-    expect(lookBefore.distanceTo(lookAfter)).toBeGreaterThan(0.01);
-    // 限速器把关：转角仍在 95°/s·dt 之内，前视跳变不会变成转角跳变。
-    expect(probe.limitedStepRad).toBeLessThanOrEqual(budget);
+    expect(maxPositionGap).toBe(0);
+    expect(maxQuaternionGap).toBe(0);
+    expect(freshLook).toBeGreaterThan(baseLook + 1);
   });
 
-  it('B-05 限速参数是 live：调低 maxTurnRate 后当帧就守新的上界', () => {
-    const rig = createRig(LONG_PAIR);
-    advance(rig.motion, 240);
+  it('B-05 限速参数按段冻结：飞行中调低 maxTurnRate，本段位姿序列逐位不变', () => {
+    const control = createRig(LONG_PAIR);
+    const treated = createRig(LONG_PAIR);
+    advance(control.motion, 240);
+    advance(treated.motion, 240);
 
     const lowered = withTuningNumber(CAMERA_TUNING, 'orientation.maxTurnRate', 0.4);
-    rig.motion.setTuning(lowered);
-    rig.motion.update(1 / 60);
+    treated.motion.setTuning(lowered);
+    treated.sampler.setTuning(lowered);
 
-    const probe = rig.motion.orientationProbe;
-    const budget = 0.4 * (1 / 60) * 1.00001;
+    let maxPositionGap = 0;
+    let maxAngularGap = 0;
+    for (let index = 0; index < 120; index += 1) {
+      control.motion.update(1 / 60);
+      treated.motion.update(1 / 60);
+      maxPositionGap = Math.max(
+        maxPositionGap,
+        control.motion.getPosition().distanceTo(treated.motion.getPosition()),
+      );
+      maxAngularGap = Math.max(
+        maxAngularGap,
+        Math.abs(control.motion.currentSpeed - treated.motion.currentSpeed),
+      );
+    }
+
+    // 正对照：新上界必须真的改变**下一段**的计划。用一条未被 8 s 天花板
+    // 夹住的航段，否则「转身预算变长」会被上限吸收，正对照失效（实测踩过）。
+    const cappedPair = 'departure→encounter';
+    const basePlan = createRig(cappedPair).duration;
+    const tightenedPlan = createRig(cappedPair, lowered).duration;
 
     console.log(
       '[M01C3-PARAM]' +
         JSON.stringify({
           case: 'B-05',
-          limitedStepRad: probe.limitedStepRad,
-          budgetRad: budget,
-          defaultBudgetRad: CAMERA_TUNING.orientation.maxTurnRate / 60,
+          maxPositionGap: Number(maxPositionGap.toExponential(2)),
+          maxSpeedGap: Number(maxAngularGap.toExponential(2)),
+          frozenDuration: Number(control.motion.durationSeconds.toFixed(6)),
+          basePlan: Number(basePlan.toFixed(6)),
+          tightenedPlan: Number(tightenedPlan.toFixed(6)),
         }),
     );
 
-    expect(probe.limitedStepRad).toBeLessThanOrEqual(budget);
+    // 契约 ①：飞行中收紧上界，当前这一段一个 ulp 都不许变。
+    expect(maxPositionGap).toBe(0);
+    expect(maxAngularGap).toBe(0);
+    // 契约 ②：新上界在**下一段**真的生效（正对照）。
+    expect(tightenedPlan).toBeGreaterThan(basePlan + 1e-6);
   });
 
   it('B-06 纯渲染参数（fov）不碰运动：位姿序列逐位不变', () => {
@@ -308,110 +366,223 @@ describe('R-05 飞行中修改参数：desired / pending / effective', () => {
     expect(newSeq[0]).toBe(sameSeq[0]);
   });
 
-  it('B-07 参数表的 rebuild 声明与实际生命周期一致', () => {
-    // 每个代表键都必须能被观测到「当帧生效」或「当帧不生效」，与声明一致。
-    // 字段名不能以 `key` 结尾：证据安全门禁把 `*key` 一律当「凭据字段名」
-    // 拦下（它分不清调参键与 API key）。改字段名比放宽门禁正确。
+  it('B-07 参数表的 rebuild 声明与实际生命周期一致（B02 之后只有 fov 是 live）', () => {
+    // 字段名不能以 `key` 结尾：证据安全门禁把 `*key` 一律当「凭据字段名」拦下。
     const observations: Array<{
       tuningField: string;
       declared: string;
       observed: 'live' | 'segment';
       evidence: string;
+      /** 该行是否参与「声明 = 实测」的判定。fov 是渲染参数，运动层天然观测不到。 */
+      comparable: boolean;
     }> = [];
 
-    const record = (tuningField: string, observed: 'live' | 'segment', evidence: string): void => {
+    const record = (
+      tuningField: string,
+      observed: 'live' | 'segment',
+      evidence: string,
+      comparable = true,
+    ): void => {
       const declared = CAMERA_TUNING_BOUNDS.find((bound) => bound.key === tuningField)!.rebuild;
-      observations.push({ tuningField, declared, observed, evidence });
+      observations.push({ tuningField, declared, observed, evidence, comparable });
     };
 
-    // ── live 类：改完当帧就能观测到变化 ──────────────────────────────
-    {
-      const rig = createRig(LONG_PAIR);
+    /** 在飞 rig 上改一个键、推进一帧，看「当帧有没有动」。 */
+    const observe = (field: string, value: number, pair: string = LONG_PAIR): 'live' | 'segment' => {
+      const rig = createRig(pair);
       advance(rig.motion, 240);
-      const before = rig.motion.lookAheadTarget.clone();
-      const desired = withTuningNumber(CAMERA_TUNING, 'lookAhead.base', 20);
+      const before = {
+        position: rig.motion.getPosition(),
+        quaternion: rig.motion.getQuaternion(),
+        look: rig.motion.lookAheadTarget.clone(),
+        duration: rig.motion.durationSeconds,
+      };
+      const desired = withTuningNumber(CAMERA_TUNING, field, value);
       rig.motion.setTuning(desired);
-      rig.motion.update(1 / 60);
-      const moved = before.distanceTo(rig.motion.lookAheadTarget);
-      record('lookAhead.base', moved > 1e-3 ? 'live' : 'segment', `lookTarget 位移 ${moved.toExponential(2)} u`);
-    }
-    {
-      const rig = createRig(LONG_PAIR);
-      advance(rig.motion, 240);
-      const before = rig.motion.getPosition();
-      const desired = withTuningNumber(CAMERA_TUNING, 'companion.midLateral', 0);
       rig.sampler.setTuning(desired);
-      rig.motion.setTuning(desired);
       rig.motion.update(0);
-      const moved = before.distanceTo(rig.motion.getPosition());
-      record(
-        'companion.midLateral',
-        moved > 1e-3 ? 'live' : 'segment',
-        `位置位移 ${moved.toExponential(2)} u（dt=0，成因只能是参数）`,
+      const moved = Math.max(
+        before.position.distanceTo(rig.motion.getPosition()),
+        before.look.distanceTo(rig.motion.lookAheadTarget),
+        Math.abs(rig.motion.durationSeconds - before.duration),
       );
-    }
+      // `dt = 0` 时只剩下「参数变更本身」这一个成因。
+      return moved > 1e-6 ? 'live' : 'segment';
+    };
+
+    // ── 唯一允许 live 的键：纯渲染 ─────────────────────────────────
     {
-      const rig = createRig(LONG_PAIR);
-      advance(rig.motion, 240);
-      const desired = withTuningNumber(CAMERA_TUNING, 'orientation.maxTurnRate', 0.4);
-      rig.motion.setTuning(desired);
-      rig.motion.update(1 / 60);
-      const step = rig.motion.orientationProbe.limitedStepRad;
-      const budget = (0.4 / 60) * 1.00001;
+      // fov 不进任何运动求解：`observe` 在 dt=0 下必然看到 0 位移。
+      // 「它是 live」这件事由渲染层保证，运动层只能证明「它不碰运动」。
+      // fov 是**渲染**参数：运动层本来就观测不到它，所以这一行不参与
+      // 「声明 = 实测」（`comparable: false`）。它「真的是 live」由渲染层保证；
+      // 运动层能证的只有「它不碰运动」，那是 B-06 的判据。
       record(
-        'orientation.maxTurnRate',
-        step <= budget ? 'live' : 'segment',
-        `limitedStep ${step.toExponential(3)} rad ≤ 新上界 ${budget.toExponential(3)}`,
+        'fov',
+        'segment',
+        '运动层不可观测（渲染参数）；B-06 用位姿逐位相同证明它不碰运动',
+        false,
       );
     }
 
-    // ── segment 类：改完当帧不动（时长仍按旧计划），但重建后必须真的不同 ──
-    //
-    // 每个键都配一条**对它敏感**的航段。这不是为了好看：实测发现
-    // `cruiseSpeed` 在大多数航段上是惰性的（自然时长被 `minDuration` /
-    // `maxDuration` 夹住，或转身上限 8 s 先咬合），用惰性航段做「冻结」对照，
-    // 得到的「不变」证明不了任何事。敏感航段取自实测（§12.4 有表）。
+    // ── 运动规划类：一律 segment，且必须配上「重建后真的不同」的正对照 ──
     const segmentCases = [
-      { key: 'cruiseSpeed', value: 4, pair: DURATION_SENSITIVE_PAIR },
-      { key: 'maxDuration', value: 9, pair: LONG_PAIR },
-      { key: 'arrivalDistance', value: 16, pair: 'eternity→wish' },
+      { field: 'lookAhead.base', value: 20, probe: 'lookAheadTarget', pair: LONG_PAIR },
+      { field: 'companion.midLateral', value: 0, probe: 'position', pair: LONG_PAIR },
+      // 不能选 8 s 天花板夹住的航段：那里「转身预算变长」会被上限吸收，
+      // 正对照会假报「不敏感」（实测踩过）。
+      { field: 'orientation.maxTurnRate', value: 0.4, probe: 'duration', pair: 'departure→encounter' },
+      { field: 'cruiseSpeed', value: 4, probe: 'duration', pair: DURATION_SENSITIVE_PAIR },
+      { field: 'maxDuration', value: 9, probe: 'duration', pair: LONG_PAIR },
+      { field: 'arrivalDistance', value: 16, probe: 'duration', pair: 'eternity→wish' },
     ] as const;
 
     for (const item of segmentCases) {
-      const rig = createRig(item.pair);
-      advance(rig.motion, 12);
-      const before = rig.motion.durationSeconds;
-      const desired = withTuningNumber(CAMERA_TUNING, item.key, item.value);
-      rig.motion.setTuning(desired);
-      rig.motion.update(1 / 60);
-      const after = rig.motion.durationSeconds;
+      const observed = observe(item.field, item.value, item.pair);
 
-      // 正对照：同一条腿用 desired **重建**，时长必须不同。
-      // 没有这一列，上面的「不变」无法区分「冻结」与「这条腿对这个键不敏感」。
-      const fresh = createRig(item.pair, desired);
-      const sensitive = Math.abs(fresh.duration - rig.duration) > 1e-6;
+      // 正对照：用新值重建，必须能看到差异；否则「冻结」与「这个键没用」
+      // 无法区分（RED 阶段实测 cruiseSpeed 在多数航段上是惰性的）。
+      const fresh = createRig(item.pair, withTuningNumber(CAMERA_TUNING, item.field, item.value));
+      advance(fresh.motion, 240);
+      const dense =
+        Math.abs(fresh.motion.durationSeconds - createRig(item.pair).motion.durationSeconds) > 1e-6 ||
+        (item.probe === 'lookAheadTarget' &&
+          fresh.motion.getPosition().distanceTo(fresh.motion.lookAheadTarget) >
+            createRig(item.pair).motion.getPosition().distanceTo(
+              createRig(item.pair).motion.lookAheadTarget,
+            ) + 0.5) ||
+        (item.probe === 'position' &&
+          fresh.motion.getPosition().distanceTo(
+            createRig(item.pair).motion.getPosition(),
+          ) > 0.5);
 
-      record(
-        item.key,
-        after === before ? 'segment' : 'live',
-        `${item.pair}：${before.toFixed(6)} → ${after.toFixed(6)}，重建后 ${fresh.duration.toFixed(6)}（敏感=${sensitive}）`,
-      );
-
-      expect(sensitive, `${item.key} 在 ${item.pair} 上不敏感，这条对照无效`).toBe(true);
+      record(item.field, observed, `${item.pair}：当帧位移 ${observed === 'live' ? '≠0' : '=0'}，重建后敏感=${dense}`);
+      expect(dense, `${item.field} 在 ${item.pair} 上不敏感，这条对照无效`).toBe(true);
     }
 
     console.log('[M01C3-PARAM]' + JSON.stringify({ case: 'B-07', observations }));
 
     for (const row of observations) {
+      if (!row.comparable) continue;
       expect(
         row.observed,
         `${row.tuningField} 声明 ${row.declared}，实测 ${row.observed}（${row.evidence}）`,
       ).toBe(row.declared);
     }
 
+    // 唯一的 live 声明必须仍是 fov（纯渲染），且它确实在表里。
+    expect(CAMERA_TUNING_BOUNDS.find((bound) => bound.rebuild === 'live')!.key).toBe('fov');
+
     // 参数表里不能有「声明了但读不到」的键。
     for (const bound of CAMERA_TUNING_BOUNDS) {
       expect(Number.isFinite(readTuningNumber(CAMERA_TUNING, bound.key)), bound.key).toBe(true);
     }
+
+    // 而且：除 fov 之外，表里**不许**再声明 live——声明 live 而实际冻结，
+    // 就是「文档骗人」，这正是 B02 要收口的那类不一致。
+    const stillLive = CAMERA_TUNING_BOUNDS.filter((bound) => bound.rebuild === 'live')
+      .map((bound) => bound.key)
+      .filter((boundKey) => boundKey !== 'fov');
+    expect(stillLive).toEqual([]);
+  });
+
+  it('B-08 暂停期间改参数：位姿冻结不变；恢复后与未改动的那一段逐位同轨迹', () => {
+    const control = createRig(LONG_PAIR);
+    const treated = createRig(LONG_PAIR);
+    advance(control.motion, 200);
+    advance(treated.motion, 200);
+
+    treated.motion.pause();
+    const frozenPosition = treated.motion.getPosition();
+    const frozenQuaternion = treated.motion.getQuaternion();
+
+    // 暂停中把三个「运动规划」参数一起改掉：几何、前视、限速。
+    let tuning = withTuningNumber(CAMERA_TUNING, 'companion.midLateral', 0);
+    tuning = withTuningNumber(tuning, 'companion.midPullBack', 0);
+    tuning = withTuningNumber(tuning, 'lookAhead.base', 22);
+    tuning = withTuningNumber(tuning, 'orientation.maxTurnRate', 0.5);
+    treated.motion.setTuning(tuning);
+    treated.sampler.setTuning(tuning);
+
+    // 暂停期间推进 30 帧：位姿必须一个 ulp 都不动。
+    let pauseDrift = 0;
+    for (let index = 0; index < 30; index += 1) {
+      treated.motion.update(1 / 60);
+      pauseDrift = Math.max(
+        pauseDrift,
+        frozenPosition.distanceTo(treated.motion.getPosition()),
+        Math.abs(frozenQuaternion.x - treated.motion.getQuaternion().x),
+      );
+    }
+
+    treated.motion.resume();
+
+    // 恢复之后：与「从没改过参数」的那一份逐帧同轨迹。
+    let resumeGap = 0;
+    for (let index = 0; index < 120; index += 1) {
+      control.motion.update(1 / 60);
+      treated.motion.update(1 / 60);
+      resumeGap = Math.max(
+        resumeGap,
+        control.motion.getPosition().distanceTo(treated.motion.getPosition()),
+      );
+    }
+
+    console.log(
+      '[M01C3-PARAM]' +
+        JSON.stringify({
+          case: 'B-08',
+          pauseDrift: Number(pauseDrift.toExponential(2)),
+          resumeGap: Number(resumeGap.toExponential(2)),
+          pausedAt: Number(control.motion.getProgress().toFixed(4)),
+        }),
+    );
+
+    expect(pauseDrift).toBe(0);
+    expect(resumeGap).toBe(0);
+  });
+
+  it('B-09 显式改道用**当前真实位姿**建计划：起点不回到旧停靠位，也不重置位置', () => {
+    const rig = createRig(LONG_PAIR);
+    advance(rig.motion, 200);
+    rig.motion.pause();
+
+    const deliveredBefore = rig.motion.getPosition();
+    const railUBefore = rig.motion.currentRailU;
+    expect(railUBefore).not.toBeNull();
+
+    // 改道：从当前 `u` 起飞到另一个目标（产品的 `createOrbitLegFromU`）。
+    const redirect = createOrbitLegFromU(plan(), railUBefore!, 'courage', CAMERA_TUNING);
+    expect(redirect).not.toBeNull();
+
+    const arrival = rig.sampler.arrivalFrame(redirect!, CAMERA_TUNING);
+    const endRail = arrival ? arrival.railPoint : rig.sampler.sample(redirect!, 1).rail;
+    rig.motion.resume();
+    rig.motion.travelOrbit(redirect!, endLookAtFor(endRail, CAMERA_TUNING));
+
+    const plan0 = rig.motion.pathPlan!;
+    const startGap = plan0.start.position.distanceTo(deliveredBefore);
+
+    console.log(
+      '[M01C3-PARAM]' +
+        JSON.stringify({
+          case: 'B-09',
+          from: plan0.identity.fromId,
+          to: plan0.identity.toId,
+          startGap: Number(startGap.toExponential(2)),
+          deviationFull: Number(plan0.deviation.length().toFixed(4)),
+          generation: rig.motion.planSnapshot.generation,
+          revision: plan0.revision,
+          policy: plan0.policy.companionPolicy,
+        }),
+    );
+
+    // 计划起点 = 改道那一刻**屏幕上**的位姿（不是旧停靠位）。
+    expect(startGap).toBeLessThan(1e-9);
+    // 起点到计划位有距离 ⇒ 接轨补偿必须非零（改道就是「从现在的位置接上去」）。
+    expect(plan0.deviation.length()).toBeGreaterThan(0.5);
+    // 计划是冻结对象：任何写入都必须抛。
+    expect(Object.isFrozen(plan0)).toBe(true);
+    expect(Object.isFrozen(plan0.companion)).toBe(true);
   });
 });

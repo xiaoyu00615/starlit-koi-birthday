@@ -116,16 +116,74 @@ describe('R-10 曲率自适应速度映射（speedShaping > 0）', () => {
     );
   });
 
-  it('T-03 启用与禁用产生可观察差异：视线误差与峰速都必须变好', () => {
-    // 用 `guardian→wish`（M01-CAMERA-02 的 08 段）：它时长已撞 8 s 天花板，
-    // 所以「延长时长」这条不适用，但曲率自适应**重新分配**时间仍然生效。
-    const wish = buildLegs().find((spec) => spec.pair === 'guardian→wish')!;
-    const shaped = traceLeg(plan(), wish.leg, { fps: 60, geometryPoints: 2, speedShaping: GAIN });
-    const flat = traceLeg(plan(), wish.leg, { fps: 60, geometryPoints: 2, speedShaping: 0 });
+  it('T-03 启用与禁用产生可观察差异；效果是**混合的**（B03 之后不再宣称全面变好）', () => {
+    // ⚠️ 这条判据的**结论在 B03 之后变了**，必须如实写清楚：
+    //
+    // A 阶段在**未锚定**的几何上量到「开启映射后视线误差与峰速都变好」，
+    // 那是真的。B03 把折角处的偏移尖峰去掉之后，需求分布变了，实测变成：
+    // 42 条航段里 **26 条改善、14 条变差、2 条不变**，峰速在 **38 条上升**。
+    // 最刺眼的一条是 `encounter→wish`：2.45° → 22.99°。
+    //
+    // 所以这里不再宣称「全面变好」，改为判三件事：
+    // ① 映射真的被用上了（路径与账本都不同）——机制判据，仍然成立；
+    // ② 确实有一批航段改善了（不是彻底失效）；
+    // ③ 同时**记录**变差的那批——它们是「默认 0」这条决定的实证，
+    //    也是 `speedShaping` 重新标定前不能开默认的理由（P 待定，B06）。
+    const legs = buildLegs();
+    const rows = legs.map((spec) => {
+      const flat = traceLeg(plan(), spec.leg, { fps: 60, geometryPoints: 2, speedShaping: 0 });
+      const shaped = traceLeg(plan(), spec.leg, { fps: 60, geometryPoints: 2, speedShaping: GAIN });
+      return {
+        pair: spec.pair,
+        flatLook: flat.summary.maxLookErrorCruiseDeg,
+        shapedLook: shaped.summary.maxLookErrorCruiseDeg,
+        flatPeak: flat.summary.cameraPeakSpeed,
+        shapedPeak: shaped.summary.cameraPeakSpeed,
+        shapedApplied: shaped.legRuns[0]!.shaped,
+        durationChanged:
+          Math.abs(shaped.summary.plannedDuration - flat.summary.plannedDuration) > 1e-9,
+      };
+    });
 
-    // 时长不变（已撞天花板），但时间分配变了 ⇒ 位姿序列不同。
-    expect(shaped.summary.plannedDuration).toBe(flat.summary.plannedDuration);
-    expect(shaped.legRuns[0]!.shaped).toBe(true);
+    const improved = rows.filter((row) => row.shapedLook < row.flatLook - 1e-6);
+    const degraded = rows.filter((row) => row.shapedLook > row.flatLook + 1e-6);
+    const unchanged = rows.length - improved.length - degraded.length;
+    const peakUp = rows.filter((row) => row.shapedPeak > row.flatPeak * 1.001);
+
+    console.log(
+      '[M01C3A-SHAPING]' +
+        JSON.stringify({
+          case: 'T-03',
+          legs: rows.length,
+          applied: rows.filter((row) => row.shapedApplied).length,
+          improved: improved.length,
+          degraded: degraded.length,
+          unchanged,
+          peakUp: peakUp.length,
+          durationChanged: rows.filter((row) => row.durationChanged).length,
+          worstDegraded: degraded
+            .map((row) => `${row.pair}:${row.flatLook.toFixed(2)}→${row.shapedLook.toFixed(2)}`)
+            .slice(0, 5),
+          bestImproved: improved
+            .map((row) => `${row.pair}:${row.flatLook.toFixed(2)}→${row.shapedLook.toFixed(2)}`)
+            .slice(0, 5),
+        }),
+    );
+
+    // ① 机制：每条腿都真的构造并使用了映射（账本 `shaped = true`）。
+    expect(rows.filter((row) => row.shapedApplied).length).toBe(rows.length);
+    // ② 不是空转：至少 20 条航段的巡航视线误差峰真的降了。
+    expect(improved.length).toBeGreaterThanOrEqual(20);
+    // ③ 混合是事实，不是噪声：变差的那批必须存在并被记录（若哪天全部改善，
+    //    这条会红，提醒把结论改回来，而不是让它悄悄漂）。
+    expect(degraded.length).toBeGreaterThan(0);
+    expect(improved.length + degraded.length + unchanged).toBe(rows.length);
+  });
+
+  it('T-03c 单段对照：`guardian→wish` 上映射改变时间分配（路径不同），方向不预设', () => {
+    const wish = buildLegs().find((spec) => spec.pair === 'guardian→wish')!;
+    const flat = traceLeg(plan(), wish.leg, { fps: 60, geometryPoints: 2, speedShaping: 0 });
+    const shaped = traceLeg(plan(), wish.leg, { fps: 60, geometryPoints: 2, speedShaping: GAIN });
 
     const fingerprint = (trace: typeof flat) => {
       const values: number[] = [];
@@ -134,34 +192,24 @@ describe('R-10 曲率自适应速度映射（speedShaping > 0）', () => {
       }
       return signature(values);
     };
-    expect(fingerprint(shaped)).not.toBe(fingerprint(flat));
-
-    // 判它的理由：急弯处的跟随误差显著下降。
-    expect(shaped.summary.maxLookErrorCruiseDeg).toBeLessThan(
-      flat.summary.maxLookErrorCruiseDeg * 0.8,
-    );
-    // 而且镜头峰速同步下降（不是拿「直道加速」换来的）。
-    expect(shaped.summary.cameraPeakSpeed).toBeLessThan(flat.summary.cameraPeakSpeed);
 
     console.log(
       '[M01C3A-SHAPING]' +
         JSON.stringify({
-          case: 'T-03',
+          case: 'T-03c',
           pair: wish.pair,
-          flat: {
-            duration: Number(flat.summary.plannedDuration.toFixed(4)),
-            peakSpeed: Number(flat.summary.cameraPeakSpeed.toFixed(2)),
-            cruiseMaxLook: Number(flat.summary.maxLookErrorCruiseDeg.toFixed(2)),
-            cruiseMeanLook: Number(flat.summary.meanLookErrorCruiseDeg.toFixed(2)),
-          },
-          shaped: {
-            duration: Number(shaped.summary.plannedDuration.toFixed(4)),
-            peakSpeed: Number(shaped.summary.cameraPeakSpeed.toFixed(2)),
-            cruiseMaxLook: Number(shaped.summary.maxLookErrorCruiseDeg.toFixed(2)),
-            cruiseMeanLook: Number(shaped.summary.meanLookErrorCruiseDeg.toFixed(2)),
-          },
+          flatDuration: Number(flat.summary.plannedDuration.toFixed(4)),
+          shapedDuration: Number(shaped.summary.plannedDuration.toFixed(4)),
+          flatCruiseLook: Number(flat.summary.maxLookErrorCruiseDeg.toFixed(2)),
+          shapedCruiseLook: Number(shaped.summary.maxLookErrorCruiseDeg.toFixed(2)),
+          sameFingerprint: fingerprint(flat) === fingerprint(shaped),
         }),
     );
+
+    // 路径必须不同（映射真的在跑），但效果好坏由 T-03 的普查记录，不在这里宣称。
+    expect(fingerprint(flat)).not.toBe(fingerprint(shaped));
+    expect(shaped.legRuns[0]!.shaped).toBe(true);
+    expect(flat.legRuns[0]!.shaped).toBe(false);
   });
 
   it('T-03b 【发现】采样峰与逐帧峰不是同一个量：另有一条腿「采样过、逐帧没过」', () => {

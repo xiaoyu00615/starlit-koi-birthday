@@ -109,11 +109,17 @@ describe('变更清单', () => {
   });
 
   it('区分「当帧生效」与「需要重新生成计划才生效」', () => {
-    const live = withTuningNumber(CAMERA_TUNING, 'lookAhead.base', 12);
+    // B02 之后**只有纯渲染参数**当帧生效（fov）。前视 / 伴轨 / 限速全部
+    // 归「下一段生效」：它们决定几何、朝向与时长预算，飞行中变就是 B-03。
+    const render = withTuningNumber(CAMERA_TUNING, 'fov', 60);
+    const look = withTuningNumber(CAMERA_TUNING, 'lookAhead.base', 12);
     const geometry = withTuningNumber(CAMERA_TUNING, 'arrivalDistance', 9);
 
-    expect(changedKeys(live)).toEqual(['lookAhead.base']);
-    expect(reloadRequiredKeys(live)).toHaveLength(0);
+    expect(changedKeys(render)).toEqual(['fov']);
+    expect(reloadRequiredKeys(render)).toHaveLength(0);
+
+    expect(changedKeys(look)).toEqual(['lookAhead.base']);
+    expect(reloadRequiredKeys(look)).toEqual(['lookAhead.base']);
 
     expect(changedKeys(geometry)).toEqual(['arrivalDistance']);
     expect(reloadRequiredKeys(geometry)).toEqual(['arrivalDistance']);

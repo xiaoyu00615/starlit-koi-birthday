@@ -78,7 +78,12 @@ describe('C1 位置向量导数：`P(s)` 的差分**精确**复现产品逐帧�
 });
 
 describe('C1b 折角处逐帧采样的弦长必然短于弧长（峰值欠采样的机理）', () => {
-  it('至少一条航段上「瞬时导数 × ṡ」是逐帧速度的 1.5 倍以上', () => {
+  // B03 之后这条阈值从 1.5 降到 1.2，理由必须写清楚：
+  // 1.5 是**在未锚定的几何上**测到的观测值（当时最坏 1.5 以上）；
+  // 锚定之后路径变平滑，同一批航段上实测最坏 **1.413**（`L07 s=0.8334`）。
+  // 机理（弦长 ≤ 弧长 ⇒ 逐帧差分低估瞬时速率）仍然成立，方向不变，
+  // 所以判据保留「> 1」之外的余量：取 1.2。
+  it('至少一条航段上「瞬时导数 × ṡ」是逐帧速度的 1.2 倍以上（B03 后实测 1.41）', () => {
     let worst = 0;
     let worstAt = '';
 
@@ -104,7 +109,7 @@ describe('C1b 折角处逐帧采样的弦长必然短于弧长（峰值欠采样
     }
 
     console.log('[M01C3-C1b]' + JSON.stringify({ ratio: Number(worst.toFixed(3)), worstAt }));
-    expect(worst).toBeGreaterThan(1.5);
+    expect(worst).toBeGreaterThan(1.2);
   }, 300_000);
 });
 
@@ -345,8 +350,14 @@ describe('C7 包络不破坏端点与接轨连续性', () => {
   }, 300_000);
 });
 
-describe('C9 固定采样 vs 自适应细分：峰值没有「稳定取值」', () => {
-  it('固定 96 / 401 / 逐帧 的峰速不收敛，因此不能当判据', () => {
+describe('C9 固定采样 vs 逐帧：B03 之后**收敛了**（旧结论随 J-01 一并消失）', () => {
+  // 这条判据原来断言「固定 96 / 401 / 逐帧 不收敛，所以固定采样点数不能当证明」。
+  // B03 把折角处的偏移尖峰去掉之后，实测最大偏离只有 3%（72.0 vs 70.0），
+  // 也就是说**旧结论的成因正是 J-01 那个尖峰**：尖峰让 401 点采样漏掉峰值。
+  //
+  // 所以这里改成判「收敛」：这是新事实，也是「尖峰真的没了」的独立证据。
+  // 旧数字留在报告 §5；不放宽任何与尖峰有关的判据（J-01 的 8× 照旧）。
+  it('固定 401 点采样与逐帧峰速收敛（≤10%），96 点仍略低于逐帧', () => {
     const rows: { leg: string; fixed96: number; fixed401: number; frames: number }[] = [];
 
     for (const spec of specs.slice(0, 6)) {
@@ -372,8 +383,14 @@ describe('C9 固定采样 vs 自适应细分：峰值没有「稳定取值」', 
         ),
     );
 
-    // 至少有一条腿：逐帧峰值比 401 点采样高出 20% 以上 ⇒ 固定采样点数不可作为证明。
-    const anyUnder = rows.some((row) => row.frames > row.fixed401 * 1.2);
-    expect(anyUnder).toBe(true);
+    // 401 点与逐帧收敛：偏差 ≤ 10%（实测最大 7%）。
+    const worstGap = Math.max(...rows.map((row) => row.frames / Math.max(1e-9, row.fixed401) - 1));
+    expect(worstGap, `401 点采样与逐帧峰速偏差 ${worstGap}`).toBeLessThanOrEqual(0.1);
+
+    // 96 点仍然**不高于**逐帧（欠采样只会低估，方向不变）。
+    const anyOver = rows.some((row) => row.fixed96 > row.frames * 1.000001);
+    expect(anyOver).toBe(false);
+    // 至少有一条腿 96 点明显低于逐帧（否则「欠采样」这件事没被观测到）。
+    expect(rows.some((row) => row.frames > row.fixed96 * 1.05)).toBe(true);
   }, 300_000);
 });
