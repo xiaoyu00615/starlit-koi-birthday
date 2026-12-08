@@ -1,0 +1,24 @@
+{
+  "M01C3-ARRIVAL": [
+    {
+      "legs": 42,
+      "degenerateLastFrame": 42,
+      "maxLegacyDeg": 101.99433649943899
+    }
+  ],
+  "M01C3-FPS": [
+    {
+      "window": [
+        0.3,
+        0.5
+      ],
+      "rates": [
+        "30fps=14.984°/s",
+        "60fps=14.844°/s",
+        "120fps=14.663°/s",
+        "240fps=14.551°/s"
+      ],
+      "worstRelative": 0.01973955716135518
+    }
+  ]
+}

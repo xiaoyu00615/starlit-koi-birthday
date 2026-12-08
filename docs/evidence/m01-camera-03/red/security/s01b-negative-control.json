@@ -1,0 +1,162 @@
+{
+  "task": "S01-B 安全负对照（M01-CAMERA-03 RED 阶段）",
+  "generatedAt": "2026-12-07T17:32:01.602Z",
+  "head": "e93410365bb8326e08c056e3633efae5a04ba8c0",
+  "syntheticTokenShape": {
+    "varName": "MEMORIA_SYNTHETIC_TOKEN",
+    "shape": "canary-FAKE-…（虚构，长度 37）"
+  },
+  "rotationStatus": "USER_ACTION_UNCONFIRMED",
+  "oldCanaryExecuted": false,
+  "exitCodeContract": "artifact-gate 恒以 0 退出；负对照只读退出码，未改动契约",
+  "canaryArtifacts": {
+    "canaryJson": "1f5dace3ede13642d606969c00c28e8080d189164c677b4539cc171f7183ef01",
+    "canaryTmpExists": false,
+    "canaryScriptSha": "63ef9524928664298cbf777b0e4c450732816a625282b7e8aceadcfeae02edfc"
+  },
+  "totals": {
+    "checks": 27,
+    "passed": 26,
+    "failed": 1
+  },
+  "results": [
+    {
+      "name": "拒绝上传：浏览器通过（没有上传失败现场的理由）",
+      "pass": true,
+      "detail": "allow=false exit=0"
+    },
+    {
+      "name": "拒绝理由非空：浏览器通过（没有上传失败现场的理由）",
+      "pass": true,
+      "detail": "浏览器测试通过：不产生也不上传失败报告"
+    },
+    {
+      "name": "拒绝上传：清洗未完成",
+      "pass": true,
+      "detail": "allow=false exit=0"
+    },
+    {
+      "name": "拒绝理由非空：清洗未完成",
+      "pass": true,
+      "detail": "清洗步骤结果为 failure：未完成安全序列化，禁止上传"
+    },
+    {
+      "name": "拒绝上传：清洗被跳过",
+      "pass": true,
+      "detail": "allow=false exit=0"
+    },
+    {
+      "name": "拒绝理由非空：清洗被跳过",
+      "pass": true,
+      "detail": "清洗步骤结果为 skipped：未完成安全序列化，禁止上传"
+    },
+    {
+      "name": "拒绝上传：安全扫描失败（失败开放的原始形态）",
+      "pass": true,
+      "detail": "allow=false exit=0"
+    },
+    {
+      "name": "拒绝理由非空：安全扫描失败（失败开放的原始形态）",
+      "pass": true,
+      "detail": "产物安全扫描结果为 failure：扫描未通过或被跳过，禁止上传"
+    },
+    {
+      "name": "拒绝上传：安全扫描被跳过",
+      "pass": true,
+      "detail": "allow=false exit=0"
+    },
+    {
+      "name": "拒绝理由非空：安全扫描被跳过",
+      "pass": true,
+      "detail": "产物安全扫描结果为 skipped：扫描未通过或被跳过，禁止上传"
+    },
+    {
+      "name": "拒绝上传：四项齐备但暂存目录为空",
+      "pass": true,
+      "detail": "allow=false exit=0"
+    },
+    {
+      "name": "拒绝理由非空：四项齐备但暂存目录为空",
+      "pass": true,
+      "detail": "暂存目录内没有已审产物：不产生空 artifact"
+    },
+    {
+      "name": "拒绝上传：四项齐备但清单缺失",
+      "pass": true,
+      "detail": "allow=false exit=0"
+    },
+    {
+      "name": "拒绝理由非空：四项齐备但清单缺失",
+      "pass": true,
+      "detail": "暂存目录内没有已审产物：不产生空 artifact"
+    },
+    {
+      "name": "拒绝上传：信号缺失（全部空）",
+      "pass": true,
+      "detail": "allow=false exit=0"
+    },
+    {
+      "name": "拒绝理由非空：信号缺失（全部空）",
+      "pass": true,
+      "detail": "浏览器测试结果为 (空)，不等于 failure：不上传"
+    },
+    {
+      "name": "正对照：四项齐备 + staged=3 放行",
+      "pass": true,
+      "detail": "allow=true exit=0"
+    },
+    {
+      "name": "扫描器能检出合成凭据（结构扫描）",
+      "pass": true,
+      "detail": "命中 5 处：env-block:bulk,credential-field,bearer,auth-header,credential-env-pair"
+    },
+    {
+      "name": "扫描器能检出合成凭据（文本扫描）",
+      "pass": true,
+      "detail": "命中 5 处：credential-env-pair,bearer,auth-header,env-block:bulk"
+    },
+    {
+      "name": "清洗剥掉整块 config.env（env-block:bulk 归零）",
+      "pass": true,
+      "detail": "清洗前 1 → 清洗后 0；removedPaths=1"
+    },
+    {
+      "name": "清洗器不做内容脱敏（凭据留在文案里，属既有设计）",
+      "pass": true,
+      "detail": "复扫仍命中 2 处：auth-header,credential-env-pair；redactions 统计=0"
+    },
+    {
+      "name": "fail-closed 闭环：复扫命中 ⇒ 门禁拒绝上传",
+      "pass": true,
+      "detail": "allow=false exit=0；产物安全扫描结果为 failure：扫描未通过或被跳过，禁止上传"
+    },
+    {
+      "name": "对照：内容干净 ⇒ 复扫零命中且门禁放行",
+      "pass": true,
+      "detail": "命中 0；allow=true"
+    },
+    {
+      "name": "暂存产物已落盘",
+      "pass": true,
+      "detail": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\m01c3-s01b-oX2SEg\\stage\\report.sanitized.json (775 字节)"
+    },
+    {
+      "name": "暂存目录清理后不存在",
+      "pass": true,
+      "detail": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\m01c3-s01b-oX2SEg\\stage"
+    },
+    {
+      "name": "`.canary-tmp` 已被 .gitignore 覆盖",
+      "pass": false,
+      "detail": "(空：未被忽略，S-04 未实施)"
+    },
+    {
+      "name": "未运行旧 canary（产物与脚本哈希不变）",
+      "pass": true,
+      "detail": "{\"canaryJson\":\"1f5dace3ede13642d606969c00c28e8080d189164c677b4539cc171f7183ef01\",\"canaryTmpExists\":false,\"canaryScriptSha\":\"63ef9524928664298cbf777b0e4c450732816a625282b7e8aceadcfeae02edfc\"}"
+    }
+  ],
+  "notes": [
+    "`.canary-tmp` 未被忽略 ⇒ 旧 canary 若清理失败，残留会被 `git add -A` 带进提交（S01 的复现路径）。这是 S01-B 的待办，不是本轮可关闭项。"
+  ]
+}

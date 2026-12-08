@@ -1,0 +1,152 @@
+{
+  "id": "M-01b",
+  "title": "【补充】只把 speedShaping 打开（不改 src），看矩阵能否看见曲率自适应",
+  "status": "BIT",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "tests/engine/red-harness.ts",
+      "from": "  return traceLeg(plan(), leg, { fps: 60, geometryPoints: 2, ...options });",
+      "to": "  return traceLeg(plan(), leg, { fps: 60, geometryPoints: 2, speedShaping: 1, ...options });"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "tests/engine/red-harness.ts",
+        "ok": true,
+        "sha256": "86b41d151584a67686137045301efae59a251f31f042863333e18112858bd066"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/probes/M-01b.camera-leg-matrix.report.json",
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 42,
+      "baselinePassed": 2,
+      "baselineFailed": 42,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": {
+        "#1:pass": 42,
+        "#2:pass": 42,
+        "#3:pass": 18,
+        "#4:pass": 25,
+        "#5:pass": 20,
+        "#6:pass": 42,
+        "#7:fail": 42,
+        "#8:pass": 37,
+        "#9:record": 42,
+        "#10:pass": 42,
+        "#11:record": 42,
+        "#12:pending": 42,
+        "#13:deferred": 42,
+        "#14:fail": 41,
+        "#15:fail": 42,
+        "#3:fail": 24,
+        "#4:fail": 17,
+        "#5:fail": 22,
+        "#14:pass": 1,
+        "#8:fail": 5
+      },
+      "tallyDiff": [
+        {
+          "checkId": "#14:fail",
+          "from": 42,
+          "to": 41
+        },
+        {
+          "checkId": "#14:pass",
+          "from": 0,
+          "to": 1
+        },
+        {
+          "checkId": "#4:fail",
+          "from": 22,
+          "to": 17
+        },
+        {
+          "checkId": "#4:pass",
+          "from": 20,
+          "to": 25
+        },
+        {
+          "checkId": "#5:fail",
+          "from": 24,
+          "to": 22
+        },
+        {
+          "checkId": "#5:pass",
+          "from": 18,
+          "to": 20
+        },
+        {
+          "checkId": "#8:fail",
+          "from": 6,
+          "to": 5
+        },
+        {
+          "checkId": "#8:pass",
+          "from": 36,
+          "to": 37
+        }
+      ],
+      "stdoutFile": "M-01b.camera-leg-matrix.stdout.txt"
+    }
+  ],
+  "tallyChanges": [
+    {
+      "checkId": "#14:fail",
+      "from": 42,
+      "to": 41,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#14:pass",
+      "from": 0,
+      "to": 1,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#4:fail",
+      "from": 22,
+      "to": 17,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#4:pass",
+      "from": 20,
+      "to": 25,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#5:fail",
+      "from": 24,
+      "to": 22,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#5:pass",
+      "from": 18,
+      "to": 20,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#8:fail",
+      "from": 6,
+      "to": 5,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#8:pass",
+      "from": 36,
+      "to": 37,
+      "suite": "camera-leg-matrix"
+    }
+  ],
+  "bit": true
+}

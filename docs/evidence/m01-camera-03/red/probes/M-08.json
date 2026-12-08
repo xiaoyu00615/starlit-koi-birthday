@@ -1,0 +1,61 @@
+{
+  "id": "M-08",
+  "title": "isAtNodeArrival 只试正向",
+  "status": "NO_BITE",
+  "noBiteReason": "若不变红，说明反向抵达守卫没有用例（任务 D 未覆盖项）",
+  "patches": [
+    {
+      "file": "src/engine/starfield/StarfieldStage.ts",
+      "from": "    return [false, true].some((backward) => {",
+      "to": "    return [false].some((backward) => {"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/starfield/StarfieldStage.ts",
+        "ok": true,
+        "sha256": "5d6c32f9dfd9dee5f31b6e13936ac70519d30316eb609a9014e2e82845d12056"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/probes/M-08.camera-leg-matrix.report.json",
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 42,
+      "baselinePassed": 2,
+      "baselineFailed": 42,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": {
+        "#1:pass": 42,
+        "#2:pass": 42,
+        "#3:pass": 18,
+        "#4:pass": 20,
+        "#5:pass": 18,
+        "#6:pass": 42,
+        "#7:fail": 42,
+        "#8:pass": 36,
+        "#9:record": 42,
+        "#10:pass": 42,
+        "#11:record": 42,
+        "#12:pending": 42,
+        "#13:deferred": 42,
+        "#14:fail": 42,
+        "#15:fail": 42,
+        "#3:fail": 24,
+        "#4:fail": 22,
+        "#5:fail": 24,
+        "#8:fail": 6
+      },
+      "tallyDiff": [],
+      "stdoutFile": "M-08.camera-leg-matrix.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": false
+}

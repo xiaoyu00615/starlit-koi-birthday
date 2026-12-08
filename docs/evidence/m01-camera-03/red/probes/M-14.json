@@ -1,0 +1,61 @@
+{
+  "id": "M-14",
+  "title": "splitLegAtNodes 忽略 via（中途停靠点不切段）",
+  "status": "NO_BITE",
+  "noBiteReason": "若不变红，说明 via 变体没有用例（任务 D 未覆盖项）",
+  "patches": [
+    {
+      "file": "src/engine/orbit/OrbitPlan.ts",
+      "from": "    if (stance.u > low + 1e-6 && stance.u < high - 1e-6) {",
+      "to": "    if (false && stance.u > low + 1e-6 && stance.u < high - 1e-6) {"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/orbit/OrbitPlan.ts",
+        "ok": true,
+        "sha256": "7645f66fdd788e10adeabde928a4409838f197017a938ad72bed68611d867b89"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/probes/M-14.camera-leg-matrix.report.json",
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 42,
+      "baselinePassed": 2,
+      "baselineFailed": 42,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": {
+        "#1:pass": 42,
+        "#2:pass": 42,
+        "#3:pass": 18,
+        "#4:pass": 20,
+        "#5:pass": 18,
+        "#6:pass": 42,
+        "#7:fail": 42,
+        "#8:pass": 36,
+        "#9:record": 42,
+        "#10:pass": 42,
+        "#11:record": 42,
+        "#12:pending": 42,
+        "#13:deferred": 42,
+        "#14:fail": 42,
+        "#15:fail": 42,
+        "#3:fail": 24,
+        "#4:fail": 22,
+        "#5:fail": 24,
+        "#8:fail": 6
+      },
+      "tallyDiff": [],
+      "stdoutFile": "M-14.camera-leg-matrix.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": false
+}

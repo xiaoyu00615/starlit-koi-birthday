@@ -1,0 +1,29 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-runtime-states.test.ts > D 运行期状态机 > 暂停：位姿与进度完全冻结；恢复后从同一帧继续（不跳）
+[M01C3-PAUSE]{"progressBefore":0.1633957576125251,"step":0.004174621090647737,"frozen":true}
+
+stdout | tests/engine/camera-runtime-states.test.ts > D 运行期状态机 > 恢复后不得回退进度：进度单调不减
+[M01C3-PAUSE2]{"regressions":0,"finalProgress":0.2083333333333332}
+
+stdout | tests/engine/camera-runtime-states.test.ts > D 运行期状态机 > 异常步长：NaN / 负数 / 超大 dt 都不产生 NaN 位姿，且被夹到 0.1 s
+[M01C3-DT]["dt=NaN: Δprogress=0.000000","dt=-1: Δprogress=0.000000","dt=1000000000: Δprogress=0.012500","dt=0: Δprogress=0.000000","dt=0.05: Δprogress=0.006250"]
+
+stdout | tests/engine/camera-runtime-states.test.ts > D 运行期状态机 > 改道：切换目标后第一帧不许瞬移（位移与常规帧同量级）
+[M01C3-REDIRECT]{"maxStepBefore":0.112,"jump":0}
+
+stdout | tests/engine/camera-runtime-states.test.ts > D 运行期状态机 > 改道后时长与窗口按**新航段**重算，不沿用旧段的
+[M01C3-REDIRECT2]{"oldDuration":3.0601,"newDuration":3.75}
+
+ ✓ tests/engine/camera-runtime-states.test.ts (5 tests) 29ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  01:32:52
+   Duration  1.49s (environment 72%, setup 16%, import 5%, transform 4%, tests 2%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/red/raw/camera-runtime-states.report.json
+
+---STDERR---
+

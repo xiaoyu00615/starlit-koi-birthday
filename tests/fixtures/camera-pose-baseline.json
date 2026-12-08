@@ -1,0 +1,259 @@
+{
+  "note": "基线（e934103）上、未加量测接线时 42 条有向航段的位姿指纹。由 tests/engine/__capture.test.ts 生成，只捕获求解器输入（t/raw/position/lookTarget），不捕获朝向——朝向由这些输入唯一决定。",
+  "baselineSha": "e93410365bb8326e08c056e3633efae5a04ba8c0",
+  "fps": 60,
+  "legs": [
+    {
+      "id": "L01",
+      "pair": "departure→encounter",
+      "frames": 162,
+      "signature": "4c584ea7"
+    },
+    {
+      "id": "L02",
+      "pair": "departure→eternity",
+      "frames": 476,
+      "signature": "63863664"
+    },
+    {
+      "id": "L03",
+      "pair": "departure→wish",
+      "frames": 406,
+      "signature": "4492d56a"
+    },
+    {
+      "id": "L04",
+      "pair": "departure→fortune",
+      "frames": 481,
+      "signature": "37c6bf93"
+    },
+    {
+      "id": "L05",
+      "pair": "departure→courage",
+      "frames": 481,
+      "signature": "9c03a922"
+    },
+    {
+      "id": "L06",
+      "pair": "departure→guardian",
+      "frames": 481,
+      "signature": "b75bbad7"
+    },
+    {
+      "id": "L07",
+      "pair": "encounter→departure",
+      "frames": 226,
+      "signature": "6195146b"
+    },
+    {
+      "id": "L08",
+      "pair": "encounter→eternity",
+      "frames": 205,
+      "signature": "5a91dd95"
+    },
+    {
+      "id": "L09",
+      "pair": "encounter→wish",
+      "frames": 228,
+      "signature": "ad0eb108"
+    },
+    {
+      "id": "L10",
+      "pair": "encounter→fortune",
+      "frames": 481,
+      "signature": "d251a4c2"
+    },
+    {
+      "id": "L11",
+      "pair": "encounter→courage",
+      "frames": 481,
+      "signature": "6330f29e"
+    },
+    {
+      "id": "L12",
+      "pair": "encounter→guardian",
+      "frames": 481,
+      "signature": "e9866a6a"
+    },
+    {
+      "id": "L13",
+      "pair": "eternity→departure",
+      "frames": 359,
+      "signature": "aceb78e9"
+    },
+    {
+      "id": "L14",
+      "pair": "eternity→encounter",
+      "frames": 280,
+      "signature": "0bc02354"
+    },
+    {
+      "id": "L15",
+      "pair": "eternity→wish",
+      "frames": 222,
+      "signature": "f6eea0da"
+    },
+    {
+      "id": "L16",
+      "pair": "eternity→fortune",
+      "frames": 481,
+      "signature": "1813f219"
+    },
+    {
+      "id": "L17",
+      "pair": "eternity→courage",
+      "frames": 481,
+      "signature": "21732770"
+    },
+    {
+      "id": "L18",
+      "pair": "eternity→guardian",
+      "frames": 481,
+      "signature": "7549ed72"
+    },
+    {
+      "id": "L19",
+      "pair": "wish→departure",
+      "frames": 437,
+      "signature": "2d8dd621"
+    },
+    {
+      "id": "L20",
+      "pair": "wish→encounter",
+      "frames": 481,
+      "signature": "2ee98379"
+    },
+    {
+      "id": "L21",
+      "pair": "wish→eternity",
+      "frames": 226,
+      "signature": "d6ae14da"
+    },
+    {
+      "id": "L22",
+      "pair": "wish→fortune",
+      "frames": 177,
+      "signature": "15a41971"
+    },
+    {
+      "id": "L23",
+      "pair": "wish→courage",
+      "frames": 481,
+      "signature": "2f3486f7"
+    },
+    {
+      "id": "L24",
+      "pair": "wish→guardian",
+      "frames": 481,
+      "signature": "8eb6c19d"
+    },
+    {
+      "id": "L25",
+      "pair": "fortune→departure",
+      "frames": 481,
+      "signature": "73cfa287"
+    },
+    {
+      "id": "L26",
+      "pair": "fortune→encounter",
+      "frames": 481,
+      "signature": "f5c517e4"
+    },
+    {
+      "id": "L27",
+      "pair": "fortune→eternity",
+      "frames": 481,
+      "signature": "c0732955"
+    },
+    {
+      "id": "L28",
+      "pair": "fortune→wish",
+      "frames": 325,
+      "signature": "af09a73c"
+    },
+    {
+      "id": "L29",
+      "pair": "fortune→courage",
+      "frames": 226,
+      "signature": "9e6e7460"
+    },
+    {
+      "id": "L30",
+      "pair": "fortune→guardian",
+      "frames": 449,
+      "signature": "a408875d"
+    },
+    {
+      "id": "L31",
+      "pair": "courage→departure",
+      "frames": 481,
+      "signature": "25c4cf9b"
+    },
+    {
+      "id": "L32",
+      "pair": "courage→encounter",
+      "frames": 481,
+      "signature": "9592e1c0"
+    },
+    {
+      "id": "L33",
+      "pair": "courage→eternity",
+      "frames": 481,
+      "signature": "72a5c62d"
+    },
+    {
+      "id": "L34",
+      "pair": "courage→wish",
+      "frames": 481,
+      "signature": "2e3a1652"
+    },
+    {
+      "id": "L35",
+      "pair": "courage→fortune",
+      "frames": 226,
+      "signature": "56cc7eb1"
+    },
+    {
+      "id": "L36",
+      "pair": "courage→guardian",
+      "frames": 96,
+      "signature": "0188f2fc"
+    },
+    {
+      "id": "L37",
+      "pair": "guardian→departure",
+      "frames": 481,
+      "signature": "7152dd66"
+    },
+    {
+      "id": "L38",
+      "pair": "guardian→encounter",
+      "frames": 481,
+      "signature": "fb99f695"
+    },
+    {
+      "id": "L39",
+      "pair": "guardian→eternity",
+      "frames": 481,
+      "signature": "7d63ab14"
+    },
+    {
+      "id": "L40",
+      "pair": "guardian→wish",
+      "frames": 481,
+      "signature": "39769f64"
+    },
+    {
+      "id": "L41",
+      "pair": "guardian→fortune",
+      "frames": 449,
+      "signature": "3d9c0806"
+    },
+    {
+      "id": "L42",
+      "pair": "guardian→courage",
+      "frames": 230,
+      "signature": "7e731a7b"
+    }
+  ]
+}

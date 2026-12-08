@@ -1,0 +1,756 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+ ❯ tests/engine/camera-measurement-parity.test.ts (44 tests | 43 failed) 597ms
+   ❯ B 量测接线的行为中性（位姿序列对照） (44)
+     ✓ 42 条航段的帧数与基线一致 3ms
+     × L01 departure→encounter 位姿指纹与基线逐位相同 38ms
+     × L02 departure→eternity 位姿指纹与基线逐位相同 27ms
+     × L03 departure→wish 位姿指纹与基线逐位相同 22ms
+     × L04 departure→fortune 位姿指纹与基线逐位相同 19ms
+     × L05 departure→courage 位姿指纹与基线逐位相同 18ms
+     × L06 departure→guardian 位姿指纹与基线逐位相同 19ms
+     × L07 encounter→departure 位姿指纹与基线逐位相同 10ms
+     × L08 encounter→eternity 位姿指纹与基线逐位相同 9ms
+     × L09 encounter→wish 位姿指纹与基线逐位相同 18ms
+     × L10 encounter→fortune 位姿指纹与基线逐位相同 21ms
+     × L11 encounter→courage 位姿指纹与基线逐位相同 16ms
+     × L12 encounter→guardian 位姿指纹与基线逐位相同 13ms
+     × L13 eternity→departure 位姿指纹与基线逐位相同 12ms
+     × L14 eternity→encounter 位姿指纹与基线逐位相同 9ms
+     × L15 eternity→wish 位姿指纹与基线逐位相同 8ms
+     × L16 eternity→fortune 位姿指纹与基线逐位相同 14ms
+     × L17 eternity→courage 位姿指纹与基线逐位相同 17ms
+     × L18 eternity→guardian 位姿指纹与基线逐位相同 17ms
+     × L19 wish→departure 位姿指纹与基线逐位相同 12ms
+     × L20 wish→encounter 位姿指纹与基线逐位相同 12ms
+     × L21 wish→eternity 位姿指纹与基线逐位相同 7ms
+     × L22 wish→fortune 位姿指纹与基线逐位相同 5ms
+     × L23 wish→courage 位姿指纹与基线逐位相同 14ms
+     × L24 wish→guardian 位姿指纹与基线逐位相同 14ms
+     × L25 fortune→departure 位姿指纹与基线逐位相同 13ms
+     × L26 fortune→encounter 位姿指纹与基线逐位相同 14ms
+     × L27 fortune→eternity 位姿指纹与基线逐位相同 14ms
+     × L28 fortune→wish 位姿指纹与基线逐位相同 11ms
+     × L29 fortune→courage 位姿指纹与基线逐位相同 6ms
+     × L30 fortune→guardian 位姿指纹与基线逐位相同 14ms
+     × L31 courage→departure 位姿指纹与基线逐位相同 13ms
+     × L32 courage→encounter 位姿指纹与基线逐位相同 14ms
+     × L33 courage→eternity 位姿指纹与基线逐位相同 12ms
+     × L34 courage→wish 位姿指纹与基线逐位相同 13ms
+     × L35 courage→fortune 位姿指纹与基线逐位相同 8ms
+     × L36 courage→guardian 位姿指纹与基线逐位相同 3ms
+     × L37 guardian→departure 位姿指纹与基线逐位相同 14ms
+     × L38 guardian→encounter 位姿指纹与基线逐位相同 13ms
+     × L39 guardian→eternity 位姿指纹与基线逐位相同 14ms
+     × L40 guardian→wish 位姿指纹与基线逐位相同 14ms
+     × L41 guardian→fortune 位姿指纹与基线逐位相同 13ms
+     × L42 guardian→courage 位姿指纹与基线逐位相同 6ms
+     × 同一段跑两次得到同一指纹（确定性） 12ms
+
+ Test Files  1 failed (1)
+      Tests  43 failed | 1 passed (44)
+   Start at  01:31:26
+   Duration  2.06s (environment 50%, tests 33%, setup 10%, import 4%, transform 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/red/probes/M-11.camera-measurement-parity.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 43 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L01 departure→encounter 位姿指纹与基线逐位相同
+AssertionError: expected '224048f5' to be '4c584ea7' // Object.is equality
+
+Expected: "4c584ea7"
+Received: "224048f5"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L02 departure→eternity 位姿指纹与基线逐位相同
+AssertionError: expected '92c579c2' to be '63863664' // Object.is equality
+
+Expected: "63863664"
+Received: "92c579c2"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L03 departure→wish 位姿指纹与基线逐位相同
+AssertionError: expected 'fae30e4f' to be '4492d56a' // Object.is equality
+
+Expected: "4492d56a"
+Received: "fae30e4f"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L04 departure→fortune 位姿指纹与基线逐位相同
+AssertionError: expected '9305f8d7' to be '37c6bf93' // Object.is equality
+
+Expected: "37c6bf93"
+Received: "9305f8d7"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L05 departure→courage 位姿指纹与基线逐位相同
+AssertionError: expected '88d01685' to be '9c03a922' // Object.is equality
+
+Expected: "9c03a922"
+Received: "88d01685"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L06 departure→guardian 位姿指纹与基线逐位相同
+AssertionError: expected '7ac59127' to be 'b75bbad7' // Object.is equality
+
+Expected: "b75bbad7"
+Received: "7ac59127"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L07 encounter→departure 位姿指纹与基线逐位相同
+AssertionError: expected '64a5a866' to be '6195146b' // Object.is equality
+
+Expected: "6195146b"
+Received: "64a5a866"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L08 encounter→eternity 位姿指纹与基线逐位相同
+AssertionError: expected 'a86144db' to be '5a91dd95' // Object.is equality
+
+Expected: "5a91dd95"
+Received: "a86144db"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L09 encounter→wish 位姿指纹与基线逐位相同
+AssertionError: expected 'c8a4462c' to be 'ad0eb108' // Object.is equality
+
+Expected: "ad0eb108"
+Received: "c8a4462c"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L10 encounter→fortune 位姿指纹与基线逐位相同
+AssertionError: expected 'b55cb6ab' to be 'd251a4c2' // Object.is equality
+
+Expected: "d251a4c2"
+Received: "b55cb6ab"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L11 encounter→courage 位姿指纹与基线逐位相同
+AssertionError: expected '084d9a90' to be '6330f29e' // Object.is equality
+
+Expected: "6330f29e"
+Received: "084d9a90"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L12 encounter→guardian 位姿指纹与基线逐位相同
+AssertionError: expected '5a8476ff' to be 'e9866a6a' // Object.is equality
+
+Expected: "e9866a6a"
+Received: "5a8476ff"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L13 eternity→departure 位姿指纹与基线逐位相同
+AssertionError: expected '86b68641' to be 'aceb78e9' // Object.is equality
+
+Expected: "aceb78e9"
+Received: "86b68641"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L14 eternity→encounter 位姿指纹与基线逐位相同
+AssertionError: expected '1dda7c71' to be '0bc02354' // Object.is equality
+
+Expected: "0bc02354"
+Received: "1dda7c71"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L15 eternity→wish 位姿指纹与基线逐位相同
+AssertionError: expected '53a3aff2' to be 'f6eea0da' // Object.is equality
+
+Expected: "f6eea0da"
+Received: "53a3aff2"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L16 eternity→fortune 位姿指纹与基线逐位相同
+AssertionError: expected '3f497ccb' to be '1813f219' // Object.is equality
+
+Expected: "1813f219"
+Received: "3f497ccb"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L17 eternity→courage 位姿指纹与基线逐位相同
+AssertionError: expected '0e532de3' to be '21732770' // Object.is equality
+
+Expected: "21732770"
+Received: "0e532de3"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L18 eternity→guardian 位姿指纹与基线逐位相同
+AssertionError: expected 'c4ea4d2f' to be '7549ed72' // Object.is equality
+
+Expected: "7549ed72"
+Received: "c4ea4d2f"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L19 wish→departure 位姿指纹与基线逐位相同
+AssertionError: expected 'aff319fc' to be '2d8dd621' // Object.is equality
+
+Expected: "2d8dd621"
+Received: "aff319fc"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L20 wish→encounter 位姿指纹与基线逐位相同
+AssertionError: expected '5f2f27fa' to be '2ee98379' // Object.is equality
+
+Expected: "2ee98379"
+Received: "5f2f27fa"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L21 wish→eternity 位姿指纹与基线逐位相同
+AssertionError: expected '6262f45a' to be 'd6ae14da' // Object.is equality
+
+Expected: "d6ae14da"
+Received: "6262f45a"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L22 wish→fortune 位姿指纹与基线逐位相同
+AssertionError: expected '93943377' to be '15a41971' // Object.is equality
+
+Expected: "15a41971"
+Received: "93943377"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L23 wish→courage 位姿指纹与基线逐位相同
+AssertionError: expected '52b99137' to be '2f3486f7' // Object.is equality
+
+Expected: "2f3486f7"
+Received: "52b99137"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L24 wish→guardian 位姿指纹与基线逐位相同
+AssertionError: expected 'd6f37276' to be '8eb6c19d' // Object.is equality
+
+Expected: "8eb6c19d"
+Received: "d6f37276"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L25 fortune→departure 位姿指纹与基线逐位相同
+AssertionError: expected '596bdc21' to be '73cfa287' // Object.is equality
+
+Expected: "73cfa287"
+Received: "596bdc21"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L26 fortune→encounter 位姿指纹与基线逐位相同
+AssertionError: expected '9d80e8a8' to be 'f5c517e4' // Object.is equality
+
+Expected: "f5c517e4"
+Received: "9d80e8a8"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L27 fortune→eternity 位姿指纹与基线逐位相同
+AssertionError: expected 'aa278302' to be 'c0732955' // Object.is equality
+
+Expected: "c0732955"
+Received: "aa278302"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L28 fortune→wish 位姿指纹与基线逐位相同
+AssertionError: expected 'a4807f78' to be 'af09a73c' // Object.is equality
+
+Expected: "af09a73c"
+Received: "a4807f78"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L29 fortune→courage 位姿指纹与基线逐位相同
+AssertionError: expected 'f53ae835' to be '9e6e7460' // Object.is equality
+
+Expected: "9e6e7460"
+Received: "f53ae835"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[29/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L30 fortune→guardian 位姿指纹与基线逐位相同
+AssertionError: expected 'e28f3400' to be 'a408875d' // Object.is equality
+
+Expected: "a408875d"
+Received: "e28f3400"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[30/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L31 courage→departure 位姿指纹与基线逐位相同
+AssertionError: expected 'e4197cce' to be '25c4cf9b' // Object.is equality
+
+Expected: "25c4cf9b"
+Received: "e4197cce"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[31/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L32 courage→encounter 位姿指纹与基线逐位相同
+AssertionError: expected 'c19a3e0f' to be '9592e1c0' // Object.is equality
+
+Expected: "9592e1c0"
+Received: "c19a3e0f"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[32/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L33 courage→eternity 位姿指纹与基线逐位相同
+AssertionError: expected '3270da51' to be '72a5c62d' // Object.is equality
+
+Expected: "72a5c62d"
+Received: "3270da51"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[33/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L34 courage→wish 位姿指纹与基线逐位相同
+AssertionError: expected '08ce0175' to be '2e3a1652' // Object.is equality
+
+Expected: "2e3a1652"
+Received: "08ce0175"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[34/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L35 courage→fortune 位姿指纹与基线逐位相同
+AssertionError: expected '5c2137c9' to be '56cc7eb1' // Object.is equality
+
+Expected: "56cc7eb1"
+Received: "5c2137c9"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[35/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L36 courage→guardian 位姿指纹与基线逐位相同
+AssertionError: expected 'a2388173' to be '0188f2fc' // Object.is equality
+
+Expected: "0188f2fc"
+Received: "a2388173"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[36/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L37 guardian→departure 位姿指纹与基线逐位相同
+AssertionError: expected 'f9b76c21' to be '7152dd66' // Object.is equality
+
+Expected: "7152dd66"
+Received: "f9b76c21"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[37/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L38 guardian→encounter 位姿指纹与基线逐位相同
+AssertionError: expected '12acd715' to be 'fb99f695' // Object.is equality
+
+Expected: "fb99f695"
+Received: "12acd715"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[38/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L39 guardian→eternity 位姿指纹与基线逐位相同
+AssertionError: expected '22d7567c' to be '7d63ab14' // Object.is equality
+
+Expected: "7d63ab14"
+Received: "22d7567c"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[39/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L40 guardian→wish 位姿指纹与基线逐位相同
+AssertionError: expected '954d2077' to be '39769f64' // Object.is equality
+
+Expected: "39769f64"
+Received: "954d2077"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[40/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L41 guardian→fortune 位姿指纹与基线逐位相同
+AssertionError: expected 'eed09730' to be '3d9c0806' // Object.is equality
+
+Expected: "3d9c0806"
+Received: "eed09730"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[41/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > L42 guardian→courage 位姿指纹与基线逐位相同
+AssertionError: expected 'cc926989' to be '7e731a7b' // Object.is equality
+
+Expected: "7e731a7b"
+Received: "cc926989"
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:64:33
+     62|       // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
+     63|       expect(current.frames).toBe(base.frames);
+     64|       expect(current.signature).toBe(base.signature);
+       |                                 ^
+     65|     }, 60_000);
+     66|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[42/43]⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > 同一段跑两次得到同一指纹（确定性）
+AssertionError: expected { frames: 162, signature: '4ed95e46' } to deeply equal { frames: 162, signature: 'ddc0260f' }
+
+- Expected
++ Received
+
+  {
+    "frames": 162,
+-   "signature": "ddc0260f",
++   "signature": "4ed95e46",
+  }
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:71:20
+     69|     const first = signatureOf(specs[0]!);
+     70|     const second = signatureOf(specs[0]!);
+     71|     expect(second).toEqual(first);
+       |                    ^
+     72|   }, 60_000);
+     73| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[43/43]⎯
+
+

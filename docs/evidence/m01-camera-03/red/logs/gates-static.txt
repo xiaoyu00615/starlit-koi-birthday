@@ -1,0 +1,22 @@
+=== SHA ===
+e93410365bb8326e08c056e3633efae5a04ba8c0
+=== TYPECHECK ===
+
+> memoria-web@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit
+
+TYPECHECK_EXIT=0
+=== LINT ===
+
+> memoria-web@0.1.0 lint
+> eslint .
+
+LINT_EXIT=0
+=== EVIDENCE:CHECK ===
+
+> memoria-web@0.1.0 evidence:check
+> node scripts/m01fc-check-evidence.mjs
+
+扫描 70 个文本文件，跳过 84 个二进制/超大文件（docs/evidence, docs/reports）
+证据安全检查通过：未发现整份环境复制块、凭据字段或密钥形态。
+EVIDENCE_EXIT=0

@@ -1,0 +1,155 @@
+=== PLAYWRIGHT ===
+
+> memoria-web@0.1.0 test:e2e
+> playwright test
+
+
+Running 123 tests using 4 workers
+
+  -    1 [chromium] › tests\e2e\camera-acceptance.spec.ts:139:1 › samples 01-entry
+  -    2 [chromium] › tests\e2e\camera-acceptance.spec.ts:153:3 › samples 02-departure-encounter
+  -    3 [chromium] › tests\e2e\camera-acceptance.spec.ts:153:3 › samples 03-encounter-eternity
+  -    4 [chromium] › tests\e2e\camera-acceptance.spec.ts:153:3 › samples 04-eternity-wish
+  -    5 [chromium] › tests\e2e\camera-acceptance.spec.ts:153:3 › samples 05-wish-fortune
+  -    6 [chromium] › tests\e2e\camera-acceptance.spec.ts:153:3 › samples 06-fortune-courage
+  -    7 [chromium] › tests\e2e\camera-acceptance.spec.ts:153:3 › samples 07-courage-guardian
+  -    8 [chromium] › tests\e2e\camera-acceptance.spec.ts:165:1 › samples 08-reverse-guardian-wish
+  -    9 [chromium] › tests\e2e\camera-acceptance.spec.ts:176:1 › samples 09-pause-redirect
+  -   10 [chromium] › tests\e2e\camera-acceptance.spec.ts:200:1 › samples 10-pause-resume
+  -   11 [chromium] › tests\e2e\camera-footage.spec.ts:134:3 › shot 01-entry — 入场：首页全景机位 → 启程星
+  -   12 [chromium] › tests\e2e\camera-footage.spec.ts:134:3 › shot 02-departure-encounter — 启程 → 相遇
+  -   13 [chromium] › tests\e2e\camera-footage.spec.ts:134:3 › shot 03-encounter-eternity — 相遇 → 永恒
+  -   14 [chromium] › tests\e2e\camera-footage.spec.ts:134:3 › shot 04-eternity-wish — 永恒 → 愿望
+  -   15 [chromium] › tests\e2e\camera-footage.spec.ts:134:3 › shot 05-wish-fortune — 愿望 → 幸运
+  -   16 [chromium] › tests\e2e\camera-footage.spec.ts:134:3 › shot 06-fortune-courage — 幸运 → 勇气
+  -   17 [chromium] › tests\e2e\camera-footage.spec.ts:134:3 › shot 07-courage-guardian — 勇气 → 守护
+  -   18 [chromium] › tests\e2e\camera-footage.spec.ts:134:3 › shot 08-reverse-guardian-wish — 反向：守护 → 愿望
+  -   19 [chromium] › tests\e2e\camera-footage.spec.ts:134:3 › shot 09-pause-redirect — 中途：暂停 → 改道 → 抵达
+  -   20 [chromium] › tests\e2e\camera-footage.spec.ts:134:3 › shot 10-pause-resume — 暂停与恢复
+  ok  21 [chromium] › tests\e2e\camera-lab.spec.ts:141:3 › Camera Lab：开发模式工作台 › 面板挂载、参数齐全，读数与叠加层都在跑 (14.3s)
+  ok  23 [chromium] › tests\e2e\camera-lab.spec.ts:187:3 › Camera Lab：开发模式工作台 › 关掉调试叠加后叠加层真的清空 (15.6s)
+  ok  22 [chromium] › tests\e2e\camera-lab.spec.ts:200:3 › Camera Lab：开发模式工作台 › 单个开关只摘掉自己那条分支 (16.0s)
+  ok  25 [chromium] › tests\e2e\camera-lab.spec.ts:217:3 › Camera Lab：开发模式工作台 › 导入非法 JSON：显示拒绝原因，参数一项都不改 (11.7s)
+  ok  24 [chromium] › tests\e2e\camera-lab.spec.ts:156:3 › Camera Lab：开发模式工作台 › 拖滑块不改当前位姿：参数只影响后续帧，不瞬移 (26.8s)
+  ok  26 [chromium] › tests\e2e\camera-lab.spec.ts:234:3 › Camera Lab：开发模式工作台 › 几何参数提示刷新后生效，刷新后确实生效 (23.6s)
+  ok  27 [chromium] › tests\e2e\camera-lab.spec.ts:264:3 › Camera Lab：开发模式工作台 › 工作台参数只落在自己的键里，不动用户旅程存档 (23.4s)
+  ok  30 [chromium] › tests\e2e\camera-reverse.spec.ts:251:3 › M01-CAMERA-02：确定性重置 › 清除旅程存档只清旅程：路线、种子、镜头参数都不动 (13.3s)
+  ok  31 [chromium] › tests\e2e\camera-reverse.spec.ts:278:3 › M01-CAMERA-02：确定性重置 › 固定种子重启给出同一条路线，随机路线给出另一条 (14.8s)
+[08 方案 A] {
+  frames: 83,
+  duration: 20.86690000000596,
+  cruisePeak: 23.17332601476429,
+  cruiseMean: 11.874301787694952,
+  sustainedOver40: 0,
+  allPeak: 168.43730256957542,
+  cruiseMaxAngular: 95.11099399172224,
+  arrivalSnap: 0.5229292314963785
+}
+[08 现状] {
+  frames: 88,
+  duration: 21.99489999999106,
+  cruisePeak: 126.47962243387471,
+  cruiseMean: 46.66105012997852,
+  sustainedOver40: 2.9119000000059607,
+  allPeak: 168.43747561260622,
+  cruiseMaxAngular: 95.11099399173924,
+  arrivalSnap: 0.37154886792428987
+}
+  ok  32 [chromium] › tests\e2e\home-viewport.spec.ts:17:5 › 首页视口验收 › desktop-1440x900 首页不产生垂直滚动 (5.3s)
+  ok  28 [chromium] › tests\e2e\camera-reverse.spec.ts:210:3 › M01-CAMERA-02：反向穿越的真实浏览器指标 › 08 反向：现状（等速）在巡航段明显跟丢，热弯处前视误差过百 (31.9s)
+  ok  29 [chromium] › tests\e2e\camera-reverse.spec.ts:227:3 › M01-CAMERA-02：反向穿越的真实浏览器指标 › 08 反向：打开曲率自适应速度后，三项判据在浏览器里全部达标 (31.3s)
+  ok  33 [chromium] › tests\e2e\home-viewport.spec.ts:17:5 › 首页视口验收 › laptop-1280x800 首页不产生垂直滚动 (4.0s)
+  ok  35 [chromium] › tests\e2e\home-viewport.spec.ts:17:5 › 首页视口验收 › phone-320x700 首页不产生垂直滚动 (2.0s)
+  ok  34 [chromium] › tests\e2e\home-viewport.spec.ts:17:5 › 首页视口验收 › phone-390x844 首页不产生垂直滚动 (2.4s)
+  ok  39 [chromium] › tests\e2e\journey-controls.spec.ts:233:3 › F03 暂停与恢复 › 连点暂停 / 继续不会丢进度，也不会跳段 (22.6s)
+  ok  38 [chromium] › tests\e2e\journey-controls.spec.ts:202:3 › F03 暂停与恢复 › 飞行中暂停：镜头与进度一起冻住，恢复后继续飞完 (23.2s)
+  ok  36 [chromium] › tests\e2e\journey-controls.spec.ts:173:3 › F01 自由探索不会提前完成 › 首颗星之后直接去路线最后一颗：进度是 02 / 07，且没有完成界面 (35.4s)
+  ok  40 [chromium] › tests\e2e\journey-controls.spec.ts:278:3 › F03 暂停与恢复 › 跳过旅程：明确显示跳过，不制造七颗全亮的记录 (12.0s)
+  ok  42 [chromium] › tests\e2e\journey-controls.spec.ts:338:3 › P1 点亮动画期间暂停 › WebGL 降级模式下，抵达窗口同样可以被暂停冻住 (10.6s)
+  ok  41 [chromium] › tests\e2e\journey-controls.spec.ts:295:3 › P1 点亮动画期间暂停 › 点亮中暂停：不提前揭晓，恢复后恰好揭晓一次，第二颗照常抵达 (22.9s)
+  ok  37 [chromium] › tests\e2e\journey-controls.spec.ts:187:3 › F01 自由探索不会提前完成 › 自由探索之后继续探索，去的是第一个还没点亮的星 (55.7s)
+  ok  43 [chromium] › tests\e2e\journey-controls.spec.ts:391:3 › F05 星点交互不依赖悬停 › 没有 pointermove 的合成点击也能命中星点（手机轻触场景） (19.1s)
+  ok  44 [chromium] › tests\e2e\journey-controls.spec.ts:433:3 › F05 星点交互不依赖悬停 › 点击空白处不会触发任何跳转 (11.4s)
+  ok  47 [chromium] › tests\e2e\journey-controls.spec.ts:522:3 › F06 生命周期 › 首页与旅程共享同一个场景实例（不重建画布） (8.1s)
+  ok  48 [chromium] › tests\e2e\journey-controls.spec.ts:1069:3 › P1-A 降级模式的首跳：UI 就绪之前不消耗预算 › 第一跳就能暂停：按住 1.5 秒不揭晓，恢复后恰好抵达一次，第二跳正常 (14.7s)
+  ok  45 [chromium] › tests\e2e\journey-controls.spec.ts:456:3 › F05 星点交互不依赖悬停 › 只用键盘也能通过星图目录完成探索 (32.1s)
+  ok  50 [chromium] › tests\e2e\journey-controls.spec.ts:1229:3 › P1-B 首次入场中途改道 › 入场途中直接点星点改道：同样从当前位置出发，不瞬移 (16.1s)
+  ok  51 [chromium] › tests\e2e\journey-controls.spec.ts:1320:3 › F01 已经在停靠位上时，不允许出现「第二次抵达」 › 再次请求同一颗已抵达的星：不重播揭晓、镜头不动、进度不涨 (12.7s)
+  ok  49 [chromium] › tests\e2e\journey-controls.spec.ts:1146:3 › P1-B 首次入场中途改道 › 入场 32% 暂停后从星图改选第二颗：沿新引导线飞过去，不先到第一颗 (29.8s)
+  ok  52 [chromium] › tests\e2e\journey-controls.spec.ts:1454:3 › E01 慢加载：就绪信号晚于预算，时钟也必须等它 › 就绪延迟 1.4 秒：就绪前不抵达、按住 1.5 秒不揭晓、恢复后仍剩整段预算 (14.2s)
+  ok  46 [chromium] › tests\e2e\journey-controls.spec.ts:473:3 › F06 生命周期 › 十次进出不累积画布，也不留下多余的动画循环 (51.6s)
+  ok  55 [chromium] › tests\e2e\journey.spec.ts:66:3 › 首页：星域入口 › 主标题、副标题与主按钮齐备，星光画布已挂载 (5.7s)
+  ok  57 [chromium] › tests\e2e\journey.spec.ts:92:3 › 首页：星域入口 › 页面加载到可交互期间没有控制台错误 (4.5s)
+  ok  56 [chromium] › tests\e2e\journey.spec.ts:79:3 › 首页：星域入口 › 桌面视口没有纵向滚动，星光就是整个画面 (5.8s)
+  ok  54 [chromium] › tests\e2e\journey-controls.spec.ts:1647:3 › M01 验收：星域上下文丢失 › 上下文丢失后给出提示、不丢进度，点「重新点亮星域」能重建并继续旅程 (21.0s)
+  ok  53 [chromium] › tests\e2e\journey-controls.spec.ts:1606:3 › M01 验收：重开旅程 › 跳过后重新开始：进度回到 01 / 07，旧访问记录不残留 (30.6s)
+  ok  59 [chromium] › tests\e2e\journey.spec.ts:123:3 › 开启仪式与第一颗星 › 第一颗星给出的祝福是注册表里的真实文案，不是占位文本 (13.0s)
+  ok  58 [chromium] › tests\e2e\journey.spec.ts:108:3 › 开启仪式与第一颗星 › 点击开始探索后进入旅程，镜头抵达启程星才出现文字 (13.7s)
+  ok  60 [chromium] › tests\e2e\journey.spec.ts:133:3 › 开启仪式与第一颗星 › 直接访问 /journey 会自动从启程星开始（刷新也能继续） (15.8s)
+  ok  64 [chromium] › tests\e2e\journey.spec.ts:179:3 › 自由探索：星图与重复访问 › 星图目录列出全部七颗星，并标记已点亮状态 (15.8s)
+  ok  62 [chromium] › tests\e2e\journey.spec.ts:153:3 › 继续探索：从当前位置前往下一颗 › 点继续探索会前往第二颗星，进度前进且换一条祝福 (22.7s)
+  ok  61 [chromium] › tests\e2e\journey.spec.ts:140:3 › 开启仪式与第一颗星 › 刷新 /journey 后进度与揭晓面板都保留 (29.3s)
+  ok  63 [chromium] › tests\e2e\journey.spec.ts:168:3 › 继续探索：从当前位置前往下一颗 › 第二次继续不会回到起点：镜头在新的节点停住 (35.6s)
+  ok  67 [chromium] › tests\e2e\journey.spec.ts:229:3 › 自由探索：星图与重复访问 › 自由探索按钮直接打开星图，且回到星图不丢进度 (26.4s)
+  ok  65 [chromium] › tests\e2e\journey.spec.ts:204:3 › 自由探索：星图与重复访问 › 从星图点另一颗星会改道前往并抵达 (33.7s)
+  ok  66 [chromium] › tests\e2e\journey.spec.ts:214:3 › 自由探索：星图与重复访问 › 重复访问已点亮的星：进度不回退，祝福文案不变 (37.8s)
+  ok  69 [chromium] › tests\e2e\journey.spec.ts:273:3 › 导航与前进后退 › 首页 ↔ 旅程往返，返回首页后星域仍在 (12.9s)
+  ok  70 [chromium] › tests\e2e\journey.spec.ts:288:3 › 手机端 › 390×844 触摸完成一段旅程，且没有横向溢出 (14.1s)
+  ok  71 [chromium] › tests\e2e\journey.spec.ts:313:3 › 手机端 › 320×700 小屏揭晓面板完整可读，按钮可点 (9.8s)
+  ok  73 [chromium] › tests\e2e\journey.spec.ts:335:3 › 降级路径 › WebGL 不可用时给出降级提示，而不是白屏，且旅程仍能推进 (8.3s)
+  ok  74 [chromium] › tests\e2e\journey.spec.ts:364:3 › 降级路径 › 系统开启减少动效时仍能完成旅程 (10.7s)
+  ok  72 [chromium] › tests\e2e\journey.spec.ts:325:3 › 降级路径 › 没有环境音乐素材时不出现音乐控件，也不报错 (14.7s)
+  ok  75 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › desktop-1440 / 无横向溢出 (8.2s)
+  ok  77 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › desktop-1440 /entry 无横向溢出 (4.1s)
+  ok  76 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › desktop-1440 /journey 无横向溢出 (5.9s)
+  ok  78 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › desktop-1440 /login 无横向溢出 (4.3s)
+  ok  79 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › desktop-1440 /register 无横向溢出 (4.8s)
+  ok  80 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › desktop-1440 /app 无横向溢出 (3.4s)
+  ok  81 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › desktop-1440 /explore 无横向溢出 (3.4s)
+  ok  82 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › desktop-1440 /gift/STAR-0421 无横向溢出 (3.2s)
+  ok  83 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › desktop-1440 /missing-page 无横向溢出 (3.5s)
+  ok  84 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › laptop-1280 / 无横向溢出 (3.7s)
+  ok  85 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › laptop-1280 /journey 无横向溢出 (3.0s)
+  ok  86 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › laptop-1280 /entry 无横向溢出 (3.7s)
+  ok  87 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › laptop-1280 /login 无横向溢出 (2.8s)
+  ok  88 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › laptop-1280 /register 无横向溢出 (3.2s)
+  ok  89 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › laptop-1280 /app 无横向溢出 (2.7s)
+  ok  90 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › laptop-1280 /explore 无横向溢出 (3.2s)
+  ok  91 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › laptop-1280 /gift/STAR-0421 无横向溢出 (2.8s)
+  ok  92 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › laptop-1280 /missing-page 无横向溢出 (3.0s)
+  ok  93 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-390 / 无横向溢出 (2.0s)
+  ok  94 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-390 /journey 无横向溢出 (2.4s)
+  ok  95 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-390 /entry 无横向溢出 (2.4s)
+  ok  96 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-390 /login 无横向溢出 (2.1s)
+  ok  97 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-390 /register 无横向溢出 (2.3s)
+  ok  98 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-390 /app 无横向溢出 (2.0s)
+  ok  68 [chromium] › tests\e2e\journey.spec.ts:244:3 › 走完七颗星 › 七颗全部点亮后出现完成界面，并可进入银河入口 (1.2m)
+  ok  99 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-390 /explore 无横向溢出 (2.3s)
+  ok 100 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-390 /gift/STAR-0421 无横向溢出 (2.0s)
+  ok 101 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-390 /missing-page 无横向溢出 (1.6s)
+  ok 102 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-320 / 无横向溢出 (1.9s)
+  ok 103 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-320 /journey 无横向溢出 (1.8s)
+  ok 104 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-320 /entry 无横向溢出 (2.1s)
+  ok 105 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-320 /login 无横向溢出 (2.3s)
+  ok 107 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-320 /app 无横向溢出 (2.0s)
+  ok 106 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-320 /register 无横向溢出 (2.1s)
+  ok 108 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-320 /explore 无横向溢出 (2.4s)
+  ok 109 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-320 /gift/STAR-0421 无横向溢出 (2.3s)
+  ok 110 [chromium] › tests\e2e\responsive.spec.ts:15:7 › 响应式检查 › phone-320 /missing-page 无横向溢出 (2.2s)
+  ok 111 [chromium] › tests\e2e\routes.spec.ts:16:5 › 路由骨架 › 直接访问 / (3.1s)
+  ok 112 [chromium] › tests\e2e\routes.spec.ts:16:5 › 路由骨架 › 直接访问 /journey (2.9s)
+  ok 113 [chromium] › tests\e2e\routes.spec.ts:16:5 › 路由骨架 › 直接访问 /entry (2.6s)
+  ok 114 [chromium] › tests\e2e\routes.spec.ts:16:5 › 路由骨架 › 直接访问 /login (2.6s)
+  ok 115 [chromium] › tests\e2e\routes.spec.ts:16:5 › 路由骨架 › 直接访问 /register (2.3s)
+  ok 116 [chromium] › tests\e2e\routes.spec.ts:16:5 › 路由骨架 › 直接访问 /app (2.1s)
+  ok 117 [chromium] › tests\e2e\routes.spec.ts:16:5 › 路由骨架 › 直接访问 /explore (2.2s)
+  ok 118 [chromium] › tests\e2e\routes.spec.ts:16:5 › 路由骨架 › 直接访问 /gift/STAR-0421 (2.3s)
+  -  122 [chromium] › tests\e2e\camera-reverse-footage.spec.ts:98:3 › 反向 08 对照录像 — 现状：等速缓动（急弯降速关闭）
+  -  123 [chromium] › tests\e2e\camera-reverse-footage.spec.ts:98:3 › 反向 08 对照录像 — 方案 A：曲率自适应速度（增益 4.5）
+  ok 119 [chromium] › tests\e2e\routes.spec.ts:25:3 › 路由骨架 › 未知路径显示 404 而不是白屏 (2.1s)
+  ok 121 [chromium] › tests\e2e\routes.spec.ts:40:3 › 路由骨架 › 浏览器前进 / 返回可用 (2.3s)
+  ok 120 [chromium] › tests\e2e\routes.spec.ts:32:3 › 路由骨架 › 深层路由刷新后不丢失 (3.0s)
+
+  22 skipped
+  101 passed (5.3m)
+E2E_EXIT=0

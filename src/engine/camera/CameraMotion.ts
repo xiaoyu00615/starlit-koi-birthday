@@ -13,7 +13,7 @@ import {
   positionProgress,
   type SpeedProfile,
 } from './CameraSpeedProfile';
-import { CameraOrientationSolver } from './CameraOrientation';
+import { CameraOrientationSolver, type OrientationProbe } from './CameraOrientation';
 import {
   angleBetweenQuaternions,
   basisQuaternion,
@@ -351,6 +351,17 @@ export class CameraMotion {
    */
   get arrivalSnapAngle(): number {
     return this.arrivalSnap;
+  }
+
+  /**
+   * 求解器的只读量测快照（RED 阶段新增）：`demand` / `limited` / `aligned`
+   * 三个四元数与三个角度，回答「限速截掉了多少、⑥ 之前还剩多少」。
+   *
+   * 为什么不能由调用方自己算：`solve` 的 ⑥ 会覆盖输出，`arrivalSnapAngle`
+   * 因此在结构上恒等于 0（同一对象复制）。残差必须在 ⑥ **之前**取。
+   */
+  get orientationProbe(): OrientationProbe {
+    return this.orientation.probe;
   }
 
   /**

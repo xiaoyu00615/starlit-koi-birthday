@@ -1,0 +1,61 @@
+{
+  "id": "M-09",
+  "title": "requiredRateAt 用全局 t（时间基准错位）",
+  "status": "NO_BITE",
+  "noBiteReason": "若不变红，说明该字段只是 record（#11），不承担判据",
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraLegTrace.ts",
+      "from": "  const before = idealLookDirection(sampler, leg, tuning, duration, t, profile);\n  const after = idealLookDirection(sampler, leg, tuning, duration, t + demandStep, profile);",
+      "to": "  const before = idealLookDirection(sampler, leg, tuning, duration, t / Math.max(1e-6, duration), profile);\n  const after = idealLookDirection(sampler, leg, tuning, duration, (t + demandStep) / Math.max(1e-6, duration), profile);"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraLegTrace.ts",
+        "ok": true,
+        "sha256": "dc55019ee8fc57a3b93efb7ec203df6e72e9efced2c45d7fa17e4eff92ecdbe4"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/probes/M-09.camera-leg-matrix.report.json",
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 42,
+      "baselinePassed": 2,
+      "baselineFailed": 42,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": {
+        "#1:pass": 42,
+        "#2:pass": 42,
+        "#3:pass": 18,
+        "#4:pass": 20,
+        "#5:pass": 18,
+        "#6:pass": 42,
+        "#7:fail": 42,
+        "#8:pass": 36,
+        "#9:record": 42,
+        "#10:pass": 42,
+        "#11:record": 42,
+        "#12:pending": 42,
+        "#13:deferred": 42,
+        "#14:fail": 42,
+        "#15:fail": 42,
+        "#3:fail": 24,
+        "#4:fail": 22,
+        "#5:fail": 24,
+        "#8:fail": 6
+      },
+      "tallyDiff": [],
+      "stdoutFile": "M-09.camera-leg-matrix.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": false
+}

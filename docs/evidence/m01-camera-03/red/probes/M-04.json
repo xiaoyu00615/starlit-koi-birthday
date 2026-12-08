@@ -1,0 +1,99 @@
+{
+  "id": "M-04",
+  "title": "ceiling 退回死代码写法",
+  "status": "BIT",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotion.ts",
+      "from": "    const ceiling = Math.min(base * TURN_DURATION_FACTOR, MAX_TURN_DURATION);",
+      "to": "    const ceiling = Math.max(base * TURN_DURATION_FACTOR, Math.min(base, MAX_TURN_DURATION));"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotion.ts",
+        "ok": true,
+        "sha256": "7b3cade88e7138bc375db2a0ace35ce01f3865cdcd529f6d507f984489c5e4ab"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/probes/M-04.camera-leg-matrix.report.json",
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 42,
+      "baselinePassed": 2,
+      "baselineFailed": 42,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": {
+        "#1:pass": 42,
+        "#2:pass": 42,
+        "#3:pass": 18,
+        "#4:pass": 20,
+        "#5:pass": 18,
+        "#6:pass": 42,
+        "#7:fail": 42,
+        "#8:pass": 38,
+        "#9:record": 42,
+        "#10:pass": 42,
+        "#11:record": 42,
+        "#12:pending": 42,
+        "#13:deferred": 42,
+        "#14:fail": 42,
+        "#15:fail": 42,
+        "#3:fail": 24,
+        "#4:fail": 22,
+        "#5:fail": 24,
+        "#8:fail": 4
+      },
+      "tallyDiff": [
+        {
+          "checkId": "#8:fail",
+          "from": 6,
+          "to": 4
+        },
+        {
+          "checkId": "#8:pass",
+          "from": 36,
+          "to": 38
+        }
+      ],
+      "stdoutFile": "M-04.camera-leg-matrix.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-arrival-contract.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-arrival-contract.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/probes/M-04.camera-arrival-contract.report.json",
+      "exitCode": 0,
+      "passed": 7,
+      "failed": 0,
+      "baselinePassed": 7,
+      "baselineFailed": 0,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-04.camera-arrival-contract.stdout.txt"
+    }
+  ],
+  "tallyChanges": [
+    {
+      "checkId": "#8:fail",
+      "from": 6,
+      "to": 4,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#8:pass",
+      "from": 36,
+      "to": 38,
+      "suite": "camera-leg-matrix"
+    }
+  ],
+  "bit": true
+}

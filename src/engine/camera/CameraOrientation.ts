@@ -3,6 +3,7 @@ import { Quaternion, Vector3 } from 'three';
 import { smoothstep } from '../math/easing';
 import type { OrientationTuning } from './CameraConfig';
 import {
+  angleBetweenQuaternions,
   basisQuaternion,
   dampTowards,
   dampingWeight,
@@ -28,6 +29,40 @@ import {
  *    限速兜住「改道到反向目标」这类瞬时需求。差额由航段时长吸收
  *    （`CameraMotion` 会延长时长并记录原因），不靠末帧硬转。
  */
+
+/**
+ * 求解器的**只读量测快照**（RED 阶段新增，见 `docs/reports/M01-CAMERA-03-RED.md` §3）。
+ *
+ * 为什么必须由求解器自己报：⑥（`out.copy(endQuaternion)`）在 `solve` 内部执行，
+ * 调用方拿到的 `out` 已经是对齐后的结果，因此「⑥ 之前残差多大」在外面**读不到**。
+ * 在外部用「末帧整步转角减一个限速步长」推算是错的（那会把控制器正常走的一步
+ * 也算成强制对齐）。所以只在这里记一次：**先量、后对齐**。
+ *
+ * 它不参与任何判定与求解，字段全部只写不读——生产路径的行为与只读快照前逐位相同
+ * （由 `tests/engine/camera-measurement-parity.test.ts` 的位姿序列对照证明）。
+ */
+export type OrientationProbe = {
+  /** ④ 融合后的目标朝向（「限速前」）。 */
+  demand: Quaternion;
+  /** ⑤ 限速后的输出（「限速后」）。 */
+  limited: Quaternion;
+  /** ⑥ 之后的输出（末帧等于 `endQuaternion`，其余帧等于 `limited`）。 */
+  aligned: Quaternion;
+  /** ⑤ 本帧实际转过的角（rad）。 */
+  limitedStepRad: number;
+  /** ⑤ 输出与 ④ 目标的夹角（rad）：本帧被限速截掉的需求量。 */
+  limitShortfallRad: number;
+  /** ⑤ 输出与 `endQuaternion` 的夹角（rad），**⑥ 执行之前**取样。 */
+  preSnapResidualRad: number;
+  /** 本帧是否执行了 ⑥（`raw >= 1 - 1e-9`）。 */
+  snapped: boolean;
+  /** 本帧是否走了正常的 ⑤ 限速路径（`false` = 「目标与镜头重合」的早退帧）。 */
+  stepped: boolean;
+  /** 本帧传入的 `raw`（归一化时间进度）：量测要能复算判定条件，不能靠猜。 */
+  raw: number;
+  /** 本帧的时间步长（秒）。 */
+  delta: number;
+};
 
 export type OrientationSolveInput = {
   position: Vector3;
@@ -64,6 +99,52 @@ export class CameraOrientationSolver {
   /** 阻尼后的路径标架朝向：抖动只留在这一层，不传给构图融合。 */
   private readonly dampedPath = new Quaternion();
   private primed = false;
+  /** ⑤ 之前的朝向快照（只用于量测 ⑤ 实际转过的角）。 */
+  private readonly beforeLimit = new Quaternion();
+  /** 只读量测快照；生产路径不读它。 */
+  private readonly probeState: OrientationProbe = {
+    demand: new Quaternion(),
+    limited: new Quaternion(),
+    aligned: new Quaternion(),
+    limitedStepRad: 0,
+    limitShortfallRad: 0,
+    preSnapResidualRad: 0,
+    snapped: false,
+    stepped: false,
+    raw: 0,
+    delta: 0,
+  };
+
+  /** 最近一帧的量测快照（同一对象复用，调用方读完即用）。 */
+  get probe(): OrientationProbe {
+    return this.probeState;
+  }
+
+  /**
+   * 写一帧的量测快照。**只写 `probeState`，不读、不改任何状态**。
+   *
+   * 为什么单独抽出来：`solve` 有两条出口（「目标与镜头重合」的早退，与正常的
+   * ⑤→⑥ 路径）。早退那条如果不填快照，调用方会读到上一帧的旧值，表现为
+   * 「求解器少跑了一帧」——RED 阶段实测就是这么误判过。两条出口都填，量测才闭合。
+   */
+  private fillProbe(
+    input: OrientationSolveInput,
+    demand: Quaternion,
+    limited: Quaternion,
+    limitedStepRad: number,
+    /** 本帧是否走了正常的 ⑤ 限速路径（早退为 `false`）。 */
+    stepped: boolean,
+  ): void {
+    this.probeState.demand.copy(demand);
+    this.probeState.limited.copy(limited);
+    this.probeState.limitedStepRad = limitedStepRad;
+    this.probeState.limitShortfallRad = angleBetweenQuaternions(demand, limited);
+    this.probeState.preSnapResidualRad = angleBetweenQuaternions(limited, input.endQuaternion);
+    this.probeState.snapped = input.raw >= 1 - 1e-9;
+    this.probeState.stepped = stepped;
+    this.probeState.raw = input.raw;
+    this.probeState.delta = input.delta;
+  }
 
   /** 以某个真实姿态重置标架：新航段的第一帧必须从这里接着走，不能跳。 */
   reset(quaternion: Quaternion): void {
@@ -91,6 +172,12 @@ export class CameraOrientationSolver {
     TO_TARGET.subVectors(input.lookTarget, input.position);
     if (TO_TARGET.lengthSq() < 1e-12) {
       // 目标与镜头重合：没有新的方向信息，保持上一帧。
+      //
+      // ⚠️ 这是一条**早退路径**，⑤ / ⑥ 都不会执行。量测快照必须在这里也填一遍，
+      // 否则调用方拿到的是上一帧的旧值（RED 阶段实测：末帧 `probe.raw` 会落后
+      // 一整帧，看起来像「求解器少跑了一帧」）。填法是**如实描述**：
+      // 本帧没有需求、没有限速步、残差就是当前输出与终点构图的夹角。
+      this.fillProbe(input, this.output, this.output, 0, false);
       return out.copy(this.output);
     }
     DESIRED.copy(TO_TARGET).normalize();
@@ -133,8 +220,13 @@ export class CameraOrientationSolver {
 
     // ⑤ 硬限速：兜住「改道到反方向目标」这类瞬时需求。
     //    它作用在**融合结果**上，所以不会像阻尼那样留下永久滞后。
+    this.beforeLimit.copy(this.output);
     const maxAngle = input.tuning.maxTurnRate * Math.max(0, input.delta);
     stepTowards(this.output, TARGET, maxAngle, out);
+
+    // ⑤′ 量测（只写快照，不改变任何状态）：限速前后各量一次，
+    //    再把「⑥ 之前的残差」记下来——外面读到的 `out` 已经不是这个值。
+    this.fillProbe(input, TARGET, out, angleBetweenQuaternions(this.beforeLimit, out), true);
 
     // ⑥ 末帧对齐到精确解。上面已经让残差收敛到零，所以这一步的幅度
     //    是**可测量**的：`CameraMotion` 会把它的角度记进 `arrivalSnapAngle`。
@@ -143,6 +235,7 @@ export class CameraOrientationSolver {
     if (input.raw >= 1 - 1e-9) {
       out.copy(input.endQuaternion);
     }
+    this.probeState.aligned.copy(out);
 
     this.output.copy(out);
     this.transportForward.copy(DESIRED);

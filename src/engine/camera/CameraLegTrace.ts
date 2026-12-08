@@ -89,6 +89,45 @@ export type LegTraceFrame = {
    * 自己的窗口，用第一段的窗口去切后几段会把融合段算成巡航，误差直接翻倍。
    */
   cruise: boolean;
+  /**
+   * ⑤ 本帧**限速实际转过**的角（度）。
+   *
+   * 与 `angularSpeedDeg` 的区别：后者是「上一帧输出 → 本帧输出」的夹角，
+   * 末帧还包含 ⑥ 的对齐量；这个只量 ⑤ 那一步。
+   */
+  limitedStepDeg: number;
+  /** ⑤ 输出与 ④ 目标的夹角（度）：本帧被限速截掉的需求量。 */
+  limitShortfallDeg: number;
+  /** ⑤ 输出与抵达目标构图的夹角（度），**⑥ 执行之前**取样。 */
+  preSnapResidualDeg: number;
+  /** 本帧是否执行了 ⑥（末帧对齐）。 */
+  snapped: boolean;
+  /**
+   * 本帧是否走了正常的 ⑤ 限速路径。
+   *
+   * `false` 只出现在一条路径上：`solve` 的「目标与镜头重合」早退
+   * （抵达时构图偏移为零，视线落点恰好等于镜头位置）。那时 ⑤ 与 ⑥ 都不执行，
+   * 末帧对齐改由 `CameraMotion` 的抵达分支完成——判据必须知道这件事，
+   * 否则会把「没跑」读成「跑了但转角为零」。
+   */
+  stepped: boolean;
+  /** 求解器本帧收到的 `raw`（归一化时间进度）与步长：量测要能复算，不能靠猜。 */
+  probeRaw: number;
+  probeDelta: number;
+  /** 限速前的目标朝向 `[x, y, z, w]`。 */
+  demandQuaternion: [number, number, number, number];
+  /** 限速后的朝向 `[x, y, z, w]`。 */
+  limitedQuaternion: [number, number, number, number];
+  /** 强制对齐后的朝向 `[x, y, z, w]`（非末帧与 `limited` 相同）。 */
+  alignedQuaternion: [number, number, number, number];
+  /**
+   * 本帧**实际交付**的朝向 `[x, y, z, w]`。
+   *
+   * 它与 `alignedQuaternion` 通常相同，唯一例外是「目标与镜头重合」的早退帧：
+   * 那时 `solve` 不执行 ⑥，对齐改由 `CameraMotion` 的抵达分支完成，`aligned`
+   * 记的是早退前的输出。判据要用这个字段，不能用 `aligned` 去推。
+   */
+  outputQuaternion: [number, number, number, number];
 };
 
 export type LegTraceSummary = {
@@ -126,8 +165,37 @@ export type LegTraceSummary = {
   maxSpeed: number;
   /** 相邻帧速度变化率峰值（世界单位 / 秒²）：判「有没有顿挫」。 */
   maxSpeedStep: number;
+  /**
+   * 同上的**体内**版本：不含末帧。
+   *
+   * 为什么必须分开：抵达那一帧 `CameraMotion` 把 `speed` 置 0（镜头停了），
+   * 于是 `maxSpeedStep` 里必然出现 `v / dt` 的尖峰，**它随帧率线性放大**
+   * （60 fps 是 60v，240 fps 是 240v）。拿它做「帧率收敛」判据会得到
+   * 「所有航段都不收敛」这种伪结论——RED 阶段实测 42/42 全红就是这么来的。
+   * 判「有没有顿挫」要看飞行过程中的加减速，这个字段才是那个量。
+   */
+  maxAccelBody: number;
   /** 抵达那一帧的对齐幅度（度）。 */
   arrivalSnapDeg: number;
+  /**
+   * ⚠️ **`arrivalSnapDeg` 是结构性的 0**（F15）：`solve` 的 ⑥ 已经 `out.copy(endQuaternion)`，
+   * `CameraMotion` 再量同一个对象与 `endQuaternion` 的夹角，只能得到 0。
+   * 因此下面四个量取代它作判据，旧字段保留只为兼容既有测试与历史数据。
+   */
+  /** 末帧两帧之间的**整步**转角（度）。 */
+  lastFrameAngleDeg: number;
+  /** 末帧 ⑥ **之前**的残差（度）：真实「强制对齐补了多少」。 */
+  preSnapResidualDeg: number;
+  /** 末帧 ⑥ 实际补上的角（度）＝ `aligned` 与 `limited` 的夹角。 */
+  snapCorrectionDeg: number;
+  /** 末帧实际角速度（度 / 秒）＝ `lastFrameAngleDeg / dt`。 */
+  lastFrameRateDeg: number;
+  /** 出发融合结束后第一帧的**绝对**视线误差（度）：判据 #8 的直接来源。 */
+  introResidualDeg: number;
+  /** 轨道参考速度峰（世界单位 / 秒）＝ `弧长 × |Δs| / dt` 的最大值。 */
+  railPeakSpeed: number;
+  /** 镜头实际速度峰（世界单位 / 秒）＝ `|ΔP| / dt` 的最大值（**含抵达帧**）。 */
+  cameraPeakSpeed: number;
   /** 曲率峰值（1 / 世界单位）与半径最小值（世界单位）。 */
   maxCurvature: number;
   minRadius: number;
@@ -315,6 +383,8 @@ export function traceLegs(
     previousQuaternion = quaternion;
 
     const activeWindows = motion.blendWindows;
+    const probe = motion.orientationProbe;
+    const deg = (radians: number): number => (radians * 180) / Math.PI;
 
     frames.push({
       t,
@@ -339,6 +409,17 @@ export function traceLegs(
       curvature: curvatureAt(sampler, railU),
       speed: motion.currentSpeed,
       cruise: raw > activeWindows.introEnd && raw < activeWindows.outroStart,
+      limitedStepDeg: deg(probe.limitedStepRad),
+      limitShortfallDeg: deg(probe.limitShortfallRad),
+      preSnapResidualDeg: deg(probe.preSnapResidualRad),
+      snapped: probe.snapped,
+      stepped: probe.stepped,
+      probeRaw: probe.raw,
+      probeDelta: probe.delta,
+      demandQuaternion: [probe.demand.x, probe.demand.y, probe.demand.z, probe.demand.w],
+      limitedQuaternion: [probe.limited.x, probe.limited.y, probe.limited.z, probe.limited.w],
+      alignedQuaternion: [probe.aligned.x, probe.aligned.y, probe.aligned.z, probe.aligned.w],
+      outputQuaternion: [quaternion.x, quaternion.y, quaternion.z, quaternion.w],
     });
   };
 
@@ -378,6 +459,7 @@ export function traceLegs(
     outroStart: windows.outroStart,
     arrivalSnapDeg: (motion.arrivalSnapAngle * 180) / Math.PI,
     fps,
+    arcLength: legs.reduce((sum, item) => sum + item.arcLength, 0),
   });
 
   return { summary, frames, geometry };
@@ -435,6 +517,20 @@ function easedOf(leg: OrbitLeg, u: number | null): number {
   const value = leg.backward ? (high - u) / span : (u - low) / span;
 
   return clamp(value, 0, 1);
+}
+
+/**
+ * 两个四元数之间的夹角（度），入参是 `[x, y, z, w]` 元组。
+ *
+ * 与 `angleBetweenQuaternions` 同一口径（`2·acos|dot|`），只是入参形态不同：
+ * 量测要落在 `LegTraceFrame` 里，存元组比存对象更省事，也更方便写成 JSON 证据。
+ */
+function quaternionAngleDeg(
+  a: readonly [number, number, number, number],
+  b: readonly [number, number, number, number],
+): number {
+  const dot = Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]));
+  return (2 * Math.acos(dot) * 180) / Math.PI;
 }
 
 function curvatureAt(sampler: OrbitSampler, u: number | null): number {
@@ -530,6 +626,8 @@ function summarize(
     outroStart: number;
     arrivalSnapDeg: number;
     fps: number;
+    /** 本段（或多段之和）的弧长（世界单位）：算轨道参考速度要用。 */
+    arcLength: number;
   },
 ): LegTraceSummary {
   const dt = 1 / Math.max(1, meta.fps);
@@ -634,6 +732,47 @@ function summarize(
     maxCurvature = Math.max(maxCurvature, point.curvature);
   }
 
+  // —— R2/RED 新增：四个抵达量 + 出发绝对残余 + 两个速度峰 ——
+  //
+  // lastFrameAngle 用 `angularSpeedDeg · dt` 而不是再存一份四元数：
+  // `angularSpeedDeg` 本身就是 `rotationBetween(上一帧, 本帧) / dt`，
+  // 两者相乘**恒等**于那个夹角，不是近似（避免「减一个限速步长」的推导）。
+  const last = frames.length > 0 ? frames[frames.length - 1] : undefined;
+  const lastFrameAngleDeg = last ? last.angularSpeedDeg * dt : 0;
+  const preSnapResidualDeg = last ? last.preSnapResidualDeg : 0;
+  const snapCorrectionDeg = last
+    ? quaternionAngleDeg(last.limitedQuaternion, last.outputQuaternion)
+    : 0;
+
+  const introFrame = frames.find((frame) => frame.raw >= meta.introEnd - 1e-9);
+  const introResidualDeg = introFrame ? introFrame.lookErrorDeg : Number.NaN;
+
+  let maxAccelBody = 0;
+
+  for (let index = 1; index < frames.length - 1; index += 1) {
+    const previous = frames[index - 1]!;
+    const current = frames[index]!;
+    if (Number.isFinite(previous.speed) && Number.isFinite(current.speed)) {
+      maxAccelBody = Math.max(maxAccelBody, Math.abs(current.speed - previous.speed) / dt);
+    }
+  }
+
+  let railPeakSpeed = 0;
+  let cameraPeakSpeed = 0;
+
+  for (let index = 1; index < frames.length; index += 1) {
+    const previous = frames[index - 1]!;
+    const current = frames[index]!;
+    const easedStep = Math.abs(current.eased - previous.eased);
+    if (Number.isFinite(easedStep)) {
+      railPeakSpeed = Math.max(railPeakSpeed, (easedStep * meta.arcLength) / dt);
+    }
+    const ax = current.position[0] - previous.position[0];
+    const ay = current.position[1] - previous.position[1];
+    const az = current.position[2] - previous.position[2];
+    cameraPeakSpeed = Math.max(cameraPeakSpeed, Math.hypot(ax, ay, az) / dt);
+  }
+
   return {
     duration: meta.duration,
     baseDuration: meta.baseDuration,
@@ -655,7 +794,15 @@ function summarize(
     maxFrameStepDeg: maxFrameStep,
     maxSpeed,
     maxSpeedStep,
+    maxAccelBody,
     arrivalSnapDeg: meta.arrivalSnapDeg,
+    lastFrameAngleDeg,
+    preSnapResidualDeg,
+    snapCorrectionDeg,
+    lastFrameRateDeg: lastFrameAngleDeg / dt,
+    introResidualDeg,
+    railPeakSpeed,
+    cameraPeakSpeed,
     maxCurvature,
     minRadius: maxCurvature > 1e-9 ? 1 / maxCurvature : Number.POSITIVE_INFINITY,
     frames: frames.length,

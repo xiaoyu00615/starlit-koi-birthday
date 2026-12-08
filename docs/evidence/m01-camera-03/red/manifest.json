@@ -1,0 +1,128 @@
+{
+  "stage": "M01-CAMERA-03-RED",
+  "startedAt": "2026-12-07T17:32:35.658Z",
+  "finishedAt": "2026-12-07T17:33:00.701Z",
+  "repository": "xiaoyu00615/starlit-koi-birthday",
+  "branch": "fix/m01-camera-03-red",
+  "head": "e93410365bb8326e08c056e3633efae5a04ba8c0",
+  "parent": "e672cec93d9f2efc6e43bd506d60256703f75b0b",
+  "main": "e7193fc2c90cdd343f7911723cf5e3f55c428998",
+  "worktreeDirty": true,
+  "worktreeStatus": [
+    "M src/engine/camera/CameraLegTrace.ts",
+    " M src/engine/camera/CameraMotion.ts",
+    " M src/engine/camera/CameraOrientation.ts",
+    "?? docs/evidence/m01-camera-03/",
+    "?? scripts/m01c3-mutation-probes.mjs",
+    "?? scripts/m01c3-red-evidence.mjs",
+    "?? scripts/m01c3-security-negative-control.mjs",
+    "?? tests/engine/",
+    "?? tests/fixtures/"
+  ],
+  "node": "v22.23.4",
+  "platform": "win32/x64",
+  "fingerprints": {
+    "cameraConfigSha256": "af3a8fbc7eb4e360bf4b096513c1acdf07191e75a43c4a7718c05a901753f683",
+    "packageLockSha256": "11e946abcdb37f27ad3e114c3e4f141e80ae72a3c6b4ae0b2adffd923fda8ecc"
+  },
+  "results": [
+    {
+      "suite": "tests/engine/camera-measurement-parity.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-measurement-parity.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/raw/camera-measurement-parity.report.json",
+      "startedAt": "2026-12-07T17:32:35.920Z",
+      "finishedAt": "2026-12-07T17:32:39.550Z",
+      "exitCode": 0,
+      "numTotalTests": 44,
+      "numPassedTests": 44,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "datasets": {}
+    },
+    {
+      "suite": "tests/engine/camera-precision.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-precision.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/raw/camera-precision.report.json",
+      "startedAt": "2026-12-07T17:32:39.550Z",
+      "finishedAt": "2026-12-07T17:32:42.548Z",
+      "exitCode": 0,
+      "numTotalTests": 2,
+      "numPassedTests": 2,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "datasets": {
+        "M01C3-PRECISION": 1,
+        "M01C3-RESOLUTION": 1
+      }
+    },
+    {
+      "suite": "tests/engine/camera-arrival-contract.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-arrival-contract.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/raw/camera-arrival-contract.report.json",
+      "startedAt": "2026-12-07T17:32:42.548Z",
+      "finishedAt": "2026-12-07T17:32:47.282Z",
+      "exitCode": 0,
+      "numTotalTests": 7,
+      "numPassedTests": 7,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "datasets": {
+        "M01C3-ARRIVAL": 1,
+        "M01C3-FPS": 1
+      }
+    },
+    {
+      "suite": "tests/engine/camera-math-contract.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-math-contract.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/raw/camera-math-contract.report.json",
+      "startedAt": "2026-12-07T17:32:47.282Z",
+      "finishedAt": "2026-12-07T17:32:50.885Z",
+      "exitCode": 0,
+      "numTotalTests": 10,
+      "numPassedTests": 10,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "datasets": {
+        "M01C3-C1": 1,
+        "M01C3-C1b": 1,
+        "M01C3-C23": 1,
+        "M01C3-C23b": 1,
+        "M01C3-C4": 1,
+        "M01C3-C4b": 1,
+        "M01C3-C5": 1,
+        "M01C3-C6": 1,
+        "M01C3-C7": 1,
+        "M01C3-C9": 1
+      }
+    },
+    {
+      "suite": "tests/engine/camera-runtime-states.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-runtime-states.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/raw/camera-runtime-states.report.json",
+      "startedAt": "2026-12-07T17:32:50.885Z",
+      "finishedAt": "2026-12-07T17:32:54.015Z",
+      "exitCode": 0,
+      "numTotalTests": 5,
+      "numPassedTests": 5,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "datasets": {
+        "M01C3-PAUSE": 1,
+        "M01C3-PAUSE2": 1,
+        "M01C3-DT": 1,
+        "M01C3-REDIRECT": 1,
+        "M01C3-REDIRECT2": 1
+      }
+    },
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/raw/camera-leg-matrix.report.json",
+      "startedAt": "2026-12-07T17:32:54.015Z",
+      "finishedAt": "2026-12-07T17:33:00.701Z",
+      "exitCode": 1,
+      "numTotalTests": 44,
+      "numPassedTests": 2,
+      "numFailedTests": 42,
+      "numPendingTests": 0,
+      "datasets": {
+        "M01C3": 42,
+        "M01C3-TALLY": 1
+      }
+    }
+  ]
+}

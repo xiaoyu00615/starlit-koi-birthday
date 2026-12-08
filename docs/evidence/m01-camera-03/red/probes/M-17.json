@@ -1,0 +1,77 @@
+{
+  "id": "M-17",
+  "title": "snapCorrectionDeg 只读 aligned（早退帧量不到残差）",
+  "status": "BIT",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraLegTrace.ts",
+      "from": "  const snapCorrectionDeg = last\n    ? quaternionAngleDeg(last.limitedQuaternion, last.outputQuaternion)\n    : 0;",
+      "to": "  const snapCorrectionDeg = last\n    ? quaternionAngleDeg(last.limitedQuaternion, last.alignedQuaternion)\n    : 0;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraLegTrace.ts",
+        "ok": true,
+        "sha256": "dc55019ee8fc57a3b93efb7ec203df6e72e9efced2c45d7fa17e4eff92ecdbe4"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-arrival-contract.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-arrival-contract.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/probes/M-17.camera-arrival-contract.report.json",
+      "exitCode": 1,
+      "passed": 6,
+      "failed": 1,
+      "baselinePassed": 7,
+      "baselineFailed": 0,
+      "newFailures": [
+        "B 抵达四量的量测契约 末帧的整步转角 = ⑤ 步长 + ⑥ 对齐量（恒等式，不是近似）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-17.camera-arrival-contract.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/probes/M-17.camera-leg-matrix.report.json",
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 42,
+      "baselinePassed": 2,
+      "baselineFailed": 42,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": {
+        "#1:pass": 42,
+        "#2:pass": 42,
+        "#3:pass": 18,
+        "#4:pass": 20,
+        "#5:pass": 18,
+        "#6:pass": 42,
+        "#7:fail": 42,
+        "#8:pass": 36,
+        "#9:record": 42,
+        "#10:pass": 42,
+        "#11:record": 42,
+        "#12:pending": 42,
+        "#13:deferred": 42,
+        "#14:fail": 42,
+        "#15:fail": 42,
+        "#3:fail": 24,
+        "#4:fail": 22,
+        "#5:fail": 24,
+        "#8:fail": 6
+      },
+      "tallyDiff": [],
+      "stdoutFile": "M-17.camera-leg-matrix.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}
