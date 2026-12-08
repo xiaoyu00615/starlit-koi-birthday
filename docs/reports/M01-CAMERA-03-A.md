@@ -483,13 +483,17 @@ CameraLegTrace.requiredRateAt(sampler, leg, tuning, run.plannedDuration, frame.r
 
 | 项 | 值 |
 | --- | --- |
-| Run | **#39 / `48086158476`** |
-| 提交 | `b19d2c3`（证据提交） |
-| 结论 | **`failure`（预期）** |
-| 逐步 | 类型检查 `success` / ESLint `success` / 证据安全检查 `success` / **Vitest `failure`** / 生产构建 `skipped` / Playwright `skipped` |
+| Run | **#39 / `48086158476`**（证据提交 `b19d2c3`） |
+| Run | **#40 / `48086776840`**（tip `bb7fcd3`） |
+| 结论 | 两次均 **`failure`（预期）** |
+| 逐步（两次相同） | 类型检查 `success` / ESLint `success` / 证据安全检查 `success` / **Vitest `failure`** / 生产构建 `skipped` / Playwright `skipped` |
 
 形态与 RED-R1 的 Run #37 **完全一致**：Vitest 红是因为 44 条产品缺陷是**设计内**的，
 构建与 Playwright 按既有短路契约跳过。**没有**关断言、跳测试或改 CI 来制造通过。
+
+两次唯一差别是提交内容（#39 是证据提交，#40 是 tip）。此后若仅因文档提交再产生
+新的 run，形态与 #40 相同，不再逐个列出——把「文档提交也会红」当成需要解释的
+新事实，就是重复记账。
 
 `npm run build` 在交付前本地单独执行，退出码 0；**它的 stdout 不在证据目录里**
 ——采集器的 `gates/` 只跑了 5 道快检查，构建没有纳入。这是本阶段的一处
