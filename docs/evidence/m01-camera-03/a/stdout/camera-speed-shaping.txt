@@ -1,0 +1,29 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-01 增益 > 0 时必须真的构造出时间—位置映射（增益 0 时必须是 null）
+[M01C3A-SHAPING]{"case":"T-01","pair":"departure→eternity","gain":1,"meanWeight":1.0462,"maxDemand":7.422,"maxCurvature":2.5299,"minRadius":0.3953}
+
+stdout | tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-02 映射必须被运行时使用：eased 不等于纯缓动
+[M01C3A-SHAPING]{"case":"T-02","pair":"departure→eternity","frames":476,"shapedFlag":true,"worstEasedDeviation":0.04297}
+
+stdout | tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-03 启用与禁用产生可观察差异：视线误差与峰速都必须变好
+[M01C3A-SHAPING]{"case":"T-03","pair":"guardian→wish","flat":{"duration":8,"peakSpeed":207.06,"cruiseMaxLook":131.72,"cruiseMeanLook":50.05},"shaped":{"duration":8,"peakSpeed":39.14,"cruiseMaxLook":88.83,"cruiseMeanLook":34.36}}
+
+stdout | tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-03b 【发现】采样峰与逐帧峰不是同一个量：另有一条腿「采样过、逐帧没过」
+[M01C3A-SHAPING]{"case":"T-03b","pair":"departure→eternity","flatPeak":24.92,"shapedPeak":25.79,"peakRatio":1.0352,"relativeBudgetHolds":false,"note":"采样峰（peakSpeedOf/96）与逐帧峰的比较口径不同，F02 待 GREEN"}
+
+stdout | tests/engine/camera-speed-shaping.test.ts > R-10 曲率自适应速度映射（speedShaping > 0） > T-05 默认行为不受影响：speedShaping=0 与不传逐位相同
+[M01C3A-SHAPING]{"case":"T-05","pair":"departure→eternity","defaultShaping":0,"signature":"63863664","frames":476}
+
+ ✓ tests/engine/camera-speed-shaping.test.ts (6 tests) 338ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  22:48:46
+   Duration  3.31s (environment 64%, tests 12%, setup 12%, import 8%, transform 4%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/a/raw/camera-speed-shaping.report.json
+
+---STDERR---
+

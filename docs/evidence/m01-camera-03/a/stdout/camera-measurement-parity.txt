@@ -1,0 +1,14 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+ ✓ tests/engine/camera-measurement-parity.test.ts (44 tests) 850ms
+
+ Test Files  1 passed (1)
+      Tests  44 passed (44)
+   Start at  22:46:53
+   Duration  3.26s (environment 52%, tests 29%, setup 12%, transform 4%, import 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/a/raw/camera-measurement-parity.report.json
+
+---STDERR---
+

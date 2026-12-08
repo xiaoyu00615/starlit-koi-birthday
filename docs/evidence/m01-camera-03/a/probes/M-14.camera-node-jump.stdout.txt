@@ -1,0 +1,70 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-node-jump.test.ts > J 多节点航段的中途节点跳变 > J-01 guardian→wish：未切段时单帧位移不许超过中位步长的 8 倍
+[M01C3-JUMP]{"case":"J-01","pair":"guardian→wish","segments":1,"unsplit":{"frames":481,"median":0.0732,"max":3.451,"ratio":47.15},"limit":8}
+
+stdout | tests/engine/camera-node-jump.test.ts > J 多节点航段的中途节点跳变 > J-02 同一航段切段后必须回到相邻航段的量级（证明判据有判别力）
+[M01C3-JUMP]{"case":"J-02","pair":"guardian→wish","segments":1,"split":{"frames":481,"median":0.0732,"max":3.451,"ratio":47.15},"unsplit":{"frames":481,"median":0.0732,"max":3.451,"ratio":47.15}}
+
+stdout | tests/engine/camera-node-jump.test.ts > J 多节点航段的中途节点跳变 > J-03 departure→guardian（途经 5 颗）同样红，且切段后回到量级
+[M01C3-JUMP]{"case":"J-03","pair":"departure→guardian","segments":1,"split":{"frames":481,"median":0.2019,"max":5.3529,"ratio":26.51},"unsplit":{"frames":481,"median":0.2019,"max":5.3529,"ratio":26.51}}
+
+stdout | tests/engine/camera-node-jump.test.ts > J 多节点航段的中途节点跳变 > J-04 相邻航段是判据地板：单段航段本来就接近上限
+[M01C3-JUMP]{"case":"J-04","pair":"courage→guardian","segments":1,"stats":{"frames":96,"median":0.1356,"max":0.9031,"ratio":6.66}}
+
+ ❯ tests/engine/camera-node-jump.test.ts (4 tests | 3 failed) 184ms
+   ❯ J 多节点航段的中途节点跳变 (4)
+     × J-01 guardian→wish：未切段时单帧位移不许超过中位步长的 8 倍 70ms
+     × J-02 同一航段切段后必须回到相邻航段的量级（证明判据有判别力） 55ms
+     × J-03 departure→guardian（途经 5 颗）同样红，且切段后回到量级 46ms
+     ✓ J-04 相邻航段是判据地板：单段航段本来就接近上限 11ms
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 1 passed (4)
+   Start at  22:38:58
+   Duration  2.43s (environment 68%, setup 14%, tests 9%, transform 5%, import 4%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/a/probes/M-14.camera-node-jump.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-node-jump.test.ts > J 多节点航段的中途节点跳变 > J-01 guardian→wish：未切段时单帧位移不许超过中位步长的 8 倍
+AssertionError: guardian→wish 未切段单帧位移 3.451 / 中位 0.0732: expected 47.15 to be less than or equal to 8
+ ❯ tests/engine/camera-node-jump.test.ts:106:90
+    104|     // 期望：跨节点航段不该出现「一帧走完一段路」。
+    105|     // 现状：47 倍（红）——节点处切向断裂把伴轨偏移甩了一下。
+    106|     expect(unsplit.ratio, `guardian→wish 未切段单帧位移 ${unsplit.max} / 中位 $…
+       |                                                                                          ^
+    107|       STEP_RATIO_LIMIT,
+    108|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/engine/camera-node-jump.test.ts > J 多节点航段的中途节点跳变 > J-02 同一航段切段后必须回到相邻航段的量级（证明判据有判别力）
+AssertionError: 切段后单帧位移 3.451 / 中位 0.0732: expected 47.15 to be less than or equal to 8
+ ❯ tests/engine/camera-node-jump.test.ts:129:70
+    127|
+    128|     // 契约：切段后必须过判据：这就是「方案 C 接进生产」之后该有的样子。
+    129|     expect(split.ratio, `切段后单帧位移 ${split.max} / 中位 ${split.median}`).t…
+       |                                                                      ^
+    130|       STEP_RATIO_LIMIT,
+    131|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/engine/camera-node-jump.test.ts > J 多节点航段的中途节点跳变 > J-03 departure→guardian（途经 5 颗）同样红，且切段后回到量级
+AssertionError: expected 26.51 to be less than or equal to 8
+ ❯ tests/engine/camera-node-jump.test.ts:166:25
+    164|
+    165|     // 契约：切段后必须过判据。
+    166|     expect(split.ratio).toBeLessThanOrEqual(STEP_RATIO_LIMIT);
+       |                         ^
+    167|     // 「未切段必须红」是历史缺陷的复现要求（A01），不再当契约；只记录。
+    168|     console.log(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+

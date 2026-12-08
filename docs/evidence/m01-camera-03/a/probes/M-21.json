@@ -1,0 +1,43 @@
+{
+  "id": "M-21",
+  "title": "【负对照】伪造权威姿态量测字段：本帧没跑 ⑥ 也报「跑了」",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraLegTrace.ts",
+      "from": "      solverSnapExecuted: flags.solverSnapExecuted,",
+      "to": "      solverSnapExecuted: true,"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraLegTrace.ts",
+        "ok": true,
+        "sha256": "03155d694f73a8fbc2c1af5513aa1da30857c22eee4fb7b551045b9d5867ed81"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-arrival-adjudication.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-arrival-adjudication.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/a/probes/M-21.camera-arrival-adjudication.report.json",
+      "exitCode": 1,
+      "passed": 4,
+      "failed": 1,
+      "baselinePassed": 5,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R-07 抵达判据裁决 A-01 末帧四分量与四个求解分支标志自洽"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-21.camera-arrival-adjudication.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

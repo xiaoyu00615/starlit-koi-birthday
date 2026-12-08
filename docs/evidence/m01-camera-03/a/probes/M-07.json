@@ -1,0 +1,100 @@
+{
+  "id": "M-07",
+  "title": "endOffset 用烘焙几何（终点偏移不对齐段尾轨道点）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/orbit/OrbitSampler.ts",
+      "from": "        this.endOffset.subVectors(frame.position, this.scratch);",
+      "to": "        this.endOffset.subVectors(frame.position, this.rail);"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/orbit/OrbitSampler.ts",
+        "ok": true,
+        "sha256": "ee0fc5cf0be28650ed9d35109314b95c581b85c787046038c724d0e57f495159"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/a/probes/M-07.camera-leg-matrix.report.json",
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 42,
+      "baselinePassed": 2,
+      "baselineFailed": 42,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": {
+        "#1:pass": 42,
+        "#2:pass": 42,
+        "#3:pass": 18,
+        "#4:pass": 20,
+        "#5:pass": 18,
+        "#6:pass": 42,
+        "#7:fail": 42,
+        "#8:pass": 36,
+        "#9:record": 42,
+        "#10:pass": 42,
+        "#11:record": 42,
+        "#12:pending": 42,
+        "#13:deferred": 42,
+        "#14:fail": 39,
+        "#15:fail": 42,
+        "#3:fail": 24,
+        "#4:fail": 22,
+        "#5:fail": 24,
+        "#14:pass": 3,
+        "#8:fail": 6
+      },
+      "tallyDiff": [
+        {
+          "checkId": "#14:fail",
+          "from": 42,
+          "to": 39
+        },
+        {
+          "checkId": "#14:pass",
+          "from": 0,
+          "to": 3
+        }
+      ],
+      "stdoutFile": "M-07.camera-leg-matrix.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-arrival-contract.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-arrival-contract.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/a/probes/M-07.camera-arrival-contract.report.json",
+      "exitCode": 0,
+      "passed": 7,
+      "failed": 0,
+      "baselinePassed": 7,
+      "baselineFailed": 0,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-07.camera-arrival-contract.stdout.txt"
+    }
+  ],
+  "tallyChanges": [
+    {
+      "checkId": "#14:fail",
+      "from": 42,
+      "to": 39,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#14:pass",
+      "from": 0,
+      "to": 3,
+      "suite": "camera-leg-matrix"
+    }
+  ],
+  "bit": true
+}

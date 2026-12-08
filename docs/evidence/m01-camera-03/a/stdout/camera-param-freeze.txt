@@ -1,0 +1,58 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-01 计划冻结：中途改时长类参数，本段时长与融合窗口不变
+[M01C3-PARAM]{"case":"B-01","frozenDuration":8,"sensitiveBaseline":1.571595,"sensitiveWithDesired":3.046216,"frozenWindows":{"introEnd":0.04456310531643175,"outroStart":0.675}}
+
+stdout | tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-02 speedShaping 是 pending：本段不换时间映射，下一段才生效
+[M01C3-PARAM]{"case":"B-02","currentLegProfile":"null","nextLegProfile":"present"}
+
+stdout | tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-03 伴轨参数是 live，会**污染**正在执行的计划（真实缺陷，本轮不修）
+[M01C3-PARAM]{"case":"B-03","jump":2.6,"oneFrameStep":1.018022,"ratio":2.554,"classification":"CONTAMINATION"}
+
+stdout | tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-04 前视参数是 live，但限速器仍守住每帧转角
+[M01C3-PARAM]{"case":"B-04","lookTargetMoved":0.2494,"limitedStepRad":0.02766666666667927,"budgetRad":0.027666943333333333}
+
+stdout | tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-05 限速参数是 live：调低 maxTurnRate 后当帧就守新的上界
+[M01C3-PARAM]{"case":"B-05","limitedStepRad":0.006666666666642697,"budgetRad":0.006666733333333334,"defaultBudgetRad":0.027666666666666666}
+
+stdout | tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-06 纯渲染参数（fov）不碰运动：位姿序列逐位不变
+[M01C3-PARAM]{"case":"B-06","frames":60,"firstDiffIndex":-1,"identical":true}
+
+stdout | tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-07 参数表的 rebuild 声明与实际生命周期一致
+[M01C3-PARAM]{"case":"B-07","observations":[{"tuningField":"lookAhead.base","declared":"live","observed":"live","evidence":"lookTarget 位移 2.49e-1 u"},{"tuningField":"companion.midLateral","declared":"live","observed":"live","evidence":"位置位移 2.60e+0 u（dt=0，成因只能是参数）"},{"tuningField":"orientation.maxTurnRate","declared":"live","observed":"live","evidence":"limitedStep 6.667e-3 rad ≤ 新上界 6.667e-3"},{"tuningField":"cruiseSpeed","declared":"segment","observed":"segment","evidence":"courage→guardian：1.571595 → 1.571595，重建后 3.400000（敏感=true）"},{"tuningField":"maxDuration","declared":"segment","observed":"segment","evidence":"departure→guardian：8.000000 → 8.000000，重建后 9.000000（敏感=true）"},{"tuningField":"arrivalDistance","declared":"segment","observed":"segment","evidence":"eternity→wish：3.676272 → 3.676272，重建后 3.627212（敏感=true）"}]}
+
+ ❯ tests/engine/camera-param-freeze.test.ts (7 tests | 1 failed) 115ms
+   ❯ R-05 飞行中修改参数：desired / pending / effective (7)
+     ✓ B-01 计划冻结：中途改时长类参数，本段时长与融合窗口不变 22ms
+     ✓ B-02 speedShaping 是 pending：本段不换时间映射，下一段才生效 32ms
+     × B-03 伴轨参数是 live，会**污染**正在执行的计划（真实缺陷，本轮不修） 14ms
+     ✓ B-04 前视参数是 live，但限速器仍守住每帧转角 10ms
+     ✓ B-05 限速参数是 live：调低 maxTurnRate 后当帧就守新的上界 6ms
+     ✓ B-06 纯渲染参数（fov）不碰运动：位姿序列逐位不变 4ms
+     ✓ B-07 参数表的 rebuild 声明与实际生命周期一致 24ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  22:47:51
+   Duration  2.92s (environment 70%, setup 15%, transform 5%, tests 5%, import 4%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/a/raw/camera-param-freeze.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-03 伴轨参数是 live，会**污染**正在执行的计划（真实缺陷，本轮不修）
+AssertionError: 中途改伴轨横向参数导致 2.600 u 瞬移: expected 2.5999999999999983 to be less than or equal to 1.06892272777642
+ ❯ tests/engine/camera-param-freeze.test.ts:219:57
+    217|     // 这条**预期红**：伴轨偏移逐样本读取，改参数当帧就换位置，
+    218|     // 而 `deviation` 只在段首吸收一次。范围仅限 Camera Lab（生产旅程不调这个接口）。
+    219|     expect(jump, `中途改伴轨横向参数导致 ${jump.toFixed(3)} u 瞬移`).toBeLessThanOr…
+       |                                                         ^
+    220|       stepBefore * 1.05,
+    221|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

@@ -1,0 +1,12 @@
+$ npm run evidence:check
+exit=0
+---STDOUT---
+
+> memoria-web@0.1.0 evidence:check
+> node scripts/m01fc-check-evidence.mjs
+
+扫描 404 个文本文件，跳过 84 个二进制/超大文件（docs/evidence, docs/reports）
+证据安全检查通过：未发现整份环境复制块、凭据字段或密钥形态。
+
+---STDERR---
+

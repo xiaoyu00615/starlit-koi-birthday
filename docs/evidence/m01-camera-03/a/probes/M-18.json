@@ -1,0 +1,86 @@
+{
+  "id": "M-18",
+  "title": "角速度阈值写回 95（去掉 /π 的精确式）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "tests/engine/red-harness.ts",
+      "from": "export const OMEGA_DEG = (CAMERA_TUNING.orientation.maxTurnRate * 180) / Math.PI;",
+      "to": "export const OMEGA_DEG = 95;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "tests/engine/red-harness.ts",
+        "ok": true,
+        "sha256": "4c168977b5b29ae8b88b40c4f30f6a2e69d9421a615e8f681f6d0377c84d1e9a"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/a/probes/M-18.camera-leg-matrix.report.json",
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 42,
+      "baselinePassed": 2,
+      "baselineFailed": 42,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": {
+        "#1:pass": 42,
+        "#2:pass": 42,
+        "#3:pass": 18,
+        "#4:pass": 20,
+        "#5:pass": 18,
+        "#6:pass": 10,
+        "#7:fail": 42,
+        "#8:pass": 36,
+        "#9:record": 42,
+        "#10:pass": 42,
+        "#11:record": 42,
+        "#12:pending": 42,
+        "#13:deferred": 42,
+        "#14:fail": 42,
+        "#15:fail": 42,
+        "#6:fail": 32,
+        "#3:fail": 24,
+        "#4:fail": 22,
+        "#5:fail": 24,
+        "#8:fail": 6
+      },
+      "tallyDiff": [
+        {
+          "checkId": "#6:fail",
+          "from": 0,
+          "to": 32
+        },
+        {
+          "checkId": "#6:pass",
+          "from": 42,
+          "to": 10
+        }
+      ],
+      "stdoutFile": "M-18.camera-leg-matrix.stdout.txt"
+    }
+  ],
+  "tallyChanges": [
+    {
+      "checkId": "#6:fail",
+      "from": 0,
+      "to": 32,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#6:pass",
+      "from": 42,
+      "to": 10,
+      "suite": "camera-leg-matrix"
+    }
+  ],
+  "bit": true
+}

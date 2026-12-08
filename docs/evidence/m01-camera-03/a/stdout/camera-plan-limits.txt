@@ -1,0 +1,38 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-01 8 秒转身上限：天花板取 min(2.5×base, 8)，长段停在 8.000s
+[M01C3-LIMIT]{"case":"L-01","cappedCount":30,"cappedByEightSeconds":["departure→fortune","departure→courage","departure→guardian","encounter→fortune","encounter→courage","encounter→guardian","eternity→fortune","eternity→courage","eternity→guardian","wish→encounter","wish→courage","wish→guardian","fortune→departure","fortune→encounter","fortune→eternity","courage→departure","courage→encounter","courage→eternity","courage→wish","guardian→departure","guardian→encounter","guardian→eternity","guardian→wish"],"cappedByFactor":7,"maxDurationAll":8,"sampleByFactor":[{"pair":"encounter→departure","base":1.5,"actual":3.75},{"pair":"wish→eternity","base":1.5,"actual":3.75},{"pair":"fortune→courage","base":1.5,"actual":3.75}],"maxFrameQuantization":0.016237,"frameSeconds":0.016667,"plannedOverCeiling":[],"plannedUnderBase":[],"maxPlanned":8,"maxQuantization":0.016236935}
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-02 中途停靠点必须切段：跨 5 个节点的航段切成 6 段
+[M01C3-LIMIT]{"case":"L-02","whole":{"arcLength":148.9208},"segments":[{"from":"departure","to":"encounter","arcLength":14.1698},{"from":"encounter","to":"eternity","arcLength":52.4731},{"from":"eternity","to":"wish","arcLength":14.3249},{"from":"wish","to":"fortune","arcLength":33.681},{"from":"fortune","to":"courage","arcLength":16.7562},{"from":"courage","to":"guardian","arcLength":17.5157}],"arcSum":148.920752}
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-03 切段后连飞：位姿连续，末帧落在同一抵达位
+[M01C3-LIMIT]{"case":"L-03","frames":1083,"maxFrameStep":0.9031,"endGap":0,"splitTotalDuration":18.0333,"wholeDuration":8}
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-04 相邻航段没有中间节点：切段返回原段本身（M-14 的判别基线）
+[M01C3-LIMIT]{"case":"L-04","segments":1}
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-05 帧量化只允许一帧：实测引擎时间 ∈ [计划时长, 计划时长 + 1/60]
+[M01C3-LIMIT]{"case":"L-05","worstQuantization":0.016236935,"frameSeconds":0.016666667,"negative":[],"frames":[162,476,406,481,481]}
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-06 非固定帧率与大时间步：引擎时间仍等于计划时长，名义帧时间会放大
+[M01C3-LIMIT]{"case":"L-06","pair":"guardian→wish","rows":[{"fps":60,"planned":8,"measured":8,"nominalLastT":8,"actualLastT":8,"frames":481,"engineStep":0.016667,"quantized":0},{"fps":30,"planned":8,"measured":8,"nominalLastT":8,"actualLastT":8,"frames":241,"engineStep":0.033333,"quantized":0},{"fps":10,"planned":8,"measured":8,"nominalLastT":8,"actualLastT":8,"frames":81,"engineStep":0.1,"quantized":0},{"fps":5,"planned":8,"measured":8,"nominalLastT":16,"actualLastT":8,"frames":81,"engineStep":0.1,"quantized":0},{"fps":2,"planned":8,"measured":8,"nominalLastT":40,"actualLastT":8,"frames":81,"engineStep":0.1,"quantized":0}]}
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-07 天花板的解析式：min(2.5×base, 8) 对任意基础时长都成立
+[M01C3-LIMIT]{"case":"L-07","rows":[{"base":0.2,"ceiling":0.5,"expected":0.5},{"base":1.5,"ceiling":3.75,"expected":3.75},{"base":3.2,"ceiling":8,"expected":8},{"base":3.4,"ceiling":8,"expected":8},{"base":5,"ceiling":8,"expected":8},{"base":10,"ceiling":8,"expected":8},{"base":100,"ceiling":8,"expected":8}]}
+
+ ✓ tests/engine/camera-plan-limits.test.ts (7 tests) 2414ms
+   ✓ R-08 计划结构限制 (7)
+     ✓ L-01 8 秒转身上限：天花板取 min(2.5×base, 8)，长段停在 8.000s 1115ms
+     ✓ L-05 帧量化只允许一帧：实测引擎时间 ∈ [计划时长, 计划时长 + 1/60] 1097ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  22:48:15
+   Duration  4.44s (tests 59%, environment 29%, setup 8%, import 2%, transform 2%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/a/raw/camera-plan-limits.report.json
+
+---STDERR---
+

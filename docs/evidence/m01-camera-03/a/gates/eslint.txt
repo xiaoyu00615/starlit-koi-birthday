@@ -1,0 +1,6 @@
+$ npx eslint .
+exit=0
+---STDOUT---
+
+---STDERR---
+

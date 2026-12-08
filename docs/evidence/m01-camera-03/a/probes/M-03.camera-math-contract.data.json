@@ -1,0 +1,201 @@
+{
+  "M01C3-C1": [
+    {
+      "count": 963,
+      "violations": 0,
+      "worstRelative": 4.991041294428676e-14,
+      "worstAt": "L04 s=0.8627 曲线=20.9986 产品=20.9986"
+    }
+  ],
+  "M01C3-C1b": [
+    {
+      "ratio": 2.622,
+      "worstAt": "L05 s=0.5062 瞬时=462.5 逐帧=176.4"
+    }
+  ],
+  "M01C3-C23": [
+    [
+      {
+        "leg": "L01",
+        "actual": 15.49,
+        "bound": 19.27,
+        "ratio": 1.244
+      },
+      {
+        "leg": "L02",
+        "actual": 25.1,
+        "bound": 26.51,
+        "ratio": 1.056
+      },
+      {
+        "leg": "L03",
+        "actual": 35.79,
+        "bound": 36.44,
+        "ratio": 1.018
+      },
+      {
+        "leg": "L04",
+        "actual": 47.2,
+        "bound": 48.37,
+        "ratio": 1.025
+      },
+      {
+        "leg": "L05",
+        "actual": 54.19,
+        "bound": 55.49,
+        "ratio": 1.024
+      },
+      {
+        "leg": "L06",
+        "actual": 224.5,
+        "bound": 237.69,
+        "ratio": 1.059
+      },
+      {
+        "leg": "L07",
+        "actual": 13.23,
+        "bound": 13.8,
+        "ratio": 1.043
+      },
+      {
+        "leg": "L08",
+        "actual": 45.88,
+        "bound": 46.5,
+        "ratio": 1.014
+      }
+    ]
+  ],
+  "M01C3-C23b": [
+    {
+      "worstRelative": 4.55121106111535e-12
+    }
+  ],
+  "M01C3-C4": [
+    {
+      "worstRelative": 0
+    }
+  ],
+  "M01C3-C4b": [
+    {
+      "edge": 0.18,
+      "peak": 0,
+      "expected": 8.333333333333334
+    }
+  ],
+  "M01C3-C5": [
+    [
+      {
+        "leg": "L01",
+        "fromCurve": 44.03,
+        "fromFrames": 15,
+        "ratio": 2.93
+      },
+      {
+        "leg": "L02",
+        "fromCurve": 24.64,
+        "fromFrames": 9.29,
+        "ratio": 2.65
+      },
+      {
+        "leg": "L03",
+        "fromCurve": 35.18,
+        "fromFrames": 12.66,
+        "ratio": 2.78
+      },
+      {
+        "leg": "L04",
+        "fromCurve": 42.08,
+        "fromFrames": 15.03,
+        "ratio": 2.8
+      },
+      {
+        "leg": "L05",
+        "fromCurve": 72.67,
+        "fromFrames": 28.11,
+        "ratio": 2.59
+      },
+      {
+        "leg": "L06",
+        "fromCurve": 54.74,
+        "fromFrames": 20.5,
+        "ratio": 2.67
+      },
+      {
+        "leg": "L07",
+        "fromCurve": 53.34,
+        "fromFrames": 13.88,
+        "ratio": 3.84
+      },
+      {
+        "leg": "L08",
+        "fromCurve": 52.37,
+        "fromFrames": 20.42,
+        "ratio": 2.56
+      }
+    ]
+  ],
+  "M01C3-C6": [
+    {
+      "edge": 0.18,
+      "shortest": 14.17,
+      "longest": 148.92,
+      "physicalShort": 2.55,
+      "physicalLong": 26.81,
+      "ratio": 10.51
+    }
+  ],
+  "M01C3-C7": [
+    {
+      "startOffsetMin": 6.637539,
+      "startOffsetMax": 7.814607,
+      "endOffsetMin": 6.637539,
+      "endOffsetMax": 7.814607
+    }
+  ],
+  "M01C3-C9": [
+    [
+      {
+        "leg": "L01",
+        "f96": 28.6,
+        "f401": 28.7,
+        "frame": 28.7,
+        "ratio": 1
+      },
+      {
+        "leg": "L02",
+        "f96": 24.8,
+        "f401": 24.9,
+        "frame": 24.9,
+        "ratio": 1
+      },
+      {
+        "leg": "L03",
+        "f96": 87.4,
+        "f401": 166.9,
+        "frame": 192,
+        "ratio": 1.15
+      },
+      {
+        "leg": "L04",
+        "f96": 83.5,
+        "f401": 215,
+        "frame": 282.9,
+        "ratio": 1.32
+      },
+      {
+        "leg": "L05",
+        "f96": 105,
+        "f401": 204.8,
+        "frame": 285.6,
+        "ratio": 1.39
+      },
+      {
+        "leg": "L06",
+        "f96": 108.4,
+        "f401": 207.2,
+        "frame": 321.2,
+        "ratio": 1.55
+      }
+    ]
+  ]
+}

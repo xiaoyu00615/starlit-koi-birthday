@@ -1,0 +1,458 @@
+{
+  "M01C3-ARRIVAL": [
+    {
+      "case": "A-02",
+      "numericBudgetDeg": 0.00005729577951308232,
+      "counts": {
+        "numeric": 0,
+        "withinBudget": 34,
+        "hardTurn": 8
+      },
+      "buckets": {
+        "numeric": [],
+        "withinBudget": [
+          "departure→encounter",
+          "departure→eternity",
+          "departure→wish",
+          "departure→fortune",
+          "encounter→departure",
+          "encounter→eternity",
+          "encounter→fortune",
+          "eternity→departure",
+          "eternity→encounter",
+          "eternity→wish",
+          "eternity→fortune",
+          "wish→departure",
+          "wish→encounter",
+          "wish→eternity",
+          "wish→fortune",
+          "wish→courage",
+          "wish→guardian",
+          "fortune→departure",
+          "fortune→encounter",
+          "fortune→eternity",
+          "fortune→wish",
+          "fortune→courage",
+          "fortune→guardian",
+          "courage→departure",
+          "courage→encounter",
+          "courage→eternity",
+          "courage→wish",
+          "courage→fortune",
+          "courage→guardian",
+          "guardian→departure",
+          "guardian→encounter",
+          "guardian→eternity",
+          "guardian→wish",
+          "guardian→fortune"
+        ],
+        "hardTurn": [
+          "departure→courage",
+          "departure→guardian",
+          "encounter→wish",
+          "encounter→courage",
+          "encounter→guardian",
+          "eternity→courage",
+          "eternity→guardian",
+          "guardian→courage"
+        ]
+      },
+      "rows": [
+        {
+          "id": "L01",
+          "pair": "departure→encounter",
+          "residualDeg": 0.0514,
+          "stepDeg": 0.0514,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L02",
+          "pair": "departure→eternity",
+          "residualDeg": 0.0221,
+          "stepDeg": 0.0221,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L03",
+          "pair": "departure→wish",
+          "residualDeg": 0.0087,
+          "stepDeg": 0.0087,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L04",
+          "pair": "departure→fortune",
+          "residualDeg": 0.0151,
+          "stepDeg": 0.0151,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L05",
+          "pair": "departure→courage",
+          "residualDeg": 11.0908,
+          "stepDeg": 11.0908,
+          "budgetDeg": 1.5852,
+          "bucket": "hardTurn"
+        },
+        {
+          "id": "L06",
+          "pair": "departure→guardian",
+          "residualDeg": 24.9681,
+          "stepDeg": 24.9681,
+          "budgetDeg": 1.5852,
+          "bucket": "hardTurn"
+        },
+        {
+          "id": "L07",
+          "pair": "encounter→departure",
+          "residualDeg": 0.0478,
+          "stepDeg": 0.0478,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L08",
+          "pair": "encounter→eternity",
+          "residualDeg": 0.01,
+          "stepDeg": 0.01,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L09",
+          "pair": "encounter→wish",
+          "residualDeg": 101.9943,
+          "stepDeg": 101.9943,
+          "budgetDeg": 1.5852,
+          "bucket": "hardTurn"
+        },
+        {
+          "id": "L10",
+          "pair": "encounter→fortune",
+          "residualDeg": 0.0153,
+          "stepDeg": 0.0153,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L11",
+          "pair": "encounter→courage",
+          "residualDeg": 3.0858,
+          "stepDeg": 3.0858,
+          "budgetDeg": 1.5852,
+          "bucket": "hardTurn"
+        },
+        {
+          "id": "L12",
+          "pair": "encounter→guardian",
+          "residualDeg": 17.7377,
+          "stepDeg": 17.7377,
+          "budgetDeg": 1.5852,
+          "bucket": "hardTurn"
+        },
+        {
+          "id": "L13",
+          "pair": "eternity→departure",
+          "residualDeg": 0.021,
+          "stepDeg": 0.021,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L14",
+          "pair": "eternity→encounter",
+          "residualDeg": 0.0154,
+          "stepDeg": 0.0154,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L15",
+          "pair": "eternity→wish",
+          "residualDeg": 0.0754,
+          "stepDeg": 0.0754,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L16",
+          "pair": "eternity→fortune",
+          "residualDeg": 0.0163,
+          "stepDeg": 0.0163,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L17",
+          "pair": "eternity→courage",
+          "residualDeg": 21.0013,
+          "stepDeg": 21.0013,
+          "budgetDeg": 1.5852,
+          "bucket": "hardTurn"
+        },
+        {
+          "id": "L18",
+          "pair": "eternity→guardian",
+          "residualDeg": 5.8895,
+          "stepDeg": 5.8895,
+          "budgetDeg": 1.5852,
+          "bucket": "hardTurn"
+        },
+        {
+          "id": "L19",
+          "pair": "wish→departure",
+          "residualDeg": 0.019,
+          "stepDeg": 0.019,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L20",
+          "pair": "wish→encounter",
+          "residualDeg": 0.0353,
+          "stepDeg": 0.0353,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L21",
+          "pair": "wish→eternity",
+          "residualDeg": 0.0027,
+          "stepDeg": 0.0027,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L22",
+          "pair": "wish→fortune",
+          "residualDeg": 0.0066,
+          "stepDeg": 0.0066,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L23",
+          "pair": "wish→courage",
+          "residualDeg": 0.0129,
+          "stepDeg": 0.0129,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L24",
+          "pair": "wish→guardian",
+          "residualDeg": 0.0123,
+          "stepDeg": 0.0123,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L25",
+          "pair": "fortune→departure",
+          "residualDeg": 0.0192,
+          "stepDeg": 0.0192,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L26",
+          "pair": "fortune→encounter",
+          "residualDeg": 0.0189,
+          "stepDeg": 0.0189,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L27",
+          "pair": "fortune→eternity",
+          "residualDeg": 0.0214,
+          "stepDeg": 0.0214,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L28",
+          "pair": "fortune→wish",
+          "residualDeg": 0.0207,
+          "stepDeg": 0.0207,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L29",
+          "pair": "fortune→courage",
+          "residualDeg": 0.0195,
+          "stepDeg": 0.0195,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L30",
+          "pair": "fortune→guardian",
+          "residualDeg": 0.0278,
+          "stepDeg": 0.0278,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L31",
+          "pair": "courage→departure",
+          "residualDeg": 0.0199,
+          "stepDeg": 0.0199,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L32",
+          "pair": "courage→encounter",
+          "residualDeg": 0.0196,
+          "stepDeg": 0.0196,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L33",
+          "pair": "courage→eternity",
+          "residualDeg": 0.0207,
+          "stepDeg": 0.0207,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L34",
+          "pair": "courage→wish",
+          "residualDeg": 0.0285,
+          "stepDeg": 0.0285,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L35",
+          "pair": "courage→fortune",
+          "residualDeg": 0.0306,
+          "stepDeg": 0.0306,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L36",
+          "pair": "courage→guardian",
+          "residualDeg": 0.0081,
+          "stepDeg": 0.0081,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L37",
+          "pair": "guardian→departure",
+          "residualDeg": 0.0032,
+          "stepDeg": 0.0032,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L38",
+          "pair": "guardian→encounter",
+          "residualDeg": 0.0021,
+          "stepDeg": 0.0021,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L39",
+          "pair": "guardian→eternity",
+          "residualDeg": 0.0038,
+          "stepDeg": 0.0038,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L40",
+          "pair": "guardian→wish",
+          "residualDeg": 0.0149,
+          "stepDeg": 0.0149,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L41",
+          "pair": "guardian→fortune",
+          "residualDeg": 0.017,
+          "stepDeg": 0.017,
+          "budgetDeg": 1.5852,
+          "bucket": "withinBudget"
+        },
+        {
+          "id": "L42",
+          "pair": "guardian→courage",
+          "residualDeg": 12.9975,
+          "stepDeg": 12.9975,
+          "budgetDeg": 1.5852,
+          "bucket": "hardTurn"
+        }
+      ]
+    },
+    {
+      "case": "A-03",
+      "r1Label": "L-08",
+      "oursLabel": "L09",
+      "pair": "encounter→wish",
+      "residualDeg": 101.9943,
+      "collision": {
+        "id": "L08",
+        "pair": "encounter→eternity",
+        "residualDeg": 0.01
+      }
+    },
+    {
+      "case": "A-04",
+      "rows": [
+        {
+          "angle": 0.000001,
+          "measured": 0.0000010000444493033106,
+          "relativeError": 0.00004444930331062452,
+          "aboveThreshold": true
+        },
+        {
+          "angle": 0.000002,
+          "measured": 0.000002000088898606684,
+          "relativeError": 0.00004444930334196474,
+          "aboveThreshold": true
+        },
+        {
+          "angle": 0.00001,
+          "measured": 0.000010000000413712263,
+          "relativeError": 4.1371226208025945e-8,
+          "aboveThreshold": true
+        },
+        {
+          "angle": 0.0001,
+          "measured": 0.00009999999970654312,
+          "relativeError": 2.9345688205839604e-9,
+          "aboveThreshold": true
+        },
+        {
+          "angle": 0.001,
+          "measured": 0.0009999999998284146,
+          "relativeError": 1.7158540213668694e-10,
+          "aboveThreshold": true
+        }
+      ],
+      "quantizationRad": 4.444930331062452e-11,
+      "floorRad": 0,
+      "thresholdRad": 0.000001,
+      "thresholdInQuantizationSteps": 22497.540467883427
+    },
+    {
+      "case": "A-05",
+      "epsRad": 0.000001,
+      "epsDeg": 0.00005729577951308232,
+      "minResidualDeg": 0.002123,
+      "ratio": 37
+    }
+  ]
+}

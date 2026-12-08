@@ -1,0 +1,80 @@
+{
+  "id": "M-09",
+  "title": "requiredRateAt 用**几何基础时长**替代实际计划时长（A04 修掉的两个错位之一）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraLegTrace.ts",
+      "from": "        activeRun.plannedDuration,\n        raw,",
+      "to": "        activeRun.leg.duration,\n        raw,"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraLegTrace.ts",
+        "ok": true,
+        "sha256": "03155d694f73a8fbc2c1af5513aa1da30857c22eee4fb7b551045b9d5867ed81"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-time-base.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-time-base.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/a/probes/M-09.camera-time-base.report.json",
+      "exitCode": 1,
+      "passed": 1,
+      "failed": 4,
+      "baselinePassed": 5,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R-09 需求角速度的时间基准（A04） T-01 单段：每帧 localT = raw × 实际计划时长，且需求与契约重算逐帧一致",
+        "R-09 需求角速度的时间基准（A04） T-02 多段连飞：每段的 raw 都从 0 走到 1，需求与契约重算一致",
+        "R-09 需求角速度的时间基准（A04） T-04 速度映射启用：需求按**本段自己的** profile 重算，且与不启用时不同",
+        "R-09 需求角速度的时间基准（A04） T-05 中途改道（从任意 u 起飞）：时间基准同样只认本段"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-09.camera-time-base.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/a/probes/M-09.camera-leg-matrix.report.json",
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 42,
+      "baselinePassed": 2,
+      "baselineFailed": 42,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": {
+        "#1:pass": 42,
+        "#2:pass": 42,
+        "#3:pass": 18,
+        "#4:pass": 20,
+        "#5:pass": 18,
+        "#6:pass": 42,
+        "#7:fail": 42,
+        "#8:pass": 36,
+        "#9:record": 42,
+        "#10:pass": 42,
+        "#11:record": 42,
+        "#12:pending": 42,
+        "#13:deferred": 42,
+        "#14:fail": 42,
+        "#15:fail": 42,
+        "#3:fail": 24,
+        "#4:fail": 22,
+        "#5:fail": 24,
+        "#8:fail": 6
+      },
+      "tallyDiff": [],
+      "stdoutFile": "M-09.camera-leg-matrix.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

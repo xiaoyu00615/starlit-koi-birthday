@@ -1,0 +1,43 @@
+{
+  "id": "M-23",
+  "title": "【负对照】账本谎报「本段启用了时间映射」",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraLegTrace.ts",
+      "from": "    shaped: run.profile !== null,",
+      "to": "    shaped: true,"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraLegTrace.ts",
+        "ok": true,
+        "sha256": "03155d694f73a8fbc2c1af5513aa1da30857c22eee4fb7b551045b9d5867ed81"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-speed-shaping.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-speed-shaping.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/a/probes/M-23.camera-speed-shaping.report.json",
+      "exitCode": 1,
+      "passed": 5,
+      "failed": 1,
+      "baselinePassed": 6,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R-10 曲率自适应速度映射（speedShaping > 0） T-02 映射必须被运行时使用：eased 不等于纯缓动"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-23.camera-speed-shaping.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

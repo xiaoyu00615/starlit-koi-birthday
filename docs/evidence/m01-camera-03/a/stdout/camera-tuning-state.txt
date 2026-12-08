@@ -1,0 +1,29 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-tuning-state.test.ts > R-12 配置读取契约（A09） > U-01 未起飞：desired 是请求值，effective 退化且 generation = 0，pending 恒 false
+[M01C3A-TUNING]{"case":"U-01","keys":18,"desiredRevision":0,"effectiveGeneration":0,"pending":false}
+
+stdout | tests/engine/camera-tuning-state.test.ts > R-12 配置读取契约（A09） > U-02 起飞后改参数：desired 前进、effective 停在起飞那份、pending = true
+[M01C3A-TUNING]{"case":"U-02","desiredRevision":1,"effectiveRevision":0,"pending":true,"desiredCruise":10.35,"effectiveCruise":11.5,"generation":1}
+
+stdout | tests/engine/camera-tuning-state.test.ts > R-12 配置读取契约（A09） > U-03 下一次起飞：effective 追上 desired，pending 回落
+[M01C3A-TUNING]{"case":"U-03","generation":2,"effectiveRevision":1,"pending":false}
+
+stdout | tests/engine/camera-tuning-state.test.ts > R-12 配置读取契约（A09） > U-04 版本号只增不减，且同一对象重复装载也算新版本
+[M01C3A-TUNING]{"case":"U-04","desiredRevision":3}
+
+stdout | tests/engine/camera-tuning-state.test.ts > R-12 配置读取契约（A09） > U-05 读数覆盖面：18 个可调量逐个可被真实改动看见（V-03 的机制前提）
+[M01C3A-TUNING]{"case":"U-05","keys":18,"rows":[{"key":"fov","changed":true},{"key":"cruiseSpeed","changed":true},{"key":"minDuration","changed":true},{"key":"maxDuration","changed":true},{"key":"arrivalDistance","changed":true},{"key":"arrivalRise","changed":true},{"key":"speedShaping","changed":true},{"key":"lookAhead.base","changed":true},{"key":"lookAhead.speedGain","changed":true},{"key":"lookAhead.min","changed":true},{"key":"lookAhead.max","changed":true},{"key":"lookAhead.maxChord","changed":true},{"key":"orientation.maxTurnRate","changed":true},{"key":"orientation.damping","changed":true},{"key":"companion.midPullBack","changed":true},{"key":"companion.midRise","changed":true},{"key":"companion.midLateral","changed":true},{"key":"companion.edge","changed":true}]}
+
+ ✓ tests/engine/camera-tuning-state.test.ts (6 tests) 62ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  22:48:53
+   Duration  2.87s (environment 75%, setup 13%, import 5%, transform 4%, tests 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/a/raw/camera-tuning-state.report.json
+
+---STDERR---
+

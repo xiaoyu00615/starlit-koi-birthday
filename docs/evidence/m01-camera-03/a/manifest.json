@@ -1,0 +1,342 @@
+{
+  "stage": "M01-CAMERA-03-A",
+  "startedAt": "2026-12-08T14:46:49.867Z",
+  "finishedAt": "2026-12-08T14:49:36.314Z",
+  "repository": "xiaoyu00615/starlit-koi-birthday",
+  "branch": "fix/m01-camera-03-a-path-evaluation",
+  "head": "09d6f7da22f0b94725259ef2552b28fa84b48af8",
+  "parent": "b656430bcd69115953577883d75a0c1cb8422f5a",
+  "main": "e7193fc2c90cdd343f7911723cf5e3f55c428998",
+  "worktreeDirty": true,
+  "worktreeStatus": [
+    "?? docs/evidence/m01-camera-03/a/"
+  ],
+  "node": "v22.23.4",
+  "platform": "win32/x64",
+  "provenance": {
+    "testedCommit": "09d6f7da22f0b94725259ef2552b28fa84b48af8",
+    "testedBranch": "fix/m01-camera-03-a-path-evaluation",
+    "worktreeDirtyAtCapture": true,
+    "evidenceCommit": null,
+    "note": "evidenceCommit 由交付时补写：先采集（工作区脏）→ 提交源码 → 提交证据。"
+  },
+  "fingerprints": {
+    "cameraConfigSha256": "af3a8fbc7eb4e360bf4b096513c1acdf07191e75a43c4a7718c05a901753f683",
+    "packageLockSha256": "11e946abcdb37f27ad3e114c3e4f141e80ae72a3c6b4ae0b2adffd923fda8ecc",
+    "playwrightConfigSha256": "7fd580e0696431c7f91f8aca232dc6f5e06f142c7b72bcf3e93f823b7eab3879"
+  },
+  "suites": {
+    "list": [
+      "tests/engine/camera-measurement-parity.test.ts",
+      "tests/engine/camera-precision.test.ts",
+      "tests/engine/camera-arrival-contract.test.ts",
+      "tests/engine/camera-math-contract.test.ts",
+      "tests/engine/camera-runtime-states.test.ts",
+      "tests/engine/camera-leg-matrix.test.ts",
+      "tests/engine/camera-seed-sweep.test.ts",
+      "tests/engine/camera-param-freeze.test.ts",
+      "tests/engine/camera-lab-ownership.test.ts",
+      "tests/engine/camera-arrival-adjudication.test.ts",
+      "tests/engine/camera-plan-limits.test.ts",
+      "tests/engine/camera-node-jump.test.ts",
+      "tests/engine/camera-history-baseline.test.ts",
+      "tests/engine/camera-time-base.test.ts",
+      "tests/engine/camera-speed-shaping.test.ts",
+      "tests/engine/camera-tuning-state.test.ts"
+    ],
+    "expectedRed": [
+      "camera-leg-matrix",
+      "camera-param-freeze",
+      "camera-node-jump"
+    ],
+    "total": 187,
+    "passed": 143,
+    "failed": 44
+  },
+  "results": [
+    {
+      "suite": "tests/engine/camera-measurement-parity.test.ts",
+      "command": "npx vitest run tests/engine/camera-measurement-parity.test.ts",
+      "startedAt": "2026-12-08T14:46:50.179Z",
+      "finishedAt": "2026-12-08T14:46:56.508Z",
+      "exitCode": 0,
+      "numTotalTests": 44,
+      "numPassedTests": 44,
+      "numFailedTests": 0,
+      "expectedRed": false,
+      "consistent": true,
+      "datasets": {}
+    },
+    {
+      "suite": "tests/engine/camera-precision.test.ts",
+      "command": "npx vitest run tests/engine/camera-precision.test.ts",
+      "startedAt": "2026-12-08T14:46:56.508Z",
+      "finishedAt": "2026-12-08T14:47:03.613Z",
+      "exitCode": 0,
+      "numTotalTests": 9,
+      "numPassedTests": 9,
+      "numFailedTests": 0,
+      "expectedRed": false,
+      "consistent": true,
+      "datasets": {
+        "M01C3-PRECISION": 8,
+        "M01C3-RESOLUTION": 1
+      }
+    },
+    {
+      "suite": "tests/engine/camera-arrival-contract.test.ts",
+      "command": "npx vitest run tests/engine/camera-arrival-contract.test.ts",
+      "startedAt": "2026-12-08T14:47:03.613Z",
+      "finishedAt": "2026-12-08T14:47:12.742Z",
+      "exitCode": 0,
+      "numTotalTests": 7,
+      "numPassedTests": 7,
+      "numFailedTests": 0,
+      "expectedRed": false,
+      "consistent": true,
+      "datasets": {
+        "M01C3-ARRIVAL": 1,
+        "M01C3-FPS": 1
+      }
+    },
+    {
+      "suite": "tests/engine/camera-math-contract.test.ts",
+      "command": "npx vitest run tests/engine/camera-math-contract.test.ts",
+      "startedAt": "2026-12-08T14:47:12.742Z",
+      "finishedAt": "2026-12-08T14:47:18.807Z",
+      "exitCode": 0,
+      "numTotalTests": 10,
+      "numPassedTests": 10,
+      "numFailedTests": 0,
+      "expectedRed": false,
+      "consistent": true,
+      "datasets": {
+        "M01C3-C1": 1,
+        "M01C3-C1b": 1,
+        "M01C3-C23": 1,
+        "M01C3-C23b": 1,
+        "M01C3-C4": 1,
+        "M01C3-C4b": 1,
+        "M01C3-C5": 1,
+        "M01C3-C6": 1,
+        "M01C3-C7": 1,
+        "M01C3-C9": 1
+      }
+    },
+    {
+      "suite": "tests/engine/camera-runtime-states.test.ts",
+      "command": "npx vitest run tests/engine/camera-runtime-states.test.ts",
+      "startedAt": "2026-12-08T14:47:18.808Z",
+      "finishedAt": "2026-12-08T14:47:25.434Z",
+      "exitCode": 0,
+      "numTotalTests": 5,
+      "numPassedTests": 5,
+      "numFailedTests": 0,
+      "expectedRed": false,
+      "consistent": true,
+      "datasets": {
+        "M01C3-PAUSE": 1,
+        "M01C3-PAUSE2": 1,
+        "M01C3-DT": 1,
+        "M01C3-REDIRECT": 1,
+        "M01C3-REDIRECT2": 1
+      }
+    },
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx vitest run tests/engine/camera-leg-matrix.test.ts",
+      "startedAt": "2026-12-08T14:47:25.435Z",
+      "finishedAt": "2026-12-08T14:47:37.034Z",
+      "exitCode": 1,
+      "numTotalTests": 44,
+      "numPassedTests": 2,
+      "numFailedTests": 42,
+      "expectedRed": true,
+      "consistent": true,
+      "datasets": {
+        "M01C3": 42,
+        "M01C3-TALLY": 1
+      }
+    },
+    {
+      "suite": "tests/engine/camera-seed-sweep.test.ts",
+      "command": "npx vitest run tests/engine/camera-seed-sweep.test.ts",
+      "startedAt": "2026-12-08T14:47:37.034Z",
+      "finishedAt": "2026-12-08T14:47:48.089Z",
+      "exitCode": 0,
+      "numTotalTests": 13,
+      "numPassedTests": 13,
+      "numFailedTests": 0,
+      "expectedRed": false,
+      "consistent": true,
+      "datasets": {
+        "M01C3-SEED": 45
+      }
+    },
+    {
+      "suite": "tests/engine/camera-param-freeze.test.ts",
+      "command": "npx vitest run tests/engine/camera-param-freeze.test.ts",
+      "startedAt": "2026-12-08T14:47:48.089Z",
+      "finishedAt": "2026-12-08T14:47:54.121Z",
+      "exitCode": 1,
+      "numTotalTests": 7,
+      "numPassedTests": 6,
+      "numFailedTests": 1,
+      "expectedRed": true,
+      "consistent": true,
+      "datasets": {
+        "M01C3-PARAM": 7
+      }
+    },
+    {
+      "suite": "tests/engine/camera-lab-ownership.test.ts",
+      "command": "npx vitest run tests/engine/camera-lab-ownership.test.ts",
+      "startedAt": "2026-12-08T14:47:54.121Z",
+      "finishedAt": "2026-12-08T14:48:02.895Z",
+      "exitCode": 0,
+      "numTotalTests": 10,
+      "numPassedTests": 10,
+      "numFailedTests": 0,
+      "expectedRed": false,
+      "consistent": true,
+      "datasets": {
+        "M01C3-LAB": 10
+      }
+    },
+    {
+      "suite": "tests/engine/camera-arrival-adjudication.test.ts",
+      "command": "npx vitest run tests/engine/camera-arrival-adjudication.test.ts",
+      "startedAt": "2026-12-08T14:48:02.895Z",
+      "finishedAt": "2026-12-08T14:48:12.623Z",
+      "exitCode": 0,
+      "numTotalTests": 5,
+      "numPassedTests": 5,
+      "numFailedTests": 0,
+      "expectedRed": false,
+      "consistent": true,
+      "datasets": {
+        "M01C3-ARRIVAL": 5
+      }
+    },
+    {
+      "suite": "tests/engine/camera-plan-limits.test.ts",
+      "command": "npx vitest run tests/engine/camera-plan-limits.test.ts",
+      "startedAt": "2026-12-08T14:48:12.623Z",
+      "finishedAt": "2026-12-08T14:48:20.172Z",
+      "exitCode": 0,
+      "numTotalTests": 7,
+      "numPassedTests": 7,
+      "numFailedTests": 0,
+      "expectedRed": false,
+      "consistent": true,
+      "datasets": {
+        "M01C3-LIMIT": 7
+      }
+    },
+    {
+      "suite": "tests/engine/camera-node-jump.test.ts",
+      "command": "npx vitest run tests/engine/camera-node-jump.test.ts",
+      "startedAt": "2026-12-08T14:48:20.172Z",
+      "finishedAt": "2026-12-08T14:48:26.757Z",
+      "exitCode": 1,
+      "numTotalTests": 4,
+      "numPassedTests": 3,
+      "numFailedTests": 1,
+      "expectedRed": true,
+      "consistent": true,
+      "datasets": {
+        "M01C3-JUMP": 4
+      }
+    },
+    {
+      "suite": "tests/engine/camera-history-baseline.test.ts",
+      "command": "npx vitest run tests/engine/camera-history-baseline.test.ts",
+      "startedAt": "2026-12-08T14:48:26.757Z",
+      "finishedAt": "2026-12-08T14:48:38.297Z",
+      "exitCode": 0,
+      "numTotalTests": 5,
+      "numPassedTests": 5,
+      "numFailedTests": 0,
+      "expectedRed": false,
+      "consistent": true,
+      "datasets": {}
+    },
+    {
+      "suite": "tests/engine/camera-time-base.test.ts",
+      "command": "npx vitest run tests/engine/camera-time-base.test.ts",
+      "startedAt": "2026-12-08T14:48:38.297Z",
+      "finishedAt": "2026-12-08T14:48:44.291Z",
+      "exitCode": 0,
+      "numTotalTests": 5,
+      "numPassedTests": 5,
+      "numFailedTests": 0,
+      "expectedRed": false,
+      "consistent": true,
+      "datasets": {}
+    },
+    {
+      "suite": "tests/engine/camera-speed-shaping.test.ts",
+      "command": "npx vitest run tests/engine/camera-speed-shaping.test.ts",
+      "startedAt": "2026-12-08T14:48:44.291Z",
+      "finishedAt": "2026-12-08T14:48:50.408Z",
+      "exitCode": 0,
+      "numTotalTests": 6,
+      "numPassedTests": 6,
+      "numFailedTests": 0,
+      "expectedRed": false,
+      "consistent": true,
+      "datasets": {}
+    },
+    {
+      "suite": "tests/engine/camera-tuning-state.test.ts",
+      "command": "npx vitest run tests/engine/camera-tuning-state.test.ts",
+      "startedAt": "2026-12-08T14:48:50.408Z",
+      "finishedAt": "2026-12-08T14:48:56.151Z",
+      "exitCode": 0,
+      "numTotalTests": 6,
+      "numPassedTests": 6,
+      "numFailedTests": 0,
+      "expectedRed": false,
+      "consistent": true,
+      "datasets": {}
+    }
+  ],
+  "gates": [
+    {
+      "name": "typecheck-app",
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "startedAt": "2026-12-08T14:48:56.151Z",
+      "finishedAt": "2026-12-08T14:49:09.772Z",
+      "exitCode": 0
+    },
+    {
+      "name": "typecheck-node",
+      "command": "npx tsc -p tsconfig.node.json --noEmit",
+      "startedAt": "2026-12-08T14:49:09.772Z",
+      "finishedAt": "2026-12-08T14:49:15.142Z",
+      "exitCode": 0
+    },
+    {
+      "name": "eslint",
+      "command": "npx eslint .",
+      "startedAt": "2026-12-08T14:49:15.142Z",
+      "finishedAt": "2026-12-08T14:49:32.462Z",
+      "exitCode": 0
+    },
+    {
+      "name": "evidence-check",
+      "command": "npm run evidence:check",
+      "startedAt": "2026-12-08T14:49:32.462Z",
+      "finishedAt": "2026-12-08T14:49:36.058Z",
+      "exitCode": 0
+    },
+    {
+      "name": "git-diff-check",
+      "command": "git diff --check",
+      "startedAt": "2026-12-08T14:49:36.058Z",
+      "finishedAt": "2026-12-08T14:49:36.312Z",
+      "exitCode": 0
+    }
+  ],
+  "allExpected": true
+}

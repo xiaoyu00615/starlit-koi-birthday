@@ -1,0 +1,61 @@
+{
+  "M01C3-JUMP": [
+    {
+      "case": "J-01",
+      "pair": "guardian→wish",
+      "segments": 1,
+      "unsplit": {
+        "frames": 481,
+        "median": 0.0732,
+        "max": 3.451,
+        "ratio": 47.15
+      },
+      "limit": 8
+    },
+    {
+      "case": "J-02",
+      "pair": "guardian→wish",
+      "segments": 1,
+      "split": {
+        "frames": 481,
+        "median": 0.0732,
+        "max": 3.451,
+        "ratio": 47.15
+      },
+      "unsplit": {
+        "frames": 481,
+        "median": 0.0732,
+        "max": 3.451,
+        "ratio": 47.15
+      }
+    },
+    {
+      "case": "J-03",
+      "pair": "departure→guardian",
+      "segments": 1,
+      "split": {
+        "frames": 481,
+        "median": 0.2019,
+        "max": 5.3529,
+        "ratio": 26.51
+      },
+      "unsplit": {
+        "frames": 481,
+        "median": 0.2019,
+        "max": 5.3529,
+        "ratio": 26.51
+      }
+    },
+    {
+      "case": "J-04",
+      "pair": "courage→guardian",
+      "segments": 1,
+      "stats": {
+        "frames": 96,
+        "median": 0.1356,
+        "max": 0.9031,
+        "ratio": 6.66
+      }
+    }
+  ]
+}

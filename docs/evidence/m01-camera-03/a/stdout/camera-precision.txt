@@ -1,0 +1,43 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-precision.test.ts > R-11 四元数量测与精度校准（A06） > P-01 ε_float 的实测上确界：求解器超调 ≤ 1e-5，且随剩余角增大回落到浮点级
+[M01C3-PRECISION]{"rows":["1.01×→3.16e-7","1.1×→2.87e-6","1.5×→7.98e-6","2×→5.47e-13","5×→1.04e-13","20×→1.15e-14","100×→8.44e-15","1000×→6.66e-15"],"sup":0.000007975588422581836,"epsFloat":0.00001,"nearStepRatio15":"7.976e-6","farStepMax":"1.155e-14"}
+
+stdout | tests/engine/camera-precision.test.ts > R-11 四元数量测与精度校准（A06） > P-02 稳定量具 vs 2·acos|dot|：1e-6 rad 以下后者会丢信息
+[M01C3-RESOLUTION]{"rows":["1e-10→legacy 相对 1.00e+0 / stable 相对 1.29e-16","1e-8→legacy 相对 1.00e+0 / stable 相对 1.65e-16","1e-7→legacy 相对 1.16e-2 / stable 相对 1.32e-16","1e-6→legacy 相对 4.44e-5 / stable 相对 0.00e+0","1e-5→legacy 相对 4.14e-8 / stable 相对 1.69e-16","1e-3→legacy 相对 1.72e-10 / stable 相对 0.00e+0"],"epsilonRad":0.000001}
+
+stdout | tests/engine/camera-precision.test.ts > R-11 四元数量测与精度校准（A06） > P-03 符号翻转：q 与 −q 是同一个旋转，量到 0
+[M01C3-PRECISION]{"case":"P-03","sameRotationFlip":0,"pair":0.6686896003934072,"pairFlipped":0.6686896003934072}
+
+stdout | tests/engine/camera-precision.test.ts > R-11 四元数量测与精度校准（A06） > P-04 接近 180°：稳定式可比，且 180° 本身量得准
+[M01C3-PRECISION]{"case":"P-04","rows":[{"angle":3.1405926535897932,"stable":3.1405926535897932,"legacy":3.1405926535897932},{"angle":3.141591653589793,"stable":3.1415916535897925,"legacy":3.141591653589793},{"angle":3.141592653589793,"stable":3.141592653589793,"legacy":3.141592653589793}]}
+
+stdout | tests/engine/camera-precision.test.ts > R-11 四元数量测与精度校准（A06） > P-05 非共轴旋转：完整夹角 ≠ 两个标量之和（这就是不许相加的理由）
+[M01C3-PRECISION]{"case":"P-05","nonCoaxial":{"first":0.42,"second":0.9,"whole":1.260358,"sum":1.32,"gap":0.059642},"coaxial":{"first":0.42,"second":0.9,"whole":1.32,"gap":2.22e-16}}
+
+stdout | tests/engine/camera-precision.test.ts > R-11 四元数量测与精度校准（A06） > P-06 不同时间步长：角速度读数与步长无关
+[M01C3-PRECISION]{"case":"P-06","rows":[{"fps":30,"rate":7.771561172376096e-16,"relative":7.771561172376096e-16},{"fps":60,"rate":4.440892098500626e-16,"relative":4.440892098500626e-16},{"fps":120,"rate":5.551115123125783e-16,"relative":5.551115123125783e-16},{"fps":240,"rate":4.440892098500626e-16,"relative":4.440892098500626e-16},{"fps":480,"rate":6.661338147750939e-16,"relative":6.661338147750939e-16}]}
+
+stdout | tests/engine/camera-precision.test.ts > R-11 四元数量测与精度校准（A06） > P-07 EPS_FLOAT 没有被用来吸收真实越界：判据区间里没有「灰带」条目
+[M01C3-PRECISION]{"case":"P-07","omegaDeg":95.11099399171665,"epsFloat":0.00001,"passToleranceBand":[95.11099408682766,95.11194510165657],"passing":42,"failing":0,"grayBand":[]}
+
+stdout | tests/engine/camera-precision.test.ts > R-11 四元数量测与精度校准（A06） > P-08 末帧整步转角由**两个实际四元数**直接算出，不用标量相加
+[M01C3-PRECISION]{"case":"P-08","rows":[{"pair":"departure→encounter","direct":0.05140430432225232,"recorded":0.05140430423767339,"gap":8.457892719526683e-11},{"pair":"departure→eternity","direct":0.022110847386597323,"recorded":0.02211084742008168,"gap":3.348435764771729e-11},{"pair":"departure→wish","direct":0.00872694792454386,"recorded":0.008726947799515682,"gap":1.2502817878234929e-10},{"pair":"departure→fortune","direct":0.015058838017964716,"recorded":0.015058837897806814,"gap":1.2015790272490445e-10},{"pair":"departure→courage","direct":11.090810990199046,"recorded":11.090810990199072,"gap":2.6645352591003757e-14},{"pair":"departure→guardian","direct":24.96807791451007,"recorded":24.968077914510037,"gap":3.197442310920451e-14},{"pair":"encounter→departure","direct":0.047768581617789255,"recorded":0.04776858159053827,"gap":2.7250986189830684e-11},{"pair":"encounter→eternity","direct":0.009987862034947404,"recorded":0.00998786201798914,"gap":1.6958264653643695e-11},{"pair":"encounter→wish","direct":101.99433649943892,"recorded":101.99433649943899,"gap":7.105427357601002e-14},{"pair":"encounter→fortune","direct":0.01526470316838845,"recorded":0.015264703244580662,"gap":7.619221226162765e-11},{"pair":"encounter→courage","direct":3.0858225380450377,"recorded":3.085822538045667,"gap":6.292744103575387e-13},{"pair":"encounter→guardian","direct":17.73768270088357,"recorded":17.737682700883447,"gap":1.2434497875801753e-13}],"worstGap":1.2502817878234929e-10}
+
+stdout | tests/engine/camera-precision.test.ts > R-11 四元数量测与精度校准（A06） > P-09 姿态基不会被「世界向上」绑住：近极点仍连续
+[M01C3-PRECISION]{"case":"P-09","worstStepRad":0.0004999992083345876,"worstStepDeg":0.02864784439745425}
+
+ ✓ tests/engine/camera-precision.test.ts (9 tests) 1029ms
+   ✓ R-11 四元数量测与精度校准（A06） (9)
+     ✓ P-07 EPS_FLOAT 没有被用来吸收真实越界：判据区间里没有「灰带」条目 806ms
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  22:46:59
+   Duration  4.24s (environment 54%, tests 27%, setup 11%, import 4%, transform 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/a/raw/camera-precision.report.json
+
+---STDERR---
+
