@@ -623,3 +623,31 @@ scripts/m01c3-red-evidence.mjs    # 套件清单扩到 12 个
 - 不主张 2 枚 `SURVIVED` 已覆盖；
 - 不主张 S01-B / 凭据轮换 / 原生对话框已验证；
 - 不主张任何默认参数已获授权（P1–P6 仍未授权）。
+
+## A.15 交付与真实 CI
+
+| 项 | 值 |
+| --- | --- |
+| 最终提交 | **`ad336523ac2618f63d909b1063f1f8977b2ae591`** |
+| 父提交 | `4117896b04c738e085e8d025bc1d82c3a0d8c7da`（R1 检查点） |
+| 基线父提交 | `e93410365bb8326e08c056e3633efae5a04ba8c0`（未变） |
+| 分支 | `fix/m01-camera-03-red`（远端同名分支 = `ad33652`） |
+| `main` | `e7193fc2c90cdd343f7911723cf5e3f55c428998`（**未动**） |
+| 文件级差异 | 144 文件，`+19719 / −11348` |
+| 证据 | `docs/evidence/m01-camera-03/red/`，**160 个文件**，全目录 SHA-256 见 `hashes-all.txt` |
+
+**推送通道说明（如实记录）**：HTTPS 推送在本次会话里连续失败——本地代理对 `github.com:443` 返回 `CONNECT tunnel failed, response 502`（`api.github.com` 同时段 200，说明不是仓库或凭据问题）。改用 SSH（`git@github.com:xiaoyu00615/starlit-koi-birthday.git`）推送成功，远端分支 SHA 已用 `git ls-remote` 复核。仓库配置的 `origin` 仍指向 HTTPS，未改动。
+
+**真实 GitHub Actions**（`CI` 工作流，`push` 触发，未用 `workflow_dispatch`、未改 CI）：
+
+| 项 | 值 |
+| --- | --- |
+| Run | **#37** |
+| ID | `47976181794` |
+| SHA | `ad33652`（与本提交一致） |
+| 结论 | **`failure`**（**预期**） |
+| 链接 | https://github.com/xiaoyu00615/starlit-koi-birthday/actions/runs/47976181794 |
+
+逐步结果：`类型检查 = success`、`ESLint = success`、`证据安全检查 = success`、**`Vitest = failure`**、`生产构建 = skipped`（前一步失败，流水线按既有契约短路）、`Playwright = skipped`。
+
+**这就是 RED 阶段应有的样子**：失败点恰好在测试步骤，且失败的是 §A.11 里那 44 条**设计为红**的断言（矩阵 42 / `param-freeze` 1 / `node-jump` 1）。没有关断言、没有 skip 测试、没有改 CI 让它变绿——「让 CI 绿」是 GREEN 阶段的事，前提是先把缺陷修掉。
