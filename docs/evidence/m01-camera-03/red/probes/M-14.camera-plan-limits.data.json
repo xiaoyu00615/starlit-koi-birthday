@@ -1,0 +1,66 @@
+{
+  "M01C3-LIMIT": [
+    {
+      "case": "L-01",
+      "cappedCount": 30,
+      "cappedByEightSeconds": [
+        "departure→fortune",
+        "departure→courage",
+        "departure→guardian",
+        "encounter→fortune",
+        "encounter→courage",
+        "encounter→guardian",
+        "eternity→fortune",
+        "eternity→courage",
+        "eternity→guardian",
+        "wish→encounter",
+        "wish→courage",
+        "wish→guardian",
+        "fortune→departure",
+        "fortune→encounter",
+        "fortune→eternity",
+        "courage→departure",
+        "courage→encounter",
+        "courage→eternity",
+        "courage→wish",
+        "guardian→departure",
+        "guardian→encounter",
+        "guardian→eternity",
+        "guardian→wish"
+      ],
+      "cappedByFactor": 7,
+      "maxDurationAll": 8,
+      "sampleByFactor": [
+        {
+          "pair": "encounter→departure",
+          "base": 1.5,
+          "actual": 3.75
+        },
+        {
+          "pair": "wish→eternity",
+          "base": 1.5,
+          "actual": 3.75
+        },
+        {
+          "pair": "fortune→courage",
+          "base": 1.5,
+          "actual": 3.75
+        }
+      ],
+      "maxFrameQuantization": 0.016237,
+      "frameSeconds": 0.016667
+    },
+    {
+      "case": "L-03",
+      "frames": 481,
+      "maxFrameStep": 5.3529,
+      "endGap": 0,
+      "splitTotalDuration": 8,
+      "wholeDuration": 8
+    },
+    {
+      "case": "L-04",
+      "segments": 1
+    }
+  ]
+}

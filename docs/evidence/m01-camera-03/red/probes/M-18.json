@@ -1,7 +1,7 @@
 {
   "id": "M-18",
   "title": "角速度阈值写回 95（去掉 /π 的精确式）",
-  "status": "BIT",
+  "status": "KILLED",
   "noBiteReason": null,
   "patches": [
     {
@@ -16,7 +16,7 @@
       {
         "file": "tests/engine/red-harness.ts",
         "ok": true,
-        "sha256": "86b41d151584a67686137045301efae59a251f31f042863333e18112858bd066"
+        "sha256": "4c168977b5b29ae8b88b40c4f30f6a2e69d9421a615e8f681f6d0377c84d1e9a"
       }
     ]
   },

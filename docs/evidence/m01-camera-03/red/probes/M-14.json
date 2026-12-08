@@ -1,8 +1,8 @@
 {
   "id": "M-14",
   "title": "splitLegAtNodes 忽略 via（中途停靠点不切段）",
-  "status": "NO_BITE",
-  "noBiteReason": "若不变红，说明 via 变体没有用例（任务 D 未覆盖项）",
+  "status": "KILLED",
+  "noBiteReason": null,
   "patches": [
     {
       "file": "src/engine/orbit/OrbitPlan.ts",
@@ -21,6 +21,39 @@
     ]
   },
   "suiteResults": [
+    {
+      "suite": "tests/engine/camera-plan-limits.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-plan-limits.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/probes/M-14.camera-plan-limits.report.json",
+      "exitCode": 1,
+      "passed": 3,
+      "failed": 1,
+      "baselinePassed": 4,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R-08 计划结构限制 L-02 中途停靠点必须切段：跨 5 个节点的航段切成 6 段"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-14.camera-plan-limits.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-node-jump.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-node-jump.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/probes/M-14.camera-node-jump.report.json",
+      "exitCode": 1,
+      "passed": 1,
+      "failed": 3,
+      "baselinePassed": 3,
+      "baselineFailed": 1,
+      "newFailures": [
+        "J 多节点航段的中途节点跳变 J-02 同一航段切段后必须回到相邻航段的量级（证明判据有判别力）",
+        "J 多节点航段的中途节点跳变 J-03 departure→guardian（途经 5 颗）同样红，且切段后回到量级"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-14.camera-node-jump.stdout.txt"
+    },
     {
       "suite": "tests/engine/camera-leg-matrix.test.ts",
       "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/probes/M-14.camera-leg-matrix.report.json",
@@ -57,5 +90,5 @@
     }
   ],
   "tallyChanges": [],
-  "bit": false
+  "bit": true
 }

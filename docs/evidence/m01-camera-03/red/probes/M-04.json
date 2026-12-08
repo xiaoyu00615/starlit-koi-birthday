@@ -1,7 +1,7 @@
 {
   "id": "M-04",
   "title": "ceiling 退回死代码写法",
-  "status": "BIT",
+  "status": "KILLED",
   "noBiteReason": null,
   "patches": [
     {
@@ -16,7 +16,7 @@
       {
         "file": "src/engine/camera/CameraMotion.ts",
         "ok": true,
-        "sha256": "7b3cade88e7138bc375db2a0ace35ce01f3865cdcd529f6d507f984489c5e4ab"
+        "sha256": "0824cc948a908d5552de04ef0d9cf0fbf35538f72d5233e14597c2ec91493db8"
       }
     ]
   },

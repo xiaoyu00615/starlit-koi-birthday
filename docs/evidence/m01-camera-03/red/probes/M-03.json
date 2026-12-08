@@ -1,7 +1,7 @@
 {
   "id": "M-03",
   "title": "包络 σ ≡ 1（端点/中段收拢全部失效）",
-  "status": "BIT",
+  "status": "KILLED",
   "noBiteReason": null,
   "patches": [
     {

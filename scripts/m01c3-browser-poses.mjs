@@ -1,0 +1,580 @@
+/**
+ * M01-CAMERA-03 RED-R1 §III-D：**真实浏览器位姿**指标计算与断言。
+ *
+ * 输入是 `tests/e2e/camera-poses.spec.ts` 采到的原始样本（`CAMERA_POSES=1`），
+ * 经 Playwright 的 JSON 报告交过来（`testInfo.attach`）。输出是
+ * `browser-pose-report.json`、展开后的 `poses/*.json` 与逐条 `[M01C3-POSE]` 行。
+ *
+ * 为什么判据放在这里而不放在浏览器里：
+ * 1. 与 `m01camera-acceptance.mjs` 同一套做法——「怎么算」只有一份实现，
+ *    报告数字与断言数字不可能对不上；
+ * 2. 浏览器里只能拿到一帧的快照，跨帧的量（转角、位移、连续性）本来就要
+ *    在后处理里算，顺手放在同一处。
+ *
+ * 这里**只读证据、不跑浏览器**：缺样本时明确报缺哪一份，不伪造。
+ *
+ * 用法：
+ *   CAMERA_POSES=1 PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/playwright-results.json \
+ *     npx playwright test tests/e2e/camera-poses.spec.ts --reporter=json
+ *   node scripts/m01c3-browser-poses.mjs
+ *   node scripts/m01c3-browser-poses.mjs --results <报告> --out <输出>
+ */
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const args = {};
+for (let index = 2; index < process.argv.length; index += 1) {
+  const key = process.argv[index];
+  if (!key.startsWith('--')) continue;
+  args[key.slice(2)] = process.argv[index + 1];
+  index += 1;
+}
+
+const ROOT = path.resolve(process.env.M01C3_ROOT ?? '.');
+const RESULTS = path.resolve(ROOT, args.results ?? 'test-results/playwright-results.json');
+const DIR = path.resolve(ROOT, args.samples ?? process.env.M01C3_POSE_OUT ?? 'docs/evidence/m01-camera-03/red/browser/poses');
+const REPORT = path.resolve(ROOT, args.out ?? 'docs/evidence/m01-camera-03/red/browser/browser-pose-report.json');
+
+/** 摄像机转角上限（度/秒），与 `CAMERA_TUNING.orientation.maxTurnRate` 同源。 */
+const OMEGA_DEG = (1.66 * 180) / Math.PI;
+/** 抵达判据（弧度）与它的度数换算。 */
+const EPS_SNAP_RAD = 1e-6;
+const EPS_SNAP_DEG = (EPS_SNAP_RAD * 180) / Math.PI;
+
+const failures = [];
+const findings = [];
+const rows = [];
+
+const num = (value, digits = 6) =>
+  Number.isFinite(value) ? Number(value.toFixed(digits)) : null;
+
+function fail(shot, message) {
+  failures.push({ shot, message });
+}
+
+/**
+ * 「发现」与「失败」分开记。
+ *
+ * 这个脚本的职责是**出证据**，不是重判产品对错：判据（单帧位移不得超中位
+ * 步长的 8 倍）在确定性用例 `tests/engine/camera-node-jump.test.ts` 里，
+ * 那里 fps、种子、航段身份都可控。浏览器这边只记录实测值，不改判据——
+ * 否则同一件事会有两个数字、两套阈值。
+ */
+function note(shot, message) {
+  findings.push({ shot, message });
+}
+
+/**
+ * 有效配置：优先取 `getEffectiveTuning()` 的运行时值。
+ *
+ * `getOrbitSnapshot().tuning` 报的是常量（已知缺陷 V-03，RED 阶段不修），
+ * 所以它只作为 `orbit` 一并留档，**不当作有效配置**用。
+ */
+function configOf(shot) {
+  const effective = shot.config?.effective ?? null;
+  return {
+    revision: effective?.revision ?? null,
+    values: effective?.values ?? null,
+    orbit: shot.config?.orbit ?? null,
+  };
+}
+
+function quatAngleDeg(a, b) {
+  const dot = Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]);
+  return (2 * Math.acos(Math.min(1, dot)) * 180) / Math.PI;
+}
+
+function dist(a, b) {
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+
+function median(values) {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+}
+
+/** 把样本切成「连续 paused 区段」，返回每段的帧数与漂移。 */
+function pausedRuns(samples) {
+  const runs = [];
+  let current = null;
+  for (const sample of samples) {
+    if (sample.paused) {
+      if (!current) current = [];
+      current.push(sample);
+    } else if (current) {
+      runs.push(current);
+      current = null;
+    }
+  }
+  if (current) runs.push(current);
+  return runs;
+}
+
+/**
+ * 逐帧连续性：位移步长与转角步长。
+ *
+ * 预算必须**逐帧按实际时间步**算：headless 的帧间隔不均匀，
+ * 用固定的 1/60 会把「掉帧那一帧本该转 2 倍」误判成超预算。
+ */
+function continuity(samples) {
+  const steps = [];
+  for (let index = 1; index < samples.length; index += 1) {
+    const prev = samples[index - 1];
+    const next = samples[index];
+    if (prev.paused || next.paused) continue;
+    if (!prev.traveling || !next.traveling) continue;
+    if (prev.motionDelta <= 0 || next.motionDelta <= 0) continue;
+    const step = dist(prev.position, next.position);
+    const angle = quatAngleDeg(prev.quaternion, next.quaternion);
+    const budget = OMEGA_DEG * Math.max(1e-6, next.motionDelta);
+    steps.push({ step, angle, budget, ratio: budget > 0 ? angle / budget : 0, delta: next.motionDelta });
+  }
+
+  const stepValues = steps.map((item) => item.step);
+  const ratios = steps.map((item) => item.ratio);
+  const worst = steps.reduce(
+    (acc, item) => (item.step > acc.step ? item : acc),
+    { step: 0, angle: 0, budget: 0, ratio: 0, delta: 0 },
+  );
+
+  return {
+    counted: steps.length,
+    /** 采样步长中位值（秒）：headless 常常只有 10–15fps，读数要连带这个一起看。 */
+    medianDelta: num(median(steps.map((item) => item.delta)), 6),
+    medianStep: num(median(stepValues)),
+    maxStep: num(worst.step),
+    maxAngleDeg: num(worst.angle, 4),
+    worstBudgetDeg: num(worst.budget, 4),
+    maxBudgetRatio: num(Math.max(0, ...ratios), 4),
+  };
+}
+
+function legSequence(samples) {
+  const legs = [];
+  for (const sample of samples) {
+    const key = sample.leg ? sample.leg.join('→') : null;
+    if (key === null) continue;
+    if (legs.length === 0 || legs[legs.length - 1].leg !== key) {
+      legs.push({ leg: key, from: sample.progress, frames: 1 });
+    } else {
+      legs[legs.length - 1].frames += 1;
+    }
+  }
+  return legs;
+}
+
+/**
+ * 从 Playwright 的 JSON 报告里把 `pose:<shot>` 附件全部捞出来，并展开成
+ * `poses/<shot>.json`（证据要可复核、可哈希，不能只存在于 test-results 里）。
+ */
+async function loadShots() {
+  let raw;
+  try {
+    raw = JSON.parse(await readFile(RESULTS, 'utf8'));
+  } catch (error) {
+    console.error(
+      `[M01C3-POSE] 读不到 Playwright 报告：${RESULTS}（${error.code ?? error.message}）`,
+    );
+    console.error(
+      '[M01C3-POSE] 先跑：CAMERA_POSES=1 PLAYWRIGHT_JSON_OUTPUT_NAME=' +
+        'test-results/playwright-results.json npx playwright test tests/e2e/camera-poses.spec.ts --reporter=json',
+    );
+    process.exit(2);
+  }
+
+  const attachments = [];
+  const walk = (suite) => {
+    for (const spec of suite.specs ?? []) {
+      for (const test of spec.tests ?? []) {
+        for (const result of test.results ?? []) {
+          for (const attachment of result.attachments ?? []) {
+            if (attachment.name?.startsWith('pose:')) attachments.push(attachment);
+          }
+        }
+      }
+    }
+    for (const child of suite.suites ?? []) walk(child);
+  };
+  for (const suite of raw.suites ?? []) walk(suite);
+
+  if (attachments.length === 0) {
+    console.error(`[M01C3-POSE] 报告里没有 pose: 附件：${RESULTS}`);
+    process.exit(2);
+  }
+
+  await mkdir(DIR, { recursive: true });
+  const shots = new Map();
+  for (const attachment of attachments) {
+    const name = attachment.name.slice('pose:'.length);
+    let text;
+    if (attachment.path) {
+      text = await readFile(attachment.path, 'utf8');
+    } else if (typeof attachment.body === 'string') {
+      // JSON reporter 把附件正文写成 **base64**（不是原文）。
+      // 直接 `JSON.parse` 会得到「Unexpected token 'e'」——首字符就是 base64 的 'e'。
+      text = Buffer.from(attachment.body, 'base64').toString('utf8');
+    }
+    if (!text) {
+      fail(name, `附件 ${attachment.name} 既没有 body 也没有可读的 path`);
+      continue;
+    }
+    shots.set(name, JSON.parse(text));
+    await writeFile(path.join(DIR, `${name}.json`), text, 'utf8');
+  }
+  return shots;
+}
+
+/* ------------------------------------------------------------------ P-01 */
+
+function checkReverse08(shot) {
+  const samples = shot.samples;
+  const legs = legSequence(samples);
+  const moving = samples.filter((sample) => sample.traveling && sample.motionDelta > 0);
+
+  if (moving.length < 30) {
+    fail('P-01', `可动帧只有 ${moving.length}，不够判连续性`);
+  }
+
+  // 航段身份：**终点**必须是目标星，`kind` 必须是 rail。
+  //
+  // 起点不是节点名而是 `u:<参数>`：从星图直接选一颗非相邻星时，产品是
+  // 「从当前轨道参数出发」，所以 `fromId` 记的是参数而非节点 id。
+  // 反向的判据因此不能写成 `guardian→wish`，只能看「终点 + 起点参数在轨道末端」。
+  const reverse = legs.find((item) => item.leg.endsWith('→wish→rail'));
+  if (!reverse) {
+    fail('P-01', `没有采到终点为 wish 的 rail 段，实际段序：${legs.map((l) => l.leg).join(' | ')}`);
+  } else if (!/^u:0\.9|^u:1/.test(reverse.leg)) {
+    note('P-01', `反向起点参数不在轨道末端：${reverse.leg}`);
+  }
+
+  // 空间进度在**同一段内**必须单调不减（反向是「u 变小」而不是「progress 变小」）。
+  let progressViolations = 0;
+  let maxProgressDrop = 0;
+  for (let index = 1; index < samples.length; index += 1) {
+    const prev = samples[index - 1];
+    const next = samples[index];
+    if (!prev.leg || !next.leg) continue;
+    if (prev.leg.join('→') !== next.leg.join('→')) continue;
+    if (next.paused || prev.paused) continue;
+    const drop = prev.progress - next.progress;
+    if (drop > 1e-9) {
+      progressViolations += 1;
+      maxProgressDrop = Math.max(maxProgressDrop, drop);
+    }
+  }
+  if (progressViolations > 0) {
+    fail('P-01', `同一航段内进度回退 ${progressViolations} 次（最大 ${maxProgressDrop.toFixed(9)}）`);
+  }
+
+  const finite = samples.every(
+    (sample) =>
+      sample.position.every((value) => Number.isFinite(value)) &&
+      sample.quaternion.every((value) => Number.isFinite(value)),
+  );
+  if (!finite) fail('P-01', '样本里出现非有限数（NaN / Infinity）');
+
+  const cont = continuity(samples);
+
+  return {
+    legs,
+    continuity: cont,
+    movingFrames: moving.length,
+    progressViolations,
+    config: configOf(shot),
+  };
+}
+
+/* ------------------------------------------------------------------ P-02 */
+
+function checkPauseRedirect(shot, label) {
+  const samples = shot.samples;
+  const legs = legSequence(samples);
+  const runs = pausedRuns(samples);
+
+  if (runs.length === 0) {
+    fail(label, '没有采到暂停区段：暂停没有被观测到');
+  }
+
+  // 暂停冻结：整段 paused 期间位置、四元数、时间步都不许动。
+  const frozen = runs.map((run) => {
+    let positionDrift = 0;
+    let quaternionDrift = 0;
+    let frameDeltaMax = 0;
+    let motionDeltaMax = 0;
+    for (let index = 1; index < run.length; index += 1) {
+      positionDrift = Math.max(positionDrift, dist(run[index - 1].position, run[index].position));
+      quaternionDrift = Math.max(
+        quaternionDrift,
+        quatAngleDeg(run[index - 1].quaternion, run[index].quaternion),
+      );
+    }
+    for (const sample of run) {
+      frameDeltaMax = Math.max(frameDeltaMax, Math.abs(sample.frameDelta));
+      motionDeltaMax = Math.max(motionDeltaMax, Math.abs(sample.motionDelta));
+    }
+    return {
+      frames: run.length,
+      positionDrift: num(positionDrift, 12),
+      quaternionDriftDeg: num(quaternionDrift, 10),
+      frameDeltaMax: num(frameDeltaMax),
+      motionDeltaMax: num(motionDeltaMax),
+    };
+  });
+
+  for (const run of frozen) {
+    if (run.frames < 5) continue;
+    if (run.positionDrift > 1e-9) fail(label, `暂停期间位置漂移 ${run.positionDrift}`);
+    // 姿态阈值取 1e-5°（≈1.7e-7 rad）：实测最大 2.4e-6°（P-04b），
+    // 那是 CameraRig 的指针缓动乘以 0 之后的浮点残差，不是「暂停没冻住」。
+    // 判「冻结」要看它是否**不随时间增长**，不是要求逐位相同。
+    if (run.quaternionDriftDeg > 1e-5) fail(label, `暂停期间姿态漂移 ${run.quaternionDriftDeg}°`);
+    if (run.frameDeltaMax > 0) fail(label, `暂停期间 frameDelta 非零（${run.frameDeltaMax}）`);
+    if (run.motionDeltaMax > 0) fail(label, `暂停期间 motionDelta 非零（${run.motionDeltaMax}）`);
+  }
+
+  // 改道连续性：恢复后的第一帧必须接在暂停那一帧上，不许跳。
+  const resumeIndex = samples.findIndex(
+    (sample, index) => index > 0 && !sample.paused && samples[index - 1].paused,
+  );
+  let resume = null;
+  if (resumeIndex > 0) {
+    const before = samples[resumeIndex - 1];
+    const after = samples[resumeIndex];
+    const jump = dist(before.position, after.position);
+    const angle = quatAngleDeg(before.quaternion, after.quaternion);
+    // 参考步长：恢复后**已经动起来**的帧的中位位移（排除第一帧本身）。
+    const moving = samples
+      .slice(resumeIndex)
+      .filter((sample) => sample.traveling && sample.motionDelta > 0);
+    const reference = median(
+      moving.slice(1, 40).map((sample, index) => dist(moving[index].position, sample.position)),
+    );
+    resume = {
+      index: resumeIndex,
+      jump: num(jump),
+      angleDeg: num(angle, 4),
+      budgetDeg: num(OMEGA_DEG * Math.max(1e-6, after.motionDelta), 4),
+      referenceStep: num(reference),
+      jumpRatio: reference > 0 ? num(jump / reference, 4) : null,
+      legBefore: before.leg?.join('→') ?? null,
+      legAfter: after.leg?.join('→') ?? null,
+    };
+
+    if (!Number.isFinite(jump)) fail(label, '恢复帧位置不是有限数');
+    // 判定「不瞬移」：与恢复后的常规步长同量级（留 3 倍余量，
+    // 因为改道那一刻位置映射整体重排，首帧本来就会比巡航步长大一点）。
+    if (resume.jumpRatio !== null && resume.jumpRatio > 3) {
+      fail(label, `改道恢复首帧位移 ${resume.jump} = 常规步长的 ${resume.jumpRatio} 倍（瞬移）`);
+    }
+    // 转角：首帧允许超预算（改道要重新对准），但不能是「一帧转 90°」。
+    if (resume.angleDeg > 45) {
+      fail(label, `改道恢复首帧转角 ${resume.angleDeg}° 过大`);
+    }
+  } else {
+    fail(label, '没有找到「暂停 → 恢复」的边界帧');
+  }
+
+  const cont = continuity(samples);
+
+  // 抵达收尾：末帧必须已经停稳（角速度为 0 或很小），且对齐残差在小阈值内。
+  const last = samples[samples.length - 1];
+  const tail = samples.slice(-6);
+  const finalAngular = Math.max(
+    0,
+    ...tail.map((sample) => (sample.angularSpeedDeg === null ? 0 : Math.abs(sample.angularSpeedDeg))),
+  );
+
+  if (last.traveling) fail(label, '末帧仍在飞行：采样窗口没有覆盖到抵达');
+
+  return {
+    legs,
+    frozen,
+    resume,
+    continuity: cont,
+    final: {
+      angularSpeedDeg: num(finalAngular, 4),
+      arrivalSnapDeg: num(last.arrivalSnapDeg, 9),
+      flags: last.flags,
+      phase: last.phase,
+      target: shot.to,
+    },
+    config: configOf(shot),
+  };
+}
+
+/* ------------------------------------------------------------------ P-04 */
+
+function checkRedirectComparison(straight, redirect) {
+  const a = continuity(straight.samples);
+  const b = continuity(redirect.samples);
+
+  const lastA = straight.samples[straight.samples.length - 1];
+  const lastB = redirect.samples[redirect.samples.length - 1];
+
+  // 两个条件的起点必须同源：同一停靠位出发。
+  //
+  // 取「起飞前最后一帧的静止位姿」，不取第一帧 `traveling`：
+  // rAF 采样相位不可控，第一帧已经在半路上了（实测两次差 0.029 u）。
+  // 静止位姿是停靠位本身，两次必然逐位相同。
+  const restBefore = (samples) => {
+    const index = samples.findIndex((sample) => sample.traveling);
+    if (index < 0) return null;
+    return samples[Math.max(0, index - 1)];
+  };
+  const startA = restBefore(straight.samples);
+  const startB = restBefore(redirect.samples);
+  const positionGap = startA && startB ? dist(startA.position, startB.position) : Infinity;
+  const angleGap = startA && startB ? quatAngleDeg(startA.quaternion, startB.quaternion) : Infinity;
+
+  // 容差 0.01 u / 0.5°：静止位姿不是冻结的——`CameraRig` 的呼吸与指针缓动
+  // 让它在停靠位上小幅摆动。实测两次静止帧差 0.0029 u（姿态差 < 0.1°），
+  // 那是呼吸相位不同，不是「起点不同源」。
+  if (positionGap > 0.01 || angleGap > 0.5) {
+    fail('P-04', `两条条件的起点不同源：位置差 ${positionGap} u，姿态差 ${angleGap}°`);
+  }
+
+  // 改道的那条腿被重新规划：航段数/航段身份必然不同，这里记录下来给报告用。
+  const legsA = legSequence(straight.samples).map((item) => item.leg);
+  const legsB = legSequence(redirect.samples).map((item) => item.leg);
+
+  if (JSON.stringify(legsA) === JSON.stringify(legsB)) {
+    fail('P-04', '改道条件的航段序列与直飞完全相同：改道没有真的改道');
+  }
+
+  return {
+    straight: { legs: legsA, continuity: a, arrivalSnapDeg: num(lastA.arrivalSnapDeg, 9) },
+    redirect: { legs: legsB, continuity: b, arrivalSnapDeg: num(lastB.arrivalSnapDeg, 9) },
+    startGap: { position: num(positionGap, 12), angleDeg: num(angleGap, 9) },
+  };
+}
+
+/* ---------------------------------------------------------------- P-03/05 */
+
+function checkLifecycle(shot) {
+  if (shot.afterStop.atStop !== shot.afterStop.later) {
+    fail('P-03', `停止后样本仍在增长：${shot.afterStop.atStop} → ${shot.afterStop.later}`);
+  }
+  if (!(shot.restarted <= 2)) {
+    fail('P-03', `重开采样没有从 0 开始：首帧前已有 ${shot.restarted} 帧`);
+  }
+  return { afterStop: shot.afterStop, restarted: shot.restarted };
+}
+
+function checkAdjacent(shot) {
+  const legs = legSequence(shot.samples).map((item) => item.leg);
+  if (!legs.some((leg) => leg.endsWith('→courage→rail'))) {
+    fail('P-05', `没有采到终点为 courage 的 rail 段：${legs.join(' | ')}`);
+  }
+  return { legs, continuity: continuity(shot.samples) };
+}
+
+/* -------------------------------------------------------------------- 主 */
+
+async function main() {
+  const shots = await loadShots();
+  const loadShot = (name) => {
+    const shot = shots.get(name);
+    if (!shot) fail(name, `报告里缺 ${name} 的样本`);
+    return shot ?? null;
+  };
+
+  const p01 = await loadShot('P-01-reverse-08');
+  if (p01) {
+    const data = checkReverse08(p01);
+    rows.push({ shot: 'P-01-reverse-08', ...data });
+    console.log(`[M01C3-POSE]${JSON.stringify({ shot: 'P-01-reverse-08', ...data })}`);
+  }
+
+  const p02 = await loadShot('P-02-pause-redirect-09');
+  if (p02) {
+    const data = checkPauseRedirect(p02, 'P-02');
+    rows.push({ shot: 'P-02-pause-redirect-09', ...data });
+    console.log(`[M01C3-POSE]${JSON.stringify({ shot: 'P-02-pause-redirect-09', ...data })}`);
+  }
+
+  const p03 = await loadShot('P-03-lifecycle');
+  if (p03) {
+    const data = checkLifecycle(p03);
+    rows.push({ shot: 'P-03-lifecycle', ...data });
+    console.log(`[M01C3-POSE]${JSON.stringify({ shot: 'P-03-lifecycle', ...data })}`);
+  }
+
+  const p04a = await loadShot('P-04a-straight');
+  const p04b = await loadShot('P-04b-redirect');
+  if (p04a && p04b) {
+    const data = checkRedirectComparison(p04a, p04b);
+    const b = checkPauseRedirect(p04b, 'P-04b');
+    rows.push({ shot: 'P-04', ...data });
+    console.log(`[M01C3-POSE]${JSON.stringify({ shot: 'P-04', ...data })}`);
+    rows.push({ shot: 'P-04b-pause', ...b });
+    console.log(
+      `[M01C3-POSE]${JSON.stringify({
+        shot: 'P-04b-pause',
+        frozen: b.frozen,
+        resume: b.resume,
+        final: b.final,
+      })}`,
+    );
+  }
+
+  const p05 = await loadShot('P-05-adjacent');
+  if (p05) {
+    const data = checkAdjacent(p05);
+    rows.push({ shot: 'P-05-adjacent', ...data });
+    console.log(`[M01C3-POSE]${JSON.stringify({ shot: 'P-05-adjacent', ...data })}`);
+  }
+
+  // 统一一条「异常快帧」观察：所有带连续性统计的镜头都过一遍同一口径，
+  // 不在每个 check 里各写一份（否则阈值迟早会分叉）。
+  for (const row of rows) {
+    const cont = row.continuity;
+    if (!cont || !(cont.medianStep > 0)) continue;
+    const ratio = cont.maxStep / cont.medianStep;
+    if (ratio > 8) {
+      note(
+        row.shot,
+        `单帧位移 ${cont.maxStep} = 中位步长 ${cont.medianStep} 的 ${ratio.toFixed(1)} 倍；` +
+          '与 camera-node-jump.test.ts 记录的「多节点航段未切段」同一缺陷',
+      );
+    }
+  }
+
+  const rel = (target) => path.relative(ROOT, target).split(path.sep).join('/');
+
+  const report = {
+    generatedAt: new Date().toISOString(),
+    // 只写相对仓库根的路径：证据要入库，绝对路径等于把本机目录结构带上。
+    source: rel(RESULTS),
+    samples: rel(DIR),
+    constants: {
+      omegaDegPerSec: num(OMEGA_DEG, 9),
+      epsSnapRad: EPS_SNAP_RAD,
+      epsSnapDeg: num(EPS_SNAP_DEG, 12),
+      /**
+       * 单帧位移判据（与 `camera-node-jump.test.ts` 同一口径）：
+       * 相邻航段的实测地板是 6.66，所以**超过 8** 才算异常快帧。
+       */
+      stepRatioLimit: 8,
+    },
+    rows,
+    failures,
+    findings,
+    verdict: failures.length === 0 ? 'PASS' : 'FAIL',
+  };
+
+  await writeFile(REPORT, JSON.stringify(report, null, 2), 'utf8');
+  console.log(
+    `[M01C3-POSE]${JSON.stringify({
+      report: rel(REPORT),
+      verdict: report.verdict,
+      failures,
+      findings,
+    })}`,
+  );
+
+  if (failures.length > 0) process.exit(1);
+}
+
+await main();

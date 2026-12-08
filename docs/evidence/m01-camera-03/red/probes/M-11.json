@@ -1,7 +1,7 @@
 {
   "id": "M-11",
   "title": "采样用 performance.now()（破坏可复现性）",
-  "status": "BIT",
+  "status": "KILLED",
   "noBiteReason": null,
   "patches": [
     {

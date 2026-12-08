@@ -16,12 +16,12 @@ stdout | tests/engine/camera-runtime-states.test.ts > D 运行期状态机 > 改
 stdout | tests/engine/camera-runtime-states.test.ts > D 运行期状态机 > 改道后时长与窗口按**新航段**重算，不沿用旧段的
 [M01C3-REDIRECT2]{"oldDuration":3.0601,"newDuration":3.75}
 
- ✓ tests/engine/camera-runtime-states.test.ts (5 tests) 29ms
+ ✓ tests/engine/camera-runtime-states.test.ts (5 tests) 34ms
 
  Test Files  1 passed (1)
       Tests  5 passed (5)
-   Start at  01:32:52
-   Duration  1.49s (environment 72%, setup 16%, import 5%, transform 4%, tests 2%)
+   Start at  10:55:13
+   Duration  1.60s (environment 63%, setup 18%, transform 9%, import 8%, tests 2%)
 
 JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/red/raw/camera-runtime-states.report.json
 

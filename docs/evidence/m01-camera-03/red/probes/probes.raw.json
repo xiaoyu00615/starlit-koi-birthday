@@ -1,6 +1,6 @@
 {
   "stage": "M01-CAMERA-03-RED",
-  "generatedAt": "2026-12-07T17:32:00.268Z",
+  "generatedAt": "2026-12-08T02:58:56.614Z",
   "baseline": {
     "camera-leg-matrix": {
       "exitCode": 1,
@@ -99,13 +99,59 @@
       "failed": 0,
       "failures": [],
       "tally": null
+    },
+    "camera-seed-sweep": {
+      "exitCode": 0,
+      "passed": 13,
+      "failed": 0,
+      "failures": [],
+      "tally": null
+    },
+    "camera-param-freeze": {
+      "exitCode": 1,
+      "passed": 6,
+      "failed": 1,
+      "failures": [
+        "R-05 飞行中修改参数：desired / pending / effective B-03 伴轨参数是 live，会**污染**正在执行的计划（真实缺陷，本轮不修）"
+      ],
+      "tally": null
+    },
+    "camera-lab-ownership": {
+      "exitCode": 0,
+      "passed": 10,
+      "failed": 0,
+      "failures": [],
+      "tally": null
+    },
+    "camera-arrival-adjudication": {
+      "exitCode": 0,
+      "passed": 5,
+      "failed": 0,
+      "failures": [],
+      "tally": null
+    },
+    "camera-plan-limits": {
+      "exitCode": 0,
+      "passed": 4,
+      "failed": 0,
+      "failures": [],
+      "tally": null
+    },
+    "camera-node-jump": {
+      "exitCode": 1,
+      "passed": 3,
+      "failed": 1,
+      "failures": [
+        "J 多节点航段的中途节点跳变 J-01 guardian→wish：未切段时单帧位移不许超过中位步长的 8 倍"
+      ],
+      "tally": null
     }
   },
   "probes": [
     {
       "id": "M-01",
       "title": "丢掉 speedProfile（时间—位置映射退化为等速）",
-      "status": "NO_BITE",
+      "status": "SURVIVED",
       "reason": "曲率自适应相关的 #3/#4/#5 与 math #C4 至少一处变红",
       "bit": false,
       "newFailures": 0,
@@ -115,71 +161,16 @@
     {
       "id": "M-01b",
       "title": "【补充】只把 speedShaping 打开（不改 src），看矩阵能否看见曲率自适应",
-      "status": "BIT",
-      "reason": "判据分布若完全不变 ⇒ 时间—位置映射在本矩阵里不可观测（解释 M-01 空操作）",
-      "bit": true,
-      "newFailures": 0,
-      "tallyChanges": [
-        {
-          "checkId": "#14:fail",
-          "from": 42,
-          "to": 41,
-          "suite": "camera-leg-matrix"
-        },
-        {
-          "checkId": "#14:pass",
-          "from": 0,
-          "to": 1,
-          "suite": "camera-leg-matrix"
-        },
-        {
-          "checkId": "#4:fail",
-          "from": 22,
-          "to": 17,
-          "suite": "camera-leg-matrix"
-        },
-        {
-          "checkId": "#4:pass",
-          "from": 20,
-          "to": 25,
-          "suite": "camera-leg-matrix"
-        },
-        {
-          "checkId": "#5:fail",
-          "from": 24,
-          "to": 22,
-          "suite": "camera-leg-matrix"
-        },
-        {
-          "checkId": "#5:pass",
-          "from": 18,
-          "to": 20,
-          "suite": "camera-leg-matrix"
-        },
-        {
-          "checkId": "#8:fail",
-          "from": 6,
-          "to": 5,
-          "suite": "camera-leg-matrix"
-        },
-        {
-          "checkId": "#8:pass",
-          "from": 36,
-          "to": 37,
-          "suite": "camera-leg-matrix"
-        }
-      ],
-      "restored": true
+      "status": "CONFIG_EXPERIMENT",
+      "evidence": null,
+      "bit": null
     },
     {
       "id": "M-01c",
       "title": "【归因】shaping 打开 + 丢掉 speedProfile（两处补丁，仅用于定性）",
-      "status": "NO_BITE",
-      "reason": "若此时 #3/#4/#5 变化 ⇒ 判据对时间映射敏感，M-01 的空操作纯属配置问题",
-      "bit": false,
-      "newFailures": 0,
-      "tallyChanges": [],
-      "restored": true
+      "status": "CONFIG_EXPERIMENT",
+      "evidence": null,
+      "bit": null
     },
     {
       "id": "M-02",
@@ -195,7 +186,7 @@
     {
       "id": "M-03",
       "title": "包络 σ ≡ 1（端点/中段收拢全部失效）",
-      "status": "BIT",
+      "status": "KILLED",
       "reason": "端点/中段偏移相关的 #10 与 math #C7 至少一处变红",
       "bit": true,
       "newFailures": 1,
@@ -205,7 +196,7 @@
     {
       "id": "M-04",
       "title": "ceiling 退回死代码写法",
-      "status": "BIT",
+      "status": "KILLED",
       "reason": "时长上限相关的断言变红（若没有用例，即为未钉住）",
       "bit": true,
       "newFailures": 0,
@@ -228,10 +219,10 @@
     {
       "id": "M-05",
       "title": "arrivalSnap 强制写 0（伪造该指标）",
-      "status": "NO_BITE",
-      "reason": "若 #7 不变红，即证明该字段已不再承担判据（决策 ③ 生效）",
-      "bit": false,
-      "newFailures": 0,
+      "status": "KILLED",
+      "reason": "A-01 的「arrivalSnapDeg 不许恒零」必须变红；矩阵不变红是预期（该字段不是判据）",
+      "bit": true,
+      "newFailures": 1,
       "tallyChanges": [],
       "restored": true
     },
@@ -249,7 +240,7 @@
     {
       "id": "M-07",
       "title": "endOffset 用烘焙几何（终点偏移不对齐段尾轨道点）",
-      "status": "BIT",
+      "status": "KILLED",
       "reason": "#2 终点 / #7 抵达残差至少一处变红",
       "bit": true,
       "newFailures": 0,
@@ -272,17 +263,17 @@
     {
       "id": "M-08",
       "title": "isAtNodeArrival 只试正向",
-      "status": "NO_BITE",
-      "reason": "若不变红，说明反向抵达守卫没有用例（任务 D 未覆盖项）",
-      "bit": false,
-      "newFailures": 0,
+      "status": "KILLED",
+      "reason": "C-01（正反两侧都认抵达）必须变红；若不变红，说明反向抵达守卫仍无用例",
+      "bit": true,
+      "newFailures": 1,
       "tallyChanges": [],
       "restored": true
     },
     {
       "id": "M-09",
       "title": "requiredRateAt 用全局 t（时间基准错位）",
-      "status": "NO_BITE",
+      "status": "SURVIVED",
       "reason": "若不变红，说明该字段只是 record（#11），不承担判据",
       "bit": false,
       "newFailures": 0,
@@ -292,7 +283,7 @@
     {
       "id": "M-10",
       "title": "peakSpeedOf 不加 deviation",
-      "status": "ALREADY_PRESENT",
+      "status": "NO_OP",
       "reason": "`peakSpeedOf` 目前就是纯轨道采样、不含偏离补偿——所谓「变异」正是现状。分歧已作为可测量事实记录（`railPeakSpeed` vs `cameraPeakSpeed`，判据 #11/#12）。",
       "evidence": {
         "command": "grep -n \"deviation\" src/engine/camera/CameraSpeedProfile.ts",
@@ -303,7 +294,7 @@
     {
       "id": "M-11",
       "title": "采样用 performance.now()（破坏可复现性）",
-      "status": "BIT",
+      "status": "KILLED",
       "reason": "位姿指纹一致性（44 例）必须变红",
       "bit": true,
       "newFailures": 43,
@@ -324,7 +315,7 @@
     {
       "id": "M-13",
       "title": "canary 用 ...process.env（凭据隔离失效）",
-      "status": "NOT_APPLICABLE",
+      "status": "DEFERRED_TO_GREEN",
       "reason": "S01-B 属独立安全任务，本轮未实施 `minimalEnv` 与 S-05 用例；旧 canary 按任务 F 禁止运行，因此没有可被咬住的用例。",
       "evidence": {
         "command": "ls tests/security/",
@@ -335,17 +326,17 @@
     {
       "id": "M-14",
       "title": "splitLegAtNodes 忽略 via（中途停靠点不切段）",
-      "status": "NO_BITE",
-      "reason": "若不变红，说明 via 变体没有用例（任务 D 未覆盖项）",
-      "bit": false,
-      "newFailures": 0,
+      "status": "KILLED",
+      "reason": "L-02（切段结构）与 J-02（切段后的连续性）必须变红",
+      "bit": true,
+      "newFailures": 3,
       "tallyChanges": [],
       "restored": true
     },
     {
       "id": "M-15",
       "title": "出发残余直接比 0（不减稳态）",
-      "status": "ALREADY_PRESENT",
+      "status": "NO_OP",
       "reason": "判据 #8 用的 `introResidualDeg` 已经是**绝对**视线误差（R2 已把「减中位数」口径撤销），不存在可注入的稳态减法。",
       "evidence": {
         "command": "grep -n \"introResidualDeg\" src/engine/camera/CameraLegTrace.ts",
@@ -367,7 +358,7 @@
     {
       "id": "M-17",
       "title": "snapCorrectionDeg 只读 aligned（早退帧量不到残差）",
-      "status": "BIT",
+      "status": "KILLED",
       "reason": "末帧恒等式（`lastFrameAngle = ⑤步长 + ⑥对齐量`）必须变红——这正是本轮修掉的量测缺陷",
       "bit": true,
       "newFailures": 1,
@@ -377,7 +368,7 @@
     {
       "id": "M-18",
       "title": "角速度阈值写回 95（去掉 /π 的精确式）",
-      "status": "BIT",
+      "status": "KILLED",
       "reason": "#6 出现假红（95 < 95.1109），证明 95 只是四舍五入",
       "bit": true,
       "newFailures": 0,
@@ -400,25 +391,169 @@
     {
       "id": "M-19",
       "title": "introExcessDeg 顶替 introResidualDeg 当判据",
-      "status": "BIT",
+      "status": "KILLED",
       "reason": "#8 由红转绿的条目 ⇒ 证明「减中位数会抵消真实失败」",
       "bit": true,
-      "newFailures": 0,
+      "newFailures": 1,
       "tallyChanges": [
+        {
+          "checkId": "#10:pass",
+          "from": 42,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#11:record",
+          "from": 42,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#12:pending",
+          "from": 42,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#13:deferred",
+          "from": 42,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#14:fail",
+          "from": 42,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#15:fail",
+          "from": 42,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#1:pass",
+          "from": 42,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#2:pass",
+          "from": 42,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#3:fail",
+          "from": 24,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#3:pass",
+          "from": 18,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#4:fail",
+          "from": 22,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#4:pass",
+          "from": 20,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#5:fail",
+          "from": 24,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#5:pass",
+          "from": 18,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#6:pass",
+          "from": 42,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#7:fail",
+          "from": 42,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
         {
           "checkId": "#8:fail",
           "from": 6,
-          "to": 3,
+          "to": 0,
           "suite": "camera-leg-matrix"
         },
         {
           "checkId": "#8:pass",
           "from": 36,
-          "to": 39,
+          "to": 0,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#9:record",
+          "from": 42,
+          "to": 0,
           "suite": "camera-leg-matrix"
         }
       ],
       "restored": true
+    },
+    {
+      "id": "M-20",
+      "title": "8 秒时长上限抬高到 100（上限形同虚设）",
+      "status": "KILLED",
+      "reason": "L-01（撞 8 秒上限的 23 条必须恰好停在 8.000）必须变红：这是 8 秒上限第一次有直接判据",
+      "bit": true,
+      "newFailures": 1,
+      "tallyChanges": [
+        {
+          "checkId": "#8:fail",
+          "from": 6,
+          "to": 4,
+          "suite": "camera-leg-matrix"
+        },
+        {
+          "checkId": "#8:pass",
+          "from": 36,
+          "to": 38,
+          "suite": "camera-leg-matrix"
+        }
+      ],
+      "restored": true
+    },
+    {
+      "id": "M-21",
+      "title": "【负对照】伪造权威姿态量测字段：本帧没跑 ⑥ 也报「跑了」",
+      "status": "KILLED",
+      "reason": "A-01 的四标志断言（`solverSnap=0`）必须变红：用来证明新增字段不是「恒真摆设」",
+      "bit": true,
+      "newFailures": 1,
+      "tallyChanges": [],
+      "restored": true
     }
-  ]
+  ],
+  "statusCounts": {
+    "SURVIVED": 2,
+    "CONFIG_EXPERIMENT": 2,
+    "NOT_APPLICABLE": 3,
+    "KILLED": 12,
+    "NO_OP": 2,
+    "DEFERRED_TO_GREEN": 1,
+    "POLICY_PENDING": 1
+  }
 }

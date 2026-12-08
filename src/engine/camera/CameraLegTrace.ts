@@ -111,6 +111,14 @@ export type LegTraceFrame = {
    * 否则会把「没跑」读成「跑了但转角为零」。
    */
   stepped: boolean;
+  /** 视线落点与镜头重合 ⇒ 求解器提前返回（等价 `!stepped`，但必须单独记）。 */
+  degenerateLookTarget: boolean;
+  /** 本帧执行了 ⑤ 限速器（早退帧为 false）。 */
+  limiterExecuted: boolean;
+  /** 本帧执行了 ⑥ 求解器内末帧对齐（早退帧为 false）。 */
+  solverSnapExecuted: boolean;
+  /** 本帧执行了 `CameraMotion` 抵达分支的对齐。 */
+  motionSnapExecuted: boolean;
   /** 求解器本帧收到的 `raw`（归一化时间进度）与步长：量测要能复算，不能靠猜。 */
   probeRaw: number;
   probeDelta: number;
@@ -354,7 +362,21 @@ export function traceLegs(
   const adjustment = motion.durationAdjustment;
   const frames: LegTraceFrame[] = [];
   const dt = 1 / Math.max(1, fps);
-  const maxFrames = options.maxFrames ?? Math.ceil((adjustment.actual + 1) * fps) + 8;
+  // 帧预算必须按**所有段**的时长算，不能只看首段。
+  //
+  // 早先写的是 `ceil((adjustment.actual + 1) * fps) + 8`：单段没问题，
+  // 但方案 C 的分段穿越（`splitLegAtNodes` 给出 6 段）会在第二段中途被截断，
+  // 末帧停在半路。RED 阶段实测：departure→guardian 切段后只剩 230 帧，
+  // 末帧落在 u=0.147，离抵达位 23.6 u——看起来像「切段导致不收敛」，
+  // 其实只是量测长度不够。
+  //
+  // 每段最多延长到 `max(2.5×base, 8s)` 里的较小者，所以乘 3 再加每段 1 秒
+  // 的余量足够宽松，又仍然是有限上界（防死循环）。
+  const frameBudgetSeconds = legs.reduce(
+    (sum, item) => sum + Math.max(item.duration * 3, item.duration + 1),
+    1,
+  );
+  const maxFrames = options.maxFrames ?? Math.ceil(frameBudgetSeconds * fps) + 8;
 
   // 需求角速度用更细的步长算：60fps 的步长会把急弯的峰值抹平
   // （实测峰 2152°/s 在 1/60 步长下只读到 640）。
@@ -384,6 +406,7 @@ export function traceLegs(
 
     const activeWindows = motion.blendWindows;
     const probe = motion.orientationProbe;
+    const flags = motion.solverFlags;
     const deg = (radians: number): number => (radians * 180) / Math.PI;
 
     frames.push({
@@ -414,6 +437,10 @@ export function traceLegs(
       preSnapResidualDeg: deg(probe.preSnapResidualRad),
       snapped: probe.snapped,
       stepped: probe.stepped,
+      degenerateLookTarget: flags.degenerateLookTarget,
+      limiterExecuted: flags.limiterExecuted,
+      solverSnapExecuted: flags.solverSnapExecuted,
+      motionSnapExecuted: flags.motionSnapExecuted,
       probeRaw: probe.raw,
       probeDelta: probe.delta,
       demandQuaternion: [probe.demand.x, probe.demand.y, probe.demand.z, probe.demand.w],

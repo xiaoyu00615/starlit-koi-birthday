@@ -1,7 +1,7 @@
 {
   "id": "M-01",
   "title": "丢掉 speedProfile（时间—位置映射退化为等速）",
-  "status": "NO_BITE",
+  "status": "SURVIVED",
   "noBiteReason": "曲率自适应相关的 #3/#4/#5 与 math #C4 至少一处变红",
   "patches": [
     {
@@ -16,7 +16,7 @@
       {
         "file": "src/engine/camera/CameraMotion.ts",
         "ok": true,
-        "sha256": "7b3cade88e7138bc375db2a0ace35ce01f3865cdcd529f6d507f984489c5e4ab"
+        "sha256": "0824cc948a908d5552de04ef0d9cf0fbf35538f72d5233e14597c2ec91493db8"
       }
     ]
   },

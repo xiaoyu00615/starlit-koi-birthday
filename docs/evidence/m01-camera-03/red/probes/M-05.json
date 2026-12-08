@@ -1,8 +1,8 @@
 {
   "id": "M-05",
   "title": "arrivalSnap 强制写 0（伪造该指标）",
-  "status": "NO_BITE",
-  "noBiteReason": "若 #7 不变红，即证明该字段已不再承担判据（决策 ③ 生效）",
+  "status": "KILLED",
+  "noBiteReason": null,
   "patches": [
     {
       "file": "src/engine/camera/CameraLegTrace.ts",
@@ -16,11 +16,27 @@
       {
         "file": "src/engine/camera/CameraLegTrace.ts",
         "ok": true,
-        "sha256": "dc55019ee8fc57a3b93efb7ec203df6e72e9efced2c45d7fa17e4eff92ecdbe4"
+        "sha256": "4b7f56c439ef364750b57f5293ac3d22509735e9b5e8091e2b86562e8315ddd7"
       }
     ]
   },
   "suiteResults": [
+    {
+      "suite": "tests/engine/camera-arrival-adjudication.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-arrival-adjudication.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/probes/M-05.camera-arrival-adjudication.report.json",
+      "exitCode": 1,
+      "passed": 4,
+      "failed": 1,
+      "baselinePassed": 5,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R-07 抵达判据裁决 A-01 末帧四分量与四个求解分支标志自洽"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-05.camera-arrival-adjudication.stdout.txt"
+    },
     {
       "suite": "tests/engine/camera-leg-matrix.test.ts",
       "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/probes/M-05.camera-leg-matrix.report.json",
@@ -57,5 +73,5 @@
     }
   ],
   "tallyChanges": [],
-  "bit": false
+  "bit": true
 }

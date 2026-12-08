@@ -96,6 +96,40 @@ export function isAtArrivalFrame(
 }
 
 /**
+ * 镜头是否停在**某一颗星**的抵达位上——正向与反向**都试**。
+ *
+ * 为什么两侧都试：`plan.stances` 只定义正向抵达位；从反方向飞来时镜头停在
+ * 星星另一侧，两者相差两倍的 `arrivalDistance`。调用方（例如「重复选择同一颗星」
+ * 的守卫）手上没有「上次从哪边来」的记录，所以这里把两侧都算一遍，命中任一侧即可。
+ *
+ * 两个候选 frame 都由计划确定性生成，不引入额外状态。
+ *
+ * 这一条从 `StarfieldStage` 提取出来（纯提取，逻辑逐字不变），原因只有一个：
+ * 它是**反向抵达守卫**的唯一实现，而舞台需要 WebGL 才能构造，藏在私有方法里
+ * 就永远测不到。RED-M08 的目标用例就是「只试正向」这一种退化。
+ *
+ * @param lookAt 抵达时的视线落点（含竖屏 / 桌面构图偏移），由调用方给定
+ */
+export function isAtNodeArrival(
+  plan: OrbitPlan,
+  nodeId: string,
+  lookAt: Vector3,
+  pose: TravelPose,
+  tuning: CameraTuning = CAMERA_TUNING,
+): boolean {
+  const stance = plan.stances.get(nodeId);
+
+  if (!stance) {
+    return false;
+  }
+
+  return [false, true].some((backward) => {
+    const frame = resolveArrivalFrame(plan, nodeId, backward, tuning);
+    return frame !== null && isAtArrivalFrame(frame, lookAt, pose);
+  });
+}
+
+/**
  * 解析一次「飞向 toId」。
  *
  * 判定顺序刻意写成「先找正常航段，再逐级降级」，因为**只有最后一档才允许直接收尾**：

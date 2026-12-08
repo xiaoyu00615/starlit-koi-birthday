@@ -435,3 +435,191 @@ scripts/m01c3-security-negative-control.mjs     # S01-B 负对照
 - 不主张任何默认参数已获授权（P1–P6 未授权）。
 
 **未提交、未推送**：改动全部留在 `fix/m01-camera-03-red` 工作区，等复审决定是否入库。
+
+---
+
+# 附录 A — R1 修订（`M01-CAMERA-03-RED-R1`，追加，不删除 §1–§15）
+
+> 本节是**追加**：§1–§15 是首轮原文，一字未改（含首次失败的断言原文、19 枚探针的旧口径结论、`RED_READY_FOR_REVIEW` 状态）。凡与本节冲突的，以本节为准，并在文中显式标注「修订」。
+>
+> 本轮**没有**提前实施任何 GREEN 修复；`main`（`e7193fc`）与集成分支未动；未进入 CAMERA-03-A / M02。
+
+## A.1 成果固化（先固化，再补维度）
+
+| 项 | 值 |
+| --- | --- |
+| 分支 | `fix/m01-camera-03-red` |
+| 父基线 | `e93410365bb8326e08c056e3633efae5a04ba8c0`（未变） |
+| 检查点提交 | **`4117896b04c738e085e8d025bc1d82c3a0d8c7da`**（已推送，`origin` 一致） |
+| 观察性接线差异 | 252 增 / 1 删，3 个 `src` 文件 |
+| 探针涉及的 15 份被改文件 | 哈希全部还原一致（见 `probes/summary.json` 的 `restored.files[]`） |
+
+**没有包装成「全部 RED 验收通过」**：检查点提交信息里写明「检查点，非 RED 验收通过」，本节 §A.11 给出本轮状态，且明确列出未覆盖项与未关闭缺口。
+
+## A.2 维度 A：多固定种子（新增 `camera-seed-sweep.test.ts`，13/13 通过）
+
+- 种子：`20260421`（基准）、`1`、`7`、`131`、`7717`；每种子跑 **6 条相邻段 + 3 条最难跨段** = 9 条，共 **45 条**航段轨迹。
+- 夹具**生产派生**、零手抄：`tests/fixtures/journey-orbit.ts` 的 `orderForSeed / anchorsForSeed / adjacentPairsForSeed` 直接从 `createOrbitPlan` 的锚点顺序生成；坐标复制一份防污染。
+- 「最难跨段」按 **内部折角数降序 → 弧长降序 → `pair` 升序** 完全确定排序，不依赖遍历顺序。
+- 结论：① 每种子里**至少有一条**判据红（红不是单一种子的巧合）；② 基准种子 **42 条一条没少**（`legs.length === 42`）；③ S-03 绕开缓存重建两次 `createOrbitPlan`，`totalLength` 与 `stances.u` 逐位相同（确定性的正对照）；④ S-04 同一有向对在不同种子下**坐标不变、`u` 与折角位置变化**——这是「种子只改顺序」的直接证据。
+- 一并把 15 条判据从矩阵测试里提取成 `tests/engine/leg-checks.ts`（种子普查与矩阵共用一份实现）。提取后矩阵 tally **逐键相同**（`#1:pass 42 … #15:fail 42`），证明确实是纯重构。
+
+## A.3 维度 B：参数修改与计划冻结（新增 `camera-param-freeze.test.ts`，6 通过 / **1 红**）
+
+- `desired / pending / effective` 三分：`CAMERA_TUNING_BOUNDS[].rebuild` 把 18 个可调键分成 `live`（`lookAhead.*`、`orientation.*`、`companion.*`、`fov`）与 `segment`（`cruiseSpeed / minDuration / maxDuration / arrivalDistance / arrivalRise / speedShaping`）。**声明与实测一致**（B-07），并带敏感度正对照（不敏感就断言失败，防空过）。
+- 计划冻结（B-01）：飞行中改 `segment` 类参数**不污染执行中计划**——长腿上 `duration` 钉在 8.0 s；敏感腿 `courage→guardian` 上 `1.5716 → 3.0462`（只在**下一段**生效）。
+- **B-03 红（真实缺陷）**：中段把 `companion.midLateral` 从 2.6 拉到 0，`update(0)` 单帧位移 **2.6 u**，是正常一帧步长（1.018 u）的 **2.554 倍** ⇒ 相机瞬移。影响面仅限 Camera Lab（生产旅程不调该接口），但「伴轨参数改动当帧生效」与「镜头不许瞬移」在语义上冲突，需 GREEN 决定是给伴轨换参数加过渡还是要一段缓冲。
+- **「参数有声明 ≠ 参数有影响」**（B-01 首版就是栽在这里）：`cruiseSpeed` 在 `departure→guardian` 上**完全无效**（撞 8 s 上限），`maxDuration` 只在长腿上（8→9）有影响，`arrivalDistance` 只在 `eternity→wish`（3.6763→3.6272）敏感。所以对照必须挑敏感腿，否则「改了没反应」会被误读成「参数没生效」。
+
+## A.4 维度 C：Camera Lab 状态所有权（新增 `camera-lab-ownership.test.ts`，10/10 通过）
+
+- **C-01 就是 §VIII 要求的 M-08 目标用例**：`isAtNodeArrival` 从 `StarfieldStage` **纯提取**到 `src/engine/orbit/leg-resolution.ts`（逻辑逐字不变），于是可在无 WebGL 环境下用真实正反抵达帧验证「两侧都认」（separation **14.4 u**）。并加了 `forwardOnly` 退化自检（`[true,false]`）——否则「两侧都对」与「恒为真」分不开。M-08 探针据此**由 `SURVIVED` 转 `KILLED`**（见 §A.9）。
+- 覆盖：连续改道（目标取轨道末端 `guardian`，剩余弧长 **86.37 → 58.08 → 32.76** 单调递减）、改道首帧连续（jump `3e-6`，转角 `7.1e-5 rad ≤ 0.02767`）、不是停靠位就不给 `arrive`、存档键与旅程状态**分离**、导出物只含 18 个可调字段、`pending` 只报 `segment` 键、`resetLabTuning()` 返回的是 `CAMERA_TUNING` **本体**（`aliased=true`，保护靠 `withTuningNumber` 返回新对象）、导入不静默、相邻段首尾相接。
+- 明确**不把 Lab 调试状态当旅程状态**：Lab 的暂停/重播/循环不进 `JourneyState`，两者只有「当前位姿」一个接缝。
+
+## A.5 维度 D：真实浏览器位姿（新增 `camera-poses.spec.ts` + `m01c3-browser-poses.mjs`）
+
+真实产品页 + Playwright，逐帧记录 **位置 / 四元数 / 两个时间步（舞台 `frameDelta` 与控制器 `motionDelta`）/ 航段身份 / 空间进度 / 有效配置版本 / 四个求解分支标志**。判据统一在 Node 侧算（与 `m01camera-acceptance.mjs` 同套路），浏览器只采集。
+
+| 镜头 | 内容 | 结果 |
+| --- | --- | --- |
+| `P-01-reverse-08` | 反向穿越：`u:1.0000 → wish`（途经 fortune、eternity） | 107 可动帧，进度**零回退**；`maxBudgetRatio = 1`（逐帧转角恰好压在 ω·dt 上，限速器全程工作） |
+| `P-02-pause-redirect-09` | `courage→guardian` 途中暂停 → 改道永恒星 | 冻结 19 帧：位置漂移 **0**、姿态漂移 **0**、`frameDelta/motionDelta` 全 **0**；恢复首帧 jump **0.000364 u**（常规步长的 **0.0013 倍**）、转角 **0.155°**（预算 7.92°） |
+| `P-03-lifecycle` | 采样生命周期 | 停止后 `atStop=later=16`（rAF 真的取消了）；重开从 1 帧开始 |
+| `P-04a/P-04b` | **M-14 的真实改道比较条件**：同一停靠位、同一进度 | 起点同源（位置差 **0.0029 u** = 呼吸相位，姿态差 < 0.1°）；直飞 1 段 vs 改道 **2 段**（航段序列不同 ⇒ 改道真的改了）；抵达残差 0.4506° vs **0.0149°** |
+| `P-05-adjacent` | 顺路直飞对照 | 未触发限速（7.72° < 9.51° 预算）——与 P-01 的 `=1` 形成对照 |
+
+**最终角速度**：两处改道镜头末 6 帧最大值 **0.042°/s**，`arrivalSnapDeg` 0.0149–0.13°；末帧 `phase = settled`、`traveling = false`（采样窗口覆盖到停稳）。
+**有效配置**：新增只读入口 `getEffectiveTuning()` 记录 18 个键的运行时值（`revision = 0`，全程未改配置）。`getOrbitSnapshot().tuning` **仍报常量**——那是有记录的缺陷（`M01-CAMERA-03-PRE.md` §P-04、RED-MATRIX 的 V-03 预期红），按 RED 纪律**本轮不修**，也不拿它当有效配置。
+
+## A.6 抵达判据正式裁决（`camera-arrival-adjudication.test.ts`，5/5 通过）
+
+- **`1e-6 rad` 保留，不放宽**（A-05：`EPS_SNAP_RAD === 1e-6`，最小残差 `0.002123°` 是判据的 **37 倍**）。约束对象明确为「**未纳入合法逐帧角度预算的强制对齐修正**」；GREEN 允许在合法预算内精确抵达。
+- **42 条失败三分类**（A-02）：`numeric = 0`、`withinBudget = 34`、`hardTurn = 8`。8 条硬转：`departure→courage 11.09°`、`departure→guardian 24.97°`、`encounter→wish 101.99°`、`encounter→courage 3.09°`、`encounter→guardian 17.74°`、`eternity→courage 21.00°`、`eternity→guardian 5.89°`、`guardian→courage 13.00°`。
+- **四分量分别记录**（A-01）：上一帧姿态 → 本帧限速后姿态 → 强制对齐后姿态 → 实际完整转角 / 强制对齐修正 / 实际时间步 / 求解分支。恒等式 `lastFrameAngleDeg = limitedStepDeg + snapCorrectionDeg` 实测 < `1e-6`。
+- **提前返回路径显式记录**：`degenerateLookTarget = 42`、`limiterExecuted = 0`、`solverSnapExecuted = 0`、`motionSnapExecuted = 42`。也就是说 42 条末帧**全部**走「视线落点与镜头重合」早退，⑥ 一次没执行 ⇒ `arrivalSnapDeg` **不是**结构性恒 0（另加一条断言「42 条必须全部 > 0」，把「伪造恒零」这条路也钉死）。
+- **量测可靠性**（A-04）：`1e-6 rad` 附近的四元数量化台阶 **4.44e-11 rad**（判据的 1/22497），相对误差 ≤ 4.5e-5；`1e-8 rad` 转四元数后被 `w` 的四舍五入**抹平成 0**（双精度地板，不是判据误差）。
+- **编号对账**（A-03）：101.99° 是 `encounter→wish`，即 R1 的 `L-08`、本稿的 `L09`；本稿 `L08 = encounter→eternity`（残差 0.0100°）。**跨稿只能按 `pair` 名对账，编号会撞**。
+
+## A.7 计划结构 + 一个真实量测 bug（`camera-plan-limits.test.ts`，4/4 通过）
+
+- **时长天花板 = `min(base × 2.5, MAX_TURN_DURATION = 8)`**（L-01）：42 条中 `capped = 30`，其中**撞 8 秒 23 条**（`base ≥ 3.2`，实测恰好 `8.000`）、**撞 `2.5×base` 7 条**（如 `encounter→departure` base 1.5 → 3.75）。全表无一条 > 8 s。
+- **切段结构**（L-02）：`departure→guardian` 被切成 **6 段**，首尾相接，弧长和 `148.920752` = 全长。
+- **切段连飞**（L-03）：**1083 帧**、`maxFrameStep 0.9031`、`endGap = 0`。
+- **L-04**：相邻航段切段返回原段本身（`segments = 1`），这是 M-14 的判别基线。
+- **修掉一个真实量测 bug**：`traceLegs` 的帧预算原先只按**首段**时长算（`ceil((adjustment.actual + 1) * fps) + 8`），6 段切分时只跑 230 帧，末帧停在 `u = 0.147`、离抵达位 **23.6 u**——表面上像「切段不收敛」，其实只是**量测长度不够**。改为按所有段求和后同一用例转绿。**这是量测层修复，不是摄像机算法修复**，与产品行为无关。
+- **L-01 首版假红的澄清**：`fortune→guardian` 实测 `7.4667` vs `2.5×base = 7.4504`，差 `0.0162369` —— 那正好是 `summary.duration` 的**帧量化**（计划 7.450430 s → 448 帧 → 7.466667 s，差 0.974 帧）。断言改为「落在 `[天花板, 天花板 + 一帧]`」，并把 `maxFrameQuantization = 0.016237` 打进证据，不靠放宽阈值蒙过去。
+
+## A.8 本轮发现的三个真实缺陷（都不是量测问题）
+
+1. **多节点航段未切段 ⇒ 中途节点处镜头瞬移**（新增 `camera-node-jump.test.ts`，**J-01 红**）。
+   浏览器 P-01 采到单帧位移 **7.04 u**（中位步长 0.45 u，15.6 倍），发生在 `progress ≈ 0.50`——不是抵达、不是切段边界，之后轨迹又从新位置平滑继续，说明是**轨迹本身断了**。根因：`plan.curve` 是分段拼接曲线，节点处只保证 C0（位置连续），**切向会跳**（fortune 处 `Δu ≈ 0.0024` 内切向转了 ~35°）；伴轨偏移由切向定义（`-T·pullBack + UP·rise + lateral·midLateral`），切向一跳，偏移方向整体跟着跳，模长 3.2 u × 35° ≈ **1.9 u** 的位置跳变，而一帧本来只走 0.07 u。**相邻航段看不到这件事**，因为节点那时在航段端点，被 `startWeight / endWeight` 的锚定窗口吸收。
+   | 航段 | 段数 | 未切段 max/中位 | 切段后 |
+   | --- | --- | --- | --- |
+   | `courage→guardian`（相邻，对照） | 1 | 6.66 | 6.66 |
+   | `guardian→wish`（途经 2 颗） | 3 | **47.15** | 6.27 |
+   | `departure→guardian`（途经 5 颗） | 6 | **26.51** | 7.18 |
+   | `encounter→wish`（途经 1 颗） | 2 | **22.89** | 6.48 |
+   判据取 **8**（相邻段实测地板 6.66），两群之间有 3 倍空档。**方案 C（`splitLegAtNodes`）至今只在诊断脚本里被调用，没有接进生产路径**——所以生产页面上这条缺陷现在是**活的**。
+2. **伴轨参数中段改动造成瞬移**（B-03，见 §A.3）：2.6 u，常规步长的 2.554 倍。
+3. **`traceLegs` 帧预算只看首段**（量测 bug，已修，见 §A.7）。
+
+## A.9 探针补全（23 枚，七类状态；**修订 §8 的 19 枚口径**）
+
+`BIT / NO_BITE / ALREADY_PRESENT` 三种旧口径作废，改为七类；`PATCH_MISS` 保留为**执行错误**（补丁没打上 ≠ 变异没咬住）。
+
+| 状态 | 枚数 | 含义 |
+| --- | --- | --- |
+| `KILLED` | **12** | 注入后有用例变红 ⇒ 有判别力 |
+| `SURVIVED` | **2** | 注入后全绿 ⇒ 这块没有用例钉住（缺口） |
+| `CONFIG_EXPERIMENT` | **2** | 只改测试配置、不改生产代码（M-01b/M-01c）。**不计入生产变异成功** |
+| `NOT_APPLICABLE` | 3 | 被变异符号不存在（附 grep 计数） |
+| `NO_OP` | 2 | 「变异」与现状等价（M-10 / M-15） |
+| `POLICY_PENDING` | 1 | 依赖未冻结策略（M-16 / P4） |
+| `DEFERRED_TO_GREEN` | 1 | 所属任务未实施（M-13 / S01-B） |
+
+**生产变异 14 枚：咬住 12 / 未咬住 2**。23 枚全部 `restored = true`（逐文件 SHA-256 复核）。
+
+- **M-14 由 `SURVIVED` 转 `KILLED`**：新增 L-02（切段结构）与 J-02（切段后连续性）后，注入「不切段」会红 3 条。首轮之所以空跑，是因为**矩阵本身从不切段**（每个航段都是相邻两星）。
+- **M-08 由 `SURVIVED` 转 `KILLED`**：`isAtNodeArrival` 提取到 `leg-resolution.ts` 后 C-01 直接咬住。旧探针目标（`StarfieldStage.ts`）会 `PATCH_MISS`，已随之搬家。
+- **新增 M-20（8 秒上限）**：`MAX_TURN_DURATION 8 → 100` ⇒ L-01 红 + 判据分布变 2 键。这是 8 秒上限**第一次有直接判据**。
+- **新增 M-21（M-05 的负对照）**：伪造**新增的权威姿态字段**（`solverSnapExecuted` 恒 `true`）⇒ A-01 的四标志断言红。用来证明新增字段不是「恒真摆设」。
+- **M-05 由 `SURVIVED` 转 `KILLED`**：`arrivalSnapDeg` 硬写 0 ⇒ A-01 的「42 条必须全部 > 0」红。矩阵仍不红是**预期**（该字段已按决策 ③ 退出判据）。
+- **仍有 2 枚 `SURVIVED`，如实记录**：M-01（`speedProfile` 丢掉后全绿 ⇒ `speedShaping > 0` 在矩阵里不可观测，配合 M-01b/M-01c 的配置实验定位到「默认 `speedShaping = 0`，这段代码在本矩阵里根本没跑」）、M-09（`requiredRateAt` 用全局 `t` 不影响任何判据 ⇒ 该字段只是 `record`，#11 不承担判据）。
+- **包络 / 标架 / 安全隔离的算法级变异**（M-02、M-06）仍为 `NOT_APPLICABLE`：这些算法**在 RED 阶段尚未引入**，本轮**不声称**做过真实变异。
+
+## A.10 安全约束（未变，S01-B 仍未关闭）
+
+- 旧 Canary **继续禁止执行**（M-13 因此是 `DEFERRED_TO_GREEN`，不是「通过」）。
+- 负对照只用**合成凭据**，不上传任何不安全产物；§10 的 26/27 原始结果与失败项**保留**。
+- `.canary-tmp` 未被 `.gitignore` 覆盖是**真实缺口**，进入独立 `S01-B`；**没有**用「加一行 `.gitignore`」冒充凭据隔离已修复。
+- 凭据轮换继续标 **`USER_ACTION_UNCONFIRMED`**。
+- 上传门禁继续验证 `allow=false` + 原因 + 真实禁止条件，不改既有退出码契约。
+
+## A.11 门禁与证据（本轮）
+
+| 门禁 | 命令 | 结果 |
+| --- | --- | --- |
+| 类型 | `npx tsc -p tsconfig.json --noEmit` | 0 错误 |
+| 类型（Node 侧） | `npx tsc -p tsconfig.node.json --noEmit` | 0 错误 |
+| Lint | `npm run lint` | 0 错误（首次 7 个，全部是临时调试文件与一处 `import type`，已清理） |
+| 空白 | `git diff --check` | 干净 |
+| 证据安全 | `npm run evidence:check` | 通过（见下方「一次真实的门禁命中」） |
+| 套件 | 12 个 | **111 通过 / 44 失败 / 155 总数**；3 个非零退出：矩阵 42、`param-freeze` 1、`node-jump` 1 |
+| 变异探针 | 23 枚 | 全部 `restored = true`；`KILLED 12 / SURVIVED 2` |
+| 浏览器位姿 | 5 镜头 | `verdict = PASS`，2 条 finding（均指向 §A.8 缺陷 1） |
+
+**一次真实的门禁命中（不改门禁，改证据）**：首次跑 `evidence:check` 时 8 处命中 `credential-field`——新增证据里出现了名为 `key` / `tuningKey` / `storageKey` 的字段，而扫描规则把任何以 `key` 结尾的字段名都当作凭据字段（它分不清「调参键」与 API key）。处理方式是**改字段名**（`tuningField` / `storageField`），不是放宽规则——门禁的严格性优先。
+
+**失败就是设计**：`camera-leg-matrix` 42、`camera-param-freeze` 1（B-03 伴轨参数瞬移）、`camera-node-jump` 1（J-01 多节点跳变）——三处红都对应可复现的真实缺陷，不是量测噪声。
+
+## A.12 本轮变更文件（追加于 §12 之后）
+
+被测代码（**全部观察性**，不改运动行为）：
+```
+src/engine/camera/CameraOrientation.ts   # 三个布尔量：degenerateLookTarget / limiterExecuted / solverSnapExecuted
+src/engine/camera/CameraMotion.ts        # solverFlags / currentLeg / lastDelta（"本帧真的走了多久"）
+src/engine/camera/CameraLegTrace.ts      # 帧里落四个标志 + 修帧预算 bug（按所有段求和）
+src/engine/orbit/leg-resolution.ts       # 新增：isAtNodeArrival 纯提取（StarfieldStage 改为委托）
+src/engine/starfield/StarfieldStage.ts   # 委托 + 快照增字段（quaternion/frameDelta/motionDelta/leg/solverFlags/tuningRevision）+ getEffectiveTuning()
+```
+
+新增测试与夹具：
+```
+tests/fixtures/journey-orbit.ts            # 生产派生的种子夹具（零手抄坐标）
+tests/engine/leg-checks.ts                 # 15 条判据的唯一实现（矩阵与种子普查共用）
+tests/engine/camera-seed-sweep.test.ts     # S-01…S-04
+tests/engine/camera-param-freeze.test.ts   # B-01…B-07
+tests/engine/camera-lab-ownership.test.ts  # C-01…C-10（含 M-08 目标用例）
+tests/engine/camera-arrival-adjudication.test.ts  # A-01…A-05
+tests/engine/camera-plan-limits.test.ts    # L-01…L-04
+tests/engine/camera-node-jump.test.ts      # J-01…J-04（本轮新发现缺陷）
+tests/e2e/camera-poses.spec.ts             # 真实浏览器位姿采集（CAMERA_POSES=1）
+```
+
+脚本：
+```
+scripts/m01c3-browser-poses.mjs   # 位姿判据（读 Playwright JSON 报告）
+scripts/m01c3-mutation-probes.mjs # 七类状态口径 + M-20/M-21
+scripts/m01c3-red-evidence.mjs    # 套件清单扩到 12 个
+```
+
+## A.13 未覆盖 / 未关闭（必须与结论一起读）
+
+- **M-01、M-09 两枚 `SURVIVED`**：`speedShaping > 0` 与 `requiredRate` 口径没有用例钉住，属缺口，需 GREEN 前补。
+- **包络 / 加速度标架 / 安全隔离**的算法级变异未执行（符号不存在），不声称已变异。
+- **`getOrbitSnapshot().tuning` 报常量**（V-03）**仍未修**，本轮只是绕开（另给 `getEffectiveTuning()`）。
+- **`.canary-tmp` 缺口**、**凭据轮换**、**真实 Windows 原生对话框**、**S01-B** 状态同 §10 与 §11，均未关闭。
+- 浏览器位姿只在**本机 Chromium headless** 采过（12–15 fps），未在真机 / 移动端 / 其他内核上复核。
+
+## A.14 状态
+
+**`RED_READY_FOR_INDEPENDENT_REVIEW`**
+
+理由：RED 已建立且有判别力（42 + 1 + 1 条红全部由行为断言触发）；四个覆盖维度补齐并落测；抵达判据已按裁决执行（`1e-6 rad` 保留，三分类、四分量、四标志齐全）；探针 23 枚七类口径、生产变异 12/14 咬住、2 枚如实记缺口；另发现**两个**真实产品缺陷（伴轨参数瞬移、多节点未切段跳变）与修复**一个**量测 bug。
+
+**本附录不主张**：
+- 不主张 GREEN 已开始或问题已修（三处红仍在）；
+- 不主张 2 枚 `SURVIVED` 已覆盖；
+- 不主张 S01-B / 凭据轮换 / 原生对话框已验证；
+- 不主张任何默认参数已获授权（P1–P6 仍未授权）。

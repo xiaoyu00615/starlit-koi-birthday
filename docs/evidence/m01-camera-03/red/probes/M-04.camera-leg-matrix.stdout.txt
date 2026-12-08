@@ -130,57 +130,57 @@ stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判
 stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > 判据分布（红 / 绿 / 记录 / 待授权 / 未实现）
 [M01C3-TALLY]{"#1:pass":42,"#2:pass":42,"#3:pass":18,"#4:pass":20,"#5:pass":18,"#6:pass":42,"#7:fail":42,"#8:pass":38,"#9:record":42,"#10:pass":42,"#11:record":42,"#12:pending":42,"#13:deferred":42,"#14:fail":42,"#15:fail":42,"#3:fail":24,"#4:fail":22,"#5:fail":24,"#8:fail":4}
 
- ❯ tests/engine/camera-leg-matrix.test.ts (44 tests | 42 failed) 3737ms
+ ❯ tests/engine/camera-leg-matrix.test.ts (44 tests | 42 failed) 3838ms
    ❯ R-01 42 条有向航段 × 判据矩阵 (44)
-     ✓ 枚举覆盖 42 条有向航段，且正向 / 反向都出现 2ms
-     × L01 departure→encounter 91ms
-     × L02 departure→eternity 130ms
-     × L03 departure→wish 101ms
-     × L04 departure→fortune 113ms
-     × L05 departure→courage 115ms
-     × L06 departure→guardian 123ms
-     × L07 encounter→departure（反向） 61ms
+     ✓ 枚举覆盖 42 条有向航段，且正向 / 反向都出现 3ms
+     × L01 departure→encounter 125ms
+     × L02 departure→eternity 179ms
+     × L03 departure→wish 110ms
+     × L04 departure→fortune 130ms
+     × L05 departure→courage 114ms
+     × L06 departure→guardian 106ms
+     × L07 encounter→departure（反向） 59ms
      × L08 encounter→eternity 52ms
-     × L09 encounter→wish 51ms
-     × L10 encounter→fortune 105ms
-     × L11 encounter→courage 126ms
-     × L12 encounter→guardian 110ms
+     × L09 encounter→wish 54ms
+     × L10 encounter→fortune 106ms
+     × L11 encounter→courage 123ms
+     × L12 encounter→guardian 105ms
      × L13 eternity→departure（反向） 76ms
-     × L14 eternity→encounter（反向） 64ms
-     × L15 eternity→wish 48ms
-     × L16 eternity→fortune 104ms
-     × L17 eternity→courage 107ms
-     × L18 eternity→guardian 111ms
-     × L19 wish→departure（反向） 88ms
-     × L20 wish→encounter（反向） 99ms
-     × L21 wish→eternity（反向） 52ms
-     × L22 wish→fortune 37ms
+     × L14 eternity→encounter（反向） 62ms
+     × L15 eternity→wish 46ms
+     × L16 eternity→fortune 102ms
+     × L17 eternity→courage 128ms
+     × L18 eternity→guardian 106ms
+     × L19 wish→departure（反向） 87ms
+     × L20 wish→encounter（反向） 96ms
+     × L21 wish→eternity（反向） 46ms
+     × L22 wish→fortune 35ms
      × L23 wish→courage 98ms
-     × L24 wish→guardian 107ms
-     × L25 fortune→departure（反向） 104ms
-     × L26 fortune→encounter（反向） 102ms
-     × L27 fortune→eternity（反向） 101ms
-     × L28 fortune→wish（反向） 66ms
-     × L29 fortune→courage 48ms
-     × L30 fortune→guardian 92ms
-     × L31 courage→departure（反向） 101ms
-     × L32 courage→encounter（反向） 101ms
+     × L24 wish→guardian 101ms
+     × L25 fortune→departure（反向） 103ms
+     × L26 fortune→encounter（反向） 115ms
+     × L27 fortune→eternity（反向） 137ms
+     × L28 fortune→wish（反向） 69ms
+     × L29 fortune→courage 45ms
+     × L30 fortune→guardian 88ms
+     × L31 courage→departure（反向） 100ms
+     × L32 courage→encounter（反向） 105ms
      × L33 courage→eternity（反向） 104ms
-     × L34 courage→wish（反向） 102ms
+     × L34 courage→wish（反向） 103ms
      × L35 courage→fortune（反向） 48ms
-     × L36 courage→guardian 25ms
+     × L36 courage→guardian 23ms
      × L37 guardian→departure（反向） 105ms
-     × L38 guardian→encounter（反向） 104ms
-     × L39 guardian→eternity（反向） 110ms
-     × L40 guardian→wish（反向） 103ms
-     × L41 guardian→fortune（反向） 92ms
-     × L42 guardian→courage（反向） 52ms
-     ✓ 判据分布（红 / 绿 / 记录 / 待授权 / 未实现） 1ms
+     × L38 guardian→encounter（反向） 101ms
+     × L39 guardian→eternity（反向） 104ms
+     × L40 guardian→wish（反向） 101ms
+     × L41 guardian→fortune（反向） 89ms
+     × L42 guardian→courage（反向） 46ms
+     ✓ 判据分布（红 / 绿 / 记录 / 待授权 / 未实现） 0ms
 
  Test Files  1 failed (1)
       Tests  42 failed | 2 passed (44)
-   Start at  01:30:41
-   Duration  5.21s (tests 75%, environment 19%, setup 4%, import 1%, transform 1%)
+   Start at  10:57:03
+   Duration  5.38s (tests 75%, environment 16%, setup 4%, import 3%, transform 2%)
 
 JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/red/probes/M-04.camera-leg-matrix.report.json
 
@@ -196,13 +196,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=0.0514° 整步=0
 
 + #7 抵达强制对齐残差: preSnap=0.0514° 整步=0.0514° | #14 体内加速度收敛（4 档帧率）: 498.8 / 616.9 / 699.2 / 723.7 | #15 末端前视退化: 2 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/42]⎯
 
@@ -214,13 +214,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=0.0221° 整步=0
 
 + #7 抵达强制对齐残差: preSnap=0.0221° 整步=0.0221° | #14 体内加速度收敛（4 档帧率）: 101.5 / 241.8 / 594.1 / 970.4 | #15 末端前视退化: 2 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/42]⎯
 
@@ -232,13 +232,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=0.0087° 整步=0
 
 + #7 抵达强制对齐残差: preSnap=0.0087° 整步=0.0087° | #14 体内加速度收敛（4 档帧率）: 2928.4 / 6566.8 / 10764.3 / 20284.3 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/42]⎯
 
@@ -250,13 +250,13 @@ AssertionError: expected '#3 巡航前视误差峰: 131.11° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 131.11° | #4 巡航前视误差均值: 28.70° | #5 巡航超 40° 持续: 1.42 s | #7 抵达强制对齐残差: preSnap=0.0150° 整步=0.0150° | #14 体内加速度收敛（4 档帧率）: 3975.1 / 12348.3 / 24990.1 / 34787.3 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/42]⎯
 
@@ -268,13 +268,13 @@ AssertionError: expected '#3 巡航前视误差峰: 141.61° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 141.61° | #4 巡航前视误差均值: 33.76° | #5 巡航超 40° 持续: 1.65 s | #7 抵达强制对齐残差: preSnap=1.8944° 整步=1.8944° | #14 体内加速度收敛（4 档帧率）: 3420.2 / 12778.1 / 32573.2 / 64825.9 | #15 末端前视退化: 1 帧退化，最小距离 1.11e-16 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/42]⎯
 
@@ -286,13 +286,13 @@ AssertionError: expected '#3 巡航前视误差峰: 169.13° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 169.13° | #4 巡航前视误差均值: 42.85° | #5 巡航超 40° 持续: 2.00 s | #7 抵达强制对齐残差: preSnap=11.4486° 整步=11.4486° | #14 体内加速度收敛（4 档帧率）: 3493.0 / 13256.1 / 33138.8 / 72259.7 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/42]⎯
 
@@ -304,13 +304,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=0.0478° 整步=0
 
 + #7 抵达强制对齐残差: preSnap=0.0478° 整步=0.0478° | #14 体内加速度收敛（4 档帧率）: 188.9 / 222.5 / 225.1 / 232.4 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/42]⎯
 
@@ -322,13 +322,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=0.0100° 整步=0
 
 + #7 抵达强制对齐残差: preSnap=0.0100° 整步=0.0100° | #14 体内加速度收敛（4 档帧率）: 381.7 / 517.9 / 577.9 / 664.5 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/42]⎯
 
@@ -340,13 +340,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=101.9943° 整步
 
 + #7 抵达强制对齐残差: preSnap=101.9943° 整步=101.9943° | #14 体内加速度收敛（4 档帧率）: 3793.1 / 9291.3 / 23706.1 / 45491.9 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/42]⎯
 
@@ -358,13 +358,13 @@ AssertionError: expected '#3 巡航前视误差峰: 130.57° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 130.57° | #4 巡航前视误差均值: 28.44° | #5 巡航超 40° 持续: 1.55 s | #7 抵达强制对齐残差: preSnap=0.0153° 整步=0.0153° | #14 体内加速度收敛（4 档帧率）: 3855.4 / 11453.9 / 24706.4 / 42476.0 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/42]⎯
 
@@ -376,13 +376,13 @@ AssertionError: expected '#3 巡航前视误差峰: 137.91° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 137.91° | #4 巡航前视误差均值: 34.25° | #5 巡航超 40° 持续: 1.82 s | #7 抵达强制对齐残差: preSnap=0.0197° 整步=0.0197° | #14 体内加速度收敛（4 档帧率）: 3893.0 / 12736.2 / 25568.0 / 58622.4 | #15 末端前视退化: 1 帧退化，最小距离 1.11e-16 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/42]⎯
 
@@ -394,13 +394,13 @@ AssertionError: expected '#3 巡航前视误差峰: 170.26° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 170.26° | #4 巡航前视误差均值: 43.55° | #5 巡航超 40° 持续: 2.00 s | #7 抵达强制对齐残差: preSnap=9.6641° 整步=9.6641° | #14 体内加速度收敛（4 档帧率）: 3832.3 / 13174.8 / 27166.4 / 43700.1 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/42]⎯
 
@@ -412,13 +412,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=0.0210° 整步=0
 
 + #7 抵达强制对齐残差: preSnap=0.0210° 整步=0.0210° | #14 体内加速度收敛（4 档帧率）: 121.3 / 597.2 / 1086.1 / 3180.1 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/42]⎯
 
@@ -430,13 +430,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=0.0154° 整步=0
 
 + #7 抵达强制对齐残差: preSnap=0.0154° 整步=0.0154° | #14 体内加速度收敛（4 档帧率）: 147.8 / 178.9 / 193.2 / 200.2 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/42]⎯
 
@@ -448,13 +448,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=0.0754° 整步=0
 
 + #7 抵达强制对齐残差: preSnap=0.0754° 整步=0.0754° | #14 体内加速度收敛（4 档帧率）: 253.8 / 311.7 / 347.5 / 358.7 | #15 末端前视退化: 2 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/42]⎯
 
@@ -466,13 +466,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=0.0163° 整步=0
 
 + #7 抵达强制对齐残差: preSnap=0.0163° 整步=0.0163° | #14 体内加速度收敛（4 档帧率）: 64.5 / 68.4 / 96.8 / 190.9 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/42]⎯
 
@@ -484,13 +484,13 @@ AssertionError: expected '#3 巡航前视误差峰: 105.50° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 105.50° | #4 巡航前视误差均值: 15.86° | #5 巡航超 40° 持续: 0.85 s | #7 抵达强制对齐残差: preSnap=2.4353° 整步=2.4353° | #14 体内加速度收敛（4 档帧率）: 2228.7 / 3537.0 / 5080.2 / 10897.1 | #15 末端前视退化: 1 帧退化，最小距离 1.11e-16 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/42]⎯
 
@@ -502,13 +502,13 @@ AssertionError: expected '#3 巡航前视误差峰: 126.16° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 126.16° | #4 巡航前视误差均值: 31.27° | #5 巡航超 40° 持续: 1.42 s | #7 抵达强制对齐残差: preSnap=0.0210° 整步=0.0210° | #14 体内加速度收敛（4 档帧率）: 2138.6 / 6520.0 / 11781.2 / 18400.9 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/42]⎯
 
@@ -520,13 +520,13 @@ AssertionError: expected '#3 巡航前视误差峰: 99.59° | #4 巡航前视误
 
 + #3 巡航前视误差峰: 99.59° | #4 巡航前视误差均值: 17.87° | #5 巡航超 40° 持续: 0.65 s | #7 抵达强制对齐残差: preSnap=0.0190° 整步=0.0190° | #8 出发绝对残余: 99.59° | #14 体内加速度收敛（4 档帧率）: 2527.4 / 6244.0 / 7713.4 / 27804.2 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/42]⎯
 
@@ -538,13 +538,13 @@ AssertionError: expected '#3 巡航前视误差峰: 108.24° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 108.24° | #4 巡航前视误差均值: 15.43° | #5 巡航超 40° 持续: 0.82 s | #7 抵达强制对齐残差: preSnap=0.0353° 整步=0.0353° | #14 体内加速度收敛（4 档帧率）: 2365.8 / 4513.3 / 8190.8 / 17534.7 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/42]⎯
 
@@ -556,13 +556,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=0.0027° 整步=0
 
 + #7 抵达强制对齐残差: preSnap=0.0027° 整步=0.0027° | #14 体内加速度收敛（4 档帧率）: 215.7 / 252.6 / 259.8 / 260.1 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/42]⎯
 
@@ -574,13 +574,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=0.0066° 整步=0
 
 + #7 抵达强制对齐残差: preSnap=0.0066° 整步=0.0066° | #14 体内加速度收敛（4 档帧率）: 443.0 / 582.0 / 681.6 / 714.6 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/42]⎯
 
@@ -592,13 +592,13 @@ AssertionError: expected '#3 巡航前视误差峰: 102.95° | #5 巡航超 40°
 
 + #3 巡航前视误差峰: 102.95° | #5 巡航超 40° 持续: 0.90 s | #7 抵达强制对齐残差: preSnap=0.0129° 整步=0.0129° | #14 体内加速度收敛（4 档帧率）: 1989.7 / 3295.4 / 5499.6 / 9858.3 | #15 末端前视退化: 1 帧退化，最小距离 1.11e-16 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/42]⎯
 
@@ -610,13 +610,13 @@ AssertionError: expected '#3 巡航前视误差峰: 120.94° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 120.94° | #4 巡航前视误差均值: 29.70° | #5 巡航超 40° 持续: 1.68 s | #7 抵达强制对齐残差: preSnap=0.0123° 整步=0.0123° | #14 体内加速度收敛（4 档帧率）: 2536.8 / 6720.8 / 11128.9 / 18387.7 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/42]⎯
 
@@ -628,13 +628,13 @@ AssertionError: expected '#3 巡航前视误差峰: 130.55° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 130.55° | #4 巡航前视误差均值: 35.02° | #5 巡航超 40° 持续: 0.97 s | #7 抵达强制对齐残差: preSnap=0.0192° 整步=0.0192° | #14 体内加速度收敛（4 档帧率）: 2994.7 / 12315.4 / 25998.9 / 34703.1 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/42]⎯
 
@@ -646,13 +646,13 @@ AssertionError: expected '#3 巡航前视误差峰: 128.05° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 128.05° | #4 巡航前视误差均值: 33.81° | #5 巡航超 40° 持续: 0.97 s | #7 抵达强制对齐残差: preSnap=0.0189° 整步=0.0189° | #14 体内加速度收敛（4 档帧率）: 3916.3 / 10983.2 / 25051.3 / 42217.6 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/42]⎯
 
@@ -664,13 +664,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=0.0851° 整步=0
 
 + #7 抵达强制对齐残差: preSnap=0.0851° 整步=0.0851° | #14 体内加速度收敛（4 档帧率）: 37.6 / 40.2 / 64.9 / 105.4 | #15 末端前视退化: 2 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/42]⎯
 
@@ -682,13 +682,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=0.0207° 整步=0
 
 + #7 抵达强制对齐残差: preSnap=0.0207° 整步=0.0207° | #14 体内加速度收敛（4 档帧率）: 63.8 / 100.3 / 123.1 / 127.1 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/42]⎯
 
@@ -700,13 +700,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=0.0195° 整步=0
 
 + #7 抵达强制对齐残差: preSnap=0.0195° 整步=0.0195° | #14 体内加速度收敛（4 档帧率）: 208.8 / 251.5 / 266.0 / 275.6 | #15 末端前视退化: 1 帧退化，最小距离 1.11e-16 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[29/42]⎯
 
@@ -718,13 +718,13 @@ AssertionError: expected '#3 巡航前视误差峰: 51.95° | #5 巡航超 40° 
 
 + #3 巡航前视误差峰: 51.95° | #5 巡航超 40° 持续: 0.25 s | #7 抵达强制对齐残差: preSnap=0.0278° 整步=0.0278° | #14 体内加速度收敛（4 档帧率）: 202.5 / 280.4 / 516.4 / 975.8 | #15 末端前视退化: 2 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[30/42]⎯
 
@@ -736,13 +736,13 @@ AssertionError: expected '#3 巡航前视误差峰: 151.94° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 151.94° | #4 巡航前视误差均值: 62.88° | #5 巡航超 40° 持续: 1.13 s | #7 抵达强制对齐残差: preSnap=0.0199° 整步=0.0199° | #8 出发绝对残余: 96.45° | #14 体内加速度收敛（4 档帧率）: 3219.8 / 13422.0 / 33946.9 / 64989.7 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[31/42]⎯
 
@@ -754,13 +754,13 @@ AssertionError: expected '#3 巡航前视误差峰: 146.73° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 146.73° | #4 巡航前视误差均值: 63.08° | #5 巡航超 40° 持续: 1.17 s | #7 抵达强制对齐残差: preSnap=0.0195° 整步=0.0195° | #14 体内加速度收敛（4 档帧率）: 2689.3 / 12220.6 / 26522.2 / 58069.1 | #15 末端前视退化: 1 帧退化，最小距离 4.44e-16 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[32/42]⎯
 
@@ -772,13 +772,13 @@ AssertionError: expected '#3 巡航前视误差峰: 103.31° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 103.31° | #4 巡航前视误差均值: 24.01° | #5 巡航超 40° 持续: 0.77 s | #7 抵达强制对齐残差: preSnap=0.0207° 整步=0.0207° | #14 体内加速度收敛（4 档帧率）: 2133.9 / 3618.9 / 4845.1 / 11348.0 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[33/42]⎯
 
@@ -790,13 +790,13 @@ AssertionError: expected '#3 巡航前视误差峰: 101.15° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 101.15° | #4 巡航前视误差均值: 17.69° | #5 巡航超 40° 持续: 0.75 s | #7 抵达强制对齐残差: preSnap=0.0285° 整步=0.0285° | #14 体内加速度收敛（4 档帧率）: 1915.9 / 3119.1 / 5381.4 / 10331.9 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[34/42]⎯
 
@@ -808,13 +808,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=0.0306° 整步=0
 
 + #7 抵达强制对齐残差: preSnap=0.0306° 整步=0.0306° | #14 体内加速度收敛（4 档帧率）: 81.8 / 95.1 / 146.7 / 164.1 | #15 末端前视退化: 1 帧退化，最小距离 3.33e-16 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[35/42]⎯
 
@@ -826,13 +826,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=0.0081° 整步=0
 
 + #7 抵达强制对齐残差: preSnap=0.0081° 整步=0.0081° | #14 体内加速度收敛（4 档帧率）: 740.6 / 1194.6 / 1405.2 / 1626.5 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[36/42]⎯
 
@@ -844,13 +844,13 @@ AssertionError: expected '#3 巡航前视误差峰: 152.01° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 152.01° | #4 巡航前视误差均值: 72.06° | #5 巡航超 40° 持续: 2.87 s | #7 抵达强制对齐残差: preSnap=0.0024° 整步=0.0024° | #8 出发绝对残余: 62.48° | #14 体内加速度收敛（4 档帧率）: 3684.3 / 14388.3 / 34790.2 / 57839.9 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[37/42]⎯
 
@@ -862,13 +862,13 @@ AssertionError: expected '#3 巡航前视误差峰: 152.06° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 152.06° | #4 巡航前视误差均值: 97.80° | #5 巡航超 40° 持续: 2.98 s | #7 抵达强制对齐残差: preSnap=0.0021° 整步=0.0021° | #8 出发绝对残余: 61.57° | #14 体内加速度收敛（4 档帧率）: 3830.2 / 13084.4 / 28526.0 / 43303.4 | #15 末端前视退化: 1 帧退化，最小距离 4.44e-16 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[38/42]⎯
 
@@ -880,13 +880,13 @@ AssertionError: expected '#3 巡航前视误差峰: 132.43° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 132.43° | #4 巡航前视误差均值: 47.07° | #5 巡航超 40° 持续: 1.03 s | #7 抵达强制对齐残差: preSnap=0.0038° 整步=0.0038° | #14 体内加速度收敛（4 档帧率）: 2552.9 / 6712.8 / 11549.4 / 18011.5 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[39/42]⎯
 
@@ -898,13 +898,13 @@ AssertionError: expected '#3 巡航前视误差峰: 126.84° | #4 巡航前视�
 
 + #3 巡航前视误差峰: 126.84° | #4 巡航前视误差均值: 40.49° | #5 巡航超 40° 持续: 1.00 s | #7 抵达强制对齐残差: preSnap=0.0149° 整步=0.0149° | #14 体内加速度收敛（4 档帧率）: 2843.9 / 6856.7 / 10615.1 / 18141.2 | #15 末端前视退化: 1 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[40/42]⎯
 
@@ -916,13 +916,13 @@ AssertionError: expected '#3 巡航前视误差峰: 54.59° | #4 巡航前视误
 
 + #3 巡航前视误差峰: 54.59° | #4 巡航前视误差均值: 16.76° | #5 巡航超 40° 持续: 0.27 s | #7 抵达强制对齐残差: preSnap=0.0170° 整步=0.0170° | #14 体内加速度收敛（4 档帧率）: 222.0 / 312.8 / 564.3 / 1250.3 | #15 末端前视退化: 2 帧退化，最小距离 3.33e-16 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[41/42]⎯
 
@@ -934,13 +934,13 @@ AssertionError: expected '#7 抵达强制对齐残差: preSnap=12.9975° 整步=
 
 + #7 抵达强制对齐残差: preSnap=12.9975° 整步=12.9975° | #14 体内加速度收敛（4 档帧率）: 154.8 / 189.2 / 211.9 / 231.0 | #15 末端前视退化: 2 帧退化，最小距离 0.00e+0 u
 
- ❯ tests/engine/camera-leg-matrix.test.ts:329:23
-    327|
-    328|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
-    329|       expect(message).toBe('');
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
        |                       ^
-    330|     }, 120_000);
-    331|   }
+     88|     }, 120_000);
+     89|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[42/42]⎯
 

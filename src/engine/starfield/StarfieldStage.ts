@@ -1,8 +1,8 @@
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 
 import { CameraRig } from '../camera/CameraRig';
-import { CameraMotion } from '../camera/CameraMotion';
-import { CAMERA_TUNING, type CameraTuning } from '../camera/CameraConfig';
+import { CameraMotion, type SolverFlags } from '../camera/CameraMotion';
+import { CAMERA_TUNING, CAMERA_TUNING_BOUNDS, readTuningNumber, type CameraTuning } from '../camera/CameraConfig';
 import { lookRotation } from '../math/vector';
 import { IGNITION_SECONDS, type StarNodeSpec } from '../nodes/StarNodeConfig';
 import { projectNodes, type ProjectedNode } from '../nodes/StarNodeInteraction';
@@ -13,7 +13,7 @@ import {
   type ArrivalFrame,
   type OrbitPlan,
 } from '../orbit/OrbitPlan';
-import { isAtArrivalFrame, resolveTravelDecision } from '../orbit/leg-resolution';
+import { isAtNodeArrival, resolveTravelDecision } from '../orbit/leg-resolution';
 import {
   angularSpeed,
   angleToTarget,
@@ -61,6 +61,13 @@ export type CameraSnapshot = {
   traveling: boolean;
   paused: boolean;
   position: [number, number, number];
+  /**
+   * 实际渲染的四元数（**不是** forward/up 反推出来的）。
+   *
+   * 浏览器位姿证据要的是「屏幕上那一帧的完整姿态」，四元数是最小完备表示；
+   * 用它算相邻帧转角可以避开 forward/up 在 pole 附近的奇异。
+   */
+  quaternion: [number, number, number, number];
   forward: [number, number, number];
   up: [number, number, number];
   lookTarget: [number, number, number];
@@ -72,6 +79,27 @@ export type CameraSnapshot = {
   speed: number;
   progress: number;
   railU: number | null;
+  /**
+   * 本帧舞台推进的秒数（暂停 / 减少动效时为 0）。
+   *
+   * 与 `motionDelta` 分开：舞台的 `step` 还管点亮动画与呼吸缓动，控制器的
+   * 步长只代表「这一帧位移走了多久」。位姿证据要能把两者对上，否则
+   * 「暂停时画面冻结」无法与「控制器还在偷偷推进」区分开。
+   */
+  frameDelta: number;
+  /** 本帧控制器**真正**推进的秒数（暂停、未飞行、已抵达时都是 0）。 */
+  motionDelta: number;
+  /** 当前航段（`null` = 没在飞）；`kind` 区分轨道段与入场段。 */
+  leg: { fromId: string; toId: string; kind: string } | null;
+  /** 本帧的求解分支四标志（RED §IV：谁真的执行了）。 */
+  solverFlags: SolverFlags;
+  /**
+   * 参数版本号：每次 `setCameraTuning` 自增。
+   *
+   * 逐帧带上它，就能证明「这一段到底用的是哪份配置」——飞行中改参数会
+   * 在时间轴上留下一个可辨的版本跳变，而不是靠事后猜。
+   */
+  tuningRevision: number;
   durationAdjustment: {
     base: number;
     actual: number;
@@ -207,6 +235,12 @@ export class StarfieldStage {
    * 读数本身是指标的一部分，所以它必须和「推进了多少时间」同源。
    */
   private frameAngularSpeed: number | null = null;
+  /** 最近一帧舞台推进的秒数（暂停为 0）：位姿快照的 `frameDelta`。 */
+  private frameStep = 0;
+  /** 参数版本号：只由 `setCameraTuning` 自增，快照只读。 */
+  private tuningRevision = 0;
+  /** 当前**生效**的参数（`setCameraTuning` 换的就是它）。 */
+  private tuning: CameraTuning = CAMERA_TUNING;
   private lastMetricsAt = 0;
   private width = 1;
   private height = 1;
@@ -343,16 +377,40 @@ export class StarfieldStage {
    * 明确标注「刷新后生效」，并存进本地存储，下次创建舞台时生效。
    */
   setCameraTuning(tuning: CameraTuning): void {
+    this.tuning = tuning;
     this.motion.setTuning(tuning);
     this.sampler.setTuning(tuning);
     // 曲率自适应速度的增益只对**下一段**生效：本段的密度曲线在起飞时已算好，
     // 中途换等于在飞行途中改时间映射，位置会跳。
     this.motion.setSpeedShaping(tuning.speedShaping);
+    // 版本号只加不减：它不进求解，只让位姿证据能分辨「这一段用的是哪份配置」。
+    this.tuningRevision += 1;
   }
 
   /** 最近一次飞行的起止（Camera Lab 用来重播这一段）。 */
   getLastTravel(): { fromId: string; toId: string } | null {
     return this.lastTravel;
+  }
+
+  /**
+   * **当前生效**的 18 个可调参数（值来自运行时，不是常量）。
+   *
+   * 为什么需要它：`getOrbitSnapshot().tuning` 报的是 `CAMERA_TUNING` 常量，
+   * Camera Lab 改过参数之后它仍然显示默认值——这是已记录的缺陷
+   * （`docs/reports/M01-CAMERA-03-PRE.md` §P-04、RED-MATRIX V-03 预期红），
+   * 按 RED 阶段纪律**本轮不修**。
+   *
+   * 但浏览器位姿证据必须能回答「这一帧用的是哪份配置」，否则
+   * 「飞行中改参数」与「参数没生效」就分不开。所以另给一个只读入口：
+   * 它不参与求解、不改变任何行为，只是把 `setCameraTuning` 换进去的那份
+   * 原样读出来。GREEN 阶段应当把两处合并成一个真值来源。
+   */
+  getEffectiveTuning(): { revision: number; values: Record<string, number> } {
+    const values: Record<string, number> = {};
+    for (const bound of CAMERA_TUNING_BOUNDS) {
+      values[bound.key] = readTuningNumber(this.tuning, bound.key);
+    }
+    return { revision: this.tuningRevision, values };
   }
 
   /**
@@ -776,6 +834,7 @@ export class StarfieldStage {
       traveling: this.motion.isTraveling,
       paused: this.isPaused(),
       position: [position.x, position.y, position.z],
+      quaternion: [quaternion.x, quaternion.y, quaternion.z, quaternion.w],
       forward: [reading.forward.x, reading.forward.y, reading.forward.z],
       up: [reading.up.x, reading.up.y, reading.up.z],
       lookTarget: [
@@ -796,6 +855,11 @@ export class StarfieldStage {
       speed: this.motion.currentSpeed,
       progress: this.motion.getProgress(),
       railU: this.motion.currentRailU,
+      frameDelta: this.frameStep,
+      motionDelta: this.motion.lastDelta,
+      leg: this.motion.currentLeg,
+      solverFlags: this.motion.solverFlags,
+      tuningRevision: this.tuningRevision,
       durationAdjustment: this.motion.durationAdjustment,
       arrivalSnapDeg: (this.motion.arrivalSnapAngle * 180) / Math.PI,
       blendWindows: this.motion.blendWindows,
@@ -940,24 +1004,20 @@ export class StarfieldStage {
   /**
    * 位姿是否停在这颗星的抵达位上——**两个方向都试**。
    *
-   * `plan.stances` 只定义正向抵达位；从反方向飞来时镜头停在星星另一侧，
-   * 两者相差两倍的 `arrivalDistance`。调用方（重复选择守卫）手上没有
-   * 「上次从哪边来」的记录，所以这里两侧都算一遍，命中任一侧即可。
-   * 两个 frame 都由计划确定性生成，不引入额外状态。
+   * 实现在 `leg-resolution.isAtNodeArrival`（纯提取，逻辑不变）：舞台要 WebGL
+   * 才能构造，守卫留在私有方法里就测不到，而「只试正向」正是一个真实退化。
    */
-  private isAtNodeArrival(nodeId: string, pose: { position: Vector3; quaternion: Quaternion }): boolean {
+  private isAtNodeArrival(
+    nodeId: string,
+    pose: { position: Vector3; quaternion: Quaternion },
+  ): boolean {
     const stance = this.plan.stances.get(nodeId);
 
     if (!stance) {
       return false;
     }
 
-    const lookAt = this.lookAtFor(stance.lookAt);
-
-    return [false, true].some((backward) => {
-      const frame = resolveArrivalFrame(this.plan, nodeId, backward);
-      return frame !== null && isAtArrivalFrame(frame, lookAt, pose);
-    });
+    return isAtNodeArrival(this.plan, nodeId, this.lookAtFor(stance.lookAt), pose);
   }
 
   private completeArrival(nodeId: string): void {
@@ -993,6 +1053,7 @@ export class StarfieldStage {
     // 揭晓倒计时、呼吸 / 缓动一律不动，画面就是同一帧。
     const frozen = this.isPaused();
     const step = frozen ? 0 : delta;
+    this.frameStep = step;
     const announce = this.arrivalWindow.advance(delta, frozen);
 
     const frame = this.motion.update(delta);

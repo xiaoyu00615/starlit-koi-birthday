@@ -1,7 +1,7 @@
 {
   "id": "M-07",
   "title": "endOffset 用烘焙几何（终点偏移不对齐段尾轨道点）",
-  "status": "BIT",
+  "status": "KILLED",
   "noBiteReason": null,
   "patches": [
     {

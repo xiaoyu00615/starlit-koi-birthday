@@ -1,22 +1,22 @@
 {
   "id": "M-19",
   "title": "introExcessDeg 顶替 introResidualDeg 当判据",
-  "status": "BIT",
+  "status": "KILLED",
   "noBiteReason": null,
   "patches": [
     {
-      "file": "tests/engine/camera-leg-matrix.test.ts",
+      "file": "tests/engine/leg-checks.ts",
       "from": "    outcome:\n      Number.isFinite(summary.introResidualDeg) && summary.introResidualDeg <= 30 ? 'pass' : 'fail',",
-      "to": "    outcome:\n      Number.isFinite(summary.introResidualDeg) &&\n      summary.introResidualDeg -\n        median(frames.filter((frame) => frame.cruise).map((frame) => frame.lookErrorDeg)) <=\n        30\n        ? 'pass'\n        : 'fail',"
+      "to": "    outcome:\n      Number.isFinite(summary.introResidualDeg) && summary.introResidualDeg - cruiseMedian <= 30\n        ? 'pass'\n        : 'fail',"
     }
   ],
   "restored": {
     "ok": true,
     "files": [
       {
-        "file": "tests/engine/camera-leg-matrix.test.ts",
+        "file": "tests/engine/leg-checks.ts",
         "ok": true,
-        "sha256": "fdf096b5800e03ef65695008ff265f18c45aad8230919c7ff7c85003ef0f2c63"
+        "sha256": "f221bb1e2d14f9e237b3e1064678e6128a7d8192950eaae9593686f4119c2275"
       }
     ]
   },
@@ -25,43 +25,110 @@
       "suite": "tests/engine/camera-leg-matrix.test.ts",
       "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/red/probes/M-19.camera-leg-matrix.report.json",
       "exitCode": 1,
-      "passed": 2,
-      "failed": 42,
+      "passed": 1,
+      "failed": 43,
       "baselinePassed": 2,
       "baselineFailed": 42,
-      "newFailures": [],
+      "newFailures": [
+        "R-01 42 条有向航段 × 判据矩阵 判据分布（红 / 绿 / 记录 / 待授权 / 未实现）"
+      ],
       "fixedTests": [],
-      "tally": {
-        "#1:pass": 42,
-        "#2:pass": 42,
-        "#3:pass": 18,
-        "#4:pass": 20,
-        "#5:pass": 18,
-        "#6:pass": 42,
-        "#7:fail": 42,
-        "#8:pass": 39,
-        "#9:record": 42,
-        "#10:pass": 42,
-        "#11:record": 42,
-        "#12:pending": 42,
-        "#13:deferred": 42,
-        "#14:fail": 42,
-        "#15:fail": 42,
-        "#3:fail": 24,
-        "#4:fail": 22,
-        "#5:fail": 24,
-        "#8:fail": 3
-      },
+      "tally": {},
       "tallyDiff": [
+        {
+          "checkId": "#10:pass",
+          "from": 42,
+          "to": 0
+        },
+        {
+          "checkId": "#11:record",
+          "from": 42,
+          "to": 0
+        },
+        {
+          "checkId": "#12:pending",
+          "from": 42,
+          "to": 0
+        },
+        {
+          "checkId": "#13:deferred",
+          "from": 42,
+          "to": 0
+        },
+        {
+          "checkId": "#14:fail",
+          "from": 42,
+          "to": 0
+        },
+        {
+          "checkId": "#15:fail",
+          "from": 42,
+          "to": 0
+        },
+        {
+          "checkId": "#1:pass",
+          "from": 42,
+          "to": 0
+        },
+        {
+          "checkId": "#2:pass",
+          "from": 42,
+          "to": 0
+        },
+        {
+          "checkId": "#3:fail",
+          "from": 24,
+          "to": 0
+        },
+        {
+          "checkId": "#3:pass",
+          "from": 18,
+          "to": 0
+        },
+        {
+          "checkId": "#4:fail",
+          "from": 22,
+          "to": 0
+        },
+        {
+          "checkId": "#4:pass",
+          "from": 20,
+          "to": 0
+        },
+        {
+          "checkId": "#5:fail",
+          "from": 24,
+          "to": 0
+        },
+        {
+          "checkId": "#5:pass",
+          "from": 18,
+          "to": 0
+        },
+        {
+          "checkId": "#6:pass",
+          "from": 42,
+          "to": 0
+        },
+        {
+          "checkId": "#7:fail",
+          "from": 42,
+          "to": 0
+        },
         {
           "checkId": "#8:fail",
           "from": 6,
-          "to": 3
+          "to": 0
         },
         {
           "checkId": "#8:pass",
           "from": 36,
-          "to": 39
+          "to": 0
+        },
+        {
+          "checkId": "#9:record",
+          "from": 42,
+          "to": 0
         }
       ],
       "stdoutFile": "M-19.camera-leg-matrix.stdout.txt"
@@ -69,15 +136,117 @@
   ],
   "tallyChanges": [
     {
+      "checkId": "#10:pass",
+      "from": 42,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#11:record",
+      "from": 42,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#12:pending",
+      "from": 42,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#13:deferred",
+      "from": 42,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#14:fail",
+      "from": 42,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#15:fail",
+      "from": 42,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#1:pass",
+      "from": 42,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#2:pass",
+      "from": 42,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#3:fail",
+      "from": 24,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#3:pass",
+      "from": 18,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#4:fail",
+      "from": 22,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#4:pass",
+      "from": 20,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#5:fail",
+      "from": 24,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#5:pass",
+      "from": 18,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#6:pass",
+      "from": 42,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#7:fail",
+      "from": 42,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
       "checkId": "#8:fail",
       "from": 6,
-      "to": 3,
+      "to": 0,
       "suite": "camera-leg-matrix"
     },
     {
       "checkId": "#8:pass",
       "from": 36,
-      "to": 39,
+      "to": 0,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#9:record",
+      "from": 42,
+      "to": 0,
       "suite": "camera-leg-matrix"
     }
   ],

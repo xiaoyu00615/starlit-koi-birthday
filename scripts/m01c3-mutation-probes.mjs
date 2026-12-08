@@ -16,10 +16,22 @@
  *   <ID>.stdout.txt   单枚运行的原始 stdout
  *   table.md          人读的对照表（直接贴进报告）
  *
- * 三种「不执行」的状态必须分清，不许混进「未咬住」：
- * - `NOT_APPLICABLE`：被变异的符号在当前代码里根本不存在（附 grep 计数为证）；
- * - `ALREADY_PRESENT`：所谓「变异」就是当前代码的写法，无从注入（附源码行）；
- * - `POLICY_PENDING`：依赖尚未冻结的策略（P4 / MIN_CHORD_ARC 下界）。
+ * ## 状态口径（R1 修订，七类）
+ *
+ * | 状态 | 含义 |
+ * | --- | --- |
+ * | `KILLED` | 注入后至少一条用例变红 / 判据分布变化 ⇒ 测试**有判别力** |
+ * | `SURVIVED` | 注入后全绿 ⇒ 这块代码没有用例钉住，是**缺口**（需补用例） |
+ * | `NO_OP` | 所谓「变异」与当前写法等价，无从注入（附源码行/ grep 为证） |
+ * | `NOT_APPLICABLE` | 被变异的符号在当前代码里不存在（附 grep 计数为证） |
+ * | `POLICY_PENDING` | 依赖尚未冻结的策略（P4 / MIN_CHORD_ARC 下界） |
+ * | `DEFERRED_TO_GREEN` | 所属任务尚未实施（如 S01-B 凭据隔离），本轮没有可被咬住的用例 |
+ * | `CONFIG_EXPERIMENT` | **只改测试配置、不改生产代码**的归因实验。**不计入生产变异成功** |
+ *
+ * 另外 `PATCH_MISS` 是执行错误（补丁没打上），不是状态结论：它说明这次没有真的变异过。
+ *
+ * `CONFIG_EXPERIMENT` 必须与 `KILLED` 分开统计——否则「把 speedShaping 打开」
+ * 这种测试侧改动会被算成「生产代码的变异被抓住了」，那是虚假的判别力。
  */
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -35,6 +47,12 @@ const MATH = 'tests/engine/camera-math-contract.test.ts';
 const ARRIVAL = 'tests/engine/camera-arrival-contract.test.ts';
 const PRECISION = 'tests/engine/camera-precision.test.ts';
 const PARITY = 'tests/engine/camera-measurement-parity.test.ts';
+const SEED_SWEEP = 'tests/engine/camera-seed-sweep.test.ts';
+const PARAM_FREEZE = 'tests/engine/camera-param-freeze.test.ts';
+const LAB_OWNERSHIP = 'tests/engine/camera-lab-ownership.test.ts';
+const ADJUDICATION = 'tests/engine/camera-arrival-adjudication.test.ts';
+const PLAN_LIMITS = 'tests/engine/camera-plan-limits.test.ts';
+const NODE_JUMP = 'tests/engine/camera-node-jump.test.ts';
 
 const ANSI = /\u001b\[[0-9;]*m/gu;
 const DATA_TAG = /^\[(M01C3(?:-[A-Za-z0-9]+)?)\](.*)$/u;
@@ -161,6 +179,7 @@ const PROBES = [
   {
     id: 'M-01b',
     title: '【补充】只把 speedShaping 打开（不改 src），看矩阵能否看见曲率自适应',
+    status: 'CONFIG_EXPERIMENT',
     file: 'tests/engine/red-harness.ts',
     from: '  return traceLeg(plan(), leg, { fps: 60, geometryPoints: 2, ...options });',
     to: '  return traceLeg(plan(), leg, { fps: 60, geometryPoints: 2, speedShaping: 1, ...options });',
@@ -170,6 +189,7 @@ const PROBES = [
   {
     id: 'M-01c',
     title: '【归因】shaping 打开 + 丢掉 speedProfile（两处补丁，仅用于定性）',
+    status: 'CONFIG_EXPERIMENT',
     file: 'src/engine/camera/CameraMotion.ts',
     from: '    this.speedProfile = buildSpeedProfile(this.sampler, leg, this.speedShaping, this.tuning);',
     to: '    this.speedProfile = null;\n    void buildSpeedProfile;',
@@ -214,8 +234,10 @@ const PROBES = [
     file: 'src/engine/camera/CameraLegTrace.ts',
     from: '    arrivalSnapDeg: (motion.arrivalSnapAngle * 180) / Math.PI,',
     to: '    arrivalSnapDeg: 0,',
-    suites: [MATRIX],
-    expect: '若 #7 不变红，即证明该字段已不再承担判据（决策 ③ 生效）',
+    // 该字段已按决策 ③ 退出判据，所以矩阵不会变红。R1 另在 A-01 里钉了一条
+    // 「它必须真的被量到」（42 条全部 > 0）——伪造「恒零」正是这条能抓住的东西。
+    suites: [ADJUDICATION, MATRIX],
+    expect: 'A-01 的「arrivalSnapDeg 不许恒零」必须变红；矩阵不变红是预期（该字段不是判据）',
   },
   {
     id: 'M-06',
@@ -236,11 +258,13 @@ const PROBES = [
   {
     id: 'M-08',
     title: 'isAtNodeArrival 只试正向',
-    file: 'src/engine/starfield/StarfieldStage.ts',
-    from: '    return [false, true].some((backward) => {',
-    to: '    return [false].some((backward) => {',
-    suites: [MATRIX],
-    expect: '若不变红，说明反向抵达守卫没有用例（任务 D 未覆盖项）',
+    // R1 把 `isAtNodeArrival` 从 `StarfieldStage` 纯提取到 `leg-resolution.ts`，
+    // 供无 WebGL 的用例直接调；探针目标随之搬家（旧位置会 PATCH_MISS）。
+    file: 'src/engine/orbit/leg-resolution.ts',
+    from: '  return [false, true].some((backward) => {',
+    to: '  return [false].some((backward) => {',
+    suites: [LAB_OWNERSHIP, MATRIX],
+    expect: 'C-01（正反两侧都认抵达）必须变红；若不变红，说明反向抵达守卫仍无用例',
   },
   {
     id: 'M-09',
@@ -254,7 +278,7 @@ const PROBES = [
   {
     id: 'M-10',
     title: 'peakSpeedOf 不加 deviation',
-    status: 'ALREADY_PRESENT',
+    status: 'NO_OP',
     reason: '`peakSpeedOf` 目前就是纯轨道采样、不含偏离补偿——所谓「变异」正是现状。分歧已作为可测量事实记录（`railPeakSpeed` vs `cameraPeakSpeed`，判据 #11/#12）。',
     evidence: { command: 'grep -n "deviation" src/engine/camera/CameraSpeedProfile.ts', hits: 0 },
   },
@@ -277,7 +301,7 @@ const PROBES = [
   {
     id: 'M-13',
     title: 'canary 用 ...process.env（凭据隔离失效）',
-    status: 'NOT_APPLICABLE',
+    status: 'DEFERRED_TO_GREEN',
     reason: 'S01-B 属独立安全任务，本轮未实施 `minimalEnv` 与 S-05 用例；旧 canary 按任务 F 禁止运行，因此没有可被咬住的用例。',
     evidence: { command: 'ls tests/security/', hits: 0 },
   },
@@ -287,13 +311,17 @@ const PROBES = [
     file: 'src/engine/orbit/OrbitPlan.ts',
     from: '    if (stance.u > low + 1e-6 && stance.u < high - 1e-6) {',
     to: '    if (false && stance.u > low + 1e-6 && stance.u < high - 1e-6) {',
-    suites: [MATRIX],
-    expect: '若不变红，说明 via 变体没有用例（任务 D 未覆盖项）',
+    // 首轮只有矩阵一个套件，而矩阵本身**从不切段**（每个航段都是相邻两星），
+    // 所以探针必然空跑。R1 补了两组直接断言切段结构的用例：
+    // - L-02：跨 5 个节点的航段必须切成 6 段；
+    // - J-02：切段后单帧位移必须回到相邻航段的量级。
+    suites: [PLAN_LIMITS, NODE_JUMP, MATRIX],
+    expect: 'L-02（切段结构）与 J-02（切段后的连续性）必须变红',
   },
   {
     id: 'M-15',
     title: '出发残余直接比 0（不减稳态）',
-    status: 'ALREADY_PRESENT',
+    status: 'NO_OP',
     reason: '判据 #8 用的 `introResidualDeg` 已经是**绝对**视线误差（R2 已把「减中位数」口径撤销），不存在可注入的稳态减法。',
     evidence: { command: 'grep -n "introResidualDeg" src/engine/camera/CameraLegTrace.ts', hits: 2 },
   },
@@ -325,11 +353,33 @@ const PROBES = [
   {
     id: 'M-19',
     title: 'introExcessDeg 顶替 introResidualDeg 当判据',
-    file: MATRIX,
+    // R1 把 15 条判据从矩阵测试里提取到 `leg-checks.ts`（种子普查与矩阵共用），
+    // 探针目标随之搬家；改旧位置只会 PATCH_MISS。
+    file: 'tests/engine/leg-checks.ts',
     from: "    outcome:\n      Number.isFinite(summary.introResidualDeg) && summary.introResidualDeg <= 30 ? 'pass' : 'fail',",
-    to: "    outcome:\n      Number.isFinite(summary.introResidualDeg) &&\n      summary.introResidualDeg -\n        median(frames.filter((frame) => frame.cruise).map((frame) => frame.lookErrorDeg)) <=\n        30\n        ? 'pass'\n        : 'fail',",
+    to: "    outcome:\n      Number.isFinite(summary.introResidualDeg) && summary.introResidualDeg - cruiseMedian <= 30\n        ? 'pass'\n        : 'fail',",
     suites: [MATRIX],
     expect: '#8 由红转绿的条目 ⇒ 证明「减中位数会抵消真实失败」',
+  },
+  {
+    id: 'M-20',
+    title: '8 秒时长上限抬高到 100（上限形同虚设）',
+    file: 'src/engine/camera/CameraMotion.ts',
+    from: 'const MAX_TURN_DURATION = 8;',
+    to: 'const MAX_TURN_DURATION = 100;',
+    suites: [PLAN_LIMITS, MATRIX],
+    expect:
+      'L-01（撞 8 秒上限的 23 条必须恰好停在 8.000）必须变红：这是 8 秒上限第一次有直接判据',
+  },
+  {
+    id: 'M-21',
+    title: '【负对照】伪造权威姿态量测字段：本帧没跑 ⑥ 也报「跑了」',
+    file: 'src/engine/camera/CameraLegTrace.ts',
+    from: '      solverSnapExecuted: flags.solverSnapExecuted,',
+    to: '      solverSnapExecuted: true,',
+    suites: [ADJUDICATION],
+    expect:
+      'A-01 的四标志断言（`solverSnap=0`）必须变红：用来证明新增字段不是「恒真摆设」',
   },
 ];
 
@@ -340,7 +390,10 @@ async function main() {
   // 基线：探针前在同一棵树上跑一遍，作为「红了几条」的参照。
   const baseline = {};
   const baseReportFile = path.join(OUT, '_baseline.report.json');
-  for (const suite of [MATRIX, MATH, ARRIVAL, PRECISION, PARITY]) {
+  // 基线必须覆盖**所有**被探针用到的套件，否则 `newFailures` 会把
+  // 「本来就红的用例」算成「被探针咬出来的」，判别力被夸大。
+  const ALL_SUITES = [MATRIX, MATH, ARRIVAL, PRECISION, PARITY, SEED_SWEEP, PARAM_FREEZE, LAB_OWNERSHIP, ADJUDICATION, PLAN_LIMITS, NODE_JUMP];
+  for (const suite of ALL_SUITES) {
     const name = path.basename(suite, '.test.ts');
     const per = path.join(OUT, `_baseline.${name}.report.json`);
     const result = await runSuite(suite, per);
@@ -461,7 +514,7 @@ async function main() {
     const record = {
       id: probe.id,
       title: probe.title,
-      status: bit ? 'BIT' : 'NO_BITE',
+      status: bit ? 'KILLED' : 'SURVIVED',
       noBiteReason: bit ? null : probe.expect,
       patches: edits.map((edit) => ({ file: edit.file, from: edit.from, to: edit.to })),
       restored: { ok: restoredOk, files: restoreChecks },
@@ -474,7 +527,7 @@ async function main() {
     rows.push({
       id: probe.id,
       title: probe.title,
-      status: bit ? 'BIT' : 'NO_BITE',
+      status: bit ? 'KILLED' : 'SURVIVED',
       reason: probe.expect,
       bit,
       newFailures: newFailureCount,
@@ -483,7 +536,7 @@ async function main() {
     });
 
     console.log(
-      `[probe] ${probe.id} ${bit ? 'BIT' : 'NO_BITE'} 新增失败=${newFailureCount} 判据变化=${tallyChanges.length} 还原=${restoredOk}`,
+      `[probe] ${probe.id} ${bit ? 'KILLED' : 'SURVIVED'} 新增失败=${newFailureCount} 判据变化=${tallyChanges.length} 还原=${restoredOk}`,
     );
   }
 
@@ -492,6 +545,8 @@ async function main() {
     generatedAt: new Date().toISOString(),
     baseline,
     probes: rows,
+    /** 七类状态计数（由下面的汇总回填）。 */
+    statusCounts: {},
   };
   await writeFile(path.join(OUT, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8');
   await writeFile(path.join(OUT, 'probes.raw.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8');
@@ -513,8 +568,27 @@ async function main() {
   }
   await writeFile(path.join(OUT, 'table.md'), `${lines.join('\n')}\n`, 'utf8');
 
-  const bitCount = rows.filter((row) => row.bit === true).length;
-  console.log(`[probe] 合计 ${rows.length} 枚，咬住 ${bitCount} 枚，未咬住 ${rows.filter((r) => r.status === 'NO_BITE').length} 枚，不执行 ${rows.filter((r) => r.reason && !r.bit && r.status !== 'NO_BITE' && r.status !== 'PATCH_MISS').length} 枚`);
+  const byStatus = {};
+  for (const row of rows) {
+    byStatus[row.status] = (byStatus[row.status] ?? 0) + 1;
+  }
+  // 生产变异只有 `KILLED` / `SURVIVED` 两类。`CONFIG_EXPERIMENT` 是测试侧改动，
+  // 单独统计，**不许**并进「咬住」——那是虚假的判别力。
+  const killed = rows.filter((row) => row.status === 'KILLED').length;
+  const survived = rows.filter((row) => row.status === 'SURVIVED').length;
+  console.log(
+    `[probe] 合计 ${rows.length} 枚：${Object.entries(byStatus)
+      .map(([status, count]) => `${status}=${count}`)
+      .join(' ')}`,
+  );
+  console.log(
+    `[probe] 生产变异 ${killed + survived} 枚（咬住 ${killed} / 未咬住 ${survived}）；配置实验 ${byStatus.CONFIG_EXPERIMENT ?? 0} 枚不计入`,
+  );
+  summary.statusCounts = byStatus;
+  // 计数是在写盘之后算的，所以这里再落一次：`summary.json` 必须自带状态分布，
+  // 否则报告只能靠 stdout 复述，脱离控制台就丢了。
+  await writeFile(path.join(OUT, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8');
+  await writeFile(path.join(OUT, 'probes.raw.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8');
 }
 
 await main();

@@ -1,7 +1,7 @@
 {
   "id": "M-09",
   "title": "requiredRateAt 用全局 t（时间基准错位）",
-  "status": "NO_BITE",
+  "status": "SURVIVED",
   "noBiteReason": "若不变红，说明该字段只是 record（#11），不承担判据",
   "patches": [
     {
@@ -16,7 +16,7 @@
       {
         "file": "src/engine/camera/CameraLegTrace.ts",
         "ok": true,
-        "sha256": "dc55019ee8fc57a3b93efb7ec203df6e72e9efced2c45d7fa17e4eff92ecdbe4"
+        "sha256": "4b7f56c439ef364750b57f5293ac3d22509735e9b5e8091e2b86562e8315ddd7"
       }
     ]
   },

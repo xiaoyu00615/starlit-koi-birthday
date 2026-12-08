@@ -1,0 +1,28 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-01 8 秒转身上限：天花板取 min(2.5×base, 8)，长段停在 8.000s
+[M01C3-LIMIT]{"case":"L-01","cappedCount":30,"cappedByEightSeconds":["departure→fortune","departure→courage","departure→guardian","encounter→fortune","encounter→courage","encounter→guardian","eternity→fortune","eternity→courage","eternity→guardian","wish→encounter","wish→courage","wish→guardian","fortune→departure","fortune→encounter","fortune→eternity","courage→departure","courage→encounter","courage→eternity","courage→wish","guardian→departure","guardian→encounter","guardian→eternity","guardian→wish"],"cappedByFactor":7,"maxDurationAll":8,"sampleByFactor":[{"pair":"encounter→departure","base":1.5,"actual":3.75},{"pair":"wish→eternity","base":1.5,"actual":3.75},{"pair":"fortune→courage","base":1.5,"actual":3.75}],"maxFrameQuantization":0.016237,"frameSeconds":0.016667}
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-02 中途停靠点必须切段：跨 5 个节点的航段切成 6 段
+[M01C3-LIMIT]{"case":"L-02","whole":{"arcLength":148.9208},"segments":[{"from":"departure","to":"encounter","arcLength":14.1698},{"from":"encounter","to":"eternity","arcLength":52.4731},{"from":"eternity","to":"wish","arcLength":14.3249},{"from":"wish","to":"fortune","arcLength":33.681},{"from":"fortune","to":"courage","arcLength":16.7562},{"from":"courage","to":"guardian","arcLength":17.5157}],"arcSum":148.920752}
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-03 切段后连飞：位姿连续，末帧落在同一抵达位
+[M01C3-LIMIT]{"case":"L-03","frames":1083,"maxFrameStep":0.9031,"endGap":0,"splitTotalDuration":18.0333,"wholeDuration":8}
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-04 相邻航段没有中间节点：切段返回原段本身（M-14 的判别基线）
+[M01C3-LIMIT]{"case":"L-04","segments":1}
+
+ ✓ tests/engine/camera-plan-limits.test.ts (4 tests) 575ms
+   ✓ R-08 计划结构限制 (4)
+     ✓ L-01 8 秒转身上限：天花板取 min(2.5×base, 8)，长段停在 8.000s 498ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  10:55:43
+   Duration  2.23s (environment 51%, tests 30%, setup 11%, transform 4%, import 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/red/raw/camera-plan-limits.report.json
+
+---STDERR---
+

@@ -58,6 +58,18 @@ export type OrientationProbe = {
   snapped: boolean;
   /** 本帧是否走了正常的 ⑤ 限速路径（`false` = 「目标与镜头重合」的早退帧）。 */
   stepped: boolean;
+  /**
+   * 本帧是否因「视线落点与镜头重合」而提前返回（`TO_TARGET.lengthSq() < 1e-12`）。
+   *
+   * 它等价于 `!stepped`，但**必须单独记**：RED 复审要求把「没跑限速」与
+   * 「跑了限速但转角为零」写清楚。只报 `stepped` 时，读的人得自己推出
+   * 「所以这一帧 ⑤ 和 ⑥ 都没执行」——那正是 R2 误判 `arrivalSnapAngle` 的地方。
+   */
+  degenerateLookTarget: boolean;
+  /** 本帧是否执行了 ⑤（限速器）。早退帧为 false。 */
+  limiterExecuted: boolean;
+  /** 本帧是否执行了 ⑥（求解器内末帧对齐）。正常路径且 `raw ≥ 1-1e-9` 才为 true。 */
+  solverSnapExecuted: boolean;
   /** 本帧传入的 `raw`（归一化时间进度）：量测要能复算判定条件，不能靠猜。 */
   raw: number;
   /** 本帧的时间步长（秒）。 */
@@ -111,6 +123,9 @@ export class CameraOrientationSolver {
     preSnapResidualRad: 0,
     snapped: false,
     stepped: false,
+    degenerateLookTarget: false,
+    limiterExecuted: false,
+    solverSnapExecuted: false,
     raw: 0,
     delta: 0,
   };
@@ -142,6 +157,11 @@ export class CameraOrientationSolver {
     this.probeState.preSnapResidualRad = angleBetweenQuaternions(limited, input.endQuaternion);
     this.probeState.snapped = input.raw >= 1 - 1e-9;
     this.probeState.stepped = stepped;
+    // 三个「执行了没有」的标志由同一个入口写：早退路径唯一，所以
+    // `degenerateLookTarget === !stepped` 是恒等式而不是巧合。
+    this.probeState.degenerateLookTarget = !stepped;
+    this.probeState.limiterExecuted = stepped;
+    this.probeState.solverSnapExecuted = stepped && this.probeState.snapped;
     this.probeState.raw = input.raw;
     this.probeState.delta = input.delta;
   }

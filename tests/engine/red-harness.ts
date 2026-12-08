@@ -4,28 +4,36 @@ import { CAMERA_TUNING } from '../../src/engine/camera/CameraConfig';
 import { OrbitSampler } from '../../src/engine/orbit/OrbitSampler';
 import { traceLeg, type LegTrace, type LegTraceOptions } from '../../src/engine/camera/CameraLegTrace';
 import { createOrbitLeg, createOrbitPlan, type OrbitLeg, type OrbitPlan } from '../../src/engine/orbit/OrbitPlan';
+import { adjacentPairsForSeed, anchorsForSeed, orderForSeed } from '../fixtures/journey-orbit';
 
 /**
  * RED 阶段的**共用量测夹具**（不是测试文件本身：文件名不含 `.test`，vitest 不会单独收集它）。
  *
  * 它只做三件事，全部与产品同源：
- * 1. 用产品自己的 `createOrbitPlan` 建那条固定种子的路线；
+ * 1. 用产品自己的 `createOrbitPlan` 建路线（锚点由 `createJourneyOrder(seed)` 派生）；
  * 2. 用产品自己的 `createOrbitLeg` 枚举 **42 条有向航段**（7 个节点两两成对）；
  * 3. 用产品自己的 `traceLeg` 跑一遍，把每一帧的位姿、角度、速度原样交出去。
  *
  * 这里**不做判定**：阈值与判据留给各测试文件，免得「夹具顺手把结论也定了」。
  */
 
-/** 固定种子 20260421 下的访问顺序（与 `journey.spec.ts` / `CameraRouteAcceptance` 同源）。 */
-export const ROUTE = [
-  ['departure', [0, 0, 0]],
-  ['encounter', [7.6, 2.2, -11.5]],
-  ['eternity', [0.4, -1.4, -63]],
-  ['wish', [6.6, 4.1, -52]],
-  ['fortune', [-6.4, 3.4, -21.5]],
-  ['courage', [4.6, -2.7, -31.5]],
-  ['guardian', [-8.8, 1.1, -41.5]],
-] as const satisfies ReadonlyArray<readonly [string, readonly [number, number, number]]>;
+/**
+ * 基准种子：`docs/plans/M01-CAMERA-03-RED-MATRIX.md §1` 指定的固定种子。
+ *
+ * 42 条有向航段的编号以这个种子的访问顺序为准（`L01 = departure→encounter`）。
+ * 换种子会换顺序 → 换曲线，因此编号也必须随之重排，见 `buildLegsForSeed`。
+ */
+export const BASELINE_SEED = 20260421;
+
+/**
+ * 基准种子的访问顺序（**从生产 `createJourneyOrder` 派生**，不再手抄坐标）。
+ *
+ * 保留 `ROUTE` 这个名字是为了兼容既有引用；它现在是派生结果而不是数据源。
+ */
+export const ROUTE: ReadonlyArray<readonly [string, readonly [number, number, number]]> =
+  anchorsForSeed(BASELINE_SEED).map(
+    (anchor) => [anchor.id, anchor.position] as const,
+  );
 
 export const NODE_IDS: readonly string[] = ROUTE.map(([id]) => id);
 
@@ -54,17 +62,24 @@ export const EPS_SNAP_RAD = 1e-6;
 
 export const DEG_PER_RAD = 180 / Math.PI;
 
-let cachedPlan: OrbitPlan | null = null;
+const planCache = new Map<number, OrbitPlan>();
 
-/** 建计划（缓存：42 条航段共用同一条轨道，重复建只是浪费时间）。 */
-export function plan(): OrbitPlan {
-  if (!cachedPlan) {
-    cachedPlan = createOrbitPlan(
-      ROUTE.map(([id, position]) => ({ id, position: position as unknown as [number, number, number] })),
-      CAMERA_TUNING,
-    );
+/** 某个种子的轨道计划（缓存：同一种子的 42 条航段共用同一条轨道）。 */
+export function planForSeed(seed: number): OrbitPlan {
+  const cached = planCache.get(seed);
+
+  if (cached) {
+    return cached;
   }
-  return cachedPlan;
+
+  const built = createOrbitPlan(anchorsForSeed(seed), CAMERA_TUNING);
+  planCache.set(seed, built);
+  return built;
+}
+
+/** 基准种子的计划。既有调用点的默认值。 */
+export function plan(): OrbitPlan {
+  return planForSeed(BASELINE_SEED);
 }
 
 export type LegSpec = {
@@ -90,17 +105,18 @@ export type LegSpec = {
  *
  * ⚠️ 这套编号**不保证**与 R1 普查稿的 `L-xx` 一一对应：R1 的脚本没有入库，
  * 编号无法复原。因此所有跨稿对账一律用 `pair` 名字（如「`wish→departure`」），
- * 见报告 §5.2 的对账表。
+ * 见报告 §5.2 的对账表。R1 的 `L-08 encounter→wish` 在本稿是 `L09`——
+ * 这一点在 §6.2 的「101.99° 身份核对」里逐条验过。
  */
-export function buildLegs(): LegSpec[] {
+export function buildLegs(target: OrbitPlan = plan(), seed = BASELINE_SEED): LegSpec[] {
   const built: LegSpec[] = [];
-  const p = plan();
+  const order = seed === BASELINE_SEED ? NODE_IDS : orderForSeed(seed).map((id) => String(id));
   let index = 0;
 
-  for (const from of NODE_IDS) {
-    for (const to of NODE_IDS) {
+  for (const from of order) {
+    for (const to of order) {
       if (from === to) continue;
-      const leg = createOrbitLeg(p, from, to, CAMERA_TUNING);
+      const leg = createOrbitLeg(target, from, to, CAMERA_TUNING);
       if (!leg) continue;
       index += 1;
       built.push({
@@ -120,25 +136,58 @@ export function buildLegs(): LegSpec[] {
 }
 
 /** 某条有向航段的停靠位（起点）：判据 #1 的对照值。 */
-export function stancePosition(nodeId: string): Vector3 {
-  return plan().stances.get(nodeId)!.position.clone();
+export function stancePosition(nodeId: string, target: OrbitPlan = plan()): Vector3 {
+  return target.stances.get(nodeId)!.position.clone();
 }
 
 /** 某条有向航段的抵达位（终点）：判据 #2 的对照值。 */
-export function arrivalPosition(leg: OrbitLeg): Vector3 {
-  const sampler = new OrbitSampler(plan(), CAMERA_TUNING);
-  const frame = sampler.arrivalFrame(leg);
-  return frame ? frame.position.clone() : sampler.sample(leg, 1).position.clone();
+export function arrivalPosition(leg: OrbitLeg, target: OrbitPlan = plan()): Vector3 {
+  const probe = new OrbitSampler(target, CAMERA_TUNING);
+  const frame = probe.arrivalFrame(leg);
+  return frame ? frame.position.clone() : probe.sample(leg, 1).position.clone();
 }
 
 /** 跑一条航段。`geometryPoints` 默认压到 2：只有 #10 需要几何，其余只吃时间序列。 */
-export function runLeg(leg: OrbitLeg, options: LegTraceOptions = {}): LegTrace {
-  return traceLeg(plan(), leg, { fps: 60, geometryPoints: 2, ...options });
+export function runLeg(
+  leg: OrbitLeg,
+  options: LegTraceOptions = {},
+  target: OrbitPlan = plan(),
+): LegTrace {
+  return traceLeg(target, leg, { fps: 60, geometryPoints: 2, ...options });
 }
 
 /** 几何采样（判据 #10 与 #6 的物理宽度要用）。 */
-export function sampler(): OrbitSampler {
-  return new OrbitSampler(plan(), CAMERA_TUNING);
+export function sampler(target: OrbitPlan = plan()): OrbitSampler {
+  return new OrbitSampler(target, CAMERA_TUNING);
+}
+
+/**
+ * 某个种子下旅程**实际会飞**的 6 条相邻航段（`order[i] → order[i+1]`）。
+ *
+ * 为什么只用相邻段：换种子改的是「顺序」，而顺序决定锚点排列 → 决定曲线。
+ * 同一种子里，同一个有向对的几何与「它是不是相邻」无关，R-01 已覆盖 42 对；
+ * 这里补的是「换种子之后几何变了」这**一个自由度**，不是 210 条矩阵。
+ */
+export function buildRouteLegs(seed: number): LegSpec[] {
+  const target = planForSeed(seed);
+  const built: LegSpec[] = [];
+
+  adjacentPairsForSeed(seed).forEach((pair, index) => {
+    const leg = createOrbitLeg(target, pair.fromId, pair.toId, CAMERA_TUNING);
+    if (!leg) return;
+    built.push({
+      id: `S${String(seed).padStart(8, '0')}-R${String(index + 1).padStart(2, '0')}`,
+      fromId: pair.fromId,
+      toId: pair.toId,
+      pair: `${pair.fromId}→${pair.toId}`,
+      leg,
+      backward: leg.kind === 'rail' ? leg.backward : false,
+      arcLength: leg.arcLength,
+      baseDuration: leg.duration,
+    });
+  });
+
+  return built;
 }
 
 /** 一条航段的「实测巡航窗口」：按帧 `cruise` 标志取 `raw` 与 `u` 的极值。 */

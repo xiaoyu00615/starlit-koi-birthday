@@ -1,0 +1,105 @@
+{
+  "M01C3-LIMIT": [
+    {
+      "case": "L-01",
+      "cappedCount": 30,
+      "cappedByEightSeconds": [
+        "departure→fortune",
+        "departure→courage",
+        "departure→guardian",
+        "encounter→fortune",
+        "encounter→courage",
+        "encounter→guardian",
+        "eternity→fortune",
+        "eternity→courage",
+        "eternity→guardian",
+        "wish→encounter",
+        "wish→courage",
+        "wish→guardian",
+        "fortune→departure",
+        "fortune→encounter",
+        "fortune→eternity",
+        "courage→departure",
+        "courage→encounter",
+        "courage→eternity",
+        "courage→wish",
+        "guardian→departure",
+        "guardian→encounter",
+        "guardian→eternity",
+        "guardian→wish"
+      ],
+      "cappedByFactor": 7,
+      "maxDurationAll": 8,
+      "sampleByFactor": [
+        {
+          "pair": "encounter→departure",
+          "base": 1.5,
+          "actual": 3.75
+        },
+        {
+          "pair": "wish→eternity",
+          "base": 1.5,
+          "actual": 3.75
+        },
+        {
+          "pair": "fortune→courage",
+          "base": 1.5,
+          "actual": 3.75
+        }
+      ],
+      "maxFrameQuantization": 0.016237,
+      "frameSeconds": 0.016667
+    },
+    {
+      "case": "L-02",
+      "whole": {
+        "arcLength": 148.9208
+      },
+      "segments": [
+        {
+          "from": "departure",
+          "to": "encounter",
+          "arcLength": 14.1698
+        },
+        {
+          "from": "encounter",
+          "to": "eternity",
+          "arcLength": 52.4731
+        },
+        {
+          "from": "eternity",
+          "to": "wish",
+          "arcLength": 14.3249
+        },
+        {
+          "from": "wish",
+          "to": "fortune",
+          "arcLength": 33.681
+        },
+        {
+          "from": "fortune",
+          "to": "courage",
+          "arcLength": 16.7562
+        },
+        {
+          "from": "courage",
+          "to": "guardian",
+          "arcLength": 17.5157
+        }
+      ],
+      "arcSum": 148.920752
+    },
+    {
+      "case": "L-03",
+      "frames": 1083,
+      "maxFrameStep": 0.9031,
+      "endGap": 0,
+      "splitTotalDuration": 18.0333,
+      "wholeDuration": 8
+    },
+    {
+      "case": "L-04",
+      "segments": 1
+    }
+  ]
+}

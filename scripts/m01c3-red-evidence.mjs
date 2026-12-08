@@ -34,6 +34,14 @@ const SUITES = [
   'tests/engine/camera-math-contract.test.ts',
   'tests/engine/camera-runtime-states.test.ts',
   'tests/engine/camera-leg-matrix.test.ts',
+  // R1 新增：四个覆盖维度（多种子 / 参数冻结 / Lab 所有权 / 抵达裁决）+ 计划结构。
+  'tests/engine/camera-seed-sweep.test.ts',
+  'tests/engine/camera-param-freeze.test.ts',
+  'tests/engine/camera-lab-ownership.test.ts',
+  'tests/engine/camera-arrival-adjudication.test.ts',
+  'tests/engine/camera-plan-limits.test.ts',
+  // 浏览器位姿采集发现的缺陷（多节点航段未切段 ⇒ 中途节点单帧位移 47 倍）。
+  'tests/engine/camera-node-jump.test.ts',
 ];
 
 const DATA_TAG = /^\[(M01C3(?:-[A-Za-z0-9]+)?)\](.*)$/u;

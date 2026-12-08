@@ -1,0 +1,6327 @@
+{
+  "M01C3": [
+    {
+      "id": "L01",
+      "pair": "departure→encounter",
+      "backward": false,
+      "arcLength": 14.1698,
+      "baseDuration": 1.5,
+      "duration": 2.6833,
+      "capped": false,
+      "introEnd": 0.13358,
+      "outroStart": 0.79933,
+      "cruiseWindow": {
+        "rawFrom": 0.13739,
+        "rawTo": 0.79313,
+        "uFrom": 0.00099,
+        "uTo": 0.09178,
+        "frames": 106
+      },
+      "minRadius": 16.8925,
+      "corner": "gentle",
+      "maxAngularSpeedDeg": 81.7362,
+      "preSnapResidualDeg": 0.051404,
+      "lastFrameAngleDeg": 0.0514,
+      "snapCorrectionDeg": 0.051404,
+      "introResidualDeg": 1.5898,
+      "railPeakSpeed": 15.754,
+      "cameraPeakSpeed": 39.394,
+      "arrivalSnapDeg": 0.0514,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 4.586543379355885,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "4.59°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 2.1571236510283605,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "2.16°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 81.73618096756412,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "81.7362°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.05140430423767339,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0514° 整步=0.0514°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 1.5897869643066458,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "1.59°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -0.6604723661389147,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 1.59° − 巡航中位数 2.25°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.520241063753461,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.520 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 15.753720203544223,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "15.75 u/s，arc/dur=5.28"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 39.393650535797306,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "39.39 u/s = 轨道参考速的 2.50×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.1913203203857105,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "498.8 / 616.9 / 699.2 / 723.7"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 2,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "2 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L02",
+      "pair": "departure→eternity",
+      "backward": false,
+      "arcLength": 66.6429,
+      "baseDuration": 3.4,
+      "duration": 7.9167,
+      "capped": false,
+      "introEnd": 0.04508,
+      "outroStart": 0.82361,
+      "cruiseWindow": {
+        "rawFrom": 0.04636,
+        "rawTo": 0.82189,
+        "uFrom": 0.00018,
+        "uTo": 0.43739,
+        "frames": 369
+      },
+      "minRadius": 0.3953,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 81.6247,
+      "preSnapResidualDeg": 0.022111,
+      "lastFrameAngleDeg": 0.0221,
+      "snapCorrectionDeg": 0.022111,
+      "introResidualDeg": 1.5249,
+      "railPeakSpeed": 25.214,
+      "cameraPeakSpeed": 24.915,
+      "arrivalSnapDeg": 0.02211,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 6.422724604445806,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "6.42°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 1.7776473371602386,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "1.78°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 81.62467567556355,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "81.6247°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.02211084742008168,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0221° 整步=0.0221°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 1.52487827065862,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "1.52°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": 0.1644102276279369,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 1.52° − 巡航中位数 1.36°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 9.673729777498698,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "9.674 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 25.214227768660976,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "25.21 u/s，arc/dur=8.42"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 24.915082935910775,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "24.92 u/s = 轨道参考速的 0.99×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.5930217837183493,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "101.5 / 241.8 / 594.1 / 970.4"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 2,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "2 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L03",
+      "pair": "departure→wish",
+      "backward": false,
+      "arcLength": 80.9678,
+      "baseDuration": 3.4,
+      "duration": 6.75,
+      "capped": false,
+      "introEnd": 0.05283,
+      "outroStart": 0.61469,
+      "cruiseWindow": {
+        "rawFrom": 0.05434,
+        "rawTo": 0.61254,
+        "uFrom": 0.00035,
+        "uTo": 0.41719,
+        "frames": 227
+      },
+      "minRadius": 6.2316,
+      "corner": "gentle",
+      "maxAngularSpeedDeg": 95.1117,
+      "preSnapResidualDeg": 0.008727,
+      "lastFrameAngleDeg": 0.0087,
+      "snapCorrectionDeg": 0.008727,
+      "introResidualDeg": 1.5392,
+      "railPeakSpeed": 35.907,
+      "cameraPeakSpeed": 191.611,
+      "arrivalSnapDeg": 0.008727,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 11.65493298414779,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "11.65°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 2.787750705172554,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "2.79°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11166880836895,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1117°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.008726947799515682,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0087° 整步=0.0087°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 1.5392011998135509,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "1.54°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -0.14318442027959644,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 1.54° − 巡航中位数 1.68°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 10.315140651829639,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "10.315 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 35.90664765644348,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "35.91 u/s，arc/dur=12.00"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 191.61081006128066,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "191.61 u/s = 轨道参考速的 5.34×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.5540536754367127,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "2928.4 / 6566.8 / 10764.3 / 20284.3"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L04",
+      "pair": "departure→fortune",
+      "backward": false,
+      "arcLength": 114.6488,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.04194,
+      "outroStart": 0.69412,
+      "cruiseWindow": {
+        "rawFrom": 0.04314,
+        "rawTo": 0.69412,
+        "uFrom": 0.00025,
+        "uTo": 0.68173,
+        "frames": 333
+      },
+      "minRadius": 0.4004,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1117,
+      "preSnapResidualDeg": 0.015047,
+      "lastFrameAngleDeg": 0.015,
+      "snapCorrectionDeg": 0.015047,
+      "introResidualDeg": 1.5307,
+      "railPeakSpeed": 40.306,
+      "cameraPeakSpeed": 288.596,
+      "arrivalSnapDeg": 0.01505,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 131.1056465422949,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "131.11°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 28.695683820682504,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "28.70°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 1.4166666666666665,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "1.42 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11172304196013,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1117°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.015047196927951825,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0150° 整步=0.0150°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 1.5306986918429903,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "1.53°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -1.6734302879690717,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 1.53° − 巡航中位数 3.20°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 11.842470162465922,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "11.842 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 40.30579759944608,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "40.31 u/s，arc/dur=13.49"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 288.59637199151007,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "288.60 u/s = 轨道参考速的 7.16×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.6780846211281872,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "3975.1 / 12348.3 / 24990.1 / 34787.3"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L05",
+      "pair": "departure→courage",
+      "backward": false,
+      "arcLength": 131.405,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.04194,
+      "outroStart": 0.69412,
+      "cruiseWindow": {
+        "rawFrom": 0.04314,
+        "rawTo": 0.69412,
+        "uFrom": 0.00028,
+        "uTo": 0.78137,
+        "frames": 333
+      },
+      "minRadius": 1.714,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 113.6617,
+      "preSnapResidualDeg": 1.894362,
+      "lastFrameAngleDeg": 1.8944,
+      "snapCorrectionDeg": 1.894362,
+      "introResidualDeg": 1.5337,
+      "railPeakSpeed": 46.197,
+      "cameraPeakSpeed": 294.867,
+      "arrivalSnapDeg": 1.894,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 141.61376123694967,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "141.61°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 33.75969969459578,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "33.76°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 1.649999999999999,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "1.65 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11113281430298,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1111°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 1.8943624191041972,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=1.8944° 整步=1.8944°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 1.533732376413588,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "1.53°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -2.5605032357257667,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 1.53° − 巡航中位数 4.09°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 12.607892801518563,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "12.608 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 46.196601501524995,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "46.20 u/s，arc/dur=15.46"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 294.8666018667856,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "294.87 u/s = 轨道参考速的 6.38×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.7323431919329454,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "3420.2 / 12778.1 / 32573.2 / 64825.9"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 1.11e-16 u"
+        }
+      ]
+    },
+    {
+      "id": "L06",
+      "pair": "departure→guardian",
+      "backward": false,
+      "arcLength": 148.9208,
+      "baseDuration": 3.5457,
+      "duration": 8.8667,
+      "capped": true,
+      "introEnd": 0.04022,
+      "outroStart": 0.70669,
+      "cruiseWindow": {
+        "rawFrom": 0.04136,
+        "rawTo": 0.70507,
+        "uFrom": 0.00028,
+        "uTo": 0.89739,
+        "frames": 354
+      },
+      "minRadius": 16.8925,
+      "corner": "gentle",
+      "maxAngularSpeedDeg": 686.9154,
+      "preSnapResidualDeg": 11.448589,
+      "lastFrameAngleDeg": 11.4486,
+      "snapCorrectionDeg": 11.448589,
+      "introResidualDeg": 1.5337,
+      "railPeakSpeed": 50.235,
+      "cameraPeakSpeed": 307.136,
+      "arrivalSnapDeg": 11.45,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 169.13392485122486,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "169.13°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 42.85147093724893,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "42.85°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 1.9999999999999978,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "2.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.1115016739086,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1115°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 11.448589293340515,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=11.4486° 整步=11.4486°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 1.533713908817737,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "1.53°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -3.5800529942305284,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 1.53° − 巡航中位数 5.11°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 13.405522096139514,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "13.406 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 50.2353714336946,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "50.24 u/s，arc/dur=16.80"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 307.1361337756933,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "307.14 u/s = 轨道参考速的 6.11×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.7364953660963135,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "3493.0 / 13256.1 / 33138.8 / 72259.7"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L07",
+      "pair": "encounter→departure",
+      "backward": true,
+      "arcLength": 14.1698,
+      "baseDuration": 1.5,
+      "duration": 3.75,
+      "capped": true,
+      "introEnd": 0.6,
+      "outroStart": 0.74,
+      "cruiseWindow": {
+        "rawFrom": 0.60444,
+        "rawTo": 0.73778,
+        "uFrom": 0.00686,
+        "uTo": 0.02356,
+        "frames": 31
+      },
+      "minRadius": 16.8925,
+      "corner": "gentle",
+      "maxAngularSpeedDeg": 92.0485,
+      "preSnapResidualDeg": 0.047769,
+      "lastFrameAngleDeg": 0.0478,
+      "snapCorrectionDeg": 0.047769,
+      "introResidualDeg": 0.6316,
+      "railPeakSpeed": 11.286,
+      "cameraPeakSpeed": 17.518,
+      "arrivalSnapDeg": 0.04777,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 0.9009146757820972,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "0.90°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 0.839948520409883,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "0.84°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 92.0485226775661,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "92.0485°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.04776858159053827,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0478° 整步=0.0478°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 0.6315720170851429,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "0.63°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -0.22597625797786303,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 0.63° − 巡航中位数 0.86°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.381902541412677,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.382 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 11.285552024962712,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "11.29 u/s，arc/dur=3.78"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 17.517847954402036,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "17.52 u/s = 轨道参考速的 1.55×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.15103887523845516,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "188.9 / 222.5 / 225.1 / 232.4"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L08",
+      "pair": "encounter→eternity",
+      "backward": false,
+      "arcLength": 52.4731,
+      "baseDuration": 3.4,
+      "duration": 3.4,
+      "capped": false,
+      "introEnd": 0.08235,
+      "outroStart": 0.58701,
+      "cruiseWindow": {
+        "rawFrom": 0.08333,
+        "rawTo": 0.58333,
+        "uFrom": 0.09597,
+        "uTo": 0.34555,
+        "frames": 103
+      },
+      "minRadius": 0.3953,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 86.8246,
+      "preSnapResidualDeg": 0.009988,
+      "lastFrameAngleDeg": 0.01,
+      "snapCorrectionDeg": 0.009988,
+      "introResidualDeg": 0.6339,
+      "railPeakSpeed": 45.847,
+      "cameraPeakSpeed": 50.97,
+      "arrivalSnapDeg": 0.009988,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 2.9125653613542966,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "2.91°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 1.2701357252955192,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "1.27°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 86.82459262818314,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "86.8246°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.00998786201798914,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0100° 整步=0.0100°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 0.6338758693356958,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "0.63°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -0.4953067680550738,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 0.63° − 巡航中位数 1.13°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 9.22845029575688,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "9.228 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 45.84735383635011,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "45.85 u/s，arc/dur=15.43"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 50.96982500721487,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "50.97 u/s = 轨道参考速的 1.11×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.2630863591136861,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "381.7 / 517.9 / 577.9 / 664.5"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L09",
+      "pair": "encounter→wish",
+      "backward": false,
+      "arcLength": 66.798,
+      "baseDuration": 3.4,
+      "duration": 3.7833,
+      "capped": false,
+      "introEnd": 0.0742,
+      "outroStart": 0.4,
+      "cruiseWindow": {
+        "rawFrom": 0.07509,
+        "rawTo": 0.39752,
+        "uFrom": 0.09591,
+        "uTo": 0.20785,
+        "frames": 74
+      },
+      "minRadius": 6.2316,
+      "corner": "gentle",
+      "maxAngularSpeedDeg": 6119.6602,
+      "preSnapResidualDeg": 101.994336,
+      "lastFrameAngleDeg": 101.9943,
+      "snapCorrectionDeg": 101.994336,
+      "introResidualDeg": 0.636,
+      "railPeakSpeed": 52.79,
+      "cameraPeakSpeed": 214.553,
+      "arrivalSnapDeg": 102,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 2.4471327868161947,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "2.45°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 1.394551984806369,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "1.39°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11143183935293,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1114°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 101.99433649943899,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=101.9943° 整步=101.9943°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 0.6359650327633717,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "0.64°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -0.6924086733233186,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 0.64° − 巡航中位数 1.33°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 9.864865840927143,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "9.865 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 52.78988688837874,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "52.79 u/s，arc/dur=17.66"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 214.55293961075816,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "214.55 u/s = 轨道参考速的 4.06×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.6080611565021278,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "3793.1 / 9291.3 / 23706.1 / 45491.9"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L10",
+      "pair": "encounter→fortune",
+      "backward": false,
+      "arcLength": 100.479,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.03294,
+      "outroStart": 0.69412,
+      "cruiseWindow": {
+        "rawFrom": 0.03333,
+        "rawTo": 0.69412,
+        "uFrom": 0.09525,
+        "uTo": 0.69262,
+        "frames": 338
+      },
+      "minRadius": 0.4004,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1117,
+      "preSnapResidualDeg": 0.015267,
+      "lastFrameAngleDeg": 0.0153,
+      "snapCorrectionDeg": 0.015267,
+      "introResidualDeg": 0.6827,
+      "railPeakSpeed": 35.324,
+      "cameraPeakSpeed": 260.219,
+      "arrivalSnapDeg": 0.01527,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 130.5701722869919,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "130.57°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 28.436462721193354,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "28.44°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 1.5499999999999994,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "1.55 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11173392876992,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1117°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.015266742335902068,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0153° 整步=0.0153°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 0.6826655368454987,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "0.68°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -0.2908046095515098,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 0.68° − 巡航中位数 0.97°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 11.357762255948536,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "11.358 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 35.32426991899822,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "35.32 u/s，arc/dur=11.82"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 260.2186932539524,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "260.22 u/s = 轨道参考速的 7.37×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.6633947175783796,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "3855.4 / 11453.9 / 24706.4 / 42476.0"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L11",
+      "pair": "encounter→courage",
+      "backward": false,
+      "arcLength": 117.2352,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.03294,
+      "outroStart": 0.69412,
+      "cruiseWindow": {
+        "rawFrom": 0.03333,
+        "rawTo": 0.69412,
+        "uFrom": 0.09527,
+        "uTo": 0.79226,
+        "frames": 338
+      },
+      "minRadius": 1.714,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1116,
+      "preSnapResidualDeg": 0.019677,
+      "lastFrameAngleDeg": 0.0197,
+      "snapCorrectionDeg": 0.019677,
+      "introResidualDeg": 0.6815,
+      "railPeakSpeed": 41.215,
+      "cameraPeakSpeed": 286.112,
+      "arrivalSnapDeg": 0.01968,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 137.9105120866541,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "137.91°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 34.24976607410439,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "34.25°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 1.816666666666665,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "1.82 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11163794243515,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1116°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.01967740621657542,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0197° 整步=0.0197°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 0.6815076088590887,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "0.68°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -0.35792240694897937,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 0.68° − 巡航中位数 1.04°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 12.098664070693516,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "12.099 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 41.21507382107758,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "41.22 u/s，arc/dur=13.79"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 286.11163174303294,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "286.11 u/s = 轨道参考速的 6.94×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.6943384768829858,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "3893.0 / 12736.2 / 25568.0 / 58622.4"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 1.11e-16 u"
+        }
+      ]
+    },
+    {
+      "id": "L12",
+      "pair": "encounter→guardian",
+      "backward": false,
+      "arcLength": 134.7509,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.03294,
+      "outroStart": 0.69412,
+      "cruiseWindow": {
+        "rawFrom": 0.03333,
+        "rawTo": 0.69412,
+        "uFrom": 0.09528,
+        "uTo": 0.89641,
+        "frames": 338
+      },
+      "minRadius": 7.3497,
+      "corner": "gentle",
+      "maxAngularSpeedDeg": 579.8475,
+      "preSnapResidualDeg": 9.664125,
+      "lastFrameAngleDeg": 9.6641,
+      "snapCorrectionDeg": 9.664125,
+      "introResidualDeg": 0.6803,
+      "railPeakSpeed": 47.373,
+      "cameraPeakSpeed": 304.595,
+      "arrivalSnapDeg": 9.664,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 170.26251106373456,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "170.26°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 43.552513031067704,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "43.55°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 1.9999999999999978,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "2.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.1109939926429,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1110°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 9.664124981666312,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=9.6641° 整步=9.6641°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 0.6803095165617459,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "0.68°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -0.4033766806479022,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 0.68° − 巡航中位数 1.08°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 12.872987182436699,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "12.873 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 47.37288846313538,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "47.37 u/s，arc/dur=15.85"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 304.5947552223541,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "304.59 u/s = 轨道参考速的 6.43×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.7091197692345963,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "3832.3 / 13174.8 / 27166.4 / 43700.1"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L13",
+      "pair": "eternity→departure",
+      "backward": true,
+      "arcLength": 66.6429,
+      "baseDuration": 3.4,
+      "duration": 5.9667,
+      "capped": false,
+      "introEnd": 0.45665,
+      "outroStart": 0.75108,
+      "cruiseWindow": {
+        "rawFrom": 0.45822,
+        "rawTo": 0.74881,
+        "uFrom": 0.02837,
+        "uTo": 0.27528,
+        "frames": 105
+      },
+      "minRadius": 0.3953,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 72.5477,
+      "preSnapResidualDeg": 0.021032,
+      "lastFrameAngleDeg": 0.021,
+      "snapCorrectionDeg": 0.021032,
+      "introResidualDeg": 0.7716,
+      "railPeakSpeed": 33.347,
+      "cameraPeakSpeed": 33.782,
+      "arrivalSnapDeg": 0.02103,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 9.771142812833666,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "9.77°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 4.047250657683623,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "4.05°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 72.54769604609531,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "72.5477°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.021031539855061416,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0210° 整步=0.0210°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 0.7716498679494206,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "0.77°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -3.032957360758415,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 0.77° − 巡航中位数 3.80°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.381902541412677,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.382 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 33.3470203585932,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "33.35 u/s，arc/dur=11.17"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 33.782019634176315,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "33.78 u/s = 轨道参考速的 1.01×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.7969342476640849,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "121.3 / 597.2 / 1086.1 / 3180.1"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L14",
+      "pair": "eternity→encounter",
+      "backward": true,
+      "arcLength": 52.4731,
+      "baseDuration": 3.4,
+      "duration": 4.65,
+      "capped": false,
+      "introEnd": 0.58643,
+      "outroStart": 0.70484,
+      "cruiseWindow": {
+        "rawFrom": 0.58845,
+        "rawTo": 0.70327,
+        "uFrom": 0.13197,
+        "uTo": 0.1934,
+        "frames": 33
+      },
+      "minRadius": 0.3953,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 79.8961,
+      "preSnapResidualDeg": 0.015437,
+      "lastFrameAngleDeg": 0.0154,
+      "snapCorrectionDeg": 0.015437,
+      "introResidualDeg": 2.4609,
+      "railPeakSpeed": 33.758,
+      "cameraPeakSpeed": 33.973,
+      "arrivalSnapDeg": 0.01544,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 2.6639704423546244,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "2.66°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 1.8974645870866915,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "1.90°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 79.89607194550257,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "79.8961°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.015437122744500183,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0154° 整步=0.0154°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 2.4609485852089086,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "2.46°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": 0.7432367800356712,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 2.46° − 巡航中位数 1.72°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.290496480228938,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.290 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 33.75773994805455,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "33.76 u/s，arc/dur=11.28"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 33.97295858846169,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "33.97 u/s = 轨道参考速的 1.01×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.17386455819492158,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "147.8 / 178.9 / 193.2 / 200.2"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L15",
+      "pair": "eternity→wish",
+      "backward": false,
+      "arcLength": 14.3249,
+      "baseDuration": 1.5,
+      "duration": 3.6833,
+      "capped": false,
+      "introEnd": 0.16812,
+      "outroStart": 0.61926,
+      "cruiseWindow": {
+        "rawFrom": 0.17228,
+        "rawTo": 0.61657,
+        "uFrom": 0.44947,
+        "uTo": 0.52201,
+        "frames": 99
+      },
+      "minRadius": 0.3953,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1117,
+      "preSnapResidualDeg": 0.075366,
+      "lastFrameAngleDeg": 0.0754,
+      "snapCorrectionDeg": 0.075366,
+      "introResidualDeg": 11.0968,
+      "railPeakSpeed": 11.627,
+      "cameraPeakSpeed": 29.946,
+      "arrivalSnapDeg": 0.07537,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 11.360114565770516,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "11.36°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 4.417422566882185,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "4.42°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11174972661365,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1117°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.07536566115277364,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0754° 整步=0.0754°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 11.096794822845094,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "11.10°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": 8.711549546904186,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 11.10° − 巡航中位数 2.39°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.066569368471406,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.067 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 11.627336117210145,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "11.63 u/s，arc/dur=3.89"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 29.946220366716577,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "29.95 u/s = 轨道参考速的 2.58×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.1857621990134877,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "253.8 / 311.7 / 347.5 / 358.7"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 2,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "2 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L16",
+      "pair": "eternity→fortune",
+      "backward": false,
+      "arcLength": 48.0059,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.07271,
+      "outroStart": 0.73311,
+      "cruiseWindow": {
+        "rawFrom": 0.07451,
+        "rawTo": 0.73137,
+        "uFrom": 0.44804,
+        "uTo": 0.74487,
+        "frames": 336
+      },
+      "minRadius": 0.3953,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 89.3473,
+      "preSnapResidualDeg": 0.016339,
+      "lastFrameAngleDeg": 0.0163,
+      "snapCorrectionDeg": 0.016339,
+      "introResidualDeg": 2.4254,
+      "railPeakSpeed": 16.877,
+      "cameraPeakSpeed": 18.787,
+      "arrivalSnapDeg": 0.01634,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 8.17150338037363,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "8.17°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 2.9739309455515093,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "2.97°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 89.3473114809228,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "89.3473°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.016338957228244053,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0163° 整步=0.0163°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 2.425425291591867,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "2.43°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": 0.18448756288766655,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 2.43° − 巡航中位数 2.24°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.8146066877659175,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.815 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 16.876886123647537,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "16.88 u/s，arc/dur=5.65"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 18.7865495580056,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "18.79 u/s = 轨道参考速的 1.11×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.4932656243452983,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "64.5 / 68.4 / 96.8 / 190.9"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L17",
+      "pair": "eternity→courage",
+      "backward": false,
+      "arcLength": 64.7621,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.07271,
+      "outroStart": 0.69412,
+      "cruiseWindow": {
+        "rawFrom": 0.07451,
+        "rawTo": 0.69412,
+        "uFrom": 0.44823,
+        "uTo": 0.8326,
+        "frames": 317
+      },
+      "minRadius": 0.3953,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 146.1192,
+      "preSnapResidualDeg": 2.43532,
+      "lastFrameAngleDeg": 2.4353,
+      "snapCorrectionDeg": 2.43532,
+      "introResidualDeg": 3.0669,
+      "railPeakSpeed": 22.768,
+      "cameraPeakSpeed": 120.648,
+      "arrivalSnapDeg": 2.435,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 105.49908937463,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "105.50°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 15.860982856536854,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "15.86°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0.850000000000001,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "0.85 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11171078348883,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1117°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 2.4353199740276805,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=2.4353° 整步=2.4353°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 3.066906868633993,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "3.07°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -1.2732957200105504,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 3.07° − 巡航中位数 4.34°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.825844437749272,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.826 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 22.767690025726242,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "22.77 u/s，arc/dur=7.62"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 120.64783413481037,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "120.65 u/s = 轨道参考速的 5.30×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.5338021999993455,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "2228.7 / 3537.0 / 5080.2 / 10897.1"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 1.11e-16 u"
+        }
+      ]
+    },
+    {
+      "id": "L18",
+      "pair": "eternity→guardian",
+      "backward": false,
+      "arcLength": 82.2778,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.07271,
+      "outroStart": 0.69412,
+      "cruiseWindow": {
+        "rawFrom": 0.07451,
+        "rawTo": 0.69412,
+        "uFrom": 0.44842,
+        "uTo": 0.93675,
+        "frames": 317
+      },
+      "minRadius": 0.3953,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1116,
+      "preSnapResidualDeg": 0.021024,
+      "lastFrameAngleDeg": 0.021,
+      "snapCorrectionDeg": 0.021024,
+      "introResidualDeg": 4.9467,
+      "railPeakSpeed": 28.926,
+      "cameraPeakSpeed": 152.031,
+      "arrivalSnapDeg": 0.02102,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 126.16219667297982,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "126.16°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 31.267370479096577,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "31.27°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 1.4166666666666665,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "1.42 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11159400230304,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1116°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.021023981337797166,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0210° 整步=0.0210°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 4.946665184051283,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "4.95°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -0.9546417876865112,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 4.95° − 巡航中位数 5.90°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 8.276847180566042,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "8.277 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 28.92550466778486,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "28.93 u/s，arc/dur=9.68"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 152.0312898777306,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "152.03 u/s = 轨道参考速的 5.26×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.6719876112233338,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "2138.6 / 6520.0 / 11781.2 / 18400.9"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L19",
+      "pair": "wish→departure",
+      "backward": true,
+      "arcLength": 80.9678,
+      "baseDuration": 3.4,
+      "duration": 7.2667,
+      "capped": false,
+      "introEnd": 0.3749,
+      "outroStart": 0.84687,
+      "cruiseWindow": {
+        "rawFrom": 0.37615,
+        "rawTo": 0.84635,
+        "uFrom": 0.00789,
+        "uTo": 0.42795,
+        "frames": 206
+      },
+      "minRadius": 6.2316,
+      "corner": "gentle",
+      "maxAngularSpeedDeg": 95.1117,
+      "preSnapResidualDeg": 0.019041,
+      "lastFrameAngleDeg": 0.019,
+      "snapCorrectionDeg": 0.019041,
+      "introResidualDeg": 99.5943,
+      "railPeakSpeed": 33.276,
+      "cameraPeakSpeed": 157.376,
+      "arrivalSnapDeg": 0.01904,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 99.59428582702851,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "99.59°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 17.86537302467109,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "17.87°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0.6500000000000004,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "0.65 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11166259652242,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1117°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.019041167362205277,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0190° 整步=0.0190°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 99.59428582702851,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "99.59°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": 94.68707818477243,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 99.59° − 巡航中位数 4.91°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.381902541412677,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.382 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 33.27588903055783,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "33.28 u/s，arc/dur=11.14"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 157.37634880998147,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "157.38 u/s = 轨道参考速的 4.73×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.7225807538552805,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "2527.4 / 6244.0 / 7713.4 / 27804.2"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L20",
+      "pair": "wish→encounter",
+      "backward": true,
+      "arcLength": 66.798,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.32049,
+      "outroStart": 0.89775,
+      "cruiseWindow": {
+        "rawFrom": 0.32157,
+        "rawTo": 0.89608,
+        "uFrom": 0.09716,
+        "uTo": 0.48404,
+        "frames": 294
+      },
+      "minRadius": 6.2316,
+      "corner": "gentle",
+      "maxAngularSpeedDeg": 95.1117,
+      "preSnapResidualDeg": 0.035332,
+      "lastFrameAngleDeg": 0.0353,
+      "snapCorrectionDeg": 0.035332,
+      "introResidualDeg": 4.3394,
+      "railPeakSpeed": 23.483,
+      "cameraPeakSpeed": 139.799,
+      "arrivalSnapDeg": 0.03533,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 108.24298903982101,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "108.24°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 15.430929583206778,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "15.43°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0.8166666666666675,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "0.82 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11174875392003,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1117°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.03533176267262248,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0353° 整步=0.0353°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 4.33938119851796,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "4.34°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": 3.1910670262036325,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 4.34° − 巡航中位数 1.15°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.290496480228938,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.290 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 23.483418122796696,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "23.48 u/s，arc/dur=7.86"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 139.79875583924147,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "139.80 u/s = 轨道参考速的 5.95×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.5328795701822575,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "2365.8 / 4513.3 / 8190.8 / 17534.7"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L21",
+      "pair": "wish→eternity",
+      "backward": true,
+      "arcLength": 14.3249,
+      "baseDuration": 1.5,
+      "duration": 3.75,
+      "capped": true,
+      "introEnd": 0.6,
+      "outroStart": 0.69817,
+      "cruiseWindow": {
+        "rawFrom": 0.60444,
+        "rawTo": 0.69778,
+        "uFrom": 0.45813,
+        "uTo": 0.47132,
+        "frames": 22
+      },
+      "minRadius": 0.3953,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 93.6594,
+      "preSnapResidualDeg": 0.002719,
+      "lastFrameAngleDeg": 0.0027,
+      "snapCorrectionDeg": 0.002719,
+      "introResidualDeg": 3.203,
+      "railPeakSpeed": 11.409,
+      "cameraPeakSpeed": 24.465,
+      "arrivalSnapDeg": 0.002719,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 4.674233286043703,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "4.67°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 3.8642069151405876,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "3.86°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 93.65942563100796,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "93.6594°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.0027190308809235263,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0027° 整步=0.0027°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 3.2029706353397587,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "3.20°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -0.6053255561686117,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 3.20° − 巡航中位数 3.81°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.798275424305214,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.798 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 11.409035751213795,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "11.41 u/s，arc/dur=3.82"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 24.465458945391884,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "24.47 u/s = 轨道参考速的 2.14×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.14622530942267986,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "215.7 / 252.6 / 259.8 / 260.1"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L22",
+      "pair": "wish→fortune",
+      "backward": false,
+      "arcLength": 33.681,
+      "baseDuration": 2.9288,
+      "duration": 2.9333,
+      "capped": false,
+      "introEnd": 0.0956,
+      "outroStart": 0.50351,
+      "cruiseWindow": {
+        "rawFrom": 0.09674,
+        "rawTo": 0.50078,
+        "uFrom": 0.54452,
+        "uTo": 0.65731,
+        "frames": 72
+      },
+      "minRadius": 0.4004,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 87.1287,
+      "preSnapResidualDeg": 0.006577,
+      "lastFrameAngleDeg": 0.0066,
+      "snapCorrectionDeg": 0.006577,
+      "introResidualDeg": 0.9505,
+      "railPeakSpeed": 34.201,
+      "cameraPeakSpeed": 50.502,
+      "arrivalSnapDeg": 0.006577,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 3.769530631632032,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "3.77°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 1.9427928744606713,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "1.94°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 87.12874513746091,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "87.1287°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.006577050590753352,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0066° 整步=0.0066°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 0.9504606543021629,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "0.95°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -0.7068761298832759,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 0.95° − 巡航中位数 1.66°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 8.207079106843079,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "8.207 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 34.200898350828574,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "34.20 u/s，arc/dur=11.48"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 50.50245025361059,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "50.50 u/s = 轨道参考速的 1.48×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.2387377625185808,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "443.0 / 582.0 / 681.6 / 714.6"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L23",
+      "pair": "wish→courage",
+      "backward": false,
+      "arcLength": 50.4372,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.03294,
+      "outroStart": 0.69412,
+      "cruiseWindow": {
+        "rawFrom": 0.03333,
+        "rawTo": 0.69412,
+        "uFrom": 0.54375,
+        "uTo": 0.84361,
+        "frames": 338
+      },
+      "minRadius": 1.714,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1117,
+      "preSnapResidualDeg": 0.01294,
+      "lastFrameAngleDeg": 0.0129,
+      "snapCorrectionDeg": 0.01294,
+      "introResidualDeg": 0.7887,
+      "railPeakSpeed": 17.732,
+      "cameraPeakSpeed": 112.488,
+      "arrivalSnapDeg": 0.01294,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 102.94682235761097,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "102.95°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 14.252924469253488,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "14.25°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0.9000000000000011,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "0.90 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11165176488655,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1117°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.012940069978524996,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0129° 整步=0.0129°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 0.7887126866227662,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "0.79°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -0.23287383378621873,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 0.79° − 巡航中位数 1.02°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 8.861091585164713,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "8.861 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 17.731655698281727,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "17.73 u/s，arc/dur=5.93"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 112.48845253746217,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "112.49 u/s = 轨道参考速的 6.34×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.44212916179418604,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "1989.7 / 3295.4 / 5499.6 / 9858.3"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 1.11e-16 u"
+        }
+      ]
+    },
+    {
+      "id": "L24",
+      "pair": "wish→guardian",
+      "backward": false,
+      "arcLength": 67.953,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.03294,
+      "outroStart": 0.69412,
+      "cruiseWindow": {
+        "rawFrom": 0.03333,
+        "rawTo": 0.69412,
+        "uFrom": 0.54376,
+        "uTo": 0.94776,
+        "frames": 338
+      },
+      "minRadius": 0.907,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1116,
+      "preSnapResidualDeg": 0.012277,
+      "lastFrameAngleDeg": 0.0123,
+      "snapCorrectionDeg": 0.012277,
+      "introResidualDeg": 0.7919,
+      "railPeakSpeed": 23.889,
+      "cameraPeakSpeed": 167.845,
+      "arrivalSnapDeg": 0.01228,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 120.9358153863312,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "120.94°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 29.70233609192025,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "29.70°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 1.6833333333333322,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "1.68 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11155538805522,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1116°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.012276616201350593,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0123° 整步=0.0123°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 0.7918874017176056,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "0.79°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -0.4225770737536878,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 0.79° − 巡航中位数 1.21°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 9.615711281585662,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "9.616 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 23.889470340338455,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "23.89 u/s，arc/dur=7.99"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 167.84472131542543,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "167.84 u/s = 轨道参考速的 7.03×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.6225505345673281,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "2536.8 / 6720.8 / 11128.9 / 18387.7"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L25",
+      "pair": "fortune→departure",
+      "backward": true,
+      "arcLength": 114.6488,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.32595,
+      "outroStart": 0.69412,
+      "cruiseWindow": {
+        "rawFrom": 0.32745,
+        "rawTo": 0.69412,
+        "uFrom": 0.08813,
+        "uTo": 0.66174,
+        "frames": 188
+      },
+      "minRadius": 0.4004,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1117,
+      "preSnapResidualDeg": 0.019172,
+      "lastFrameAngleDeg": 0.0192,
+      "snapCorrectionDeg": 0.019172,
+      "introResidualDeg": 2.4228,
+      "railPeakSpeed": 40.306,
+      "cameraPeakSpeed": 248.164,
+      "arrivalSnapDeg": 0.01917,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 130.54711007440162,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "130.55°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 35.019455895847166,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "35.02°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0.966666666666668,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "0.97 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11173737163243,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1117°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.019172082029651233,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0192° 整步=0.0192°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 2.422814584195608,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "2.42°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -14.06634210630031,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 2.42° − 巡航中位数 16.49°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.8146066877659175,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.815 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 40.30579759944608,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "40.31 u/s，arc/dur=13.49"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 248.16364045389324,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "248.16 u/s = 轨道参考速的 6.16×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.7568361334637254,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "2994.7 / 12315.4 / 25998.9 / 34703.1"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L26",
+      "pair": "fortune→encounter",
+      "backward": true,
+      "arcLength": 100.479,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.32595,
+      "outroStart": 0.69412,
+      "cruiseWindow": {
+        "rawFrom": 0.32745,
+        "rawTo": 0.69412,
+        "uFrom": 0.17239,
+        "uTo": 0.67511,
+        "frames": 188
+      },
+      "minRadius": 0.4004,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1118,
+      "preSnapResidualDeg": 0.018859,
+      "lastFrameAngleDeg": 0.0189,
+      "snapCorrectionDeg": 0.018859,
+      "introResidualDeg": 1.486,
+      "railPeakSpeed": 35.324,
+      "cameraPeakSpeed": 217.08,
+      "arrivalSnapDeg": 0.01886,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 128.04626632190815,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "128.05°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 33.812955839449,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "33.81°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0.966666666666668,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "0.97 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11175182391702,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1118°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.0188588957622193,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0189° 整步=0.0189°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 1.4860281805886808,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "1.49°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -15.371823854188753,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 1.49° − 巡航中位数 16.86°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.8146066877659175,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.815 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 35.32426991899822,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "35.32 u/s，arc/dur=11.82"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 217.0799158205183,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "217.08 u/s = 轨道参考速的 6.15×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.6434334402582601,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "3916.3 / 10983.2 / 25051.3 / 42217.6"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L27",
+      "pair": "fortune→eternity",
+      "backward": true,
+      "arcLength": 48.0059,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.32595,
+      "outroStart": 0.69412,
+      "cruiseWindow": {
+        "rawFrom": 0.32745,
+        "rawTo": 0.69412,
+        "uFrom": 0.48441,
+        "uTo": 0.72459,
+        "frames": 188
+      },
+      "minRadius": 0.3953,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1118,
+      "preSnapResidualDeg": 0.085082,
+      "lastFrameAngleDeg": 0.0851,
+      "snapCorrectionDeg": 0.085082,
+      "introResidualDeg": 0.5505,
+      "railPeakSpeed": 16.877,
+      "cameraPeakSpeed": 16.362,
+      "arrivalSnapDeg": 0.08508,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 9.084524037167618,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "9.08°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 3.2554864858022063,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "3.26°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11175209866832,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1118°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.08508231227968303,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0851° 整步=0.0851°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 0.5504833662043017,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "0.55°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -2.0106738793620305,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 0.55° − 巡航中位数 2.56°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.8146066877659175,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.815 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 16.876886123647537,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "16.88 u/s，arc/dur=5.65"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 16.361712868064092,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "16.36 u/s = 轨道参考速的 0.97×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.38437201053980374,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "37.6 / 40.2 / 64.9 / 105.4"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 2,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "2 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L28",
+      "pair": "fortune→wish",
+      "backward": true,
+      "arcLength": 33.681,
+      "baseDuration": 2.9288,
+      "duration": 5.4,
+      "capped": false,
+      "introEnd": 0.51339,
+      "outroStart": 0.67997,
+      "cruiseWindow": {
+        "rawFrom": 0.51576,
+        "rawTo": 0.67944,
+        "uFrom": 0.5735,
+        "uTo": 0.64642,
+        "frames": 54
+      },
+      "minRadius": 0.4004,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1118,
+      "preSnapResidualDeg": 0.020748,
+      "lastFrameAngleDeg": 0.0207,
+      "snapCorrectionDeg": 0.020748,
+      "introResidualDeg": 1.9048,
+      "railPeakSpeed": 18.629,
+      "cameraPeakSpeed": 18.437,
+      "arrivalSnapDeg": 0.02075,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 2.9591204151480945,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "2.96°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 2.0511684951186933,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "2.05°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11175227740291,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1118°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.020747528584227248,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0207° 整步=0.0207°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 1.9047979558032992,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "1.90°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -0.014248397173908467,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 1.90° − 巡航中位数 1.92°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.8146066877659175,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.815 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 18.629399510335574,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "18.63 u/s，arc/dur=6.24"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 18.436760296447193,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "18.44 u/s = 轨道参考速的 0.99×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.3633282344751857,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "63.8 / 100.3 / 123.1 / 127.1"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L29",
+      "pair": "fortune→courage",
+      "backward": false,
+      "arcLength": 16.7562,
+      "baseDuration": 1.5,
+      "duration": 3.75,
+      "capped": true,
+      "introEnd": 0.16592,
+      "outroStart": 0.50839,
+      "cruiseWindow": {
+        "rawFrom": 0.16889,
+        "rawTo": 0.50667,
+        "uFrom": 0.77203,
+        "uTo": 0.82834,
+        "frames": 77
+      },
+      "minRadius": 0.4004,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1118,
+      "preSnapResidualDeg": 0.019473,
+      "lastFrameAngleDeg": 0.0195,
+      "snapCorrectionDeg": 0.019473,
+      "introResidualDeg": 13.2198,
+      "railPeakSpeed": 13.345,
+      "cameraPeakSpeed": 22.707,
+      "arrivalSnapDeg": 0.01947,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 13.219780218367914,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "13.22°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 4.641226709710411,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "4.64°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.1117518789335,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1118°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.019472932758667766,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0195° 整步=0.0195°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 13.219780218367914,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "13.22°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": 9.257386339472644,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 13.22° − 巡航中位数 3.96°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 8.110967605956615,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "8.111 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 13.345499246486618,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "13.35 u/s，arc/dur=4.47"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 22.706753198881465,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "22.71 u/s = 轨道参考速的 1.70×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.16958422934830825,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "208.8 / 251.5 / 266.0 / 275.6"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 1.11e-16 u"
+        }
+      ]
+    },
+    {
+      "id": "L30",
+      "pair": "fortune→guardian",
+      "backward": false,
+      "arcLength": 34.272,
+      "baseDuration": 2.9802,
+      "duration": 7.4667,
+      "capped": true,
+      "introEnd": 0.08351,
+      "outroStart": 0.79545,
+      "cruiseWindow": {
+        "rawFrom": 0.08501,
+        "rawTo": 0.79414,
+        "uFrom": 0.77043,
+        "uTo": 0.99197,
+        "frames": 318
+      },
+      "minRadius": 0.4004,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1117,
+      "preSnapResidualDeg": 0.027761,
+      "lastFrameAngleDeg": 0.0278,
+      "snapCorrectionDeg": 0.027761,
+      "introResidualDeg": 2.3542,
+      "railPeakSpeed": 13.769,
+      "cameraPeakSpeed": 20.489,
+      "arrivalSnapDeg": 0.02776,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 51.94610366839341,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "51.95°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 6.430725653751952,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "6.43°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0.24999999999999997,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "0.25 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.1117150138552,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1117°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.027761204802676524,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0278° 整步=0.0278°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 2.354247902788748,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "2.35°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": 0.1570219749458066,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 2.35° − 巡航中位数 2.20°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 8.42764436641269,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "8.428 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 13.769131839594245,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "13.77 u/s，arc/dur=4.59"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 20.48914721838233,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "20.49 u/s = 轨道参考速的 1.49×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.4708455786491674,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "202.5 / 280.4 / 516.4 / 975.8"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 2,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "2 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L31",
+      "pair": "courage→departure",
+      "backward": true,
+      "arcLength": 131.405,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.31872,
+      "outroStart": 0.69412,
+      "cruiseWindow": {
+        "rawFrom": 0.31961,
+        "rawTo": 0.69412,
+        "uFrom": 0.10101,
+        "uTo": 0.76715,
+        "frames": 192
+      },
+      "minRadius": 1.714,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1117,
+      "preSnapResidualDeg": 0.019901,
+      "lastFrameAngleDeg": 0.0199,
+      "snapCorrectionDeg": 0.019901,
+      "introResidualDeg": 96.4472,
+      "railPeakSpeed": 46.197,
+      "cameraPeakSpeed": 255.569,
+      "arrivalSnapDeg": 0.0199,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 151.9428751207672,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "151.94°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 62.88152055183422,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "62.88°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 1.1333333333333342,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "1.13 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11172294605375,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1117°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.019900766989550223,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0199° 整步=0.0199°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 96.44724773621736,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "96.45°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": 41.0883012346838,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 96.45° − 巡航中位数 55.36°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.381902541412677,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.382 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 46.196601501524995,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "46.20 u/s，arc/dur=15.46"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 255.56885765671944,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "255.57 u/s = 轨道参考速的 5.53×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.7601065661029842,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "3219.8 / 13422.0 / 33946.9 / 64989.7"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L32",
+      "pair": "courage→encounter",
+      "backward": true,
+      "arcLength": 117.2352,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.31872,
+      "outroStart": 0.69412,
+      "cruiseWindow": {
+        "rawFrom": 0.31961,
+        "rawTo": 0.69412,
+        "uFrom": 0.18527,
+        "uTo": 0.77958,
+        "frames": 192
+      },
+      "minRadius": 1.714,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1112,
+      "preSnapResidualDeg": 0.019542,
+      "lastFrameAngleDeg": 0.0195,
+      "snapCorrectionDeg": 0.019542,
+      "introResidualDeg": 5.2732,
+      "railPeakSpeed": 41.215,
+      "cameraPeakSpeed": 239.443,
+      "arrivalSnapDeg": 0.01954,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 146.7331315641239,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "146.73°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 63.07603264399918,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "63.08°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 1.1666666666666674,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "1.17 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11117927835824,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1112°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.01954167637947738,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0195° 整步=0.0195°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 5.273180549187728,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "5.27°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -51.39917373581302,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 5.27° − 巡航中位数 56.67°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.3575441020683705,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.358 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 41.21507382107758,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "41.22 u/s，arc/dur=13.79"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 239.4426391299644,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "239.44 u/s = 轨道参考速的 5.81×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.7799335486589728,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "2689.3 / 12220.6 / 26522.2 / 58069.1"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 4.44e-16 u"
+        }
+      ]
+    },
+    {
+      "id": "L33",
+      "pair": "courage→eternity",
+      "backward": true,
+      "arcLength": 64.7621,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.31872,
+      "outroStart": 0.69412,
+      "cruiseWindow": {
+        "rawFrom": 0.31961,
+        "rawTo": 0.69412,
+        "uFrom": 0.49729,
+        "uTo": 0.82559,
+        "frames": 192
+      },
+      "minRadius": 0.3953,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1118,
+      "preSnapResidualDeg": 0.020689,
+      "lastFrameAngleDeg": 0.0207,
+      "snapCorrectionDeg": 0.020689,
+      "introResidualDeg": 10.4468,
+      "railPeakSpeed": 22.768,
+      "cameraPeakSpeed": 138.634,
+      "arrivalSnapDeg": 0.02069,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 103.30650110785878,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "103.31°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 24.012988360074,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "24.01°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0.7666666666666674,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "0.77 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11175228601132,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1118°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.020688705950668882,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0207° 整步=0.0207°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 10.446771220530508,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "10.45°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": 3.3688608002453844,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 10.45° − 巡航中位数 7.08°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.798275424305214,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.798 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 22.767690025726242,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "22.77 u/s，arc/dur=7.62"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 138.63404062909964,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "138.63 u/s = 轨道参考速的 6.09×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.5730445053978398,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "2133.9 / 3618.9 / 4845.1 / 11348.0"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L34",
+      "pair": "courage→wish",
+      "backward": true,
+      "arcLength": 50.4372,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.31872,
+      "outroStart": 0.78688,
+      "cruiseWindow": {
+        "rawFrom": 0.31961,
+        "rawTo": 0.78627,
+        "uFrom": 0.55692,
+        "uTo": 0.83815,
+        "frames": 239
+      },
+      "minRadius": 1.714,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1113,
+      "preSnapResidualDeg": 0.028491,
+      "lastFrameAngleDeg": 0.0285,
+      "snapCorrectionDeg": 0.028491,
+      "introResidualDeg": 2.8553,
+      "railPeakSpeed": 17.732,
+      "cameraPeakSpeed": 129.241,
+      "arrivalSnapDeg": 0.02849,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 101.14949234062682,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "101.15°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 17.685031379739232,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "17.69°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0.7500000000000007,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "0.75 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11125737736872,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1113°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.028490883236225572,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0285° 整步=0.0285°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 2.855257169496944,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "2.86°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": 0.356924876379487,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 2.86° − 巡航中位数 2.50°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.428902836932357,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.429 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 17.731655698281727,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "17.73 u/s，arc/dur=5.93"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 129.24105479284592,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "129.24 u/s = 轨道参考速的 7.29×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.4791469007212537,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "1915.9 / 3119.1 / 5381.4 / 10331.9"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L35",
+      "pair": "courage→fortune",
+      "backward": true,
+      "arcLength": 16.7562,
+      "baseDuration": 1.5,
+      "duration": 3.75,
+      "capped": true,
+      "introEnd": 0.6,
+      "outroStart": 0.64974,
+      "cruiseWindow": {
+        "rawFrom": 0.60444,
+        "rawTo": 0.64889,
+        "uFrom": 0.78935,
+        "uTo": 0.79772,
+        "frames": 11
+      },
+      "minRadius": 0.4004,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 87.846,
+      "preSnapResidualDeg": 0.030646,
+      "lastFrameAngleDeg": 0.0306,
+      "snapCorrectionDeg": 0.030646,
+      "introResidualDeg": 2.7613,
+      "railPeakSpeed": 13.345,
+      "cameraPeakSpeed": 14.245,
+      "arrivalSnapDeg": 0.03065,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 3.315427058533321,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "3.32°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 3.0385484218881618,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "3.04°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 87.84596837601066,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "87.8460°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.03064596782848059,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0306° 整步=0.0306°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 2.761337645960415,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "2.76°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -0.26279950835473453,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 2.76° − 巡航中位数 3.02°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.3575441020683705,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.358 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 13.345499246486618,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "13.35 u/s，arc/dur=4.47"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 14.24479318728642,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "14.24 u/s = 轨道参考速的 1.07×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.3519580078251108,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "81.8 / 95.1 / 146.7 / 164.1"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 3.33e-16 u"
+        }
+      ]
+    },
+    {
+      "id": "L36",
+      "pair": "courage→guardian",
+      "backward": false,
+      "arcLength": 17.5157,
+      "baseDuration": 1.5231,
+      "duration": 1.5833,
+      "capped": false,
+      "introEnd": 0.22279,
+      "outroStart": 0.79639,
+      "cruiseWindow": {
+        "rawFrom": 0.23331,
+        "rawTo": 0.79537,
+        "uFrom": 0.88836,
+        "uTo": 0.99597,
+        "frames": 54
+      },
+      "minRadius": 1.714,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1118,
+      "preSnapResidualDeg": 0.008074,
+      "lastFrameAngleDeg": 0.0081,
+      "snapCorrectionDeg": 0.008074,
+      "introResidualDeg": 15.3012,
+      "railPeakSpeed": 32.908,
+      "cameraPeakSpeed": 54.188,
+      "arrivalSnapDeg": 0.008074,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 18.58519584226094,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "18.59°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 5.109692659344767,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "5.11°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11175199520204,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1118°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.008074196552295703,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0081° 整步=0.0081°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 15.301227100730838,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "15.30°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": 13.763258751431216,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 15.30° − 巡航中位数 1.54°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.822683159188764,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.823 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 32.90824769527058,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "32.91 u/s，arc/dur=11.06"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 54.18847570658818,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "54.19 u/s = 轨道参考速的 1.65×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.3800541547134942,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "740.6 / 1194.6 / 1405.2 / 1626.5"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L37",
+      "pair": "guardian→departure",
+      "backward": true,
+      "arcLength": 148.9208,
+      "baseDuration": 3.5457,
+      "duration": 8.8667,
+      "capped": true,
+      "introEnd": 0.34517,
+      "outroStart": 0.80567,
+      "cruiseWindow": {
+        "rawFrom": 0.34596,
+        "rawTo": 0.80472,
+        "uFrom": 0.02979,
+        "uTo": 0.83438,
+        "frames": 245
+      },
+      "minRadius": 16.8925,
+      "corner": "gentle",
+      "maxAngularSpeedDeg": 95.1118,
+      "preSnapResidualDeg": 0.002394,
+      "lastFrameAngleDeg": 0.0024,
+      "snapCorrectionDeg": 0.002394,
+      "introResidualDeg": 62.4796,
+      "railPeakSpeed": 50.235,
+      "cameraPeakSpeed": 278.951,
+      "arrivalSnapDeg": 0.002394,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 152.0118392937581,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "152.01°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 72.057570028141,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "72.06°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 2.8666666666666614,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "2.87 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11175228678388,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1118°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.002394078737088523,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0024° 整步=0.0024°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 62.479576892658045,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "62.48°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -5.873679653114706,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 62.48° − 巡航中位数 68.35°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.381902541412677,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.382 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 50.23537143369411,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "50.24 u/s，arc/dur=16.80"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 278.9512788142184,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "278.95 u/s = 轨道参考速的 5.55×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.743937068081601,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "3684.3 / 14388.3 / 34790.2 / 57839.9"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L38",
+      "pair": "guardian→encounter",
+      "backward": true,
+      "arcLength": 134.7509,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.35997,
+      "outroStart": 0.71544,
+      "cruiseWindow": {
+        "rawFrom": 0.36078,
+        "rawTo": 0.71373,
+        "uFrom": 0.18007,
+        "uTo": 0.83003,
+        "frames": 181
+      },
+      "minRadius": 7.3497,
+      "corner": "gentle",
+      "maxAngularSpeedDeg": 95.1118,
+      "preSnapResidualDeg": 0.002127,
+      "lastFrameAngleDeg": 0.0021,
+      "snapCorrectionDeg": 0.002127,
+      "introResidualDeg": 61.573,
+      "railPeakSpeed": 47.373,
+      "cameraPeakSpeed": 260.444,
+      "arrivalSnapDeg": 0.002127,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 152.05607417674963,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "152.06°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 97.79846644511747,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "97.80°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 2.9833333333333276,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "2.98 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11175125156903,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1118°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.0021268911870490977,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0021° 整步=0.0021°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 61.57297235035363,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "61.57°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -33.62504249159202,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 61.57° − 巡航中位数 95.20°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.290496480228938,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.290 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 47.372888463134935,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "47.37 u/s，arc/dur=15.85"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 260.4435455181918,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "260.44 u/s = 轨道参考速的 5.50×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.7072710433174875,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "3830.2 / 13084.4 / 28526.0 / 43303.4"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 4.44e-16 u"
+        }
+      ]
+    },
+    {
+      "id": "L39",
+      "pair": "guardian→eternity",
+      "backward": true,
+      "arcLength": 82.2778,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.35997,
+      "outroStart": 0.72536,
+      "cruiseWindow": {
+        "rawFrom": 0.36078,
+        "rawTo": 0.72353,
+        "uFrom": 0.49421,
+        "uTo": 0.89622,
+        "frames": 186
+      },
+      "minRadius": 0.3953,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1118,
+      "preSnapResidualDeg": 0.00381,
+      "lastFrameAngleDeg": 0.0038,
+      "snapCorrectionDeg": 0.00381,
+      "introResidualDeg": 10.1897,
+      "railPeakSpeed": 28.926,
+      "cameraPeakSpeed": 182.67,
+      "arrivalSnapDeg": 0.00381,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 132.42831592488227,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "132.43°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 47.07061728178663,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "47.07°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 1.0333333333333345,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "1.03 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11175131944293,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1118°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.0038099042231561986,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0038° 整步=0.0038°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 10.189728025725172,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "10.19°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -30.05629058624156,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 10.19° − 巡航中位数 40.25°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.798275424305214,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.798 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 28.92550466778486,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "28.93 u/s，arc/dur=9.68"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 182.67013730760166,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "182.67 u/s = 轨道参考速的 6.32×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.6196959045532484,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "2552.9 / 6712.8 / 11549.4 / 18011.5"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L40",
+      "pair": "guardian→wish",
+      "backward": true,
+      "arcLength": 67.953,
+      "baseDuration": 3.4,
+      "duration": 8.5,
+      "capped": true,
+      "introEnd": 0.35997,
+      "outroStart": 0.74915,
+      "cruiseWindow": {
+        "rawFrom": 0.36078,
+        "rawTo": 0.74902,
+        "uFrom": 0.57255,
+        "uTo": 0.91429,
+        "frames": 199
+      },
+      "minRadius": 0.907,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1117,
+      "preSnapResidualDeg": 0.014927,
+      "lastFrameAngleDeg": 0.0149,
+      "snapCorrectionDeg": 0.014927,
+      "introResidualDeg": 3.7317,
+      "railPeakSpeed": 23.889,
+      "cameraPeakSpeed": 196.744,
+      "arrivalSnapDeg": 0.01493,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 126.83671694461417,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "126.84°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 40.49412747617245,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "40.49°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 1.0000000000000013,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "1.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11172242866688,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1117°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.014926652980079176,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0149° 整步=0.0149°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 3.7317362582943927,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "3.73°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -30.84808206452446,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 3.73° − 巡航中位数 34.58°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.428902836932357,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.429 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 23.889470340338455,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "23.89 u/s，arc/dur=7.99"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 196.74437070728098,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "196.74 u/s = 轨道参考速的 8.24×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.5852344910295658,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "2843.9 / 6856.7 / 10615.1 / 18141.2"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 1,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "1 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    },
+    {
+      "id": "L41",
+      "pair": "guardian→fortune",
+      "backward": true,
+      "arcLength": 34.272,
+      "baseDuration": 2.9802,
+      "duration": 7.4667,
+      "capped": true,
+      "introEnd": 0.41068,
+      "outroStart": 0.65174,
+      "cruiseWindow": {
+        "rawFrom": 0.41161,
+        "rawTo": 0.65097,
+        "uFrom": 0.80901,
+        "uTo": 0.93581,
+        "frames": 108
+      },
+      "minRadius": 0.4004,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 95.1117,
+      "preSnapResidualDeg": 0.017011,
+      "lastFrameAngleDeg": 0.017,
+      "snapCorrectionDeg": 0.017011,
+      "introResidualDeg": 7.3253,
+      "railPeakSpeed": 13.769,
+      "cameraPeakSpeed": 38.915,
+      "arrivalSnapDeg": 0.01701,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 54.58964234537399,
+          "threshold": "≤ 30°",
+          "outcome": "fail",
+          "detail": "54.59°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 16.755017971913503,
+          "threshold": "≤ 15°",
+          "outcome": "fail",
+          "detail": "16.76°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0.26666666666666666,
+          "threshold": "≤ 0.2 s",
+          "outcome": "fail",
+          "detail": "0.27 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11169973339268,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1117°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 0.017010926723992483,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=0.0170° 整步=0.0170°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 7.325333272194103,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "7.33°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": -0.12769477338068658,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 7.33° − 巡航中位数 7.45°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.0603611861904545,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.060 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 13.769131839594245,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "13.77 u/s，arc/dur=4.59"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 38.91543298715341,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "38.92 u/s = 轨道参考速的 2.83×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.5486412037662299,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "222.0 / 312.8 / 564.3 / 1250.3"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 2,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "2 帧退化，最小距离 3.33e-16 u"
+        }
+      ]
+    },
+    {
+      "id": "L42",
+      "pair": "guardian→courage",
+      "backward": true,
+      "arcLength": 17.5157,
+      "baseDuration": 1.5231,
+      "duration": 3.8167,
+      "capped": true,
+      "introEnd": 0.49,
+      "outroStart": 0.51,
+      "cruiseWindow": {
+        "rawFrom": 0.49023,
+        "rawTo": 0.50773,
+        "uFrom": 0.9385,
+        "uTo": 0.94457,
+        "frames": 5
+      },
+      "minRadius": 1.714,
+      "corner": "sharp",
+      "maxAngularSpeedDeg": 779.8499,
+      "preSnapResidualDeg": 12.997498,
+      "lastFrameAngleDeg": 12.9975,
+      "snapCorrectionDeg": 12.997498,
+      "introResidualDeg": 15.5418,
+      "railPeakSpeed": 13.723,
+      "cameraPeakSpeed": 15.791,
+      "arrivalSnapDeg": 13,
+      "checks": [
+        {
+          "id": "#1",
+          "label": "起点 = 出发停靠位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#2",
+          "label": "终点 = 该方向抵达位",
+          "value": 0,
+          "threshold": "≤ 1e-9",
+          "outcome": "pass",
+          "detail": "0.000e+0 u"
+        },
+        {
+          "id": "#3",
+          "label": "巡航前视误差峰",
+          "value": 15.541808989909597,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "15.54°"
+        },
+        {
+          "id": "#4",
+          "label": "巡航前视误差均值",
+          "value": 12.93694597440055,
+          "threshold": "≤ 15°",
+          "outcome": "pass",
+          "detail": "12.94°"
+        },
+        {
+          "id": "#5",
+          "label": "巡航超 40° 持续",
+          "value": 0,
+          "threshold": "≤ 0.2 s",
+          "outcome": "pass",
+          "detail": "0.00 s"
+        },
+        {
+          "id": "#6",
+          "label": "非末帧角速度",
+          "value": 95.11174855675465,
+          "threshold": "≤ 95.111945°/s",
+          "outcome": "pass",
+          "detail": "95.1117°/s（上界 95.110994）"
+        },
+        {
+          "id": "#7",
+          "label": "抵达强制对齐残差",
+          "value": 12.997498070833089,
+          "threshold": "残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°",
+          "outcome": "fail",
+          "detail": "preSnap=12.9975° 整步=12.9975°"
+        },
+        {
+          "id": "#8",
+          "label": "出发绝对残余",
+          "value": 15.541808989909597,
+          "threshold": "≤ 30°",
+          "outcome": "pass",
+          "detail": "15.54°"
+        },
+        {
+          "id": "#9",
+          "label": "出发超额（诊断）",
+          "value": 2.629672393305233,
+          "threshold": "仅记录",
+          "outcome": "record",
+          "detail": "残余 15.54° − 巡航中位数 12.91°"
+        },
+        {
+          "id": "#10",
+          "label": "伴轨偏移模长",
+          "value": 7.140836420624612,
+          "threshold": "≤ 34.856 u",
+          "outcome": "pass",
+          "detail": "7.141 u"
+        },
+        {
+          "id": "#11",
+          "label": "轨道参考速度",
+          "value": 13.72254838451127,
+          "threshold": "≤ 126 是恒等式，不作为判据",
+          "outcome": "record",
+          "detail": "13.72 u/s，arc/dur=4.59"
+        },
+        {
+          "id": "#12",
+          "label": "镜头绝对速度",
+          "value": 15.791246059673053,
+          "threshold": "POLICY_PENDING（V_max 未授权）",
+          "outcome": "pending",
+          "detail": "15.79 u/s = 轨道参考速的 1.15×"
+        },
+        {
+          "id": "#13",
+          "label": "镜头相对速度（空间对齐）",
+          "value": null,
+          "threshold": "ρ = 1.00，同 s",
+          "outcome": "deferred",
+          "detail": "候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"
+        },
+        {
+          "id": "#14",
+          "label": "体内加速度收敛（4 档帧率）",
+          "value": 0.18187233347006007,
+          "threshold": "相邻档 ≤ 10%",
+          "outcome": "fail",
+          "detail": "154.8 / 189.2 / 211.9 / 231.0"
+        },
+        {
+          "id": "#15",
+          "label": "末端前视退化",
+          "value": 2,
+          "threshold": "0 帧（视线落点与镜头距离 > 1e-6 u）",
+          "outcome": "fail",
+          "detail": "2 帧退化，最小距离 0.00e+0 u"
+        }
+      ]
+    }
+  ],
+  "M01C3-TALLY": [
+    {
+      "#1:pass": 42,
+      "#2:pass": 42,
+      "#3:pass": 18,
+      "#4:pass": 20,
+      "#5:pass": 18,
+      "#6:pass": 42,
+      "#7:fail": 42,
+      "#8:pass": 38,
+      "#9:record": 42,
+      "#10:pass": 42,
+      "#11:record": 42,
+      "#12:pending": 42,
+      "#13:deferred": 42,
+      "#14:fail": 42,
+      "#15:fail": 42,
+      "#3:fail": 24,
+      "#4:fail": 22,
+      "#5:fail": 24,
+      "#8:fail": 4
+    }
+  ]
+}

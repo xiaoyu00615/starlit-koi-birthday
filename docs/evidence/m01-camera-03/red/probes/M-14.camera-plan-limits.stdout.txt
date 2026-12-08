@@ -1,0 +1,43 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-01 8 秒转身上限：天花板取 min(2.5×base, 8)，长段停在 8.000s
+[M01C3-LIMIT]{"case":"L-01","cappedCount":30,"cappedByEightSeconds":["departure→fortune","departure→courage","departure→guardian","encounter→fortune","encounter→courage","encounter→guardian","eternity→fortune","eternity→courage","eternity→guardian","wish→encounter","wish→courage","wish→guardian","fortune→departure","fortune→encounter","fortune→eternity","courage→departure","courage→encounter","courage→eternity","courage→wish","guardian→departure","guardian→encounter","guardian→eternity","guardian→wish"],"cappedByFactor":7,"maxDurationAll":8,"sampleByFactor":[{"pair":"encounter→departure","base":1.5,"actual":3.75},{"pair":"wish→eternity","base":1.5,"actual":3.75},{"pair":"fortune→courage","base":1.5,"actual":3.75}],"maxFrameQuantization":0.016237,"frameSeconds":0.016667}
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-03 切段后连飞：位姿连续，末帧落在同一抵达位
+[M01C3-LIMIT]{"case":"L-03","frames":481,"maxFrameStep":5.3529,"endGap":0,"splitTotalDuration":8,"wholeDuration":8}
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-04 相邻航段没有中间节点：切段返回原段本身（M-14 的判别基线）
+[M01C3-LIMIT]{"case":"L-04","segments":1}
+
+ ❯ tests/engine/camera-plan-limits.test.ts (4 tests | 1 failed) 524ms
+   ❯ R-08 计划结构限制 (4)
+     ✓ L-01 8 秒转身上限：天花板取 min(2.5×base, 8)，长段停在 8.000s 487ms
+     × L-02 中途停靠点必须切段：跨 5 个节点的航段切成 6 段 3ms
+     ✓ L-03 切段后连飞：位姿连续，末帧落在同一抵达位 31ms
+     ✓ L-04 相邻航段没有中间节点：切段返回原段本身（M-14 的判别基线） 1ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  10:58:03
+   Duration  2.17s (environment 52%, tests 28%, setup 13%, transform 4%, import 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/red/probes/M-14.camera-plan-limits.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-02 中途停靠点必须切段：跨 5 个节点的航段切成 6 段
+AssertionError: expected 1 to be greater than 1
+ ❯ tests/engine/camera-plan-limits.test.ts:115:29
+    113|     // departure→guardian 的 u 区间里夹着 5 颗星（基准种子的顺序里是 eternity、
+    114|     // wish、fortune、courage 加上起点之后的那一段），因此切成 6 段。
+    115|     expect(segments.length).toBeGreaterThan(1);
+       |                             ^
+    116|
+    117|     // 结构：首段从本段起点出发，末段到本段终点结束，逐段首尾相接。
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

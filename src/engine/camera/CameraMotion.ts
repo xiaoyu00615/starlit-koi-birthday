@@ -44,6 +44,22 @@ export type MotionFrame = {
   railOffset: number | null;
 };
 
+/**
+ * 求解分支标志（RED §IV）：回答「这一帧到底谁跑了」。
+ *
+ * 四个都要，缺一个就会把「没执行」读成「执行了但数值为零」：
+ * - `degenerateLookTarget`：视线落点与镜头重合 ⇒ `solve` 提前返回；
+ * - `limiterExecuted`：⑤ 限速器跑了（早退帧不跑）；
+ * - `solverSnapExecuted`：⑥ 求解器内末帧对齐跑了（早退帧不跑）；
+ * - `motionSnapExecuted`：`CameraMotion` 的抵达分支把位姿对齐到精确解。
+ */
+export type SolverFlags = {
+  degenerateLookTarget: boolean;
+  limiterExecuted: boolean;
+  solverSnapExecuted: boolean;
+  motionSnapExecuted: boolean;
+};
+
 export type CameraMotionOptions = {
   /** 减少动效模式：位移瞬时完成，但仍保证位姿合法。 */
   instant?: boolean;
@@ -264,6 +280,10 @@ export class CameraMotion {
   private railU: number | null = null;
   private railOffset: number | null = null;
   private arrivalSnap = 0;
+  /** 本帧抵达分支是否执行了对齐（`motionSnapExecuted` 的来源，只写只读）。 */
+  private motionSnapExecuted = false;
+  /** 最近一帧实际推进的步长（秒）：记录用，取值已夹紧到 [0, 0.1]。 */
+  private lastStep = 0;
 
   private readonly startQuaternion = new Quaternion();
   private readonly endQuaternion = new Quaternion();
@@ -357,11 +377,39 @@ export class CameraMotion {
    * 求解器的只读量测快照（RED 阶段新增）：`demand` / `limited` / `aligned`
    * 三个四元数与三个角度，回答「限速截掉了多少、⑥ 之前还剩多少」。
    *
-   * 为什么不能由调用方自己算：`solve` 的 ⑥ 会覆盖输出，`arrivalSnapAngle`
-   * 因此在结构上恒等于 0（同一对象复制）。残差必须在 ⑥ **之前**取。
+   * 为什么不能由调用方自己算：`solve` 的 ⑥ 在 `raw ≥ 1-1e-9` 时会把输出
+   * 覆盖成终点构图，之后量「与终点的夹角」必然趋于零。残差必须在 ⑥ **之前**取。
    */
   get orientationProbe(): OrientationProbe {
     return this.orientation.probe;
+  }
+
+  /**
+   * 本帧的**求解分支**标志（RED §IV 要求显式记录）。
+   *
+   * 为什么不从 `orientationProbe` 直接读：调用方通常只关心「谁执行了」，
+   * 而 `probe` 里还混着三组四元数。这里把四个布尔量单列，避免
+   * 「读了快照却忘了看 `stepped`」这种误判——R2 就栽在这里。
+   */
+  get solverFlags(): SolverFlags {
+    const probe = this.orientation.probe;
+    return {
+      degenerateLookTarget: probe.degenerateLookTarget,
+      limiterExecuted: probe.limiterExecuted,
+      solverSnapExecuted: probe.solverSnapExecuted,
+      motionSnapExecuted: this.motionSnapExecuted,
+    };
+  }
+
+  /** 当前正在飞的航段（`null` = 没在飞）。记录用，不参与求解。 */
+  get currentLeg(): { fromId: string; toId: string; kind: string } | null {
+    const leg = this.leg;
+    return leg ? { fromId: leg.fromId, toId: leg.toId, kind: leg.kind } : null;
+  }
+
+  /** 最近一帧**真正推进**的时间步长（秒）：暂停 / 未飞行 / 已抵达时都是 0。 */
+  get lastDelta(): number {
+    return this.lastStep;
   }
 
   /**
@@ -769,6 +817,13 @@ export class CameraMotion {
     const dt = Number.isFinite(delta) ? clamp(delta, 0, 0.1) : 0;
 
     this.previousPosition.copy(this.position);
+    // 每帧先清零：抵达对齐只在**本帧**成立，跨帧沿用会把「上一帧到过」
+    // 读成「这一帧还在对齐」。
+    this.motionSnapExecuted = false;
+    // 步长同样先清零：只有真的推进一步（不是暂停、不是没在飞）才作数。
+    // 语义必须是「本帧走了多久」，否则「暂停冻结」在看板上会被读成
+    // 「还在按 16.7ms 推进」。
+    this.lastStep = 0;
 
     if (!this.traveling || this.leg === null) {
       this.speed = 0;
@@ -781,6 +836,8 @@ export class CameraMotion {
       this.speed = 0;
       return this.emit(false);
     }
+
+    this.lastStep = dt;
 
     const leg = this.leg;
 
@@ -843,6 +900,7 @@ export class CameraMotion {
       // 「对齐」不是「硬转」：末段阻尼已经把残差收敛到零，这里量出来的角度
       // 就是证据——它同时是测试判据（见 `arrivalSnapAngle`）。
       this.arrivalSnap = angleBetweenQuaternions(this.quaternion, this.endQuaternion);
+      this.motionSnapExecuted = true;
       this.position.copy(this.finalPosition);
       this.quaternion.copy(this.endQuaternion);
       this.orientation.reset(this.endQuaternion);
