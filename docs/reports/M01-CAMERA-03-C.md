@@ -513,14 +513,18 @@ B 阶段的 19 枚有效探针**全部保留**并继续执行（同一脚本、�
 
 | 项 | 值 |
 | --- | --- |
-| Workflow Run | **#44** / `48205791916` |
+| Workflow Run（证据提交 `443d4ee`） | **#44** / `48205791916` |
+| Workflow Run（交付说明提交 `9fe77e0`，远端 tip） | **#45** / `48206046239` |
 | 事件 / 分支 | `push` / `fix/m01-camera-03-c-motion-planning` |
-| 结论 | `failure`（**预期**） |
+| 结论 | 两次均 `failure`（**预期**），形态完全一致 |
 | 步骤 | 类型检查 `success` · ESLint `success` · 证据安全检查 `success` · **Vitest `failure`** · 生产构建 `skipped` · Playwright `skipped` |
 
 CI 的既有契约是「预期红即短路」：Vitest 失败 ⇒ 生产构建与 Playwright 标 `skipped`。
 本阶段**没有**修改 CI 去伪造成功；生产构建按门禁表**独立执行**并入库（`gates/build.txt`，退出 0）。
 CI 里的 Vitest 失败**只有** `camera-leg-matrix` 这一批（§10.2），与本地一致。
+
+**不自我递归**：本报告所在提交（同样是 docs-only）不会再有「回填它的 Run 号」的第四次提交。
+规则与 B 阶段相同：交付说明提交的 Run 记录到本节就为止，下一阶段从远端 tip 起算。
 
 ---
 
