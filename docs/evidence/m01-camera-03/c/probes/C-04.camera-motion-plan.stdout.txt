@@ -1,0 +1,24 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-motion-plan.test.ts > C01 需求分析 > 峰值随自适应加密收敛（finalCount > startCount，且相对变化可报告）
+[M01C3]{"kind":"demand-convergence","rows":[{"id":"L01","samples":512,"converged":true,"change":0.000008083932980497221},{"id":"L02","samples":8192,"converged":true,"change":0.0008336657102896135},{"id":"L03","samples":1024,"converged":true,"change":0.0014738541518061225},{"id":"L04","samples":8192,"converged":false,"change":0.017024789703709183},{"id":"L05","samples":4096,"converged":true,"change":0.0038438119230930056},{"id":"L06","samples":4096,"converged":true,"change":0.0023642624808851453},{"id":"L07","samples":128,"converged":true,"change":0.0007337770889125095},{"id":"L08","samples":2048,"converged":true,"change":0.002067895189588369},{"id":"L09","samples":1024,"converged":true,"change":0.00019449810919786509},{"id":"L10","samples":8192,"converged":false,"change":0.01638888092319598},{"id":"L11","samples":2048,"converged":true,"change":0.00014919931855378996},{"id":"L12","samples":2048,"converged":true,"change":0.00019735839223312905},{"id":"L13","samples":8192,"converged":false,"change":0.3876887965896598},{"id":"L14","samples":8192,"converged":true,"change":0.00010034526180844022},{"id":"L15","samples":4096,"converged":true,"change":0},{"id":"L16","samples":8192,"converged":true,"change":0.0004689866458228659},{"id":"L17","samples":4096,"converged":true,"change":0.0027027957208290453},{"id":"L18","samples":4096,"converged":true,"change":0.00046555244011398735},{"id":"L19","samples":8192,"converged":true,"change":0.0015262018203772226},{"id":"L20","samples":8192,"converged":true,"change":0.0004007110671546627},{"id":"L21","samples":4096,"converged":true,"change":0},{"id":"L22","samples":4096,"converged":true,"change":0.0012694942644273486},{"id":"L23","samples":2048,"converged":true,"change":0.0011171826165054341},{"id":"L24","samples":2048,"converged":true,"change":0.0009224136747717122},{"id":"L25","samples":4096,"converged":true,"change":0.002019715140266383},{"id":"L26","samples":4096,"converged":true,"change":0.0013147828002941892},{"id":"L27","samples":8192,"converged":false,"change":0.05886090365080399},{"id":"L28","samples":8192,"converged":true,"change":0.001349813793148115},{"id":"L29","samples":1024,"converged":true,"change":0.002506838272689604},{"id":"L30","samples":256,"converged":true,"change":0.00038202866457762727},{"id":"L31","samples":8192,"converged":true,"change":0.0015797665177367018},{"id":"L32","samples":8192,"converged":false,"change":0.014449829662351182},{"id":"L33","samples":4096,"converged":true,"change":0.0019711536053868433},{"id":"L34","samples":2048,"converged":true,"change":0.001606041047429521},{"id":"L35","samples":4096,"converged":true,"change":0},{"id":"L36","samples":8192,"converged":true,"change":0},{"id":"L37","samples":1024,"converged":true,"change":0.004569628121802194},{"id":"L38","samples":512,"converged":true,"change":0.002746874518519381},{"id":"L39","samples":8192,"converged":false,"change":0.07441965902928876},{"id":"L40","samples":256,"converged":true,"change":0.002849616617446927},{"id":"L41","samples":8192,"converged":true,"change":0},{"id":"L42","samples":256,"converged":true,"change":0.003735356339551927}]}
+
+ ✓ tests/engine/camera-motion-plan.test.ts (11 tests) 31238ms
+   ✓ C01 需求分析 (2)
+     ✓ 峰值随自适应加密收敛（finalCount > startCount，且相对变化可报告） 6692ms
+     ✓ 实际路径长度 ≥ 弧长（偏移与偏离补偿只会让路更长，不会更短） 6733ms
+   ✓ C02 速度预算必须是空间逐点的 (3)
+     ✓ 逐点积分 ≥ 全局 V_max 口径（弯上必须多花时间） 8812ms
+     ✓ 逐点积分 < 用峰值需求当唯一速度（否则就是把全局峰值当成逐点约束） 6728ms
+     ✓ V_max 越大，预算时长不增（单调性） 1982ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  08:57:39
+   Duration  37.98s (tests 83%, import 14%, environment 3%, setup 1%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c/probes/C-04.camera-motion-plan.report.json
+
+---STDERR---
+

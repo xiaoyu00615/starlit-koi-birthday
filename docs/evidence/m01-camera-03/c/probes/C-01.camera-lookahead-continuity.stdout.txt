@@ -1,0 +1,19 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-lookahead-continuity.test.ts > C01 前视目标连续性 > 42 条航段：目标方向不需要爬到 1.5 u/s 以下才跟得上
+[M01C3]{"kind":"lookahead-continuity","worstImpliedSpeed":2.591,"worstPair":"wish→eternity","worstQ":0.892,"minTrackSpeed":1.5,"legs":42}
+
+ ✓ tests/engine/camera-lookahead-continuity.test.ts (1 test) 376ms
+   ✓ C01 前视目标连续性 (1)
+     ✓ 42 条航段：目标方向不需要爬到 1.5 u/s 以下才跟得上 374ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  09:25:46
+   Duration  1.91s (environment 55%, tests 22%, setup 13%, transform 5%, import 5%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c/probes/C-01.camera-lookahead-continuity.report.json
+
+---STDERR---
+

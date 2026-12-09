@@ -1,0 +1,139 @@
+{
+  "id": "M-04",
+  "title": "ceiling 退回死代码写法",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotion.ts",
+      "from": "  return Math.min(base * TURN_DURATION_FACTOR, MAX_TURN_DURATION);",
+      "to": "  return Math.max(base * TURN_DURATION_FACTOR, Math.min(base, MAX_TURN_DURATION));"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotion.ts",
+        "ok": true,
+        "sha256": "8c1fb827485b7c9050d4c0c1595872a572a4d6eba6ef494f7ab6de825ac4ed9e"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-plan-limits.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-plan-limits.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c/probes/M-04.camera-plan-limits.report.json",
+      "exitCode": 1,
+      "passed": 5,
+      "failed": 2,
+      "baselinePassed": 7,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R-08 计划结构限制 L-01 8 秒转身上限：天花板取 min(2.5×base, 8)，长段停在 8.000s",
+        "R-08 计划结构限制 L-07 天花板的解析式：min(2.5×base, 8) 对任意基础时长都成立"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-04.camera-plan-limits.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c/probes/M-04.camera-leg-matrix.report.json",
+      "exitCode": 1,
+      "passed": 3,
+      "failed": 41,
+      "baselinePassed": 3,
+      "baselineFailed": 41,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": {
+        "#1:pass": 42,
+        "#2:pass": 42,
+        "#3:pass": 17,
+        "#4:pass": 21,
+        "#5:pass": 18,
+        "#6:pass": 42,
+        "#7:pass": 42,
+        "#8:pass": 34,
+        "#9:record": 42,
+        "#10:pass": 42,
+        "#11:record": 42,
+        "#12:pending": 42,
+        "#13:deferred": 42,
+        "#14:fail": 41,
+        "#15:pass": 42,
+        "#3:fail": 25,
+        "#5:fail": 24,
+        "#4:fail": 21,
+        "#8:fail": 8,
+        "#14:pass": 1
+      },
+      "tallyDiff": [
+        {
+          "checkId": "#5:fail",
+          "from": 23,
+          "to": 24
+        },
+        {
+          "checkId": "#5:pass",
+          "from": 19,
+          "to": 18
+        },
+        {
+          "checkId": "#8:fail",
+          "from": 9,
+          "to": 8
+        },
+        {
+          "checkId": "#8:pass",
+          "from": 33,
+          "to": 34
+        }
+      ],
+      "stdoutFile": "M-04.camera-leg-matrix.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-arrival-contract.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-arrival-contract.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c/probes/M-04.camera-arrival-contract.report.json",
+      "exitCode": 0,
+      "passed": 7,
+      "failed": 0,
+      "baselinePassed": 7,
+      "baselineFailed": 0,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-04.camera-arrival-contract.stdout.txt"
+    }
+  ],
+  "tallyChanges": [
+    {
+      "checkId": "#5:fail",
+      "from": 23,
+      "to": 24,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#5:pass",
+      "from": 19,
+      "to": 18,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#8:fail",
+      "from": 9,
+      "to": 8,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#8:pass",
+      "from": 33,
+      "to": 34,
+      "suite": "camera-leg-matrix"
+    }
+  ],
+  "bit": true
+}

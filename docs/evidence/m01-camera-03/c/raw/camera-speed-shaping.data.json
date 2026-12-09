@@ -1,0 +1,69 @@
+{
+  "M01C3A-SHAPING": [
+    {
+      "case": "T-01",
+      "pair": "encounter→eternity",
+      "gain": 1,
+      "meanWeight": 1.0647,
+      "maxDemand": 8.399,
+      "maxCurvature": 2.914,
+      "minRadius": 0.3432
+    },
+    {
+      "case": "T-02",
+      "pair": "encounter→eternity",
+      "frames": 345,
+      "shapedFlag": true,
+      "worstEasedDeviation": 0.058713
+    },
+    {
+      "case": "T-03",
+      "legs": 42,
+      "applied": 42,
+      "improved": 27,
+      "degraded": 8,
+      "unchanged": 7,
+      "peakUp": 34,
+      "durationChanged": 1,
+      "worstDegraded": [
+        "departure→eternity:6.02→6.51",
+        "encounter→eternity:2.88→6.38",
+        "eternity→fortune:6.69→6.79",
+        "wish→eternity:3.42→8.99",
+        "wish→fortune:3.00→6.26"
+      ],
+      "bestImproved": [
+        "departure→wish:77.84→48.97",
+        "departure→fortune:128.39→116.76",
+        "departure→courage:137.58→129.47",
+        "departure→guardian:142.31→134.66",
+        "encounter→wish:79.76→46.19"
+      ]
+    },
+    {
+      "case": "T-03c",
+      "pair": "guardian→wish",
+      "flatDuration": 8,
+      "shapedDuration": 8,
+      "flatCruiseLook": 107.42,
+      "shapedCruiseLook": 88.69,
+      "sameFingerprint": false
+    },
+    {
+      "case": "T-03b",
+      "pair": "encounter→eternity",
+      "flatPeak": 30.36,
+      "shapedPeak": 22.23,
+      "peakRatio": 0.7322,
+      "relativeBudgetHolds": true,
+      "note": "采样峰（peakSpeedOf/96）与逐帧峰的比较口径不同，F02 待 GREEN"
+    },
+    {
+      "case": "T-05",
+      "pair": "encounter→eternity",
+      "defaultShaping": 0,
+      "signature": "ebb5fc55",
+      "frames": 345
+    }
+  ]
+}

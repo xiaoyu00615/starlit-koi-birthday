@@ -1,0 +1,44 @@
+{
+  "id": "C-06",
+  "title": "【C04 必测】恢复预算外强制补转（抵达融合在 raw=1 才结束）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraOrientation.ts",
+      "from": "    const outroEnd = Math.min(1, Math.max(input.outroStart + 1e-6, input.outroEnd ?? 1));",
+      "to": "    const outroEnd = 1;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraOrientation.ts",
+        "ok": true,
+        "sha256": "5f645caddf1b69b97cf4e06f35272ad5b24270aac7c5daf8dd4a7fa4aa9cba24"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-arrival-settle.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-arrival-settle.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c/probes/C-06.camera-arrival-settle.report.json",
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 2,
+      "baselinePassed": 4,
+      "baselineFailed": 0,
+      "newFailures": [
+        "C04 抵达收尾 末帧残差 ≤ 1e-6 rad，且末帧整步转角不超过一帧的限速步长",
+        "C04 抵达收尾 收尾段的目标方向 = 终点构图方向（前视与构图同源）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "C-06.camera-arrival-settle.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

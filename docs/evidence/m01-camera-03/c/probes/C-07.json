@@ -1,0 +1,26 @@
+{
+  "id": "C-07",
+  "title": "【C04 必测】浏览器位姿分析器过滤抵达帧",
+  "status": "SURVIVED",
+  "noBiteReason": "当前没有自动化用例覆盖浏览器脚本 ⇒ 预期 SURVIVED（如实记为缺口，不伪造）",
+  "patches": [
+    {
+      "file": "scripts/m01c3-browser-poses.mjs",
+      "from": "  const moving = samples.filter((sample) => sample.traveling && sample.motionDelta > 0);",
+      "to": "  const moving = samples.filter((sample) => sample.traveling && sample.motionDelta > 0 && sample.index < samples.length - 1);"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "scripts/m01c3-browser-poses.mjs",
+        "ok": true,
+        "sha256": "bfe0350f4697664be3e9e392725fa60a6cb53eccd4edd4c507f073f85c7b2903"
+      }
+    ]
+  },
+  "suiteResults": [],
+  "tallyChanges": [],
+  "bit": false
+}

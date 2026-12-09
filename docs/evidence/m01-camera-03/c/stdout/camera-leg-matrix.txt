@@ -1,0 +1,929 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L01 departure→encounter
+[M01C3]{"id":"L01","pair":"departure→encounter","backward":false,"arcLength":14.1698,"baseDuration":1.5,"duration":2.9333,"capped":false,"introEnd":0.16304,"outroStart":0.77096,"cruiseWindow":{"rawFrom":0.16538,"rawTo":0.76985,"uFrom":0.00172,"uTo":0.09051,"frames":107},"minRadius":16.8925,"corner":"gentle","maxAngularSpeedDeg":81.7039,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.7807,"railPeakSpeed":14.452,"cameraPeakSpeed":35.994,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":4.4204607463843235,"threshold":"≤ 30°","outcome":"pass","detail":"4.42°"},{"id":"#4","label":"巡航前视误差均值","value":2.085036582732247,"threshold":"≤ 15°","outcome":"pass","detail":"2.09°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":81.70392461425226,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"81.7039°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.780733247433108,"threshold":"≤ 30°","outcome":"pass","detail":"0.78°"},{"id":"#9","label":"出发超额（诊断）","value":-1.5256748361249182,"threshold":"仅记录","outcome":"record","detail":"残余 0.78° − 巡航中位数 2.31°"},{"id":"#10","label":"伴轨偏移模长","value":7.520241063753461,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.520 u"},{"id":"#11","label":"轨道参考速度","value":14.45151883991738,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"14.45 u/s，arc/dur=4.83"},{"id":"#12","label":"镜头绝对速度","value":35.99374877482578,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"35.99 u/s = 轨道参考速的 2.49×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.2418333347031742,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"356.8 / 470.6 / 578.2 / 600.5"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.98e-1 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L02 departure→eternity
+[M01C3]{"id":"L02","pair":"departure→eternity","backward":false,"arcLength":66.6429,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.05956,"outroStart":0.78202,"cruiseWindow":{"rawFrom":0.06042,"rawTo":0.78125,"uFrom":0.00039,"uTo":0.42877,"frames":347},"minRadius":0.3953,"corner":"sharp","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.6963,"railPeakSpeed":24.887,"cameraPeakSpeed":28.201,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":6.02295194251261,"threshold":"≤ 30°","outcome":"pass","detail":"6.02°"},{"id":"#4","label":"巡航前视误差均值","value":1.695556229734026,"threshold":"≤ 15°","outcome":"pass","detail":"1.70°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":95.11174763201451,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.6963379042381467,"threshold":"≤ 30°","outcome":"pass","detail":"0.70°"},{"id":"#9","label":"出发超额（诊断）","value":-0.45830088273997627,"threshold":"仅记录","outcome":"record","detail":"残余 0.70° − 巡航中位数 1.15°"},{"id":"#10","label":"伴轨偏移模长","value":9.780110862786538,"threshold":"≤ 34.856 u","outcome":"pass","detail":"9.780 u"},{"id":"#11","label":"轨道参考速度","value":24.88710968894825,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"24.89 u/s，arc/dur=8.33"},{"id":"#12","label":"镜头绝对速度","value":28.20128991918976,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"28.20 u/s = 轨道参考速的 1.13×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.8552541483801505,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"52.4 / 362.3 / 739.2 / 1082.2"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 2.03e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L03 departure→wish
+[M01C3]{"id":"L03","pair":"departure→wish","backward":false,"arcLength":80.9678,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.05956,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.06042,"rawTo":0.61875,"uFrom":0.00048,"uTo":0.42318,"frames":269},"minRadius":6.2316,"corner":"gentle","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.7024,"railPeakSpeed":30.237,"cameraPeakSpeed":30.075,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":77.84273545252677,"threshold":"≤ 30°","outcome":"fail","detail":"77.84°"},{"id":"#4","label":"巡航前视误差均值","value":5.8410626961402725,"threshold":"≤ 15°","outcome":"pass","detail":"5.84°"},{"id":"#5","label":"巡航超 40° 持续","value":0.19999999999999998,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.20 s"},{"id":"#6","label":"非末帧角速度","value":95.11174488240425,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.7024103274295408,"threshold":"≤ 30°","outcome":"pass","detail":"0.70°"},{"id":"#9","label":"出发超额（诊断）","value":-0.6463568555076395,"threshold":"仅记录","outcome":"record","detail":"残余 0.70° − 巡航中位数 1.35°"},{"id":"#10","label":"伴轨偏移模长","value":10.438302332621982,"threshold":"≤ 34.856 u","outcome":"pass","detail":"10.438 u"},{"id":"#11","label":"轨道参考速度","value":30.236583087826492,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"30.24 u/s，arc/dur=10.12"},{"id":"#12","label":"镜头绝对速度","value":30.07520129920268,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"30.08 u/s = 轨道参考速的 0.99×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.7140607728591274,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"70.4 / 185.6 / 649.1 / 1736.6"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.27e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L04 departure→fortune
+[M01C3]{"id":"L04","pair":"departure→fortune","backward":false,"arcLength":114.6488,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.05956,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.06042,"rawTo":0.61875,"uFrom":0.00068,"uTo":0.59922,"frames":269},"minRadius":0.4004,"corner":"sharp","maxAngularSpeedDeg":95.1118,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.7164,"railPeakSpeed":42.814,"cameraPeakSpeed":53.579,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":128.39147838825602,"threshold":"≤ 30°","outcome":"fail","detail":"128.39°"},{"id":"#4","label":"巡航前视误差均值","value":26.921392249026724,"threshold":"≤ 15°","outcome":"fail","detail":"26.92°"},{"id":"#5","label":"巡航超 40° 持续","value":0.9500000000000013,"threshold":"≤ 0.2 s","outcome":"fail","detail":"0.95 s"},{"id":"#6","label":"非末帧角速度","value":95.1117522358512,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1118°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.7163795270693722,"threshold":"≤ 30°","outcome":"pass","detail":"0.72°"},{"id":"#9","label":"出发超额（诊断）","value":-1.650730826553579,"threshold":"仅记录","outcome":"record","detail":"残余 0.72° − 巡航中位数 2.37°"},{"id":"#10","label":"伴轨偏移模长","value":12.102356299184912,"threshold":"≤ 34.856 u","outcome":"pass","detail":"12.102 u"},{"id":"#11","label":"轨道参考速度","value":42.81440078827958,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"42.81 u/s，arc/dur=14.33"},{"id":"#12","label":"镜头绝对速度","value":53.579167496831246,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"53.58 u/s = 轨道参考速的 1.25×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.7746685976815698,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"167.1 / 348.8 / 502.0 / 2227.8"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.73e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L05 departure→courage
+[M01C3]{"id":"L05","pair":"departure→courage","backward":false,"arcLength":131.405,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.05956,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.06042,"rawTo":0.61875,"uFrom":0.00078,"uTo":0.68679,"frames":269},"minRadius":1.714,"corner":"sharp","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.7232,"railPeakSpeed":49.072,"cameraPeakSpeed":69.165,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":137.57762294901391,"threshold":"≤ 30°","outcome":"fail","detail":"137.58°"},{"id":"#4","label":"巡航前视误差均值","value":32.16419089186728,"threshold":"≤ 15°","outcome":"fail","detail":"32.16°"},{"id":"#5","label":"巡航超 40° 持续","value":1.1333333333333342,"threshold":"≤ 0.2 s","outcome":"fail","detail":"1.13 s"},{"id":"#6","label":"非末帧角速度","value":95.1117243956312,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.7231669780113686,"threshold":"≤ 30°","outcome":"pass","detail":"0.72°"},{"id":"#9","label":"出发超额（诊断）","value":-2.267585869058565,"threshold":"仅记录","outcome":"record","detail":"残余 0.72° − 巡航中位数 2.99°"},{"id":"#10","label":"伴轨偏移模长","value":12.942137805603435,"threshold":"≤ 34.856 u","outcome":"pass","detail":"12.942 u"},{"id":"#11","label":"轨道参考速度","value":49.071843991245814,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"49.07 u/s，arc/dur=16.43"},{"id":"#12","label":"镜头绝对速度","value":69.16500543048409,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"69.17 u/s = 轨道参考速的 1.41×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.4648608652468361,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"295.2 / 385.7 / 720.7 / 1227.6"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.74e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L06 departure→guardian
+[M01C3]{"id":"L06","pair":"departure→guardian","backward":false,"arcLength":148.9208,"baseDuration":3.5457,"duration":8,"capped":true,"introEnd":0.05956,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.06042,"rawTo":0.61875,"uFrom":0.00088,"uTo":0.77834,"frames":269},"minRadius":16.8925,"corner":"gentle","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.7301,"railPeakSpeed":55.613,"cameraPeakSpeed":72.045,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":142.31062646584948,"threshold":"≤ 30°","outcome":"fail","detail":"142.31°"},{"id":"#4","label":"巡航前视误差均值","value":36.0658844853378,"threshold":"≤ 15°","outcome":"fail","detail":"36.07°"},{"id":"#5","label":"巡航超 40° 持续","value":1.2833333333333337,"threshold":"≤ 0.2 s","outcome":"fail","detail":"1.28 s"},{"id":"#6","label":"非末帧角速度","value":95.11173776193529,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.7301457922063286,"threshold":"≤ 30°","outcome":"pass","detail":"0.73°"},{"id":"#9","label":"出发超额（诊断）","value":-3.0632823047828293,"threshold":"仅记录","outcome":"record","detail":"残余 0.73° − 巡航中位数 3.79°"},{"id":"#10","label":"伴轨偏移模长","value":13.799849140591634,"threshold":"≤ 34.856 u","outcome":"pass","detail":"13.800 u"},{"id":"#11","label":"轨道参考速度","value":55.61291648620225,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"55.61 u/s，arc/dur=18.62"},{"id":"#12","label":"镜头绝对速度","value":72.04511488044903,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"72.05 u/s = 轨道参考速的 1.30×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.7250074813523941,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"475.1 / 498.3 / 629.3 / 2288.3"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.73e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L07 encounter→departure（反向）
+[M01C3]{"id":"L07","pair":"encounter→departure","backward":true,"arcLength":14.1698,"baseDuration":1.5,"duration":3.75,"capped":true,"introEnd":0.6,"outroStart":0.66729,"cruiseWindow":{"rawFrom":0.60444,"rawTo":0.66667,"uFrom":0.0141,"uTo":0.02356,"frames":15},"minRadius":16.8925,"corner":"gentle","maxAngularSpeedDeg":95.1115,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.6316,"railPeakSpeed":11.286,"cameraPeakSpeed":17.518,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":0.896657941718236,"threshold":"≤ 30°","outcome":"pass","detail":"0.90°"},{"id":"#4","label":"巡航前视误差均值","value":0.8105409451452287,"threshold":"≤ 15°","outcome":"pass","detail":"0.81°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":95.11153954161927,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1115°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.6315720170851429,"threshold":"≤ 30°","outcome":"pass","detail":"0.63°"},{"id":"#9","label":"出发超额（诊断）","value":-0.19758178788853664,"threshold":"仅记录","outcome":"record","detail":"残余 0.63° − 巡航中位数 0.83°"},{"id":"#10","label":"伴轨偏移模长","value":7.381902541412677,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.382 u"},{"id":"#11","label":"轨道参考速度","value":11.285552024962753,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"11.29 u/s，arc/dur=3.78"},{"id":"#12","label":"镜头绝对速度","value":17.5178479544021,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"17.52 u/s = 轨道参考速的 1.55×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.15103887523845513,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"188.9 / 222.5 / 225.1 / 232.4"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 1.78e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L08 encounter→eternity
+[M01C3]{"id":"L08","pair":"encounter→eternity","backward":false,"arcLength":52.4731,"baseDuration":3.4,"duration":5.7333,"capped":false,"introEnd":0.06986,"outroStart":0.69358,"cruiseWindow":{"rawFrom":0.07278,"rawTo":0.69282,"uFrom":0.09569,"uTo":0.40665,"frames":214},"minRadius":0.3953,"corner":"sharp","maxAngularSpeedDeg":95.1118,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.2791,"railPeakSpeed":27.393,"cameraPeakSpeed":30.36,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":2.878758995536836,"threshold":"≤ 30°","outcome":"pass","detail":"2.88°"},{"id":"#4","label":"巡航前视误差均值","value":0.8927638434239918,"threshold":"≤ 15°","outcome":"pass","detail":"0.89°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":95.1117504770896,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1118°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.27909798974609873,"threshold":"≤ 30°","outcome":"pass","detail":"0.28°"},{"id":"#9","label":"出发超额（诊断）","value":-0.37042470698889013,"threshold":"仅记录","outcome":"record","detail":"残余 0.28° − 巡航中位数 0.65°"},{"id":"#10","label":"伴轨偏移模长","value":9.22845029575688,"threshold":"≤ 34.856 u","outcome":"pass","detail":"9.228 u"},{"id":"#11","label":"轨道参考速度","value":27.39340258541307,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"27.39 u/s，arc/dur=9.15"},{"id":"#12","label":"镜头绝对速度","value":30.359730882065232,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"30.36 u/s = 轨道参考速的 1.11×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.23887537146005974,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"162.2 / 192.6 / 215.2 / 282.7"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 3.39e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L09 encounter→wish
+[M01C3]{"id":"L09","pair":"encounter→wish","backward":false,"arcLength":66.798,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.05,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.05208,"rawTo":0.61875,"uFrom":0.0954,"uTo":0.44427,"frames":273},"minRadius":6.2316,"corner":"gentle","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.2923,"railPeakSpeed":24.945,"cameraPeakSpeed":25.567,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":79.76172166377773,"threshold":"≤ 30°","outcome":"fail","detail":"79.76°"},{"id":"#4","label":"巡航前视误差均值","value":7.903189105083612,"threshold":"≤ 15°","outcome":"pass","detail":"7.90°"},{"id":"#5","label":"巡航超 40° 持续","value":0.39999999999999997,"threshold":"≤ 0.2 s","outcome":"fail","detail":"0.40 s"},{"id":"#6","label":"非末帧角速度","value":95.1117175917953,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.2922632340498391,"threshold":"≤ 30°","outcome":"pass","detail":"0.29°"},{"id":"#9","label":"出发超额（诊断）","value":-0.3379612376166422,"threshold":"仅记录","outcome":"record","detail":"残余 0.29° − 巡航中位数 0.63°"},{"id":"#10","label":"伴轨偏移模长","value":9.864865840927143,"threshold":"≤ 34.856 u","outcome":"pass","detail":"9.865 u"},{"id":"#11","label":"轨道参考速度","value":24.94500878955397,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"24.95 u/s，arc/dur=8.35"},{"id":"#12","label":"镜头绝对速度","value":25.567314669694515,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"25.57 u/s = 轨道参考速的 1.02×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.6694113291759762,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"99.3 / 124.8 / 377.5 / 1101.8"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.14e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L10 encounter→fortune
+[M01C3]{"id":"L10","pair":"encounter→fortune","backward":false,"arcLength":100.479,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.05,"outroStart":0.6253,"cruiseWindow":{"rawFrom":0.05208,"rawTo":0.625,"uFrom":0.09553,"uTo":0.62754,"frames":276},"minRadius":0.4004,"corner":"sharp","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.2848,"railPeakSpeed":37.523,"cameraPeakSpeed":51.82,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":121.99297456785476,"threshold":"≤ 30°","outcome":"fail","detail":"121.99°"},{"id":"#4","label":"巡航前视误差均值","value":28.62400458758189,"threshold":"≤ 15°","outcome":"fail","detail":"28.62°"},{"id":"#5","label":"巡航超 40° 持续","value":1.2000000000000006,"threshold":"≤ 0.2 s","outcome":"fail","detail":"1.20 s"},{"id":"#6","label":"非末帧角速度","value":95.11173101786251,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.284759923380372,"threshold":"≤ 30°","outcome":"pass","detail":"0.28°"},{"id":"#9","label":"出发超额（诊断）","value":-0.6942156786797771,"threshold":"仅记录","outcome":"record","detail":"残余 0.28° − 巡航中位数 0.98°"},{"id":"#10","label":"伴轨偏移模长","value":11.357762255948536,"threshold":"≤ 34.856 u","outcome":"pass","detail":"11.358 u"},{"id":"#11","label":"轨道参考速度","value":37.52282649000705,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"37.52 u/s，arc/dur=12.56"},{"id":"#12","label":"镜头绝对速度","value":51.81988171434124,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"51.82 u/s = 轨道参考速的 1.38×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.5184400275714053,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"164.8 / 263.6 / 522.8 / 1085.7"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.73e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L11 encounter→courage
+[M01C3]{"id":"L11","pair":"encounter→courage","backward":false,"arcLength":117.2352,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.05,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.05208,"rawTo":0.61875,"uFrom":0.09559,"uTo":0.70788,"frames":273},"minRadius":1.714,"corner":"sharp","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.282,"railPeakSpeed":43.78,"cameraPeakSpeed":57.788,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":129.38981043335056,"threshold":"≤ 30°","outcome":"fail","detail":"129.39°"},{"id":"#4","label":"巡航前视误差均值","value":32.60342284640934,"threshold":"≤ 15°","outcome":"fail","detail":"32.60°"},{"id":"#5","label":"巡航超 40° 持续","value":1.3333333333333335,"threshold":"≤ 0.2 s","outcome":"fail","detail":"1.33 s"},{"id":"#6","label":"非末帧角速度","value":95.11168896665546,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.28195640740486005,"threshold":"≤ 30°","outcome":"pass","detail":"0.28°"},{"id":"#9","label":"出发超额（诊断）","value":-0.7722666844880274,"threshold":"仅记录","outcome":"record","detail":"残余 0.28° − 巡航中位数 1.05°"},{"id":"#10","label":"伴轨偏移模长","value":12.098664070693516,"threshold":"≤ 34.856 u","outcome":"pass","detail":"12.099 u"},{"id":"#11","label":"轨道参考速度","value":43.7802696929733,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"43.78 u/s，arc/dur=14.65"},{"id":"#12","label":"镜头绝对速度","value":57.78839152411451,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"57.79 u/s = 轨道参考速的 1.32×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.7653019702018758,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"276.9 / 290.7 / 435.2 / 1854.2"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.73e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L12 encounter→guardian
+[M01C3]{"id":"L12","pair":"encounter→guardian","backward":false,"arcLength":134.7509,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.05,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.05208,"rawTo":0.61875,"uFrom":0.09566,"uTo":0.79943,"frames":273},"minRadius":7.3497,"corner":"gentle","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.2798,"railPeakSpeed":50.321,"cameraPeakSpeed":67.688,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":132.93260134084113,"threshold":"≤ 30°","outcome":"fail","detail":"132.93°"},{"id":"#4","label":"巡航前视误差均值","value":37.71573657864501,"threshold":"≤ 15°","outcome":"fail","detail":"37.72°"},{"id":"#5","label":"巡航超 40° 持续","value":1.4999999999999996,"threshold":"≤ 0.2 s","outcome":"fail","detail":"1.50 s"},{"id":"#6","label":"非末帧角速度","value":95.11168130760537,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.2798403770408199,"threshold":"≤ 30°","outcome":"pass","detail":"0.28°"},{"id":"#9","label":"出发超额（诊断）","value":-0.8401412443439357,"threshold":"仅记录","outcome":"record","detail":"残余 0.28° − 巡航中位数 1.12°"},{"id":"#10","label":"伴轨偏移模长","value":12.872987182436699,"threshold":"≤ 34.856 u","outcome":"pass","detail":"12.873 u"},{"id":"#11","label":"轨道参考速度","value":50.32134218792974,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"50.32 u/s，arc/dur=16.84"},{"id":"#12","label":"镜头绝对速度","value":67.68773890866555,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"67.69 u/s = 轨道参考速的 1.35×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.6993863823924812,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"446.4 / 485.4 / 516.8 / 1719.0"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.73e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L13 eternity→departure（反向）
+[M01C3]{"id":"L13","pair":"eternity→departure","backward":true,"arcLength":66.6429,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.27869,"outroStart":0.76782,"cruiseWindow":{"rawFrom":0.27917,"rawTo":0.76667,"uFrom":0.02274,"uTo":0.40856,"frames":235},"minRadius":0.3953,"corner":"sharp","maxAngularSpeedDeg":78.1119,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.4644,"railPeakSpeed":24.887,"cameraPeakSpeed":25.256,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":8.340569062622787,"threshold":"≤ 30°","outcome":"pass","detail":"8.34°"},{"id":"#4","label":"巡航前视误差均值","value":1.938166666565199,"threshold":"≤ 15°","outcome":"pass","detail":"1.94°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":78.1118539801742,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"78.1119°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.4643823177082611,"threshold":"≤ 30°","outcome":"pass","detail":"0.46°"},{"id":"#9","label":"出发超额（诊断）","value":-0.12868676600965978,"threshold":"仅记录","outcome":"record","detail":"残余 0.46° − 巡航中位数 0.59°"},{"id":"#10","label":"伴轨偏移模长","value":7.381902541412677,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.382 u"},{"id":"#11","label":"轨道参考速度","value":24.88710968894825,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"24.89 u/s，arc/dur=8.33"},{"id":"#12","label":"镜头绝对速度","value":25.255894873893077,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"25.26 u/s = 轨道参考速的 1.01×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.8070700363304875,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"62.8 / 325.5 / 702.4 / 1045.4"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 2.77e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L14 eternity→encounter（反向）
+[M01C3]{"id":"L14","pair":"eternity→encounter","backward":true,"arcLength":52.4731,"baseDuration":3.4,"duration":7.4833,"capped":false,"introEnd":0.29811,"outroStart":0.77058,"cruiseWindow":{"rawFrom":0.29863,"rawTo":0.76886,"uFrom":0.11256,"uTo":0.40997,"frames":212},"minRadius":0.3953,"corner":"sharp","maxAngularSpeedDeg":78.145,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.4688,"railPeakSpeed":20.999,"cameraPeakSpeed":21.131,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":2.048516772520203,"threshold":"≤ 30°","outcome":"pass","detail":"2.05°"},{"id":"#4","label":"巡航前视误差均值","value":0.7675815747141601,"threshold":"≤ 15°","outcome":"pass","detail":"0.77°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":78.14503955924803,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"78.1450°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.46881564101893125,"threshold":"≤ 30°","outcome":"pass","detail":"0.47°"},{"id":"#9","label":"出发超额（诊断）","value":-0.29573256044113283,"threshold":"仅记录","outcome":"record","detail":"残余 0.47° − 巡航中位数 0.76°"},{"id":"#10","label":"伴轨偏移模长","value":7.290496480228938,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.290 u"},{"id":"#11","label":"轨道参考速度","value":20.998620002712368,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"21.00 u/s，arc/dur=7.01"},{"id":"#12","label":"镜头绝对速度","value":21.131369403781378,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"21.13 u/s = 轨道参考速的 1.01×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.20836664013597422,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"64.9 / 71.9 / 78.6 / 99.3"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 2.22e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L15 eternity→wish
+[M01C3]{"id":"L15","pair":"eternity→wish","backward":false,"arcLength":14.3249,"baseDuration":1.5,"duration":3.75,"capped":true,"introEnd":0.36583,"outroStart":0.53068,"cruiseWindow":{"rawFrom":0.36889,"rawTo":0.52889,"uFrom":0.46682,"uTo":0.50347,"frames":37},"minRadius":0.3953,"corner":"sharp","maxAngularSpeedDeg":93.4133,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":1.5553,"railPeakSpeed":11.409,"cameraPeakSpeed":29.321,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":2.99470601421858,"threshold":"≤ 30°","outcome":"pass","detail":"2.99°"},{"id":"#4","label":"巡航前视误差均值","value":1.9785912301833828,"threshold":"≤ 15°","outcome":"pass","detail":"1.98°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":93.41330608448581,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"93.4133°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":1.5553026542606307,"threshold":"≤ 30°","outcome":"pass","detail":"1.56°"},{"id":"#9","label":"出发超额（诊断）","value":-0.6848604213677936,"threshold":"仅记录","outcome":"record","detail":"残余 1.56° − 巡航中位数 2.24°"},{"id":"#10","label":"伴轨偏移模长","value":7.066569368471406,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.067 u"},{"id":"#11","label":"轨道参考速度","value":11.409035751213693,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"11.41 u/s，arc/dur=3.82"},{"id":"#12","label":"镜头绝对速度","value":29.320741759654442,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"29.32 u/s = 轨道参考速的 2.57×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.16552265452139148,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"268.6 / 321.9 / 335.6 / 355.2"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 3.07e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L16 eternity→fortune
+[M01C3]{"id":"L16","pair":"eternity→fortune","backward":false,"arcLength":48.0059,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.17148,"outroStart":0.66132,"cruiseWindow":{"rawFrom":0.17292,"rawTo":0.66042,"uFrom":0.45417,"uTo":0.71937,"frames":235},"minRadius":0.3953,"corner":"sharp","maxAngularSpeedDeg":92.8392,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":1.2184,"railPeakSpeed":17.927,"cameraPeakSpeed":25.973,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":6.685075309353939,"threshold":"≤ 30°","outcome":"pass","detail":"6.69°"},{"id":"#4","label":"巡航前视误差均值","value":2.7005418715965956,"threshold":"≤ 15°","outcome":"pass","detail":"2.70°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":92.8391943746028,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"92.8392°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":1.218365021821318,"threshold":"≤ 30°","outcome":"pass","detail":"1.22°"},{"id":"#9","label":"出发超额（诊断）","value":-0.8656798054155157,"threshold":"仅记录","outcome":"record","detail":"残余 1.22° − 巡航中位数 2.08°"},{"id":"#10","label":"伴轨偏移模长","value":7.8146066877659175,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.815 u"},{"id":"#11","label":"轨道参考速度","value":17.927291099331327,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"17.93 u/s，arc/dur=6.00"},{"id":"#12","label":"镜头绝对速度","value":25.973115218364075,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"25.97 u/s = 轨道参考速的 1.45×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.6315578606428368,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"50.4 / 50.8 / 51.1 / 138.7"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 4.16e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L17 eternity→courage
+[M01C3]{"id":"L17","pair":"eternity→courage","backward":false,"arcLength":64.7621,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.17148,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.17292,"rawTo":0.61875,"uFrom":0.4565,"uTo":0.78599,"frames":215},"minRadius":0.3953,"corner":"sharp","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":1.3887,"railPeakSpeed":24.185,"cameraPeakSpeed":29.514,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":71.95796757995633,"threshold":"≤ 30°","outcome":"fail","detail":"71.96°"},{"id":"#4","label":"巡航前视误差均值","value":15.216843223654417,"threshold":"≤ 15°","outcome":"fail","detail":"15.22°"},{"id":"#5","label":"巡航超 40° 持续","value":0.6000000000000002,"threshold":"≤ 0.2 s","outcome":"fail","detail":"0.60 s"},{"id":"#6","label":"非末帧角速度","value":95.11170262691938,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":1.3887101051543163,"threshold":"≤ 30°","outcome":"pass","detail":"1.39°"},{"id":"#9","label":"出发超额（诊断）","value":-3.4461971158052105,"threshold":"仅记录","outcome":"record","detail":"残余 1.39° − 巡航中位数 4.83°"},{"id":"#10","label":"伴轨偏移模长","value":7.801893093131122,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.802 u"},{"id":"#11","label":"轨道参考速度","value":24.18473430229756,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"24.18 u/s，arc/dur=8.10"},{"id":"#12","label":"镜头绝对速度","value":29.51359667883338,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"29.51 u/s = 轨道参考速的 1.22×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.809829598961225,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"35.6 / 49.6 / 124.5 / 654.7"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.94e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L18 eternity→guardian
+[M01C3]{"id":"L18","pair":"eternity→guardian","backward":false,"arcLength":82.2778,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.17148,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.17292,"rawTo":0.61875,"uFrom":0.45893,"uTo":0.87753,"frames":215},"minRadius":0.3953,"corner":"sharp","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":1.5508,"railPeakSpeed":30.726,"cameraPeakSpeed":38.954,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":115.45964430666298,"threshold":"≤ 30°","outcome":"fail","detail":"115.46°"},{"id":"#4","label":"巡航前视误差均值","value":32.08084983686,"threshold":"≤ 15°","outcome":"fail","detail":"32.08°"},{"id":"#5","label":"巡航超 40° 持续","value":1.016666666666668,"threshold":"≤ 0.2 s","outcome":"fail","detail":"1.02 s"},{"id":"#6","label":"非末帧角速度","value":95.11174911381757,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":1.5507608212247979,"threshold":"≤ 30°","outcome":"pass","detail":"1.55°"},{"id":"#9","label":"出发超额（诊断）","value":-4.637482837132274,"threshold":"仅记录","outcome":"record","detail":"残余 1.55° − 巡航中位数 6.19°"},{"id":"#10","label":"伴轨偏移模长","value":8.093401473252747,"threshold":"≤ 34.856 u","outcome":"pass","detail":"8.093 u"},{"id":"#11","label":"轨道参考速度","value":30.725806797254002,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"30.73 u/s，arc/dur=10.28"},{"id":"#12","label":"镜头绝对速度","value":38.954128217279475,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"38.95 u/s = 轨道参考速的 1.27×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.6337039858909622,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"74.7 / 137.7 / 167.1 / 456.2"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 6.31e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L19 wish→departure（反向）
+[M01C3]{"id":"L19","pair":"wish→departure","backward":true,"arcLength":80.9678,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.35553,"outroStart":0.82814,"cruiseWindow":{"rawFrom":0.35625,"rawTo":0.82708,"uFrom":0.01124,"uTo":0.44537,"frames":227},"minRadius":6.2316,"corner":"gentle","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":74.6337,"railPeakSpeed":30.237,"cameraPeakSpeed":30.434,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":74.63373100314513,"threshold":"≤ 30°","outcome":"fail","detail":"74.63°"},{"id":"#4","label":"巡航前视误差均值","value":10.810952968285767,"threshold":"≤ 15°","outcome":"pass","detail":"10.81°"},{"id":"#5","label":"巡航超 40° 持续","value":0.41666666666666663,"threshold":"≤ 0.2 s","outcome":"fail","detail":"0.42 s"},{"id":"#6","label":"非末帧角速度","value":95.1117499480043,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":74.63373100314513,"threshold":"≤ 30°","outcome":"fail","detail":"74.63°"},{"id":"#9","label":"出发超额（诊断）","value":72.48813916879001,"threshold":"仅记录","outcome":"record","detail":"残余 74.63° − 巡航中位数 2.15°"},{"id":"#10","label":"伴轨偏移模长","value":7.773291188550643,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.773 u"},{"id":"#11","label":"轨道参考速度","value":30.236583087826492,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"30.24 u/s，arc/dur=10.12"},{"id":"#12","label":"镜头绝对速度","value":30.434155437775132,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"30.43 u/s = 轨道参考速的 1.01×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.7436096392872447,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"60.6 / 160.7 / 626.7 / 1777.0"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 1.50e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L20 wish→encounter（反向）
+[M01C3]{"id":"L20","pair":"wish→encounter","backward":true,"arcLength":66.798,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.35553,"outroStart":0.86822,"cruiseWindow":{"rawFrom":0.35625,"rawTo":0.86667,"uFrom":0.0994,"uTo":0.46258,"frames":246},"minRadius":6.2316,"corner":"gentle","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":72.6831,"railPeakSpeed":24.945,"cameraPeakSpeed":24.978,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":73.36622965533425,"threshold":"≤ 30°","outcome":"fail","detail":"73.37°"},{"id":"#4","label":"巡航前视误差均值","value":11.769384445309484,"threshold":"≤ 15°","outcome":"pass","detail":"11.77°"},{"id":"#5","label":"巡航超 40° 持续","value":0.5833333333333335,"threshold":"≤ 0.2 s","outcome":"fail","detail":"0.58 s"},{"id":"#6","label":"非末帧角速度","value":95.11169670566382,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":72.6831442603646,"threshold":"≤ 30°","outcome":"fail","detail":"72.68°"},{"id":"#9","label":"出发超额（诊断）","value":71.5543857758383,"threshold":"仅记录","outcome":"record","detail":"残余 72.68° − 巡航中位数 1.13°"},{"id":"#10","label":"伴轨偏移模长","value":7.794805187544186,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.795 u"},{"id":"#11","label":"轨道参考速度","value":24.94500878955397,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"24.95 u/s，arc/dur=8.35"},{"id":"#12","label":"镜头绝对速度","value":24.978257404886374,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"24.98 u/s = 轨道参考速的 1.00×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.7358837901887516,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"57.0 / 109.3 / 413.9 / 1138.7"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 6.40e-1 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L21 wish→eternity（反向）
+[M01C3]{"id":"L21","pair":"wish→eternity","backward":true,"arcLength":14.3249,"baseDuration":1.5,"duration":3.75,"capped":true,"introEnd":0.6,"outroStart":0.62259,"cruiseWindow":{"rawFrom":0.60444,"rawTo":0.62222,"uFrom":0.46825,"uTo":0.47132,"frames":5},"minRadius":0.3953,"corner":"sharp","maxAngularSpeedDeg":95.1118,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":3.203,"railPeakSpeed":11.409,"cameraPeakSpeed":24.465,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":3.424530348433239,"threshold":"≤ 30°","outcome":"pass","detail":"3.42°"},{"id":"#4","label":"巡航前视误差均值","value":3.3297990386229914,"threshold":"≤ 15°","outcome":"pass","detail":"3.33°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":95.11175233302674,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1118°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":3.2029706353397587,"threshold":"≤ 30°","outcome":"pass","detail":"3.20°"},{"id":"#9","label":"出发超额（诊断）","value":-0.12418898414115764,"threshold":"仅记录","outcome":"record","detail":"残余 3.20° − 巡航中位数 3.33°"},{"id":"#10","label":"伴轨偏移模长","value":7.798275424305214,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.798 u"},{"id":"#11","label":"轨道参考速度","value":11.409035751213693,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"11.41 u/s，arc/dur=3.82"},{"id":"#12","label":"镜头绝对速度","value":24.46545894539197,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"24.47 u/s = 轨道参考速的 2.14×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.1462253094226798,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"215.7 / 252.6 / 259.8 / 260.1"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 2.23e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L22 wish→fortune
+[M01C3]{"id":"L22","pair":"wish→fortune","backward":false,"arcLength":33.681,"baseDuration":2.9288,"duration":7.3333,"capped":true,"introEnd":0.05463,"outroStart":0.75159,"cruiseWindow":{"rawFrom":0.05691,"rawTo":0.75117,"uFrom":0.54386,"uTo":0.75593,"frames":306},"minRadius":0.4004,"corner":"sharp","maxAngularSpeedDeg":95.1114,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.3688,"railPeakSpeed":13.765,"cameraPeakSpeed":20.272,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":3.000773616436525,"threshold":"≤ 30°","outcome":"pass","detail":"3.00°"},{"id":"#4","label":"巡航前视误差均值","value":1.057209181428314,"threshold":"≤ 15°","outcome":"pass","detail":"1.06°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":95.11136892592512,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1114°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.368827205036352,"threshold":"≤ 30°","outcome":"pass","detail":"0.37°"},{"id":"#9","label":"出发超额（诊断）","value":-0.4589978928140519,"threshold":"仅记录","outcome":"record","detail":"残余 0.37° − 巡航中位数 0.83°"},{"id":"#10","label":"伴轨偏移模长","value":8.207079106843079,"threshold":"≤ 34.856 u","outcome":"pass","detail":"8.207 u"},{"id":"#11","label":"轨道参考速度","value":13.765456922825635,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"13.77 u/s，arc/dur=4.59"},{"id":"#12","label":"镜头绝对速度","value":20.27213354359694,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"20.27 u/s = 轨道参考速的 1.47×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.06681520299470604,"threshold":"相邻档 ≤ 10%","outcome":"pass","detail":"101.8 / 109.1 / 113.4 / 119.6"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 1.71e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L23 wish→courage
+[M01C3]{"id":"L23","pair":"wish→courage","backward":false,"arcLength":50.4372,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.05,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.05208,"rawTo":0.61875,"uFrom":0.54389,"uTo":0.80731,"frames":273},"minRadius":1.714,"corner":"sharp","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.3727,"railPeakSpeed":18.835,"cameraPeakSpeed":24.456,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":71.74026538348902,"threshold":"≤ 30°","outcome":"fail","detail":"71.74°"},{"id":"#4","label":"巡航前视误差均值","value":13.802906961892754,"threshold":"≤ 15°","outcome":"pass","detail":"13.80°"},{"id":"#5","label":"巡航超 40° 持续","value":0.9000000000000011,"threshold":"≤ 0.2 s","outcome":"fail","detail":"0.90 s"},{"id":"#6","label":"非末帧角速度","value":95.11173849436646,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.3726826293163353,"threshold":"≤ 30°","outcome":"pass","detail":"0.37°"},{"id":"#9","label":"出发超额（诊断）","value":-0.6297485434748911,"threshold":"仅记录","outcome":"record","detail":"残余 0.37° − 巡航中位数 1.00°"},{"id":"#10","label":"伴轨偏移模长","value":8.861091585164713,"threshold":"≤ 34.856 u","outcome":"pass","detail":"8.861 u"},{"id":"#11","label":"轨道参考速度","value":18.835260903419325,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"18.84 u/s，arc/dur=6.30"},{"id":"#12","label":"镜头绝对速度","value":24.45582597370822,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"24.46 u/s = 轨道参考速的 1.30×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.6927957556878577,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"95.1 / 104.1 / 194.7 / 633.9"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.21e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L24 wish→guardian
+[M01C3]{"id":"L24","pair":"wish→guardian","backward":false,"arcLength":67.953,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.05,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.05208,"rawTo":0.61875,"uFrom":0.54396,"uTo":0.89886,"frames":273},"minRadius":0.907,"corner":"sharp","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.3834,"railPeakSpeed":25.376,"cameraPeakSpeed":30.64,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":106.27235140137168,"threshold":"≤ 30°","outcome":"fail","detail":"106.27°"},{"id":"#4","label":"巡航前视误差均值","value":28.437197103288746,"threshold":"≤ 15°","outcome":"fail","detail":"28.44°"},{"id":"#5","label":"巡航超 40° 持续","value":1.3166666666666669,"threshold":"≤ 0.2 s","outcome":"fail","detail":"1.32 s"},{"id":"#6","label":"非末帧角速度","value":95.11173827297614,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.3833636284933941,"threshold":"≤ 30°","outcome":"pass","detail":"0.38°"},{"id":"#9","label":"出发超额（诊断）","value":-0.8571631360879162,"threshold":"仅记录","outcome":"record","detail":"残余 0.38° − 巡航中位数 1.24°"},{"id":"#10","label":"伴轨偏移模长","value":9.615711281585662,"threshold":"≤ 34.856 u","outcome":"pass","detail":"9.616 u"},{"id":"#11","label":"轨道参考速度","value":25.376333398375763,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"25.38 u/s，arc/dur=8.49"},{"id":"#12","label":"镜头绝对速度","value":30.640186457305752,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"30.64 u/s = 轨道参考速的 1.21×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.7203947831689108,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"103.7 / 148.3 / 170.9 / 611.1"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 6.46e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L25 fortune→departure（反向）
+[M01C3]{"id":"L25","pair":"fortune→departure","backward":true,"arcLength":114.6488,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.28497,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.28542,"rawTo":0.61875,"uFrom":0.17065,"uTo":0.69826,"frames":161},"minRadius":0.4004,"corner":"sharp","maxAngularSpeedDeg":95.1118,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.9035,"railPeakSpeed":42.814,"cameraPeakSpeed":48.246,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":127.60764342477727,"threshold":"≤ 30°","outcome":"fail","detail":"127.61°"},{"id":"#4","label":"巡航前视误差均值","value":46.97080514019478,"threshold":"≤ 15°","outcome":"fail","detail":"46.97°"},{"id":"#5","label":"巡航超 40° 持续","value":1.2166666666666672,"threshold":"≤ 0.2 s","outcome":"fail","detail":"1.22 s"},{"id":"#6","label":"非末帧角速度","value":95.11175220930865,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1118°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.9034541883648233,"threshold":"≤ 30°","outcome":"pass","detail":"0.90°"},{"id":"#9","label":"出发超额（诊断）","value":-30.082922577138305,"threshold":"仅记录","outcome":"record","detail":"残余 0.90° − 巡航中位数 30.99°"},{"id":"#10","label":"伴轨偏移模长","value":7.8146066877659175,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.815 u"},{"id":"#11","label":"轨道参考速度","value":42.81440078827958,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"42.81 u/s，arc/dur=14.33"},{"id":"#12","label":"镜头绝对速度","value":48.24555166700585,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"48.25 u/s = 轨道参考速的 1.13×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.42243261074118005,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"632.8 / 1095.7 / 1400.1 / 2271.0"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.74e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L26 fortune→encounter（反向）
+[M01C3]{"id":"L26","pair":"fortune→encounter","backward":true,"arcLength":100.479,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.28497,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.28542,"rawTo":0.61875,"uFrom":0.24471,"uTo":0.70711,"frames":161},"minRadius":0.4004,"corner":"sharp","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.7803,"railPeakSpeed":37.523,"cameraPeakSpeed":46.199,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":125.54720362360776,"threshold":"≤ 30°","outcome":"fail","detail":"125.55°"},{"id":"#4","label":"巡航前视误差均值","value":45.72772062892624,"threshold":"≤ 15°","outcome":"fail","detail":"45.73°"},{"id":"#5","label":"巡航超 40° 持续","value":1.2333333333333338,"threshold":"≤ 0.2 s","outcome":"fail","detail":"1.23 s"},{"id":"#6","label":"非末帧角速度","value":95.11174922285726,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.7803140535741898,"threshold":"≤ 30°","outcome":"pass","detail":"0.78°"},{"id":"#9","label":"出发超额（诊断）","value":-32.450898872461075,"threshold":"仅记录","outcome":"record","detail":"残余 0.78° − 巡航中位数 33.23°"},{"id":"#10","label":"伴轨偏移模长","value":7.8146066877659175,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.815 u"},{"id":"#11","label":"轨道参考速度","value":37.52282649000705,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"37.52 u/s，arc/dur=12.56"},{"id":"#12","label":"镜头绝对速度","value":46.19873428187551,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"46.20 u/s = 轨道参考速的 1.23×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.36480643464166507,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"683.3 / 1054.4 / 1094.2 / 1722.6"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.72e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L27 fortune→eternity（反向）
+[M01C3]{"id":"L27","pair":"fortune→eternity","backward":true,"arcLength":48.0059,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.28497,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.28542,"rawTo":0.61875,"uFrom":0.51896,"uTo":0.73988,"frames":161},"minRadius":0.3953,"corner":"sharp","maxAngularSpeedDeg":95.1114,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.5906,"railPeakSpeed":17.927,"cameraPeakSpeed":15.313,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":8.411452866572532,"threshold":"≤ 30°","outcome":"pass","detail":"8.41°"},{"id":"#4","label":"巡航前视误差均值","value":3.233823748371054,"threshold":"≤ 15°","outcome":"pass","detail":"3.23°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":95.11140925889913,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1114°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.5906428918814252,"threshold":"≤ 30°","outcome":"pass","detail":"0.59°"},{"id":"#9","label":"出发超额（诊断）","value":-0.6471035083476467,"threshold":"仅记录","outcome":"record","detail":"残余 0.59° − 巡航中位数 1.24°"},{"id":"#10","label":"伴轨偏移模长","value":7.8146066877659175,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.815 u"},{"id":"#11","label":"轨道参考速度","value":17.927291099331327,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"17.93 u/s，arc/dur=6.00"},{"id":"#12","label":"镜头绝对速度","value":15.312887867814823,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"15.31 u/s = 轨道参考速的 0.85×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.562057667842976,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"41.0 / 46.6 / 73.8 / 168.6"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.27e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L28 fortune→wish（反向）
+[M01C3]{"id":"L28","pair":"fortune→wish","backward":true,"arcLength":33.681,"baseDuration":2.9288,"duration":7.3333,"capped":true,"introEnd":0.31136,"outroStart":0.70052,"cruiseWindow":{"rawFrom":0.31185,"rawTo":0.69881,"uFrom":0.56841,"uTo":0.74243,"frames":171},"minRadius":0.4004,"corner":"sharp","maxAngularSpeedDeg":78.6093,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.6325,"railPeakSpeed":13.765,"cameraPeakSpeed":13.62,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":2.4819487932977062,"threshold":"≤ 30°","outcome":"pass","detail":"2.48°"},{"id":"#4","label":"巡航前视误差均值","value":1.0711636723891418,"threshold":"≤ 15°","outcome":"pass","detail":"1.07°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":78.60929608004263,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"78.6093°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.6324947145925862,"threshold":"≤ 30°","outcome":"pass","detail":"0.63°"},{"id":"#9","label":"出发超额（诊断）","value":-0.5803416355396299,"threshold":"仅记录","outcome":"record","detail":"残余 0.63° − 巡航中位数 1.21°"},{"id":"#10","label":"伴轨偏移模长","value":7.8146066877659175,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.815 u"},{"id":"#11","label":"轨道参考速度","value":13.765456922825635,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"13.77 u/s，arc/dur=4.59"},{"id":"#12","label":"镜头绝对速度","value":13.619865935816241,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"13.62 u/s = 轨道参考速的 0.99×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.17568212654560114,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"49.1 / 59.5 / 69.9 / 81.4"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 2.83e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L29 fortune→courage
+[M01C3]{"id":"L29","pair":"fortune→courage","backward":false,"arcLength":16.7562,"baseDuration":1.5,"duration":3.75,"capped":true,"introEnd":0.34649,"outroStart":0.36655,"cruiseWindow":{"rawFrom":0.34667,"rawTo":0.36444,"uFrom":0.78862,"uTo":0.79165,"frames":5},"minRadius":0.4004,"corner":"sharp","maxAngularSpeedDeg":91.0701,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":1.6131,"railPeakSpeed":13.345,"cameraPeakSpeed":22.707,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":1.6130872724315308,"threshold":"≤ 30°","outcome":"pass","detail":"1.61°"},{"id":"#4","label":"巡航前视误差均值","value":1.1435360044188014,"threshold":"≤ 15°","outcome":"pass","detail":"1.14°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":91.07007517474437,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"91.0701°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":1.6130872724315308,"threshold":"≤ 30°","outcome":"pass","detail":"1.61°"},{"id":"#9","label":"出发超额（诊断）","value":0.28222102030452434,"threshold":"仅记录","outcome":"record","detail":"残余 1.61° − 巡航中位数 1.33°"},{"id":"#10","label":"伴轨偏移模长","value":8.110967605956615,"threshold":"≤ 34.856 u","outcome":"pass","detail":"8.111 u"},{"id":"#11","label":"轨道参考速度","value":13.345499246486831,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"13.35 u/s，arc/dur=4.47"},{"id":"#12","label":"镜头绝对速度","value":22.70675319888155,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"22.71 u/s = 轨道参考速的 1.70×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.1695842293483083,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"208.8 / 251.5 / 266.0 / 275.6"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 3.77e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L30 fortune→guardian
+[M01C3]{"id":"L30","pair":"fortune→guardian","backward":false,"arcLength":34.272,"baseDuration":2.9802,"duration":7.4667,"capped":true,"introEnd":0.1744,"outroStart":0.75855,"cruiseWindow":{"rawFrom":0.17449,"rawTo":0.75835,"uFrom":0.77475,"uTo":0.98701,"frames":262},"minRadius":0.4004,"corner":"sharp","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":0.9556,"railPeakSpeed":13.769,"cameraPeakSpeed":15.523,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":24.841200455398695,"threshold":"≤ 30°","outcome":"pass","detail":"24.84°"},{"id":"#4","label":"巡航前视误差均值","value":4.874249632854846,"threshold":"≤ 15°","outcome":"pass","detail":"4.87°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":95.11174956443402,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":0.9556470148905891,"threshold":"≤ 30°","outcome":"pass","detail":"0.96°"},{"id":"#9","label":"出发超额（诊断）","value":-0.29787230513397667,"threshold":"仅记录","outcome":"record","detail":"残余 0.96° − 巡航中位数 1.25°"},{"id":"#10","label":"伴轨偏移模长","value":8.401316422262768,"threshold":"≤ 34.856 u","outcome":"pass","detail":"8.401 u"},{"id":"#11","label":"轨道参考速度","value":13.769131839594293,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"13.77 u/s，arc/dur=4.59"},{"id":"#12","label":"镜头绝对速度","value":15.522614432372935,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"15.52 u/s = 轨道参考速的 1.13×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.37321401846045255,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"57.7 / 67.1 / 70.1 / 111.8"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 1.72e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L31 courage→departure（反向）
+[M01C3]{"id":"L31","pair":"courage→departure","backward":true,"arcLength":131.405,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.31753,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.31875,"rawTo":0.61875,"uFrom":0.19559,"uTo":0.76808,"frames":145},"minRadius":1.714,"corner":"sharp","maxAngularSpeedDeg":95.1118,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":87.8074,"railPeakSpeed":49.072,"cameraPeakSpeed":63.216,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":147.61906935077783,"threshold":"≤ 30°","outcome":"fail","detail":"147.62°"},{"id":"#4","label":"巡航前视误差均值","value":75.91714982190567,"threshold":"≤ 15°","outcome":"fail","detail":"75.92°"},{"id":"#5","label":"巡航超 40° 持续","value":1.266666666666667,"threshold":"≤ 0.2 s","outcome":"fail","detail":"1.27 s"},{"id":"#6","label":"非末帧角速度","value":95.11175230819484,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1118°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":87.80737075992006,"threshold":"≤ 30°","outcome":"fail","detail":"87.81°"},{"id":"#9","label":"出发超额（诊断）","value":14.856230959152455,"threshold":"仅记录","outcome":"record","detail":"残余 87.81° − 巡航中位数 72.95°"},{"id":"#10","label":"伴轨偏移模长","value":7.381902541412677,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.382 u"},{"id":"#11","label":"轨道参考速度","value":49.071843991245814,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"49.07 u/s，arc/dur=16.43"},{"id":"#12","label":"镜头绝对速度","value":63.216032919374484,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"63.22 u/s = 轨道参考速的 1.29×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.4657315773409971,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"1141.8 / 945.9 / 1770.5 / 2474.7"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.10e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L32 courage→encounter（反向）
+[M01C3]{"id":"L32","pair":"courage→encounter","backward":true,"arcLength":117.2352,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.31753,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.31875,"rawTo":0.61875,"uFrom":0.26965,"uTo":0.7804,"frames":145},"minRadius":1.714,"corner":"sharp","maxAngularSpeedDeg":95.1118,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":86.2758,"railPeakSpeed":43.78,"cameraPeakSpeed":60.867,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":142.93394977438788,"threshold":"≤ 30°","outcome":"fail","detail":"142.93°"},{"id":"#4","label":"巡航前视误差均值","value":73.57316066989854,"threshold":"≤ 15°","outcome":"fail","detail":"73.57°"},{"id":"#5","label":"巡航超 40° 持续","value":1.100000000000001,"threshold":"≤ 0.2 s","outcome":"fail","detail":"1.10 s"},{"id":"#6","label":"非末帧角速度","value":95.11175236558414,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1118°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":86.2757804149335,"threshold":"≤ 30°","outcome":"fail","detail":"86.28°"},{"id":"#9","label":"出发超额（诊断）","value":11.435692223654485,"threshold":"仅记录","outcome":"record","detail":"残余 86.28° − 巡航中位数 74.84°"},{"id":"#10","label":"伴轨偏移模长","value":7.377991903309652,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.378 u"},{"id":"#11","label":"轨道参考速度","value":43.7802696929733,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"43.78 u/s，arc/dur=14.65"},{"id":"#12","label":"镜头绝对速度","value":60.867177614103646,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"60.87 u/s = 轨道参考速的 1.39×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.3743100656590619,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"935.9 / 1016.9 / 1625.3 / 2165.7"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.23e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L33 courage→eternity（反向）
+[M01C3]{"id":"L33","pair":"courage→eternity","backward":true,"arcLength":64.7621,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.31753,"outroStart":0.61875,"cruiseWindow":{"rawFrom":0.31875,"rawTo":0.61875,"uFrom":0.5439,"uTo":0.82605,"frames":145},"minRadius":0.3953,"corner":"sharp","maxAngularSpeedDeg":95.1118,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":12.6782,"railPeakSpeed":24.185,"cameraPeakSpeed":26.019,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":67.07883717445654,"threshold":"≤ 30°","outcome":"fail","detail":"67.08°"},{"id":"#4","label":"巡航前视误差均值","value":26.47604535483157,"threshold":"≤ 15°","outcome":"fail","detail":"26.48°"},{"id":"#5","label":"巡航超 40° 持续","value":0.7500000000000007,"threshold":"≤ 0.2 s","outcome":"fail","detail":"0.75 s"},{"id":"#6","label":"非末帧角速度","value":95.1117522745338,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1118°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":12.678213225161253,"threshold":"≤ 30°","outcome":"pass","detail":"12.68°"},{"id":"#9","label":"出发超额（诊断）","value":-4.31048588374596,"threshold":"仅记录","outcome":"record","detail":"残余 12.68° − 巡航中位数 16.99°"},{"id":"#10","label":"伴轨偏移模长","value":7.798275424305214,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.798 u"},{"id":"#11","label":"轨道参考速度","value":24.18473430229756,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"24.18 u/s，arc/dur=8.10"},{"id":"#12","label":"镜头绝对速度","value":26.018626117889788,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"26.02 u/s = 轨道参考速的 1.08×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.821074594001304,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"62.1 / 77.5 / 125.4 / 700.7"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.19e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L34 courage→wish（反向）
+[M01C3]{"id":"L34","pair":"courage→wish","backward":true,"arcLength":50.4372,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.31753,"outroStart":0.70568,"cruiseWindow":{"rawFrom":0.31875,"rawTo":0.70417,"uFrom":0.57877,"uTo":0.83851,"frames":186},"minRadius":1.714,"corner":"sharp","maxAngularSpeedDeg":95.1118,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":3.1378,"railPeakSpeed":18.835,"cameraPeakSpeed":22.938,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":62.61444604761673,"threshold":"≤ 30°","outcome":"fail","detail":"62.61°"},{"id":"#4","label":"巡航前视误差均值","value":17.90221604052695,"threshold":"≤ 15°","outcome":"fail","detail":"17.90°"},{"id":"#5","label":"巡航超 40° 持续","value":0.6666666666666671,"threshold":"≤ 0.2 s","outcome":"fail","detail":"0.67 s"},{"id":"#6","label":"非末帧角速度","value":95.11175237485472,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1118°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":3.137773119654726,"threshold":"≤ 30°","outcome":"pass","detail":"3.14°"},{"id":"#9","label":"出发超额（诊断）","value":-2.5783537928459066,"threshold":"仅记录","outcome":"record","detail":"残余 3.14° − 巡航中位数 5.72°"},{"id":"#10","label":"伴轨偏移模长","value":7.428902836932357,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.429 u"},{"id":"#11","label":"轨道参考速度","value":18.835260903419325,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"18.84 u/s，arc/dur=6.30"},{"id":"#12","label":"镜头绝对速度","value":22.93788629270193,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"22.94 u/s = 轨道参考速的 1.22×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.7489896501807175,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"48.1 / 58.5 / 233.2 / 672.9"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 3.70e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L35 courage→fortune（反向）
+[M01C3]{"id":"L35","pair":"courage→fortune","backward":true,"arcLength":16.7562,"baseDuration":1.5,"duration":3.75,"capped":true,"introEnd":0.57185,"outroStart":0.59185,"cruiseWindow":{"rawFrom":0.57333,"rawTo":0.59111,"uFrom":0.80063,"uTo":0.80482,"frames":5},"minRadius":0.4004,"corner":"sharp","maxAngularSpeedDeg":95.1115,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":2.5951,"railPeakSpeed":13.345,"cameraPeakSpeed":14.245,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":2.69332800450776,"threshold":"≤ 30°","outcome":"pass","detail":"2.69°"},{"id":"#4","label":"巡航前视误差均值","value":2.6415425408469195,"threshold":"≤ 15°","outcome":"pass","detail":"2.64°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":95.11150396209288,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1115°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":2.5950878054444155,"threshold":"≤ 30°","outcome":"pass","detail":"2.60°"},{"id":"#9","label":"出发超额（诊断）","value":-0.043783066311905205,"threshold":"仅记录","outcome":"record","detail":"残余 2.60° − 巡航中位数 2.64°"},{"id":"#10","label":"伴轨偏移模长","value":7.3575441020683705,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.358 u"},{"id":"#11","label":"轨道参考速度","value":13.345499246486831,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"13.35 u/s，arc/dur=4.47"},{"id":"#12","label":"镜头绝对速度","value":14.24479318728647,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"14.24 u/s = 轨道参考速的 1.07×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.3519580078251107,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"81.8 / 95.1 / 146.7 / 164.1"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 2.94e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L36 courage→guardian
+[M01C3]{"id":"L36","pair":"courage→guardian","backward":false,"arcLength":17.5157,"baseDuration":1.5231,"duration":3.8167,"capped":true,"introEnd":0.20966,"outroStart":0.8897,"cruiseWindow":{"rawFrom":0.2101,"rawTo":0.88853,"uFrom":0.88675,"uTo":0.99935,"frames":156},"minRadius":1.714,"corner":"sharp","maxAngularSpeedDeg":88.8256,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":2.2158,"railPeakSpeed":13.723,"cameraPeakSpeed":22.451,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":3.120462524885237,"threshold":"≤ 30°","outcome":"pass","detail":"3.12°"},{"id":"#4","label":"巡航前视误差均值","value":0.9612314870148694,"threshold":"≤ 15°","outcome":"pass","detail":"0.96°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":88.8256202416462,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"88.8256°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":2.215782512558664,"threshold":"≤ 30°","outcome":"pass","detail":"2.22°"},{"id":"#9","label":"出发超额（诊断）","value":1.5761570105016829,"threshold":"仅记录","outcome":"record","detail":"残余 2.22° − 巡航中位数 0.64°"},{"id":"#10","label":"伴轨偏移模长","value":7.822683159188764,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.823 u"},{"id":"#11","label":"轨道参考速度","value":13.722548384511494,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"13.72 u/s，arc/dur=4.59"},{"id":"#12","label":"镜头绝对速度","value":22.451160001476865,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"22.45 u/s = 轨道参考速的 1.64×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.1319462343063483,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"218.5 / 242.1 / 278.9 / 294.1"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 9.62e-2 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L37 guardian→departure（反向）
+[M01C3]{"id":"L37","pair":"guardian→departure","backward":true,"arcLength":148.9208,"baseDuration":3.5457,"duration":8,"capped":true,"introEnd":0.39747,"outroStart":0.7255,"cruiseWindow":{"rawFrom":0.39792,"rawTo":0.725,"uFrom":0.08319,"uTo":0.74798,"frames":158},"minRadius":16.8925,"corner":"gentle","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":149.542,"railPeakSpeed":55.613,"cameraPeakSpeed":79.667,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":149.5419834310647,"threshold":"≤ 30°","outcome":"fail","detail":"149.54°"},{"id":"#4","label":"巡航前视误差均值","value":95.9447030096427,"threshold":"≤ 15°","outcome":"fail","detail":"95.94°"},{"id":"#5","label":"巡航超 40° 持续","value":2.2666666666666635,"threshold":"≤ 0.2 s","outcome":"fail","detail":"2.27 s"},{"id":"#6","label":"非末帧角速度","value":95.11173189062166,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":149.5419834310647,"threshold":"≤ 30°","outcome":"fail","detail":"149.54°"},{"id":"#9","label":"出发超额（诊断）","value":40.764245790344845,"threshold":"仅记录","outcome":"record","detail":"残余 149.54° − 巡航中位数 108.78°"},{"id":"#10","label":"伴轨偏移模长","value":7.387760002081017,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.388 u"},{"id":"#11","label":"轨道参考速度","value":55.61291648620225,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"55.61 u/s，arc/dur=18.62"},{"id":"#12","label":"镜头绝对速度","value":79.66703821872673,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"79.67 u/s = 轨道参考速的 1.43×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.4193413755199962,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"1311.6 / 1405.1 / 2419.8 / 2905.6"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.77e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L38 guardian→encounter（反向）
+[M01C3]{"id":"L38","pair":"guardian→encounter","backward":true,"arcLength":134.7509,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.39747,"outroStart":0.6411,"cruiseWindow":{"rawFrom":0.39792,"rawTo":0.63958,"uFrom":0.2646,"uTo":0.77196,"frames":117},"minRadius":7.3497,"corner":"gentle","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":148.5152,"railPeakSpeed":50.321,"cameraPeakSpeed":73.3,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":148.67103989498563,"threshold":"≤ 30°","outcome":"fail","detail":"148.67°"},{"id":"#4","label":"巡航前视误差均值","value":120.544354548045,"threshold":"≤ 15°","outcome":"fail","detail":"120.54°"},{"id":"#5","label":"巡航超 40° 持续","value":1.949999999999998,"threshold":"≤ 0.2 s","outcome":"fail","detail":"1.95 s"},{"id":"#6","label":"非末帧角速度","value":95.11172252744309,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":148.5152063239998,"threshold":"≤ 30°","outcome":"fail","detail":"148.52°"},{"id":"#9","label":"出发超额（诊断）","value":23.212694094838753,"threshold":"仅记录","outcome":"record","detail":"残余 148.52° − 巡航中位数 125.30°"},{"id":"#10","label":"伴轨偏移模长","value":7.430437707068752,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.430 u"},{"id":"#11","label":"轨道参考速度","value":50.32134218792974,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"50.32 u/s，arc/dur=16.84"},{"id":"#12","label":"镜头绝对速度","value":73.299767481979,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"73.30 u/s = 轨道参考速的 1.46×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.34304302130816,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"863.8 / 1314.8 / 1763.3 / 2271.4"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 5.74e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L39 guardian→eternity（反向）
+[M01C3]{"id":"L39","pair":"guardian→eternity","backward":true,"arcLength":82.2778,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.39747,"outroStart":0.65372,"cruiseWindow":{"rawFrom":0.39792,"rawTo":0.65208,"uFrom":0.54058,"uTo":0.86076,"frames":123},"minRadius":0.3953,"corner":"sharp","maxAngularSpeedDeg":95.1118,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":48.9496,"railPeakSpeed":30.726,"cameraPeakSpeed":37.034,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":120.27462662596031,"threshold":"≤ 30°","outcome":"fail","detail":"120.27°"},{"id":"#4","label":"巡航前视误差均值","value":67.98295412243183,"threshold":"≤ 15°","outcome":"fail","detail":"67.98°"},{"id":"#5","label":"巡航超 40° 持续","value":1.483333333333333,"threshold":"≤ 0.2 s","outcome":"fail","detail":"1.48 s"},{"id":"#6","label":"非末帧角速度","value":95.11175058132845,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1118°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":48.949559107427795,"threshold":"≤ 30°","outcome":"fail","detail":"48.95°"},{"id":"#9","label":"出发超额（诊断）","value":-17.09033312240853,"threshold":"仅记录","outcome":"record","detail":"残余 48.95° − 巡航中位数 66.04°"},{"id":"#10","label":"伴轨偏移模长","value":7.798275424305214,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.798 u"},{"id":"#11","label":"轨道参考速度","value":30.725806797254002,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"30.73 u/s，arc/dur=10.28"},{"id":"#12","label":"镜头绝对速度","value":37.03397533814782,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"37.03 u/s = 轨道参考速的 1.21×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.561940012811806,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"161.2 / 212.9 / 237.1 / 541.2"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 6.18e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L40 guardian→wish（反向）
+[M01C3]{"id":"L40","pair":"guardian→wish","backward":true,"arcLength":67.953,"baseDuration":3.4,"duration":8,"capped":true,"introEnd":0.39747,"outroStart":0.72745,"cruiseWindow":{"rawFrom":0.39792,"rawTo":0.72708,"uFrom":0.5808,"uTo":0.885,"frames":159},"minRadius":0.907,"corner":"sharp","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":36.2703,"railPeakSpeed":25.376,"cameraPeakSpeed":29.785,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":107.42213359325316,"threshold":"≤ 30°","outcome":"fail","detail":"107.42°"},{"id":"#4","label":"巡航前视误差均值","value":46.372444116718306,"threshold":"≤ 15°","outcome":"fail","detail":"46.37°"},{"id":"#5","label":"巡航超 40° 持续","value":1.3000000000000003,"threshold":"≤ 0.2 s","outcome":"fail","detail":"1.30 s"},{"id":"#6","label":"非末帧角速度","value":95.11174331446198,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":36.27026488610346,"threshold":"≤ 30°","outcome":"fail","detail":"36.27°"},{"id":"#9","label":"出发超额（诊断）","value":-2.545507262943282,"threshold":"仅记录","outcome":"record","detail":"残余 36.27° − 巡航中位数 38.82°"},{"id":"#10","label":"伴轨偏移模长","value":7.428902836932357,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.429 u"},{"id":"#11","label":"轨道参考速度","value":25.376333398375763,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"25.38 u/s，arc/dur=8.49"},{"id":"#12","label":"镜头绝对速度","value":29.78502833758872,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"29.79 u/s = 轨道参考速的 1.17×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.7174561750128489,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"189.4 / 191.3 / 178.0 / 630.0"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 3.92e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L41 guardian→fortune（反向）
+[M01C3]{"id":"L41","pair":"guardian→fortune","backward":true,"arcLength":34.272,"baseDuration":2.9802,"duration":7.4667,"capped":true,"introEnd":0.42679,"outroStart":0.59063,"cruiseWindow":{"rawFrom":0.42727,"rawTo":0.59057,"uFrom":0.83304,"uTo":0.9282,"frames":74},"minRadius":0.4004,"corner":"sharp","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":11.5815,"railPeakSpeed":13.769,"cameraPeakSpeed":14.503,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":27.865764816123775,"threshold":"≤ 30°","outcome":"pass","detail":"27.87°"},{"id":"#4","label":"巡航前视误差均值","value":16.010295174253834,"threshold":"≤ 15°","outcome":"fail","detail":"16.01°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":95.11173087609986,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":11.58146131240941,"threshold":"≤ 30°","outcome":"pass","detail":"11.58°"},{"id":"#9","label":"出发超额（诊断）","value":-5.205576024417766,"threshold":"仅记录","outcome":"record","detail":"残余 11.58° − 巡航中位数 16.79°"},{"id":"#10","label":"伴轨偏移模长","value":7.139668957087392,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.140 u"},{"id":"#11","label":"轨道参考速度","value":13.769131839594293,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"13.77 u/s，arc/dur=4.59"},{"id":"#12","label":"镜头绝对速度","value":14.503386394747507,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"14.50 u/s = 轨道参考速的 1.05×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.5761961405365026,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"16.9 / 18.3 / 41.0 / 96.7"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 4.56e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L42 guardian→courage（反向）
+[M01C3]{"id":"L42","pair":"guardian→courage","backward":true,"arcLength":17.5157,"baseDuration":1.5231,"duration":3.8167,"capped":true,"introEnd":0.3895,"outroStart":0.4095,"cruiseWindow":{"rawFrom":0.38955,"rawTo":0.40706,"uFrom":0.96827,"uTo":0.97219,"frames":5},"minRadius":1.714,"corner":"sharp","maxAngularSpeedDeg":95.1117,"preSnapResidualDeg":0,"lastFrameAngleDeg":0,"snapCorrectionDeg":0,"introResidualDeg":39.171,"railPeakSpeed":13.723,"cameraPeakSpeed":15.791,"arrivalSnapDeg":0,"checks":[{"id":"#1","label":"起点 = 出发停靠位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#2","label":"终点 = 该方向抵达位","value":0,"threshold":"≤ 1e-9","outcome":"pass","detail":"0.000e+0 u"},{"id":"#3","label":"巡航前视误差峰","value":39.17102920164222,"threshold":"≤ 30°","outcome":"fail","detail":"39.17°"},{"id":"#4","label":"巡航前视误差均值","value":36.101306165164736,"threshold":"≤ 15°","outcome":"fail","detail":"36.10°"},{"id":"#5","label":"巡航超 40° 持续","value":0,"threshold":"≤ 0.2 s","outcome":"pass","detail":"0.00 s"},{"id":"#6","label":"非末帧角速度","value":95.1117101345479,"threshold":"≤ 95.111945°/s","outcome":"pass","detail":"95.1117°/s（上界 95.110994）"},{"id":"#7","label":"抵达强制对齐残差","value":0,"threshold":"残差 ≤ 5.73e-5° 且整步 ≤ 1.5852°","outcome":"pass","detail":"preSnap=0.0000° 整步=0.0000°"},{"id":"#8","label":"出发绝对残余","value":39.17102920164222,"threshold":"≤ 30°","outcome":"fail","detail":"39.17°"},{"id":"#9","label":"出发超额（诊断）","value":3.0755472478573225,"threshold":"仅记录","outcome":"record","detail":"残余 39.17° − 巡航中位数 36.10°"},{"id":"#10","label":"伴轨偏移模长","value":7.140836420624612,"threshold":"≤ 34.856 u","outcome":"pass","detail":"7.141 u"},{"id":"#11","label":"轨道参考速度","value":13.722548384511494,"threshold":"≤ 126 是恒等式，不作为判据","outcome":"record","detail":"13.72 u/s，arc/dur=4.59"},{"id":"#12","label":"镜头绝对速度","value":15.791246059673108,"threshold":"POLICY_PENDING（V_max 未授权）","outcome":"pending","detail":"15.79 u/s = 轨道参考速的 1.15×"},{"id":"#13","label":"镜头相对速度（空间对齐）","value":null,"threshold":"ρ = 1.00，同 s","outcome":"deferred","detail":"候选 D 未实现 ⇒ DEFERRED_TO_GREEN；链式求导的数值自检见 camera-math-contract #C4"},{"id":"#14","label":"体内加速度收敛（4 档帧率）","value":0.18187233347006018,"threshold":"相邻档 ≤ 10%","outcome":"fail","detail":"154.8 / 189.2 / 211.9 / 231.0"},{"id":"#15","label":"末端前视退化","value":0,"threshold":"0 帧（视线落点与镜头距离 > 1e-6 u）","outcome":"pass","detail":"0 帧退化，最小距离 4.38e+0 u"}]}
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > 判据分布（红 / 绿 / 记录 / 待授权 / 未实现）
+[M01C3-TALLY]{"#1:pass":42,"#2:pass":42,"#3:pass":17,"#4:pass":21,"#5:pass":19,"#6:pass":42,"#7:pass":42,"#8:pass":33,"#9:record":42,"#10:pass":42,"#11:record":42,"#12:pending":42,"#13:deferred":42,"#14:fail":41,"#15:pass":42,"#3:fail":25,"#4:fail":21,"#5:fail":23,"#8:fail":9,"#14:pass":1}
+
+ ❯ tests/engine/camera-leg-matrix.test.ts (44 tests | 41 failed) 4857ms
+   ❯ R-01 42 条有向航段 × 判据矩阵 (44)
+     ✓ 枚举覆盖 42 条有向航段，且正向 / 反向都出现 2ms
+     × L01 departure→encounter 125ms
+     × L02 departure→eternity 160ms
+     × L03 departure→wish 138ms
+     × L04 departure→fortune 151ms
+     × L05 departure→courage 158ms
+     × L06 departure→guardian 134ms
+     × L07 encounter→departure（反向） 85ms
+     × L08 encounter→eternity 86ms
+     × L09 encounter→wish 123ms
+     × L10 encounter→fortune 122ms
+     × L11 encounter→courage 122ms
+     × L12 encounter→guardian 125ms
+     × L13 eternity→departure（反向） 122ms
+     × L14 eternity→encounter（反向） 120ms
+     × L15 eternity→wish 62ms
+     × L16 eternity→fortune 124ms
+     × L17 eternity→courage 133ms
+     × L18 eternity→guardian 136ms
+     × L19 wish→departure（反向） 120ms
+     × L20 wish→encounter（反向） 112ms
+     × L21 wish→eternity（反向） 52ms
+     ✓ L22 wish→fortune 95ms
+     × L23 wish→courage 114ms
+     × L24 wish→guardian 119ms
+     × L25 fortune→departure（反向） 120ms
+     × L26 fortune→encounter（反向） 119ms
+     × L27 fortune→eternity（反向） 118ms
+     × L28 fortune→wish（反向） 108ms
+     × L29 fortune→courage 61ms
+     × L30 fortune→guardian 116ms
+     × L31 courage→departure（反向） 155ms
+     × L32 courage→encounter（反向） 134ms
+     × L33 courage→eternity（反向） 139ms
+     × L34 courage→wish（反向） 129ms
+     × L35 courage→fortune（反向） 74ms
+     × L36 courage→guardian 61ms
+     × L37 guardian→departure（反向） 125ms
+     × L38 guardian→encounter（反向） 125ms
+     × L39 guardian→eternity（反向） 126ms
+     × L40 guardian→wish（反向） 125ms
+     × L41 guardian→fortune（反向） 115ms
+     × L42 guardian→courage（反向） 65ms
+     ✓ 判据分布（红 / 绿 / 记录 / 待授权 / 未实现） 0ms
+
+ Test Files  1 failed (1)
+      Tests  41 failed | 3 passed (44)
+   Start at  09:29:03
+   Duration  6.47s (tests 78%, environment 16%, setup 3%, import 1%, transform 1%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c/raw/camera-leg-matrix.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 41 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L01 departure→encounter
+AssertionError: expected '#14 体内加速度收敛（4 档帧率）: 356.8 / 470.6 / 5…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #14 体内加速度收敛（4 档帧率）: 356.8 / 470.6 / 578.2 / 600.5
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L02 departure→eternity
+AssertionError: expected '#14 体内加速度收敛（4 档帧率）: 52.4 / 362.3 / 73…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #14 体内加速度收敛（4 档帧率）: 52.4 / 362.3 / 739.2 / 1082.2
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L03 departure→wish
+AssertionError: expected '#3 巡航前视误差峰: 77.84° | #14 体内加速度收敛（4 档帧…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 77.84° | #14 体内加速度收敛（4 档帧率）: 70.4 / 185.6 / 649.1 / 1736.6
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L04 departure→fortune
+AssertionError: expected '#3 巡航前视误差峰: 128.39° | #4 巡航前视误差均值: 26…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 128.39° | #4 巡航前视误差均值: 26.92° | #5 巡航超 40° 持续: 0.95 s | #14 体内加速度收敛（4 档帧率）: 167.1 / 348.8 / 502.0 / 2227.8
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L05 departure→courage
+AssertionError: expected '#3 巡航前视误差峰: 137.58° | #4 巡航前视误差均值: 32…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 137.58° | #4 巡航前视误差均值: 32.16° | #5 巡航超 40° 持续: 1.13 s | #14 体内加速度收敛（4 档帧率）: 295.2 / 385.7 / 720.7 / 1227.6
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L06 departure→guardian
+AssertionError: expected '#3 巡航前视误差峰: 142.31° | #4 巡航前视误差均值: 36…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 142.31° | #4 巡航前视误差均值: 36.07° | #5 巡航超 40° 持续: 1.28 s | #14 体内加速度收敛（4 档帧率）: 475.1 / 498.3 / 629.3 / 2288.3
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L07 encounter→departure（反向）
+AssertionError: expected '#14 体内加速度收敛（4 档帧率）: 188.9 / 222.5 / 2…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #14 体内加速度收敛（4 档帧率）: 188.9 / 222.5 / 225.1 / 232.4
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L08 encounter→eternity
+AssertionError: expected '#14 体内加速度收敛（4 档帧率）: 162.2 / 192.6 / 2…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #14 体内加速度收敛（4 档帧率）: 162.2 / 192.6 / 215.2 / 282.7
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L09 encounter→wish
+AssertionError: expected '#3 巡航前视误差峰: 79.76° | #5 巡航超 40° 持续: 0…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 79.76° | #5 巡航超 40° 持续: 0.40 s | #14 体内加速度收敛（4 档帧率）: 99.3 / 124.8 / 377.5 / 1101.8
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L10 encounter→fortune
+AssertionError: expected '#3 巡航前视误差峰: 121.99° | #4 巡航前视误差均值: 28…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 121.99° | #4 巡航前视误差均值: 28.62° | #5 巡航超 40° 持续: 1.20 s | #14 体内加速度收敛（4 档帧率）: 164.8 / 263.6 / 522.8 / 1085.7
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L11 encounter→courage
+AssertionError: expected '#3 巡航前视误差峰: 129.39° | #4 巡航前视误差均值: 32…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 129.39° | #4 巡航前视误差均值: 32.60° | #5 巡航超 40° 持续: 1.33 s | #14 体内加速度收敛（4 档帧率）: 276.9 / 290.7 / 435.2 / 1854.2
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L12 encounter→guardian
+AssertionError: expected '#3 巡航前视误差峰: 132.93° | #4 巡航前视误差均值: 37…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 132.93° | #4 巡航前视误差均值: 37.72° | #5 巡航超 40° 持续: 1.50 s | #14 体内加速度收敛（4 档帧率）: 446.4 / 485.4 / 516.8 / 1719.0
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L13 eternity→departure（反向）
+AssertionError: expected '#14 体内加速度收敛（4 档帧率）: 62.8 / 325.5 / 70…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #14 体内加速度收敛（4 档帧率）: 62.8 / 325.5 / 702.4 / 1045.4
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L14 eternity→encounter（反向）
+AssertionError: expected '#14 体内加速度收敛（4 档帧率）: 64.9 / 71.9 / 78.…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #14 体内加速度收敛（4 档帧率）: 64.9 / 71.9 / 78.6 / 99.3
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L15 eternity→wish
+AssertionError: expected '#14 体内加速度收敛（4 档帧率）: 268.6 / 321.9 / 3…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #14 体内加速度收敛（4 档帧率）: 268.6 / 321.9 / 335.6 / 355.2
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L16 eternity→fortune
+AssertionError: expected '#14 体内加速度收敛（4 档帧率）: 50.4 / 50.8 / 51.…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #14 体内加速度收敛（4 档帧率）: 50.4 / 50.8 / 51.1 / 138.7
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L17 eternity→courage
+AssertionError: expected '#3 巡航前视误差峰: 71.96° | #4 巡航前视误差均值: 15.…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 71.96° | #4 巡航前视误差均值: 15.22° | #5 巡航超 40° 持续: 0.60 s | #14 体内加速度收敛（4 档帧率）: 35.6 / 49.6 / 124.5 / 654.7
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L18 eternity→guardian
+AssertionError: expected '#3 巡航前视误差峰: 115.46° | #4 巡航前视误差均值: 32…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 115.46° | #4 巡航前视误差均值: 32.08° | #5 巡航超 40° 持续: 1.02 s | #14 体内加速度收敛（4 档帧率）: 74.7 / 137.7 / 167.1 / 456.2
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L19 wish→departure（反向）
+AssertionError: expected '#3 巡航前视误差峰: 74.63° | #5 巡航超 40° 持续: 0…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 74.63° | #5 巡航超 40° 持续: 0.42 s | #8 出发绝对残余: 74.63° | #14 体内加速度收敛（4 档帧率）: 60.6 / 160.7 / 626.7 / 1777.0
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L20 wish→encounter（反向）
+AssertionError: expected '#3 巡航前视误差峰: 73.37° | #5 巡航超 40° 持续: 0…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 73.37° | #5 巡航超 40° 持续: 0.58 s | #8 出发绝对残余: 72.68° | #14 体内加速度收敛（4 档帧率）: 57.0 / 109.3 / 413.9 / 1138.7
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L21 wish→eternity（反向）
+AssertionError: expected '#14 体内加速度收敛（4 档帧率）: 215.7 / 252.6 / 2…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #14 体内加速度收敛（4 档帧率）: 215.7 / 252.6 / 259.8 / 260.1
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L23 wish→courage
+AssertionError: expected '#3 巡航前视误差峰: 71.74° | #5 巡航超 40° 持续: 0…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 71.74° | #5 巡航超 40° 持续: 0.90 s | #14 体内加速度收敛（4 档帧率）: 95.1 / 104.1 / 194.7 / 633.9
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L24 wish→guardian
+AssertionError: expected '#3 巡航前视误差峰: 106.27° | #4 巡航前视误差均值: 28…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 106.27° | #4 巡航前视误差均值: 28.44° | #5 巡航超 40° 持续: 1.32 s | #14 体内加速度收敛（4 档帧率）: 103.7 / 148.3 / 170.9 / 611.1
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L25 fortune→departure（反向）
+AssertionError: expected '#3 巡航前视误差峰: 127.61° | #4 巡航前视误差均值: 46…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 127.61° | #4 巡航前视误差均值: 46.97° | #5 巡航超 40° 持续: 1.22 s | #14 体内加速度收敛（4 档帧率）: 632.8 / 1095.7 / 1400.1 / 2271.0
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L26 fortune→encounter（反向）
+AssertionError: expected '#3 巡航前视误差峰: 125.55° | #4 巡航前视误差均值: 45…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 125.55° | #4 巡航前视误差均值: 45.73° | #5 巡航超 40° 持续: 1.23 s | #14 体内加速度收敛（4 档帧率）: 683.3 / 1054.4 / 1094.2 / 1722.6
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L27 fortune→eternity（反向）
+AssertionError: expected '#14 体内加速度收敛（4 档帧率）: 41.0 / 46.6 / 73.…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #14 体内加速度收敛（4 档帧率）: 41.0 / 46.6 / 73.8 / 168.6
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L28 fortune→wish（反向）
+AssertionError: expected '#14 体内加速度收敛（4 档帧率）: 49.1 / 59.5 / 69.…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #14 体内加速度收敛（4 档帧率）: 49.1 / 59.5 / 69.9 / 81.4
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L29 fortune→courage
+AssertionError: expected '#14 体内加速度收敛（4 档帧率）: 208.8 / 251.5 / 2…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #14 体内加速度收敛（4 档帧率）: 208.8 / 251.5 / 266.0 / 275.6
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L30 fortune→guardian
+AssertionError: expected '#14 体内加速度收敛（4 档帧率）: 57.7 / 67.1 / 70.…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #14 体内加速度收敛（4 档帧率）: 57.7 / 67.1 / 70.1 / 111.8
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[29/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L31 courage→departure（反向）
+AssertionError: expected '#3 巡航前视误差峰: 147.62° | #4 巡航前视误差均值: 75…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 147.62° | #4 巡航前视误差均值: 75.92° | #5 巡航超 40° 持续: 1.27 s | #8 出发绝对残余: 87.81° | #14 体内加速度收敛（4 档帧率）: 1141.8 / 945.9 / 1770.5 / 2474.7
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[30/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L32 courage→encounter（反向）
+AssertionError: expected '#3 巡航前视误差峰: 142.93° | #4 巡航前视误差均值: 73…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 142.93° | #4 巡航前视误差均值: 73.57° | #5 巡航超 40° 持续: 1.10 s | #8 出发绝对残余: 86.28° | #14 体内加速度收敛（4 档帧率）: 935.9 / 1016.9 / 1625.3 / 2165.7
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[31/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L33 courage→eternity（反向）
+AssertionError: expected '#3 巡航前视误差峰: 67.08° | #4 巡航前视误差均值: 26.…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 67.08° | #4 巡航前视误差均值: 26.48° | #5 巡航超 40° 持续: 0.75 s | #14 体内加速度收敛（4 档帧率）: 62.1 / 77.5 / 125.4 / 700.7
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[32/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L34 courage→wish（反向）
+AssertionError: expected '#3 巡航前视误差峰: 62.61° | #4 巡航前视误差均值: 17.…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 62.61° | #4 巡航前视误差均值: 17.90° | #5 巡航超 40° 持续: 0.67 s | #14 体内加速度收敛（4 档帧率）: 48.1 / 58.5 / 233.2 / 672.9
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[33/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L35 courage→fortune（反向）
+AssertionError: expected '#14 体内加速度收敛（4 档帧率）: 81.8 / 95.1 / 146…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #14 体内加速度收敛（4 档帧率）: 81.8 / 95.1 / 146.7 / 164.1
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[34/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L36 courage→guardian
+AssertionError: expected '#14 体内加速度收敛（4 档帧率）: 218.5 / 242.1 / 2…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #14 体内加速度收敛（4 档帧率）: 218.5 / 242.1 / 278.9 / 294.1
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[35/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L37 guardian→departure（反向）
+AssertionError: expected '#3 巡航前视误差峰: 149.54° | #4 巡航前视误差均值: 95…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 149.54° | #4 巡航前视误差均值: 95.94° | #5 巡航超 40° 持续: 2.27 s | #8 出发绝对残余: 149.54° | #14 体内加速度收敛（4 档帧率）: 1311.6 / 1405.1 / 2419.8 / 2905.6
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[36/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L38 guardian→encounter（反向）
+AssertionError: expected '#3 巡航前视误差峰: 148.67° | #4 巡航前视误差均值: 12…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 148.67° | #4 巡航前视误差均值: 120.54° | #5 巡航超 40° 持续: 1.95 s | #8 出发绝对残余: 148.52° | #14 体内加速度收敛（4 档帧率）: 863.8 / 1314.8 / 1763.3 / 2271.4
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[37/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L39 guardian→eternity（反向）
+AssertionError: expected '#3 巡航前视误差峰: 120.27° | #4 巡航前视误差均值: 67…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 120.27° | #4 巡航前视误差均值: 67.98° | #5 巡航超 40° 持续: 1.48 s | #8 出发绝对残余: 48.95° | #14 体内加速度收敛（4 档帧率）: 161.2 / 212.9 / 237.1 / 541.2
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[38/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L40 guardian→wish（反向）
+AssertionError: expected '#3 巡航前视误差峰: 107.42° | #4 巡航前视误差均值: 46…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 107.42° | #4 巡航前视误差均值: 46.37° | #5 巡航超 40° 持续: 1.30 s | #8 出发绝对残余: 36.27° | #14 体内加速度收敛（4 档帧率）: 189.4 / 191.3 / 178.0 / 630.0
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[39/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L41 guardian→fortune（反向）
+AssertionError: expected '#4 巡航前视误差均值: 16.01° | #14 体内加速度收敛（4 档…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #4 巡航前视误差均值: 16.01° | #14 体内加速度收敛（4 档帧率）: 16.9 / 18.3 / 41.0 / 96.7
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[40/41]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L42 guardian→courage（反向）
+AssertionError: expected '#3 巡航前视误差峰: 39.17° | #4 巡航前视误差均值: 36.…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ #3 巡航前视误差峰: 39.17° | #4 巡航前视误差均值: 36.10° | #8 出发绝对残余: 39.17° | #14 体内加速度收敛（4 档帧率）: 154.8 / 189.2 / 211.9 / 231.0
+
+ ❯ tests/engine/camera-leg-matrix.test.ts:87:23
+     85|
+     86|       // 断言必须由**行为量**触发：`message` 里只可能是角度 / 速度 / 位移。
+     87|       expect(message).toBe('');
+       |                       ^
+     88|     }, 120_000);
+     89|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[41/41]⎯
+
+

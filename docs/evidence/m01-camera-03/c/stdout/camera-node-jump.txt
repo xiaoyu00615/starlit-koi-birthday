@@ -1,0 +1,28 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-node-jump.test.ts > J 多节点航段的中途节点跳变 > J-01 guardian→wish：未切段时单帧位移不许超过中位步长的 8 倍
+[M01C3-JUMP]{"case":"J-01","pair":"guardian→wish","segments":3,"unsplit":{"frames":481,"median":0.0816,"max":0.4964,"ratio":6.08},"limit":8}
+
+stdout | tests/engine/camera-node-jump.test.ts > J 多节点航段的中途节点跳变 > J-02 同一航段切段后必须回到相邻航段的量级（证明判据有判别力）
+[M01C3-JUMP]{"case":"J-02","pair":"guardian→wish","segments":3,"split":{"frames":806,"median":0.0933,"max":0.5487,"ratio":5.88},"unsplit":{"frames":481,"median":0.0816,"max":0.4964,"ratio":6.08}}
+[M01C3A-HISTORY]{"case":"J-02","unsplitMax":0.4964,"splitMax":0.5487,"ratioOfMax":0.9,"segmentedBetterBy2x":false}
+
+stdout | tests/engine/camera-node-jump.test.ts > J 多节点航段的中途节点跳变 > J-03 departure→guardian（途经 5 颗）同样红，且切段后回到量级
+[M01C3-JUMP]{"case":"J-03","pair":"departure→guardian","segments":6,"split":{"frames":1640,"median":0.1081,"max":0.5999,"ratio":5.55},"unsplit":{"frames":481,"median":0.1957,"max":1.2008,"ratio":6.14}}
+[M01C3A-HISTORY]{"case":"J-03","unsplitRatio":6.14,"splitRatio":5.55,"unsplitStillRed":false}
+
+stdout | tests/engine/camera-node-jump.test.ts > J 多节点航段的中途节点跳变 > J-04 相邻航段是判据地板：单段航段本来就接近上限
+[M01C3-JUMP]{"case":"J-04","pair":"courage→guardian","segments":1,"stats":{"frames":230,"median":0.067,"max":0.3742,"ratio":5.58}}
+
+ ✓ tests/engine/camera-node-jump.test.ts (4 tests) 338ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  09:29:43
+   Duration  2.38s (environment 64%, tests 16%, setup 12%, transform 4%, import 4%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c/raw/camera-node-jump.report.json
+
+---STDERR---
+

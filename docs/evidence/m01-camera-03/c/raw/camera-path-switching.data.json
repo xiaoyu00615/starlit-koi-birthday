@@ -1,0 +1,111 @@
+{
+  "M01C3B-SWITCH": [
+    {
+      "case": "W-01",
+      "forward": {
+        "pair": "departure→encounter",
+        "ratio": 6.24,
+        "frames": 177
+      },
+      "backward": {
+        "pair": "encounter→departure",
+        "ratio": 2.73,
+        "frames": 226
+      },
+      "directionDot": -0.9823,
+      "atU": [
+        0.0481,
+        0.0469
+      ]
+    },
+    {
+      "case": "W-02",
+      "from": "u:0.2894",
+      "to": "courage",
+      "switchGap": 0,
+      "startGap": 0,
+      "deviationFull": 5.6785,
+      "arrivals": [
+        479
+      ],
+      "generation": 2
+    },
+    {
+      "case": "W-03",
+      "hops": [
+        {
+          "from": "u:0.0625",
+          "to": "encounter",
+          "startGap": 0,
+          "railU": 0.06249999999999979
+        },
+        {
+          "from": "u:0.0903",
+          "to": "wish",
+          "startGap": 0,
+          "railU": 0.09031304406325297
+        },
+        {
+          "from": "u:0.0939",
+          "to": "fortune",
+          "startGap": 0,
+          "railU": 0.09385510723510423
+        }
+      ]
+    },
+    {
+      "case": "W-04",
+      "planEntryFrom": [
+        -14.902,
+        2.526,
+        22.536
+      ],
+      "redirectedFrom": [
+        -9.309,
+        1.094,
+        14.078
+      ],
+      "startedAtOverview": 10.24038761089861,
+      "target": "guardian",
+      "length": 51.751
+    },
+    {
+      "case": "W-05",
+      "arcFromNode": 0.95,
+      "startGap": 0,
+      "deviationFull": 12.6218,
+      "arrivals": [
+        337
+      ]
+    },
+    {
+      "case": "W-06",
+      "pair": "departure→guardian",
+      "interiorNodes": [
+        "encounter",
+        "eternity",
+        "wish",
+        "fortune",
+        "courage"
+      ],
+      "arrivals": [
+        479
+      ],
+      "progress": 1,
+      "deviationFull": 0
+    },
+    {
+      "case": "W-07",
+      "deliveredToStart": 0,
+      "deviationFull": 5.967,
+      "expectedFull": 5.967,
+      "gap": 0,
+      "deviation": [
+        -2.0159,
+        1.6319,
+        -5.3738
+      ],
+      "railU": 0.2718485650301048
+    }
+  ]
+}

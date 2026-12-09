@@ -1,0 +1,41 @@
+{
+  "id": "M-21",
+  "title": "【负对照】伪造权威姿态量测字段：本帧没跑 ⑥ 也报「跑了」",
+  "status": "SURVIVED",
+  "noBiteReason": "A-01 的四标志断言（`solverSnap=0`）必须变红：用来证明新增字段不是「恒真摆设」",
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraLegTrace.ts",
+      "from": "      solverSnapExecuted: flags.solverSnapExecuted,",
+      "to": "      solverSnapExecuted: true,"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraLegTrace.ts",
+        "ok": true,
+        "sha256": "cc1f338b46f75ca39830ecf1a84f6f448291f566b2a624e75fef08f2c2475597"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-arrival-adjudication.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-arrival-adjudication.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c/probes/M-21.camera-arrival-adjudication.report.json",
+      "exitCode": 0,
+      "passed": 5,
+      "failed": 0,
+      "baselinePassed": 5,
+      "baselineFailed": 0,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-21.camera-arrival-adjudication.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": false
+}

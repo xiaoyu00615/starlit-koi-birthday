@@ -1,0 +1,41 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-continuity-acceptance.test.ts > B04-1 内部节点：左右极限按 δ 线性趋零（位置连续） > A-01 70 处节点穿越：δ 缩小 10 倍，左右差也缩小约 10 倍
+[M01C3B-CONT]{"case":"A-01","crossings":70,"worstPair":"guardian→departure","worstNode":"wish","gaps":[0.004122,0.0004122,0.00004122],"minShrinkRatio":10,"maxGapAt1e5":0.004122}
+
+stdout | tests/engine/camera-continuity-acceptance.test.ts > B04-2 帧率：maxStep × fps 恒定（无与时间步无关的固定断口） > A-02 30/60/120/240/480 fps：乘积在 1% 内恒定
+[M01C3B-CONT]{"case":"A-02","pair":"guardian→wish","rows":[{"fps":30,"maxStep":0.992305,"product":29.769},{"fps":60,"maxStep":0.496417,"product":29.785},{"fps":120,"maxStep":0.248715,"product":29.846},{"fps":240,"maxStep":0.124585,"product":29.9},{"fps":480,"maxStep":0.062348,"product":29.927}],"spread":0.00527}
+
+stdout | tests/engine/camera-continuity-acceptance.test.ts > B04-2 帧率：maxStep × fps 恒定（无与时间步无关的固定断口） > A-03 不规则时间步：位移与「本帧真正推进的弧长」成正比，无孤立尖峰
+[M01C3B-CONT]{"case":"A-03","frames":24,"medianSpeed":0.075,"minSpeed":0.01,"maxSpeed":0.101,"worstSpeedRatio":1.336,"clamped":[0.1,0.1,0.1,0.1]}
+
+stdout | tests/engine/camera-continuity-acceptance.test.ts > B04-3 全 42 条航段的比值（比 J-01 夹具更强的一条） > A-04 60fps 下每一条腿的「最大单帧位移 / 中位步长」都 ≤ 8
+[M01C3B-CONT]{"case":"A-04","legs":42,"worst":{"pair":"guardian→encounter","ratio":7.37},"over":[],"medianFloor":1.91,"worstMaxStep":1.2217}
+
+stdout | tests/engine/camera-continuity-acceptance.test.ts > B04-4 三个量分别可观测（速度 / 偏移变化 / 接轨变化） > A-05 停靠起步段：接轨变化恒 0；改道段：接轨变化非 0，且与偏移变化可区分
+[M01C3B-CONT]{"case":"A-05","stance":{"pair":"guardian→wish","offsetDeltaSum":43.467,"deviationDeltaSum":1.11e-16,"offsetPeak":17.59,"deviationPeak":8.86e-17},"redirect":{"pair":"guardian→courage","offsetDeltaSum":15.564,"deviationDeltaSum":3,"offsetPeak":19.69,"deviationPeak":5.03,"deviationFull":3}}
+
+stdout | tests/engine/camera-continuity-acceptance.test.ts > B04-5 方向连续性：相邻帧转角落在 ω·Δt 预算内 > A-06 位移方向连续：帧率翻 4 倍，最大逐帧转角随之下降（不是固定断口）
+[M01C3B-CONT]{"case":"A-06","gateNote":"步长门限 = 中位步长 × 1e-3（静止帧的方向不计）","rows":[{"pair":"courage→departure","worst60":111.42,"worst120":78.5,"worst240":47.09,"shrink":2.37,"at":240},{"pair":"guardian→wish","worst60":53.29,"worst120":31.55,"worst240":19.38,"shrink":2.75,"at":242},{"pair":"departure→eternity","worst60":3.59,"worst120":1.96,"worst240":1.63,"shrink":2.21,"at":171}],"note":"可见星轨在 eternity/fortune 处的半径只有 0.29，任何贴着它走的镜头都会在折角上快速改向；这是轨道几何的事实，本阶段不改可见星轨。"}
+
+stdout | tests/engine/camera-continuity-acceptance.test.ts > B04-6 曲率 / 速度 / 加速度：只记录，不冻结阈值 > A-07 记录三条代表航段的峰值（未授权的加速度门禁不在本阶段产生）
+[M01C3B-CONT]{"case":"A-07","rows":[{"pair":"guardian→wish","maxCurvature":1.10255,"minRadius":0.907,"cameraPeakSpeed":29.79,"maxAccelBody":191.3,"offsetPeakSpeed":17.59,"maxLookErrorCruiseDeg":107.42},{"pair":"departure→guardian","maxCurvature":0.0592,"minRadius":16.893,"cameraPeakSpeed":72.05,"maxAccelBody":498.3,"offsetPeakSpeed":37.83,"maxLookErrorCruiseDeg":142.31},{"pair":"courage→guardian","maxCurvature":0.58344,"minRadius":1.714,"cameraPeakSpeed":22.45,"maxAccelBody":242.1,"offsetPeakSpeed":18.49,"maxLookErrorCruiseDeg":3.12}]}
+
+ ✓ tests/engine/camera-continuity-acceptance.test.ts (7 tests) 1443ms
+   ✓ B04-2 帧率：maxStep × fps 恒定（无与时间步无关的固定断口） (2)
+     ✓ A-02 30/60/120/240/480 fps：乘积在 1% 内恒定 374ms
+   ✓ B04-3 全 42 条航段的比值（比 J-01 夹具更强的一条） (1)
+     ✓ A-04 60fps 下每一条腿的「最大单帧位移 / 中位步长」都 ≤ 8 673ms
+   ✓ B04-5 方向连续性：相邻帧转角落在 ω·Δt 预算内 (1)
+     ✓ A-06 位移方向连续：帧率翻 4 倍，最大逐帧转角随之下降（不是固定断口） 311ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  09:30:22
+   Duration  3.42s (tests 46%, environment 41%, setup 8%, import 3%, transform 2%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c/raw/camera-continuity-acceptance.report.json
+
+---STDERR---
+

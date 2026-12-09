@@ -1,0 +1,251 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-continuity-acceptance.test.ts > B04-1 内部节点：左右极限按 δ 线性趋零（位置连续） > A-01 70 处节点穿越：δ 缩小 10 倍，左右差也缩小约 10 倍
+[M01C3B-CONT]{"case":"A-01","crossings":70,"worstPair":"guardian→departure","worstNode":"fortune","gaps":[0.0281,0.00281,0.000281],"minShrinkRatio":10,"maxGapAt1e5":0.0281}
+
+stdout | tests/engine/camera-continuity-acceptance.test.ts > B04-2 帧率：maxStep × fps 恒定（无与时间步无关的固定断口） > A-02 30/60/120/240/480 fps：乘积在 1% 内恒定
+[M01C3B-CONT]{"case":"A-02","pair":"guardian→wish","rows":[{"fps":30,"maxStep":4.888977,"product":146.669},{"fps":60,"maxStep":3.451031,"product":207.062},{"fps":120,"maxStep":2.000863,"product":240.104},{"fps":240,"maxStep":1.028112,"product":246.747},{"fps":480,"maxStep":0.568666,"product":272.96}],"spread":0.46267}
+
+stdout | tests/engine/camera-continuity-acceptance.test.ts > B04-2 帧率：maxStep × fps 恒定（无与时间步无关的固定断口） > A-03 不规则时间步：位移与「本帧真正推进的弧长」成正比，无孤立尖峰
+[M01C3B-CONT]{"case":"A-03","frames":24,"medianSpeed":0.075,"minSpeed":0.01,"maxSpeed":0.101,"worstSpeedRatio":1.336,"clamped":[0.1,0.1,0.1,0.1]}
+
+stdout | tests/engine/camera-continuity-acceptance.test.ts > B04-3 全 42 条航段的比值（比 J-01 夹具更强的一条） > A-04 60fps 下每一条腿的「最大单帧位移 / 中位步长」都 ≤ 8
+[M01C3B-CONT]{"case":"A-04","legs":42,"worst":{"pair":"guardian→wish","ratio":47.15},"over":["departure→wish:24.72","departure→fortune:21.96","departure→courage:21.95","departure→guardian:26.51","encounter→wish:35.17","encounter→fortune:25.11","encounter→courage:25.02","encounter→guardian:26.91","eternity→courage:16.94","eternity→guardian:31.22","wish→departure:26.41","wish→encounter:36.48","wish→courage:18.43","wish→guardian:41.24","fortune→departure:28.24","fortune→encounter:34.24","courage→departure:26.12","courage→encounter:30.86","courage→eternity:25.56","courage→wish:36.14","guardian→departure:26.05","guardian→encounter:25.09","guardian→eternity:29.42","guardian→wish:47.15"],"medianFloor":1.91,"worstMaxStep":3.451}
+
+stdout | tests/engine/camera-continuity-acceptance.test.ts > B04-4 三个量分别可观测（速度 / 偏移变化 / 接轨变化） > A-05 停靠起步段：接轨变化恒 0；改道段：接轨变化非 0，且与偏移变化可区分
+[M01C3B-CONT]{"case":"A-05","stance":{"pair":"guardian→wish","offsetDeltaSum":35.478,"deviationDeltaSum":1.11e-16,"offsetPeak":190.79,"deviationPeak":8.86e-17},"redirect":{"pair":"guardian→courage","offsetDeltaSum":15.564,"deviationDeltaSum":3,"offsetPeak":19.69,"deviationPeak":5.03,"deviationFull":3}}
+
+stdout | tests/engine/camera-continuity-acceptance.test.ts > B04-5 方向连续性：相邻帧转角落在 ω·Δt 预算内 > A-06 位移方向连续：帧率翻 4 倍，最大逐帧转角随之下降（不是固定断口）
+[M01C3B-CONT]{"case":"A-06","gateNote":"步长门限 = 中位步长 × 1e-3（静止帧的方向不计）","rows":[{"pair":"courage→departure","worst60":105.39,"worst120":58.93,"worst240":33.4,"shrink":3.16,"at":241},{"pair":"guardian→wish","worst60":45.09,"worst120":27.49,"worst240":16.57,"shrink":2.72,"at":242},{"pair":"departure→eternity","worst60":3.89,"worst120":6.73,"worst240":5.33,"shrink":0.73,"at":183}],"note":"可见星轨在 eternity/fortune 处的半径只有 0.29，任何贴着它走的镜头都会在折角上快速改向；这是轨道几何的事实，本阶段不改可见星轨。"}
+
+stdout | tests/engine/camera-continuity-acceptance.test.ts > B04-6 曲率 / 速度 / 加速度：只记录，不冻结阈值 > A-07 记录三条代表航段的峰值（未授权的加速度门禁不在本阶段产生）
+[M01C3B-CONT]{"case":"A-07","rows":[{"pair":"guardian→wish","maxCurvature":1.10255,"minRadius":0.907,"cameraPeakSpeed":207.06,"maxAccelBody":7268.7,"offsetPeakSpeed":190.79,"maxLookErrorCruiseDeg":109.98},{"pair":"departure→guardian","maxCurvature":0.0592,"minRadius":16.893,"cameraPeakSpeed":321.18,"maxAccelBody":13873.3,"offsetPeakSpeed":296.95,"maxLookErrorCruiseDeg":142.31},{"pair":"courage→guardian","maxCurvature":0.58344,"minRadius":1.714,"cameraPeakSpeed":22.45,"maxAccelBody":242.1,"offsetPeakSpeed":18.49,"maxLookErrorCruiseDeg":3.12}]}
+
+ ❯ tests/engine/camera-continuity-acceptance.test.ts (7 tests | 4 failed) 1612ms
+   ❯ B04-1 内部节点：左右极限按 δ 线性趋零（位置连续） (1)
+     × A-01 70 处节点穿越：δ 缩小 10 倍，左右差也缩小约 10 倍 14ms
+   ❯ B04-2 帧率：maxStep × fps 恒定（无与时间步无关的固定断口） (2)
+     × A-02 30/60/120/240/480 fps：乘积在 1% 内恒定 484ms
+     ✓ A-03 不规则时间步：位移与「本帧真正推进的弧长」成正比，无孤立尖峰 5ms
+   ❯ B04-3 全 42 条航段的比值（比 J-01 夹具更强的一条） (1)
+     × A-04 60fps 下每一条腿的「最大单帧位移 / 中位步长」都 ≤ 8 709ms
+   ✓ B04-4 三个量分别可观测（速度 / 偏移变化 / 接轨变化） (1)
+     ✓ A-05 停靠起步段：接轨变化恒 0；改道段：接轨变化非 0，且与偏移变化可区分 27ms
+   ❯ B04-5 方向连续性：相邻帧转角落在 ω·Δt 预算内 (1)
+     × A-06 位移方向连续：帧率翻 4 倍，最大逐帧转角随之下降（不是固定断口） 332ms
+   ✓ B04-6 曲率 / 速度 / 加速度：只记录，不冻结阈值 (1)
+     ✓ A-07 记录三条代表航段的峰值（未授权的加速度门禁不在本阶段产生） 39ms
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 3 passed (7)
+   Start at  09:25:12
+   Duration  3.22s (tests 54%, environment 33%, setup 8%, import 3%, transform 2%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c/probes/M-25.camera-continuity-acceptance.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-continuity-acceptance.test.ts > B04-1 内部节点：左右极限按 δ 线性趋零（位置连续） > A-01 70 处节点穿越：δ 缩小 10 倍，左右差也缩小约 10 倍
+AssertionError: expected 0.028098696631851716 to be less than 0.02
+ ❯ tests/engine/camera-continuity-acceptance.test.ts:104:20
+    102|     // 而不是「差足够小」——后者只要把 δ 取小就自动成立，什么也没证明。
+    103|     const maxGap = Math.max(...rows.map((row) => row.gaps[0]!));
+    104|     expect(maxGap).toBeLessThan(2 * 1e-5 * 1000);
+       |                    ^
+    105|   });
+    106| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/engine/camera-continuity-acceptance.test.ts > B04-2 帧率：maxStep × fps 恒定（无与时间步无关的固定断口） > A-02 30/60/120/240/480 fps：乘积在 1% 内恒定
+AssertionError: expected 0.4626704051983787 to be less than 0.01
+ ❯ tests/engine/camera-continuity-acceptance.test.ts:143:20
+    141|
+    142|     // 恒定 ⇒ 路径是 Lipschitz 的，没有「跳一下」这种与步长无关的断口。
+    143|     expect(spread).toBeLessThan(0.01);
+       |                    ^
+    144|     // 而且计划时长与帧率无关（时间映射不读 dt）。
+    145|     for (const row of rows) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/engine/camera-continuity-acceptance.test.ts > B04-3 全 42 条航段的比值（比 J-01 夹具更强的一条） > A-04 60fps 下每一条腿的「最大单帧位移 / 中位步长」都 ≤ 8
+AssertionError: expected [ …(24) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "max": 2.543201654268532,
++     "median": 0.10289774024715931,
++     "pair": "departure→wish",
++     "ratio": 24.715816383914632,
++   },
++   {
++     "max": 4.714606134501453,
++     "median": 0.2147262877922526,
++     "pair": "departure→fortune",
++     "ratio": 21.95635282002746,
++   },
++   {
++     "max": 4.759860621777072,
++     "median": 0.216893664234419,
++     "pair": "departure→courage",
++     "ratio": 21.945595499887943,
++   },
++   {
++     "max": 5.352949787364904,
++     "median": 0.2018848928513128,
++     "pair": "departure→guardian",
++     "ratio": 26.514860581011,
++   },
++   {
++     "max": 2.611391238427606,
++     "median": 0.07425992194168803,
++     "pair": "encounter→wish",
++     "ratio": 35.1655532371577,
++   },
++   {
++     "max": 4.871353567858253,
++     "median": 0.1940373508559104,
++     "pair": "encounter→fortune",
++     "ratio": 25.105236421598317,
++   },
++   {
++     "max": 4.894480224249431,
++     "median": 0.1956355600268306,
++     "pair": "encounter→courage",
++     "ratio": 25.018356701502395,
++   },
++   {
++     "max": 4.867252095909935,
++     "median": 0.18088698462312636,
++     "pair": "encounter→guardian",
++     "ratio": 26.907696571153178,
++   },
++   {
++     "max": 2.1177279368632353,
++     "median": 0.1250308711248514,
++     "pair": "eternity→courage",
++     "ratio": 16.93764042280844,
++   },
++   {
++     "max": 2.895484863889691,
++     "median": 0.09274706735859467,
++     "pair": "eternity→guardian",
++     "ratio": 31.21915275978128,
++   },
++   {
++     "max": 2.263197706073733,
++     "median": 0.08570008365650701,
++     "pair": "wish→departure",
++     "ratio": 26.408348854650082,
++   },
++   {
++     "max": 2.3180142931075736,
++     "median": 0.0635428499832248,
++     "pair": "wish→encounter",
++     "ratio": 36.47954559355655,
++   },
++   {
++     "max": 1.9403202159233697,
++     "median": 0.10529059976907586,
++     "pair": "wish→courage",
++     "ratio": 18.428237850091982,
++   },
++   {
++     "max": 2.9404558026390086,
++     "median": 0.07129823032610062,
++     "pair": "wish→guardian",
++     "ratio": 41.24163796478657,
++   },
++   {
++     "max": 3.925692686030924,
++     "median": 0.13901892217571585,
++     "pair": "fortune→departure",
++     "ratio": 28.23854928949142,
++   },
++   {
++     "max": 4.199963571214412,
++     "median": 0.12265573065792179,
++     "pair": "fortune→encounter",
++     "ratio": 34.241886202021945,
++   },
++   {
++     "max": 4.063348821931285,
++     "median": 0.15556254814898876,
++     "pair": "courage→departure",
++     "ratio": 26.120353968743466,
++   },
++   {
++     "max": 4.279564554771892,
++     "median": 0.13866967163595412,
++     "pair": "courage→encounter",
++     "ratio": 30.8615756010941,
++   },
++   {
++     "max": 2.4361433858095594,
++     "median": 0.09532118016494417,
++     "pair": "courage→eternity",
++     "ratio": 25.55720965260865,
++   },
++   {
++     "max": 2.239783070883109,
++     "median": 0.06197549343473173,
++     "pair": "courage→wish",
++     "ratio": 36.13981828546298,
++   },
++   {
++     "max": 4.643003519666806,
++     "median": 0.17825684339493458,
++     "pair": "guardian→departure",
++     "ratio": 26.04670559199829,
++   },
++   {
++     "max": 4.0688696413115135,
++     "median": 0.1621795050927629,
++     "pair": "guardian→encounter",
++     "ratio": 25.088679602174235,
++   },
++   {
++     "max": 3.446149248132009,
++     "median": 0.11712556312228552,
++     "pair": "guardian→eternity",
++     "ratio": 29.42269096741964,
++   },
++   {
++     "max": 3.4510313357453004,
++     "median": 0.0731971266404366,
++     "pair": "guardian→wish",
++     "ratio": 47.14708751748778,
++   },
++ ]
+
+ ❯ tests/engine/camera-continuity-acceptance.test.ts:256:18
+    254|
+    255|     // 契约取 J-01 的同一把尺子（8），但判的是**全部 42 条**，不只一个夹具。
+    256|     expect(over).toEqual([]);
+       |                  ^
+    257|     // 而且最差的一条也必须低于 LIMIT（否则「没超」可能只是因为 42 条里没有硬折角）。
+    258|     expect(worst.ratio).toBeLessThan(8);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/engine/camera-continuity-acceptance.test.ts > B04-5 方向连续性：相邻帧转角落在 ω·Δt 预算内 > A-06 位移方向连续：帧率翻 4 倍，最大逐帧转角随之下降（不是固定断口）
+AssertionError: departure→eternity 的转角没有随帧率下降: expected 0.729827767495815 to be greater than 2
+ ❯ tests/engine/camera-continuity-acceptance.test.ts:386:9
+    384|         at60!.worst / Math.max(1e-9, at240!.worst),
+    385|         `${row.pair} 的转角没有随帧率下降`,
+    386|       ).toBeGreaterThan(2);
+       |         ^
+    387|       // 且逐级单调下降（允许相等是浮点抖动）。
+    388|       expect(at120!.worst).toBeLessThanOrEqual(at60!.worst + 1e-9);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+

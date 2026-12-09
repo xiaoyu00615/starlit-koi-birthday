@@ -1,0 +1,25 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-arrival-contract.test.ts > B 抵达四量的量测契约 > arrivalSnapAngle 与 preSnapResidual 的关系取决于末帧走哪条路径
+[M01C3-ARRIVAL]{"legs":42,"degenerateLastFrame":0,"maxLegacyDeg":0}
+
+stdout | tests/engine/camera-arrival-contract.test.ts > B 抵达四量的量测契约 > 帧率一致性：同一 raw 区间的**累计转角 / 时长**在 30/60/120/240 fps 下一致
+[M01C3-FPS]{"window":[0.3,0.5],"rates":["30fps=15.141°/s","60fps=14.821°/s","120fps=14.479°/s","240fps=14.399°/s"],"worstRelative":0.02850810628556112}
+
+ ✓ tests/engine/camera-arrival-contract.test.ts (7 tests) 2438ms
+   ✓ B 抵达四量的量测契约 (7)
+     ✓ 每一帧的量测快照都属于本帧（没有沿用上一帧） 741ms
+     ✓ 末帧的整步转角 = ⑤ 步长 + ⑥ 对齐量（恒等式，不是近似） 553ms
+     ✓ arrivalSnapAngle 与 preSnapResidual 的关系取决于末帧走哪条路径 566ms
+     ✓ preSnapResidual 不超过「末帧整步转角」——残差不能大于它要解释的动作 536ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  09:23:01
+   Duration  4.33s (tests 61%, environment 28%, setup 7%, transform 2%, import 2%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c/probes/M-04.camera-arrival-contract.report.json
+
+---STDERR---
+

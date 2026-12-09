@@ -1,0 +1,44 @@
+{
+  "id": "C-03",
+  "title": "【C02 必测】删除最终可行性确认（永远报 FEASIBLE）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionPlanner.ts",
+      "from": "  if (requiredOver > 1e-6) {",
+      "to": "  if (false && requiredOver > 1e-6) {"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionPlanner.ts",
+        "ok": true,
+        "sha256": "53df318f195da18c333f5540816092077eda3e04d798b0fb3739ca7230f01f01"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-motion-plan.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-motion-plan.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c/probes/C-03.camera-motion-plan.report.json",
+      "exitCode": 1,
+      "passed": 9,
+      "failed": 2,
+      "baselinePassed": 11,
+      "baselineFailed": 0,
+      "newFailures": [
+        "C02 可行性裁决 被天花板截断的航段必须报 INFEASIBLE 并给出缺口",
+        "C02 可行性裁决 报 FEASIBLE 的航段必须真的装得下（转身需求与速度预算都不超）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "C-03.camera-motion-plan.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

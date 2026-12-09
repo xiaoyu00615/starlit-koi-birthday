@@ -1,0 +1,152 @@
+{
+  "M01C3A-BASELINE": [
+    {
+      "case": "H-01",
+      "capturedSha": "4117896",
+      "capturedBranch": "fix/m01-camera-03-red",
+      "suites": 12,
+      "total": 155,
+      "passed": 111,
+      "failed": 44,
+      "legsWithFail": 42
+    },
+    {
+      "case": "H-02",
+      "improvedCount": 91,
+      "improved": [
+        "L01#7 fail→pass",
+        "L01#15 fail→pass",
+        "L02#7 fail→pass",
+        "L02#15 fail→pass",
+        "L03#7 fail→pass",
+        "L03#15 fail→pass",
+        "L04#7 fail→pass",
+        "L04#15 fail→pass",
+        "L05#7 fail→pass",
+        "L05#15 fail→pass",
+        "L06#7 fail→pass",
+        "L06#15 fail→pass"
+      ],
+      "undeclared": [],
+      "declared": [
+        "L03:maxLookErrorCruiseDeg",
+        "L13:maxAngularSpeedDeg",
+        "L41:introResidualDeg",
+        "L02:maxAngularSpeedDeg",
+        "L07:maxAngularSpeedDeg",
+        "L08:maxAngularSpeedDeg",
+        "L16:maxAngularSpeedDeg",
+        "L21:maxAngularSpeedDeg",
+        "L22:maxAngularSpeedDeg",
+        "L35:maxAngularSpeedDeg",
+        "L09:maxLookErrorCruiseDeg",
+        "L20:introResidualDeg",
+        "L27:introResidualDeg",
+        "L33:introResidualDeg",
+        "L37:introResidualDeg",
+        "L38:introResidualDeg",
+        "L40:introResidualDeg",
+        "L42:introResidualDeg",
+        "L42:maxLookErrorCruiseDeg",
+        "L03:#3",
+        "L09:#3",
+        "L09:#5",
+        "L20:#8",
+        "L40:#8",
+        "L42:#3",
+        "L42:#4",
+        "L42:#8"
+      ]
+    },
+    {
+      "case": "H-03",
+      "compared": 378,
+      "betterCount": 168,
+      "better": [
+        "L01 preSnapResidualDeg 0.051404→0.0000",
+        "L01 lastFrameAngleDeg 0.0514→0.0000",
+        "L01 introResidualDeg 1.5898→0.7807",
+        "L01 maxLookErrorCruiseDeg 4.586543379355885→4.4205",
+        "L02 preSnapResidualDeg 0.022111→0.0000",
+        "L02 lastFrameAngleDeg 0.0221→0.0000",
+        "L02 introResidualDeg 1.5249→0.6963",
+        "L02 maxLookErrorCruiseDeg 6.422724604445806→6.0230"
+      ],
+      "worse": [],
+      "overBound": [],
+      "declaredValueHits": [
+        "L02:maxAngularSpeedDeg",
+        "L03:maxLookErrorCruiseDeg",
+        "L07:maxAngularSpeedDeg",
+        "L08:maxAngularSpeedDeg",
+        "L09:maxLookErrorCruiseDeg",
+        "L13:maxAngularSpeedDeg",
+        "L16:maxAngularSpeedDeg",
+        "L20:introResidualDeg",
+        "L21:maxAngularSpeedDeg",
+        "L22:maxAngularSpeedDeg",
+        "L27:introResidualDeg",
+        "L33:introResidualDeg",
+        "L35:maxAngularSpeedDeg",
+        "L37:introResidualDeg",
+        "L38:introResidualDeg",
+        "L40:introResidualDeg",
+        "L41:introResidualDeg",
+        "L42:introResidualDeg",
+        "L42:maxLookErrorCruiseDeg"
+      ],
+      "directions": {
+        "preSnapResidualDeg": -1,
+        "lastFrameAngleDeg": -1,
+        "introResidualDeg": -1,
+        "maxAngularSpeedDeg": -1,
+        "maxLookErrorCruiseDeg": -1,
+        "minRadius": 0,
+        "duration": 0,
+        "cameraPeakSpeed": 0,
+        "railPeakSpeed": 0
+      }
+    },
+    {
+      "case": "H-04",
+      "observed": [
+        {
+          "jumpRow": "J-01:guardian→wish",
+          "before": 47.15,
+          "after": 6.08
+        },
+        {
+          "jumpRow": "J-02:guardian→wish",
+          "before": 47.15,
+          "after": 6.08
+        },
+        {
+          "jumpRow": "J-03:departure→guardian",
+          "before": 26.51,
+          "after": 6.14
+        },
+        {
+          "jumpRow": "J-04:courage→guardian",
+          "before": 6.66,
+          "after": 5.58
+        }
+      ],
+      "regressions": []
+    },
+    {
+      "case": "H-05",
+      "baseline": {
+        "degenerateFinalFrames": 42,
+        "solverSnapFinalFrames": 0,
+        "motionSnapFinalFrames": 42,
+        "buckets": {
+          "numeric": 0,
+          "withinBudget": 34,
+          "hardTurn": 8
+        },
+        "minResidualDeg": 0.002123
+      },
+      "note": "结构性事实只记录：早退分支修好之后这三个数会变，把它当契约会让正确实现过不了"
+    }
+  ]
+}

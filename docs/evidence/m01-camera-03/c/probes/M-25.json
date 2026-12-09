@@ -1,0 +1,76 @@
+{
+  "id": "M-25",
+  "title": "【B03 回归】内部节点不再锚定（恢复 G0：偏移恒贴瞬时切向）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/orbit/OrbitSampler.ts",
+      "from": "export const COMPANION_NODE_ANCHOR_WINDOW = 18;",
+      "to": "export const COMPANION_NODE_ANCHOR_WINDOW = 1e-9;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/orbit/OrbitSampler.ts",
+        "ok": true,
+        "sha256": "fe27128722cfdc9d3a426fffaa2549226f39efd84772e711353ecb07f3cb42de"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-node-jump.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-node-jump.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c/probes/M-25.camera-node-jump.report.json",
+      "exitCode": 1,
+      "passed": 3,
+      "failed": 1,
+      "baselinePassed": 4,
+      "baselineFailed": 0,
+      "newFailures": [
+        "J 多节点航段的中途节点跳变 J-01 guardian→wish：未切段时单帧位移不许超过中位步长的 8 倍"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-25.camera-node-jump.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-continuity-acceptance.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-continuity-acceptance.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c/probes/M-25.camera-continuity-acceptance.report.json",
+      "exitCode": 1,
+      "passed": 3,
+      "failed": 4,
+      "baselinePassed": 7,
+      "baselineFailed": 0,
+      "newFailures": [
+        "B04-1 内部节点：左右极限按 δ 线性趋零（位置连续） A-01 70 处节点穿越：δ 缩小 10 倍，左右差也缩小约 10 倍",
+        "B04-2 帧率：maxStep × fps 恒定（无与时间步无关的固定断口） A-02 30/60/120/240/480 fps：乘积在 1% 内恒定",
+        "B04-3 全 42 条航段的比值（比 J-01 夹具更强的一条） A-04 60fps 下每一条腿的「最大单帧位移 / 中位步长」都 ≤ 8",
+        "B04-5 方向连续性：相邻帧转角落在 ω·Δt 预算内 A-06 位移方向连续：帧率翻 4 倍，最大逐帧转角随之下降（不是固定断口）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-25.camera-continuity-acceptance.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-pose-completeness.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-pose-completeness.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c/probes/M-25.camera-pose-completeness.report.json",
+      "exitCode": 0,
+      "passed": 86,
+      "failed": 0,
+      "baselinePassed": 86,
+      "baselineFailed": 0,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-25.camera-pose-completeness.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

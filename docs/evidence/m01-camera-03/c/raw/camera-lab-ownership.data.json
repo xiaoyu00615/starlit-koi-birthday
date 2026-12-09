@@ -1,0 +1,78 @@
+{
+  "M01C3-LAB": [
+    {
+      "case": "C-01",
+      "nodeId": "wish",
+      "separation": 14.4,
+      "bothDirections": [
+        true,
+        true
+      ],
+      "forwardOnlyDegradation": [
+        true,
+        false
+      ]
+    },
+    {
+      "case": "C-02",
+      "shiftedAccepted": false,
+      "turnedAccepted": false
+    },
+    {
+      "case": "C-03",
+      "lengths": [
+        86.37403613279976,
+        58.07909326171018,
+        32.76256542968266
+      ]
+    },
+    {
+      "case": "C-04",
+      "overviewDecision": "travel",
+      "nearStanceKind": "travel"
+    },
+    {
+      "case": "C-05",
+      "jump": 0.000003,
+      "turnRad": 0.0000643116923276806,
+      "turnBudgetRad": 0.027666943333333333,
+      "redirectedU": {
+        "from": 0.4999999999999965
+      }
+    },
+    {
+      "case": "C-06",
+      "storageField": "memoria.camera-lab.tuning.v1",
+      "fields": 18
+    },
+    {
+      "case": "C-07",
+      "changed": [
+        "fov",
+        "cruiseSpeed"
+      ],
+      "pending": [
+        "cruiseSpeed"
+      ]
+    },
+    {
+      "case": "C-08",
+      "aliased": true,
+      "productionFov": 55
+    },
+    {
+      "case": "C-09",
+      "applied": [
+        "fov"
+      ],
+      "rejected": [
+        "nope",
+        "cruiseSpeed"
+      ]
+    },
+    {
+      "case": "C-10",
+      "pairs": 3
+    }
+  ]
+}

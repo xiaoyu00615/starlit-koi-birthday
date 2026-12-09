@@ -1,0 +1,44 @@
+{
+  "id": "C-04",
+  "title": "【C00-2 必测】用错误的配置版本（窗口按「当前请求」而不是「本段冻结快照」算）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotion.ts",
+      "from": "    this.plannedTuning = this.tuning;",
+      "to": "    this.plannedTuning = CAMERA_TUNING;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotion.ts",
+        "ok": true,
+        "sha256": "8c1fb827485b7c9050d4c0c1595872a572a4d6eba6ef494f7ab6de825ac4ed9e"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-param-freeze.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-param-freeze.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c/probes/C-04.camera-param-freeze.report.json",
+      "exitCode": 1,
+      "passed": 7,
+      "failed": 2,
+      "baselinePassed": 9,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R-05 飞行中修改参数：desired / pending / effective B-05 限速参数按段冻结：飞行中调低 maxTurnRate，本段位姿序列逐位不变",
+        "R-05 飞行中修改参数：desired / pending / effective B-07 参数表的 rebuild 声明与实际生命周期一致（B02 之后只有 fov 是 live）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "C-04.camera-param-freeze.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

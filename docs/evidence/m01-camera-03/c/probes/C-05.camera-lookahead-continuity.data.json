@@ -1,0 +1,12 @@
+{
+  "M01C3": [
+    {
+      "kind": "lookahead-continuity",
+      "worstImpliedSpeed": 2.591,
+      "worstPair": "wish→eternity",
+      "worstQ": 0.892,
+      "minTrackSpeed": 1.5,
+      "legs": 42
+    }
+  ]
+}

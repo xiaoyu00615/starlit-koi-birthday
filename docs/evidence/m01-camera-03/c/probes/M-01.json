@@ -1,0 +1,6 @@
+{
+  "id": "M-01",
+  "status": "PATCH_MISS",
+  "file": "src/engine/camera/CameraMotion.ts",
+  "occurrences": 0
+}

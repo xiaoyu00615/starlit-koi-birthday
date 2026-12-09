@@ -1,0 +1,155 @@
+{
+  "M01C3B-CONT": [
+    {
+      "case": "A-01",
+      "crossings": 70,
+      "worstPair": "guardian→departure",
+      "worstNode": "wish",
+      "gaps": [
+        0.004122,
+        0.0004122,
+        0.00004122
+      ],
+      "minShrinkRatio": 10,
+      "maxGapAt1e5": 0.004122
+    },
+    {
+      "case": "A-02",
+      "pair": "guardian→wish",
+      "rows": [
+        {
+          "fps": 30,
+          "maxStep": 0.992305,
+          "product": 29.769
+        },
+        {
+          "fps": 60,
+          "maxStep": 0.496417,
+          "product": 29.785
+        },
+        {
+          "fps": 120,
+          "maxStep": 0.248715,
+          "product": 29.846
+        },
+        {
+          "fps": 240,
+          "maxStep": 0.124585,
+          "product": 29.9
+        },
+        {
+          "fps": 480,
+          "maxStep": 0.062348,
+          "product": 29.927
+        }
+      ],
+      "spread": 0.00527
+    },
+    {
+      "case": "A-03",
+      "frames": 24,
+      "medianSpeed": 0.075,
+      "minSpeed": 0.01,
+      "maxSpeed": 0.101,
+      "worstSpeedRatio": 1.336,
+      "clamped": [
+        0.1,
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    {
+      "case": "A-04",
+      "legs": 42,
+      "worst": {
+        "pair": "guardian→encounter",
+        "ratio": 7.37
+      },
+      "over": [],
+      "medianFloor": 1.91,
+      "worstMaxStep": 1.2217
+    },
+    {
+      "case": "A-05",
+      "stance": {
+        "pair": "guardian→wish",
+        "offsetDeltaSum": 43.467,
+        "deviationDeltaSum": 1.11e-16,
+        "offsetPeak": 17.59,
+        "deviationPeak": 8.86e-17
+      },
+      "redirect": {
+        "pair": "guardian→courage",
+        "offsetDeltaSum": 15.564,
+        "deviationDeltaSum": 3,
+        "offsetPeak": 19.69,
+        "deviationPeak": 5.03,
+        "deviationFull": 3
+      }
+    },
+    {
+      "case": "A-06",
+      "gateNote": "步长门限 = 中位步长 × 1e-3（静止帧的方向不计）",
+      "rows": [
+        {
+          "pair": "courage→departure",
+          "worst60": 111.42,
+          "worst120": 78.5,
+          "worst240": 47.09,
+          "shrink": 2.37,
+          "at": 240
+        },
+        {
+          "pair": "guardian→wish",
+          "worst60": 53.29,
+          "worst120": 31.55,
+          "worst240": 19.38,
+          "shrink": 2.75,
+          "at": 242
+        },
+        {
+          "pair": "departure→eternity",
+          "worst60": 3.59,
+          "worst120": 1.96,
+          "worst240": 1.63,
+          "shrink": 2.21,
+          "at": 171
+        }
+      ],
+      "note": "可见星轨在 eternity/fortune 处的半径只有 0.29，任何贴着它走的镜头都会在折角上快速改向；这是轨道几何的事实，本阶段不改可见星轨。"
+    },
+    {
+      "case": "A-07",
+      "rows": [
+        {
+          "pair": "guardian→wish",
+          "maxCurvature": 1.10255,
+          "minRadius": 0.907,
+          "cameraPeakSpeed": 29.79,
+          "maxAccelBody": 191.3,
+          "offsetPeakSpeed": 17.59,
+          "maxLookErrorCruiseDeg": 107.42
+        },
+        {
+          "pair": "departure→guardian",
+          "maxCurvature": 0.0592,
+          "minRadius": 16.893,
+          "cameraPeakSpeed": 72.05,
+          "maxAccelBody": 498.3,
+          "offsetPeakSpeed": 37.83,
+          "maxLookErrorCruiseDeg": 142.31
+        },
+        {
+          "pair": "courage→guardian",
+          "maxCurvature": 0.58344,
+          "minRadius": 1.714,
+          "cameraPeakSpeed": 22.45,
+          "maxAccelBody": 242.1,
+          "offsetPeakSpeed": 18.49,
+          "maxLookErrorCruiseDeg": 3.12
+        }
+      ]
+    }
+  ]
+}

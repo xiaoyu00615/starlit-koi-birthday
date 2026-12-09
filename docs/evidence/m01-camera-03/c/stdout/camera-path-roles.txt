@@ -1,0 +1,27 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-path-roles.test.ts > B00-1 路径角色：reference / planned 必须显式分开 > V-01 起点就在停靠位时，两条路逐位相同（deviation = 0）
+[M01C3B-PATH]{"case":"V-01","pair":"guardian→wish","worst":0}
+
+stdout | tests/engine/camera-path-roles.test.ts > B00-1 路径角色：reference / planned 必须显式分开 > V-02 起点偏离轨道时，两条路只在接轨窗口内有差，之后重合
+[M01C3B-PATH]{"case":"V-02","from":"u:0.4200","to":"wish","atQ0":6.873864,"maxBeyondWindow":0,"monotone":true}
+
+stdout | tests/engine/camera-path-roles.test.ts > B00-1 路径角色：reference / planned 必须显式分开 > V-03 规划路径比参考路径更长，且估峰不低于不带 deviation
+[M01C3B-PATH]{"case":"V-03","pair":"u:0.4200→wish","withDeviation":40.7994,"without":40.7994,"ratio":1,"zeroEqualsWithout":true}
+[M01C3B-PATH]{"case":"V-03b","lengthWith":22.0758,"lengthWithout":22.4142,"extra":-0.3385,"peakWith":40.7994,"peakWithout":40.7994}
+
+stdout | tests/engine/camera-path-roles.test.ts > B00-1 路径角色：reference / planned 必须显式分开 > V-04 需求角速度：改道航段必须按**规划路径**量，停靠起步航段两条路一致
+[M01C3B-PATH]{"case":"V-04","stancePair":"guardian→wish","stanceDeviation":0,"redirectPair":"u:0.4200→wish","redirectDeviation":6.0328,"stanceDemand":357.59,"redirectDemand":258.2,"redirectFrames":242}
+
+ ✓ tests/engine/camera-path-roles.test.ts (6 tests) 141ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  09:30:14
+   Duration  1.94s (environment 58%, setup 21%, tests 8%, transform 7%, import 6%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c/raw/camera-path-roles.report.json
+
+---STDERR---
+

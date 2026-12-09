@@ -1,0 +1,14 @@
+{
+  "M01C3B-POSE": [
+    {
+      "case": "P-01",
+      "baselineSha": "af279bb",
+      "legs": 42,
+      "anchorsPerLeg": 8,
+      "mismatched": 0,
+      "neutralPairs": 12,
+      "maxShift": 6.211,
+      "envelope": 6.5
+    }
+  ]
+}

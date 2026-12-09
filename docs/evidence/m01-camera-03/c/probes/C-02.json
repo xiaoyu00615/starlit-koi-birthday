@@ -1,0 +1,43 @@
+{
+  "id": "C-02",
+  "title": "【C02 必测】用全局 V_max 代替空间逐点速度上限",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionPlanner.ts",
+      "from": "    return { peak, at, budget, pathLength };",
+      "to": "    const globalCap = peak > 1e-12 ? tuning.orientation.maxTurnRate / (peak * safety) : vMax;\n    return { peak, at, budget: leg.arcLength / Math.min(vMax, globalCap), pathLength };"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionPlanner.ts",
+        "ok": true,
+        "sha256": "53df318f195da18c333f5540816092077eda3e04d798b0fb3739ca7230f01f01"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-motion-plan.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-motion-plan.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c/probes/C-02.camera-motion-plan.report.json",
+      "exitCode": 1,
+      "passed": 10,
+      "failed": 1,
+      "baselinePassed": 11,
+      "baselineFailed": 0,
+      "newFailures": [
+        "C02 速度预算必须是空间逐点的 逐点积分 < 用峰值需求当唯一速度（否则就是把全局峰值当成逐点约束）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "C-02.camera-motion-plan.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

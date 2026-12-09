@@ -1,0 +1,57 @@
+{
+  "id": "C-05",
+  "title": "【C04 必测】恢复末端前视退化（段尾不混向构图点）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotion.ts",
+      "from": "      this.lookAhead,\n      this.lookAheadSettle,",
+      "to": "      this.lookAhead,\n      null,"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotion.ts",
+        "ok": true,
+        "sha256": "8c1fb827485b7c9050d4c0c1595872a572a4d6eba6ef494f7ab6de825ac4ed9e"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-arrival-settle.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-arrival-settle.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c/probes/C-05.camera-arrival-settle.report.json",
+      "exitCode": 1,
+      "passed": 3,
+      "failed": 1,
+      "baselinePassed": 4,
+      "baselineFailed": 0,
+      "newFailures": [
+        "C04 抵达收尾 42 条航段：没有任何一帧的视线落点与镜头重合"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "C-05.camera-arrival-settle.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-lookahead-continuity.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-lookahead-continuity.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c/probes/C-05.camera-lookahead-continuity.report.json",
+      "exitCode": 0,
+      "passed": 1,
+      "failed": 0,
+      "baselinePassed": 1,
+      "baselineFailed": 0,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "C-05.camera-lookahead-continuity.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

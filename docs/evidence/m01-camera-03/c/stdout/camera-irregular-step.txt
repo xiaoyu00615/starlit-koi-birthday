@@ -1,0 +1,17 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-irregular-step.test.ts > C05 不规则步长完整航段 > 12 条代表航段（含内部节点 / 反向 / 短段）在不规则步长下仍收敛
+[M01C3]{"kind":"irregular-step","maxDelta":0.1,"rows":[{"id":"L01","frames":110,"endGap":0,"residualDeg":0,"maxStepRatio":0.297},{"id":"L06","frames":302,"endGap":0,"residualDeg":0,"maxStepRatio":0.5833},{"id":"L09","frames":302,"endGap":0,"residualDeg":0,"maxStepRatio":0.2132},{"id":"L13","frames":302,"endGap":0,"residualDeg":0,"maxStepRatio":0.2093},{"id":"L21","frames":142,"endGap":0,"residualDeg":0,"maxStepRatio":0.2034},{"id":"L30","frames":281,"endGap":0,"residualDeg":0,"maxStepRatio":0.1295},{"id":"L36","frames":143,"endGap":0,"residualDeg":0,"maxStepRatio":0.1826},{"id":"L37","frames":302,"endGap":0,"residualDeg":0,"maxStepRatio":0.655},{"id":"L40","frames":302,"endGap":0,"residualDeg":0,"maxStepRatio":0.2481},{"id":"L42","frames":143,"endGap":0,"residualDeg":0,"maxStepRatio":0.1312},{"id":"L14","frames":283,"endGap":0,"residualDeg":0,"maxStepRatio":0.174},{"id":"L27","frames":302,"endGap":0,"residualDeg":0,"maxStepRatio":0.1273}]}
+
+ ✓ tests/engine/camera-irregular-step.test.ts (2 tests) 152ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  09:31:23
+   Duration  2.04s (environment 68%, setup 12%, tests 9%, import 5%, transform 5%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c/raw/camera-irregular-step.report.json
+
+---STDERR---
+

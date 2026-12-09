@@ -1,0 +1,223 @@
+{
+  "M01C3-LIMIT": [
+    {
+      "case": "L-01",
+      "cappedCount": 39,
+      "cappedByEightSeconds": [
+        "departure→eternity",
+        "departure→wish",
+        "departure→fortune",
+        "departure→courage",
+        "departure→guardian",
+        "encounter→wish",
+        "encounter→fortune",
+        "encounter→courage",
+        "encounter→guardian",
+        "eternity→departure",
+        "eternity→fortune",
+        "eternity→courage",
+        "eternity→guardian",
+        "wish→departure",
+        "wish→encounter",
+        "wish→courage",
+        "wish→guardian",
+        "fortune→departure",
+        "fortune→encounter",
+        "fortune→eternity",
+        "courage→departure",
+        "courage→encounter",
+        "courage→eternity",
+        "courage→wish",
+        "guardian→departure",
+        "guardian→encounter",
+        "guardian→eternity",
+        "guardian→wish"
+      ],
+      "cappedByFactor": 11,
+      "maxDurationAll": 8.866666667,
+      "sampleByFactor": [
+        {
+          "pair": "encounter→departure",
+          "base": 1.5,
+          "actual": 3.75
+        },
+        {
+          "pair": "eternity→wish",
+          "base": 1.5,
+          "actual": 3.75
+        },
+        {
+          "pair": "wish→eternity",
+          "base": 1.5,
+          "actual": 3.75
+        }
+      ],
+      "maxFrameQuantization": 0.016237,
+      "frameSeconds": 0.016667,
+      "plannedOverCeiling": [],
+      "plannedUnderBase": [],
+      "maxPlanned": 8.864330473,
+      "maxQuantization": 0.016236935
+    },
+    {
+      "case": "L-02",
+      "whole": {
+        "arcLength": 148.9208
+      },
+      "segments": [
+        {
+          "from": "departure",
+          "to": "encounter",
+          "arcLength": 14.1698
+        },
+        {
+          "from": "encounter",
+          "to": "eternity",
+          "arcLength": 52.4731
+        },
+        {
+          "from": "eternity",
+          "to": "wish",
+          "arcLength": 14.3249
+        },
+        {
+          "from": "wish",
+          "to": "fortune",
+          "arcLength": 33.681
+        },
+        {
+          "from": "fortune",
+          "to": "courage",
+          "arcLength": 16.7562
+        },
+        {
+          "from": "courage",
+          "to": "guardian",
+          "arcLength": 17.5157
+        }
+      ],
+      "arcSum": 148.920752
+    },
+    {
+      "case": "L-03",
+      "frames": 1640,
+      "maxFrameStep": 0.5999,
+      "endGap": 0,
+      "splitTotalDuration": 27.3167,
+      "wholeDuration": 8.8667
+    },
+    {
+      "case": "L-04",
+      "segments": 1
+    },
+    {
+      "case": "L-05",
+      "worstQuantization": 0.016236935,
+      "frameSeconds": 0.016666667,
+      "negative": [],
+      "frames": [
+        177,
+        511,
+        511,
+        511,
+        511
+      ]
+    },
+    {
+      "case": "L-06",
+      "pair": "guardian→wish",
+      "rows": [
+        {
+          "fps": 60,
+          "planned": 8.5,
+          "measured": 8.5,
+          "nominalLastT": 8.5,
+          "actualLastT": 8.5,
+          "frames": 511,
+          "engineStep": 0.016667,
+          "quantized": 0
+        },
+        {
+          "fps": 30,
+          "planned": 8.5,
+          "measured": 8.5,
+          "nominalLastT": 8.5,
+          "actualLastT": 8.5,
+          "frames": 256,
+          "engineStep": 0.033333,
+          "quantized": 0
+        },
+        {
+          "fps": 10,
+          "planned": 8.5,
+          "measured": 8.5,
+          "nominalLastT": 8.5,
+          "actualLastT": 8.5,
+          "frames": 86,
+          "engineStep": 0.1,
+          "quantized": 0
+        },
+        {
+          "fps": 5,
+          "planned": 8.5,
+          "measured": 8.5,
+          "nominalLastT": 17,
+          "actualLastT": 8.5,
+          "frames": 86,
+          "engineStep": 0.1,
+          "quantized": 0
+        },
+        {
+          "fps": 2,
+          "planned": 8.5,
+          "measured": 8.5,
+          "nominalLastT": 42.5,
+          "actualLastT": 8.5,
+          "frames": 86,
+          "engineStep": 0.1,
+          "quantized": 0
+        }
+      ]
+    },
+    {
+      "case": "L-07",
+      "rows": [
+        {
+          "base": 0.2,
+          "ceiling": 0.5,
+          "expected": 0.5
+        },
+        {
+          "base": 1.5,
+          "ceiling": 3.75,
+          "expected": 3.75
+        },
+        {
+          "base": 3.2,
+          "ceiling": 8,
+          "expected": 8
+        },
+        {
+          "base": 3.4,
+          "ceiling": 8.5,
+          "expected": 8
+        },
+        {
+          "base": 5,
+          "ceiling": 12.5,
+          "expected": 8
+        },
+        {
+          "base": 10,
+          "ceiling": 25,
+          "expected": 8
+        },
+        {
+          "base": 100,
+          "ceiling": 250,
+          "expected": 8
+        }
+      ]
+    }
+  ]
+}

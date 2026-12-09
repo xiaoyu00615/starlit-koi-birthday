@@ -1,0 +1,43 @@
+{
+  "M01C3B-PATH": [
+    {
+      "case": "V-01",
+      "pair": "guardian→wish",
+      "worst": 0
+    },
+    {
+      "case": "V-02",
+      "from": "u:0.4200",
+      "to": "wish",
+      "atQ0": 6.873864,
+      "maxBeyondWindow": 0,
+      "monotone": true
+    },
+    {
+      "case": "V-03",
+      "pair": "u:0.4200→wish",
+      "withDeviation": 40.7994,
+      "without": 40.7994,
+      "ratio": 1,
+      "zeroEqualsWithout": true
+    },
+    {
+      "case": "V-03b",
+      "lengthWith": 22.0758,
+      "lengthWithout": 22.4142,
+      "extra": -0.3385,
+      "peakWith": 40.7994,
+      "peakWithout": 40.7994
+    },
+    {
+      "case": "V-04",
+      "stancePair": "guardian→wish",
+      "stanceDeviation": 0,
+      "redirectPair": "u:0.4200→wish",
+      "redirectDeviation": 6.0328,
+      "stanceDemand": 357.59,
+      "redirectDemand": 258.2,
+      "redirectFrames": 242
+    }
+  ]
+}

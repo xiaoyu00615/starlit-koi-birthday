@@ -494,10 +494,65 @@ B 阶段的 19 枚有效探针**全部保留**并继续执行（同一脚本、�
 
 ## 14. 门禁与 CI
 
-<!-- GATES -->
+| 门禁 | 退出码 | 证据文件 |
+| --- | --- | --- |
+| 类型检查 `tsconfig.json` | **0** | `gates/typecheck-app.txt` |
+| 类型检查 `tsconfig.node.json` | **0** | `gates/typecheck-node.txt` |
+| ESLint（全仓） | **0** | `gates/eslint.txt` |
+| 证据安全检查 `npm run evidence:check` | **0** | `gates/evidence-check.txt` |
+| 生产构建 `npm run build`（**独立执行**） | **0** | `gates/build.txt` |
+| `git diff --check` | **0** | `gates/git-diff-check.txt` |
+
+套件：**26 个 / 320 用例 / 279 通过 / 41 失败**。41 条失败**全部**来自 `camera-leg-matrix`
+（`#3` 25 + `#4` 21 + `#5` 23 + `#8` 9 + `#14` 41，同一条腿可命中多条），
+即 `#7` 与 `#15` **再无失败**。采集器判「不一致套件：无」「失败门禁：无」。
+
+真实 CI：本阶段分支推送后由 GitHub Actions 触发（结果见 §14.1）。
+
+### 14.1 CI 说明
+
+CI 的既有契约是「预期红即短路」：Vitest 失败 ⇒ 生产构建与 Playwright 标 `skipped`。
+本阶段**没有**修改 CI 去伪造成功；生产构建按门禁表**独立执行**并入库（`gates/build.txt`）。
+Run 号与结论由交付信息回填（见 §15.2）。
 
 ---
 
 ## 15. 证据与哈希
 
-<!-- EVIDENCE -->
+### 15.1 证据目录
+
+`docs/evidence/m01-camera-03/c/`：
+
+| 路径 | 内容 |
+| --- | --- |
+| `manifest.json` | 一次运行的完整账本（SHA / 套件 / 门禁 / 指纹 / **42 腿计划账本** / `POLICY_PENDING` 清单） |
+| `raw/<suite>.data.json / .report.json` | 每个套件的原始数据集与 JSON 报告 |
+| `stdout/<suite>.txt` | 每个套件的完整 stdout / stderr |
+| `gates/<gate>.txt` | 六道门禁的完整输出与退出码 |
+| `probes/` | 36 枚变异探针（`summary.json`、`table.md`、单枚 JSON 与 stdout） |
+| `hashes.txt` / `hashes-all.txt` | 全部产物的 SHA-256（**269 行**） |
+
+### 15.2 交付坐标
+
+| 项 | 值 |
+| --- | --- |
+| 分支 | `fix/m01-camera-03-c-motion-planning` |
+| 固定父提交 | `9c3654834ed0602df075d47c55e5cbcead175088` |
+| 实现提交 | `6e9767d45f5577329a4c6eecf7d393b6a1567e4e` |
+| ESLint 修复提交（当前 HEAD） | `b607c07307822219e6a9bf49b02a53c3b09a72f3` |
+| 证据采集时的 HEAD | `b607c07`（工作区脏：证据目录尚未提交——与 A/B 同一流程） |
+| 证据提交 | 见本报告所在提交之后的那一个（`docs/evidence/m01-camera-03/c/`） |
+| `main` | `e7193fc2c90cdd343f7911723cf5e3f55c428998`（未动） |
+| 探针 | 36 枚 / 生产变异 26 枚 / **KILLED 22、SURVIVED 4**（`M-05 M-17 M-21 C-07`，均为既有或已声明的缺口） |
+
+### 15.3 证据可复核的最小路径
+
+```
+node scripts/m01c3c-evidence.mjs          # 26 套件 + 6 门禁 + 42 腿账本 → manifest.json
+node scripts/m01c3-mutation-probes.mjs    # 36 枚探针 → probes/summary.json
+M01C3_PROBE_OUT=docs/evidence/m01-camera-03/c/probes \
+  node scripts/m01c3-mutation-probes.mjs
+```
+
+`hashes-all.txt` 里每一行都能对到文件；`manifest.json` 的 `provenance.testedCommit`
+是采集时的 HEAD，证据提交本身由本节给出。
