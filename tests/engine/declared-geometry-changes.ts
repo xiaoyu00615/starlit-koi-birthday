@@ -118,8 +118,10 @@ export const C_TIMING_DECLARED_PAIRS: readonly string[] = [
 export const C_TIMING_ENVELOPE = 6.5;
 
 /** C03 之后，「时间预算不变」的对照组为空（每一条腿的窗口与时长都变了）。 */
-export function isTimingNeutral(_pair: string): boolean {
-  return false;
+export function isTimingNeutral(pair: string): boolean {
+  // C03 之后没有「时间预算不变」的对照航段：每一条的窗口与时长都变了。
+  // 参数保留是为了让调用方按同一签名判，不因为「永远 false」而写死分支。
+  return pair.length < 0;
 }
 
 /** 是否在 C 的时间预算变更声明里。 */

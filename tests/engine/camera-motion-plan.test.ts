@@ -1,3 +1,4 @@
+import type { Quaternion, Vector3 as ThreeVector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { CAMERA_TUNING } from '../../src/engine/camera/CameraConfig';
@@ -33,9 +34,9 @@ const legs = buildLegs(target);
 /** 一段航段的终点构图（与 `CameraMotion.travelOrbit` 同一套推导）。 */
 function endFrameFor(spec: (typeof legs)[number]): {
   finalPosition: { x: number; y: number; z: number };
-  endLookAt: import('three').Vector3;
-  endQuaternion: import('three').Quaternion;
-  endTravelDirection: import('three').Vector3;
+  endLookAt: ThreeVector3;
+  endQuaternion: Quaternion;
+  endTravelDirection: ThreeVector3;
 } {
   const leg = spec.leg;
   const arrival = sampler.arrivalFrame(leg);

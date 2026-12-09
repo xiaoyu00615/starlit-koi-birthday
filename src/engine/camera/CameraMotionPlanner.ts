@@ -1,8 +1,9 @@
+import type { Quaternion } from 'three';
 import { Vector3 } from 'three';
 
 import { clamp } from '../math/easing';
 import type { OrbitLeg } from '../orbit/OrbitPlan';
-import { OrbitSampler } from '../orbit/OrbitSampler';
+import type { OrbitSampler } from '../orbit/OrbitSampler';
 import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
 import { resolveLookAhead } from './CameraLookAhead';
 import { createPathState, evaluatePathInto } from './CameraPathEvaluation';
@@ -332,8 +333,8 @@ export function planMotion(input: {
   sampler: OrbitSampler;
   leg: OrbitLeg;
   tuning?: CameraTuning;
-  startQuaternion: import('three').Quaternion;
-  endQuaternion: import('three').Quaternion;
+  startQuaternion: Quaternion;
+  endQuaternion: Quaternion;
   endTravelDirection: Vector3;
   endForward: Vector3;
   /** 终点构图的视线落点：需求分析要用它做段尾收敛（与控制器同源）。 */
