@@ -509,11 +509,18 @@ B 阶段的 19 枚有效探针**全部保留**并继续执行（同一脚本、�
 
 真实 CI：本阶段分支推送后由 GitHub Actions 触发（结果见 §14.1）。
 
-### 14.1 CI 说明
+### 14.1 真实 CI
+
+| 项 | 值 |
+| --- | --- |
+| Workflow Run | **#44** / `48205791916` |
+| 事件 / 分支 | `push` / `fix/m01-camera-03-c-motion-planning` |
+| 结论 | `failure`（**预期**） |
+| 步骤 | 类型检查 `success` · ESLint `success` · 证据安全检查 `success` · **Vitest `failure`** · 生产构建 `skipped` · Playwright `skipped` |
 
 CI 的既有契约是「预期红即短路」：Vitest 失败 ⇒ 生产构建与 Playwright 标 `skipped`。
-本阶段**没有**修改 CI 去伪造成功；生产构建按门禁表**独立执行**并入库（`gates/build.txt`）。
-Run 号与结论由交付信息回填（见 §15.2）。
+本阶段**没有**修改 CI 去伪造成功；生产构建按门禁表**独立执行**并入库（`gates/build.txt`，退出 0）。
+CI 里的 Vitest 失败**只有** `camera-leg-matrix` 这一批（§10.2），与本地一致。
 
 ---
 
@@ -541,9 +548,11 @@ Run 号与结论由交付信息回填（见 §15.2）。
 | 实现提交 | `6e9767d45f5577329a4c6eecf7d393b6a1567e4e` |
 | ESLint 修复提交（当前 HEAD） | `b607c07307822219e6a9bf49b02a53c3b09a72f3` |
 | 证据采集时的 HEAD | `b607c07`（工作区脏：证据目录尚未提交——与 A/B 同一流程） |
-| 证据提交 | 见本报告所在提交之后的那一个（`docs/evidence/m01-camera-03/c/`） |
+| 证据提交 | `443d4eea945f176cd2fed390df299f8fb1e86872`（`docs/evidence/m01-camera-03/c/`） |
 | `main` | `e7193fc2c90cdd343f7911723cf5e3f55c428998`（未动） |
 | 探针 | 36 枚 / 生产变异 26 枚 / **KILLED 22、SURVIVED 4**（`M-05 M-17 M-21 C-07`，均为既有或已声明的缺口） |
+| 远端分支 tip | `443d4ee`（`git ls-remote` 复核） |
+| CI | Run **#44 / `48205791916`**，`failure`（预期，见 §14.1） |
 
 ### 15.3 证据可复核的最小路径
 
