@@ -103,7 +103,18 @@ export type PathPlan = {
   readonly companion: PlannedCompanion;
   /** 本段经过的内部节点（不含首尾）。空数组表示「相邻段，没有中途节点」。 */
   readonly nodes: readonly PlannedNode[];
-  readonly windows: { introEnd: number; outroStart: number };
+  readonly windows: {
+    introEnd: number;
+    outroStart: number;
+    /**
+     * 抵达融合**真正结束**的进度（`< 1`，C04）。
+     *
+     * `[outroStart, outroSettleEnd]` 是「从航向融到终点构图」，
+     * `[outroSettleEnd, 1]` 是收尾窗口：目标恒等于终点构图，限速器在这里
+     * 精确收敛，末帧的对齐因此只是**验证**而不是补转。
+     */
+    outroSettleEnd: number;
+  };
   readonly duration: {
     base: number;
     actual: number;
@@ -131,7 +142,7 @@ export function createPathPlan(input: {
   tuning: CameraTuning;
   plan: OrbitPlan;
   sampler: OrbitSampler;
-  windows: { introEnd: number; outroStart: number };
+  windows: { introEnd: number; outroStart: number; outroSettleEnd?: number };
   duration: { base: number; actual: number; capped: boolean; reason: 'turn' | 'none' };
   speedShaping: { gain: number; applied: boolean; skipped: boolean };
   policy: PathPlanPolicy;
@@ -174,7 +185,11 @@ export function createPathPlan(input: {
     deviation: input.deviation.clone(),
     companion,
     nodes,
-    windows: Object.freeze({ ...input.windows }),
+    windows: Object.freeze({
+      introEnd: input.windows.introEnd,
+      outroStart: input.windows.outroStart,
+      outroSettleEnd: input.windows.outroSettleEnd ?? 1,
+    }),
     duration: Object.freeze({ ...input.duration }),
     speedShaping: Object.freeze({ ...input.speedShaping }),
     policy: Object.freeze({ ...input.policy }),

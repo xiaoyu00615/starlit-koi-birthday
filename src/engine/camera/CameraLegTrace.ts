@@ -187,6 +187,10 @@ export type LegTraceSummary = {
   /** 出发 / 抵达融合窗口（进度）。 */
   introEnd: number;
   outroStart: number;
+  /** 抵达融合真正结束的进度（`< 1`）；`[outroSettleEnd, 1]` 是收尾窗口。 */
+  outroSettleEnd: number;
+  /** 收尾窗口时长（秒）。 */
+  arrivalSettleSeconds: number;
   /** 全段视线误差。 */
   maxLookErrorDeg: number;
   meanLookErrorDeg: number;
@@ -310,6 +314,10 @@ export type LegRunSummary = {
   capped: boolean;
   /** 是否启用了曲率自适应时间映射。 */
   shaped: boolean;
+  /** 抵达融合**真正结束**的进度（`< 1`）：之后是收尾窗口（C04）。 */
+  outroSettleEnd: number;
+  /** 收尾窗口时长（秒）。 */
+  arrivalSettleSeconds: number;
   /** 本段实际推进的帧数。 */
   frames: number;
   /** 本段的物理弧长（世界单位）：**不是**「多段之和」，跨段量测必须按段取。 */
@@ -342,6 +350,10 @@ export type LegTraceOptions = {
   geometryPoints?: number;
   /** 曲率自适应速度增益（方案 A）。0 = 等速缓动。 */
   speedShaping?: number;
+  /** 时间—位置映射策略身份（C06）：`'legacy'` = 基线/方案 A，`'cap'` = 速度上限分配。 */
+  shapingMode?: 'legacy' | 'cap';
+  /** `'cap'` 模式的绝对速度上限（世界单位 / 秒）。 */
+  capSpeed?: number;
   /** 帧数上限，防止死循环。 */
   maxFrames?: number;
 };
@@ -457,7 +469,13 @@ export function traceLegs(
   const tuning = options.tuning ?? CAMERA_TUNING;
   const offset = options.lookOffset ?? tuning.desktopLookOffset;
   const sampler = new OrbitSampler(plan, tuning);
-  const motion = new CameraMotion({ sampler, tuning, speedShaping: options.speedShaping ?? 0 });
+  const motion = new CameraMotion({
+    sampler,
+    tuning,
+    speedShaping: options.speedShaping ?? 0,
+    shapingMode: options.shapingMode,
+    capSpeed: options.capSpeed,
+  });
   const firstLeg = legs[0]!;
 
   const start = resolveStart(plan, firstLeg, tuning, offset, options);
@@ -479,10 +497,13 @@ export function traceLegs(
   // 末帧落在 u=0.147，离抵达位 23.6 u——看起来像「切段导致不收敛」，
   // 其实只是量测长度不够。
   //
-  // 每段最多延长到 `max(2.5×base, 8s)` 里的较小者，所以乘 3 再加每段 1 秒
-  // 的余量足够宽松，又仍然是有限上界（防死循环）。
+  // 每段最多延长到 `min(2.5×base, 8s)`（`durationCeiling`），所以帧预算必须
+  // 按** ceilings 之和**算，而不是按几何基础时长。早先写 `max(base*3, base+1)`：
+  // 2.5× 的倍数落在 3× 之内看着够用，但只要产品参数（`TURN_DURATION_FACTOR` /
+  // `MAX_TURN_DURATION`）被调整，预算就会**先把量测截断**，看起来像「不收敛」。
+  // 这是量测契约的一部分：帧预算只能是计划时长的上界，不能是另一套估计。
   const frameBudgetSeconds = legs.reduce(
-    (sum, item) => sum + Math.max(item.duration * 3, item.duration + 1),
+    (sum, item) => sum + durationCeiling(item.duration) + 1,
     1,
   );
   // 帧预算按**引擎实际步长**算，不是名义 `1/fps`：`update` 会把步长夹到
@@ -678,6 +699,8 @@ export function traceLegs(
     ceiling: durationCeiling(run.baseDuration),
     introEnd: run.introEnd,
     outroStart: run.outroStart,
+    outroSettleEnd: run.outroSettleEnd,
+    arrivalSettleSeconds: run.arrivalSettleSeconds,
     capped: run.capped,
     shaped: run.profile !== null,
     frames: frames.filter((frame) => frame.legIndex === run.index).length,
@@ -694,6 +717,8 @@ export function traceLegs(
     capped: runs.some((run) => run.capped),
     introEnd: runs[0]!.introEnd,
     outroStart: runs[0]!.outroStart,
+    outroSettleEnd: runs[0]!.outroSettleEnd,
+    arrivalSettleSeconds: runs[0]!.arrivalSettleSeconds,
     arrivalSnapDeg: (motion.arrivalSnapAngle * 180) / Math.PI,
     fps,
     legArcLengths: legs.map((item) => item.arcLength),
@@ -735,6 +760,8 @@ type LegRun = {
   plannedTuning: CameraTuning;
   introEnd: number;
   outroStart: number;
+  outroSettleEnd: number;
+  arrivalSettleSeconds: number;
   capped: boolean;
 };
 
@@ -763,6 +790,8 @@ function beginRun(
     plannedTuning: motion.planSnapshot.tuning,
     introEnd: windows.introEnd,
     outroStart: windows.outroStart,
+    outroSettleEnd: windows.outroSettleEnd,
+    arrivalSettleSeconds: motion.arrivalSettleDuration,
     capped: motion.durationAdjustment.capped,
   };
 }
@@ -960,6 +989,8 @@ function summarize(
     capped: boolean;
     introEnd: number;
     outroStart: number;
+    outroSettleEnd: number;
+    arrivalSettleSeconds: number;
     arrivalSnapDeg: number;
     fps: number;
     /** 逐段弧长（世界单位），下标与 `frame.legIndex` 对齐：跨段量测按段取。 */
@@ -1150,6 +1181,8 @@ function summarize(
     capped: meta.capped,
     introEnd: meta.introEnd,
     outroStart: meta.outroStart,
+    outroSettleEnd: meta.outroSettleEnd,
+    arrivalSettleSeconds: meta.arrivalSettleSeconds,
     maxLookErrorDeg: maxLook,
     meanLookErrorDeg: frames.length > 0 ? sumLook / frames.length : 0,
     maxLookErrorCruiseDeg: cruiseMax,

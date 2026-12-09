@@ -62,6 +62,12 @@ const HISTORY = 'tests/engine/camera-history-baseline.test.ts';
 const CONTINUITY = 'tests/engine/camera-continuity-acceptance.test.ts';
 const SWITCHING = 'tests/engine/camera-path-switching.test.ts';
 const POSE_COMPLETE = 'tests/engine/camera-pose-completeness.test.ts';
+// C 阶段新增：前视连续性 / 规划账本 / 抵达收尾 / 不规则步长
+const LOOKAHEAD = 'tests/engine/camera-lookahead-continuity.test.ts';
+const MOTION_PLAN = 'tests/engine/camera-motion-plan.test.ts';
+const ARRIVAL_SETTLE = 'tests/engine/camera-arrival-settle.test.ts';
+const IRREGULAR = 'tests/engine/camera-irregular-step.test.ts';
+const PATH_ROLES = 'tests/engine/camera-path-roles.test.ts';
 
 const ANSI = /\u001b\[[0-9;]*m/gu;
 const DATA_TAG = /^\[(M01C3(?:-[A-Za-z0-9]+)?)\](.*)$/u;
@@ -445,7 +451,83 @@ const PROBES = [
     expect:
       'A-01 的四标志断言（`solverSnap=0`）必须变红：用来证明新增字段不是「恒真摆设」',
   },
+
+  // —— CAMERA-03-C / C11：八个必测缺陷注入 ——
+  {
+    id: 'C-01',
+    title: '【C02 必测】遗漏 deviation（P = R + O，接轨补偿从不施加）',
+    file: 'src/engine/camera/CameraPathEvaluation.ts',
+    from: '      out.position.add(out.deviation);',
+    to: '      void out.deviation;',
+    suites: ['tests/engine/camera-path-roles.test.ts', LOOKAHEAD, MOTION_PLAN],
+    expect: 'V-02（规划路径 ≠ 参考路径）必须变红：判据要能证明 D 真的进了 P',
+  },
+  {
+    id: 'C-02',
+    title: '【C02 必测】用全局 V_max 代替空间逐点速度上限',
+    file: 'src/engine/camera/CameraMotionPlanner.ts',
+    from: '    return { peak, at, budget, pathLength };',
+    to: '    const globalCap = peak > 1e-12 ? tuning.orientation.maxTurnRate / (peak * safety) : vMax;\n    return { peak, at, budget: leg.arcLength / Math.min(vMax, globalCap), pathLength };',
+    suites: [MOTION_PLAN],
+    expect: '「逐点积分 < 用峰值需求当唯一速度」必须变红：整段都按峰值需求限速',
+  },
+  {
+    id: 'C-03',
+    title: '【C02 必测】删除最终可行性确认（永远报 FEASIBLE）',
+    file: 'src/engine/camera/CameraMotionPlanner.ts',
+    from: '  if (requiredOver > 1e-6) {',
+    to: '  if (false && requiredOver > 1e-6) {',
+    suites: [MOTION_PLAN],
+    expect: '「被天花板截断的航段必须报 INFEASIBLE」必须变红：沉默降级被抓住',
+  },
+  {
+    id: 'C-04',
+    title: '【C00-2 必测】用错误的配置版本（窗口按「当前请求」而不是「本段冻结快照」算）',
+    file: 'src/engine/camera/CameraMotion.ts',
+    from: '    this.plannedTuning = this.tuning;',
+    to: '    this.plannedTuning = CAMERA_TUNING;',
+    suites: [PARAM_FREEZE],
+    expect: 'B-04 必须变红：计划退回了默认常量，本段几何/时长不再按装载的那份配置',
+  },
+  {
+    id: 'C-05',
+    title: '【C04 必测】恢复末端前视退化（段尾不混向构图点）',
+    file: 'src/engine/camera/CameraMotion.ts',
+    from: '      this.lookAhead,\n      this.lookAheadSettle,',
+    to: '      this.lookAhead,\n      null,',
+    suites: [ARRIVAL_SETTLE, LOOKAHEAD],
+    expect: '「没有任何一帧的视线落点与镜头重合」必须变红（末帧退化重现）',
+  },
+  {
+    id: 'C-06',
+    title: '【C04 必测】恢复预算外强制补转（抵达融合在 raw=1 才结束）',
+    file: 'src/engine/camera/CameraOrientation.ts',
+    from: '    const outroEnd = Math.min(1, Math.max(input.outroStart + 1e-6, input.outroEnd ?? 1));',
+    to: '    const outroEnd = 1;',
+    suites: [ARRIVAL_SETTLE],
+    expect: '「末帧残差 ≤ 1e-6 rad」必须变红（残差重新变成补转量）',
+  },
+  {
+    id: 'C-07',
+    title: '【C04 必测】浏览器位姿分析器过滤抵达帧',
+    file: 'scripts/m01c3-browser-poses.mjs',
+    from: "  const moving = samples.filter((sample) => sample.traveling && sample.motionDelta > 0);",
+    to: "  const moving = samples.filter((sample) => sample.traveling && sample.motionDelta > 0 && sample.index < samples.length - 1);",
+    suites: [],
+    expect: '当前没有自动化用例覆盖浏览器脚本 ⇒ 预期 SURVIVED（如实记为缺口，不伪造）',
+  },
+  {
+    id: 'C-08',
+    title: '【C05 必测】破坏不规则步长（把引擎步长写成常数 1/60）',
+    file: 'src/engine/camera/CameraMotion.ts',
+    from: '    const dt = Number.isFinite(delta) ? clamp(delta, 0, MAX_MOTION_STEP) : 0;',
+    to: '    const dt = 1 / 60;\n    void delta;',
+    suites: [IRREGULAR],
+    expect: '「第 N 帧步长被改写」必须变红：乱步长验收不只是看末端位姿',
+  },
 ];
+
+const ONLY = (process.env.M01C3_PROBE_ONLY ?? '').split(',').map((item) => item.trim()).filter(Boolean);
 
 async function main() {
   await mkdir(OUT, { recursive: true });
@@ -461,8 +543,14 @@ async function main() {
     LAB_OWNERSHIP, ADJUDICATION, PLAN_LIMITS, NODE_JUMP,
     TIMEBASE, SHAPING, TUNING_STATE, HISTORY,
     CONTINUITY, SWITCHING, POSE_COMPLETE,
+    LOOKAHEAD, MOTION_PLAN, ARRIVAL_SETTLE, IRREGULAR, PATH_ROLES,
   ];
-  for (const suite of ALL_SUITES) {
+  // `M01C3_PROBE_ONLY=C-02,C-04` 时只跑被选中的探针，基线也只跑它们用到的套件。
+  const chosen = ONLY.length > 0 ? PROBES.filter((probe) => ONLY.includes(probe.id)) : PROBES;
+  const neededSuites = ONLY.length > 0
+    ? [...new Set(chosen.flatMap((probe) => probe.suites ?? []))]
+    : ALL_SUITES;
+  for (const suite of neededSuites) {
     const name = path.basename(suite, '.test.ts');
     const per = path.join(OUT, `_baseline.${name}.report.json`);
     const result = await runSuite(suite, per);
@@ -482,7 +570,7 @@ async function main() {
   );
 
   const rows = [];
-  for (const probe of PROBES) {
+  for (const probe of chosen) {
     if (probe.status) {
       rows.push({
         id: probe.id,
@@ -540,7 +628,7 @@ async function main() {
         const name = path.basename(suite, '.test.ts');
         const reportFile = path.join(OUT, `${probe.id}.${name}.report.json`);
         const result = await runSuite(suite, reportFile);
-        const base = baseline[name];
+        const base = baseline[name] ?? { passed: null, failed: null, failures: [], tally: {} };
         suiteResults.push({
           suite,
           command: result.command,
@@ -549,8 +637,8 @@ async function main() {
           failed: result.report?.numFailedTests ?? null,
           baselinePassed: base.passed,
           baselineFailed: base.failed,
-          newFailures: result.failures.filter((name) => !base.failures.includes(name)),
-          fixedTests: base.failures.filter((name) => !result.failures.includes(name)),
+          newFailures: result.failures.filter((failureName) => !base.failures.includes(failureName)),
+          fixedTests: base.failures.filter((failureName) => !result.failures.includes(failureName)),
           tally: tallyOf(extract(result.stdout)),
           tallyDiff: diffTally(base.tally, tallyOf(extract(result.stdout))),
           stdoutFile: `${probe.id}.${name}.stdout.txt`,

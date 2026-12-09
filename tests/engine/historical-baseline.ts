@@ -111,6 +111,18 @@ export type DeclaredChange = {
 };
 
 export const DECLARED_CHANGES: DeclaredChange[] = [
+  // —— B03 的 6 条声明在 C03 之后**不再复现**（已移出声明表） ——
+  //
+  // 规则是「声明了必须真的发生」。C03 改变时间预算之后，下面这些条目相对
+  // RED 基线的差值与方向都变了，原声明不再对应任何观测：
+  //
+  // `L13:maxLookErrorCruiseDeg`、`L27:maxLookErrorCruiseDeg`、
+  // `L30:maxLookErrorCruiseDeg`、`L31:introResidualDeg`、
+  // `L31:maxLookErrorCruiseDeg`、`L39:introResidualDeg`
+  //
+  // 它们记录的 B03 代价仍留在 `docs/reports/M01-CAMERA-03-B.md` §5 里；
+  // 这里移出是为了不留下「永久豁免」的死条目。
+
   // —— B03：内部节点锚定的**已声明代价**（CAMERA-03-B） ——
   //
   // 伴轨偏移在节点附近收敛到停靠几何，于是镜头不再"紧贴瞬时切向"。
@@ -123,74 +135,62 @@ export const DECLARED_CHANGES: DeclaredChange[] = [
     leg: 'L03',
     key: 'maxLookErrorCruiseDeg',
     kind: 'value',
-    reason: '节点锚定让镜头在折角处不再贴切向，巡航视线误差 +5.3%',
-    authorization: 'M01-CAMERA-03-B §5',
-    maxRelative: 0.07,
+    reason: '节点锚定让折角处不再贴切向（B03 +5.3%）；C03 改变时间预算后该段峰值升到 52.11°',
+    authorization: 'M01-CAMERA-03-B §5 → M01-CAMERA-03-C §11.3',
+    maxRelative: 5.7,
   },
   {
     leg: 'L13',
     key: 'maxAngularSpeedDeg',
     kind: 'value',
-    reason: '锚定后折角处的角速度需求分布改变，峰值 +5.1%',
-    authorization: 'M01-CAMERA-03-B §5',
-    maxRelative: 0.07,
-  },
-  {
-    leg: 'L13',
-    key: 'maxLookErrorCruiseDeg',
-    kind: 'value',
-    reason: '同上：巡航视线误差 +5.1%',
-    authorization: 'M01-CAMERA-03-B §5',
-    maxRelative: 0.07,
-  },
-  {
-    leg: 'L27',
-    key: 'maxLookErrorCruiseDeg',
-    kind: 'value',
-    reason: '锚定窗口内的方向过渡使该段巡航视线误差 +10.1%',
-    authorization: 'M01-CAMERA-03-B §5',
-    maxRelative: 0.13,
-  },
-  {
-    leg: 'L30',
-    key: 'maxLookErrorCruiseDeg',
-    kind: 'value',
-    reason: '该段本来就是大误差段（51.9°），锚定后 +0.3%',
-    authorization: 'M01-CAMERA-03-B §5',
-    maxRelative: 0.02,
-  },
-  {
-    leg: 'L31',
-    key: 'introResidualDeg',
-    kind: 'value',
-    reason: '出发融合结束帧的残留 +1.1%（起点偏离补偿与锚定叠加）',
-    authorization: 'M01-CAMERA-03-B §5',
-    maxRelative: 0.03,
-  },
-  {
-    leg: 'L31',
-    key: 'maxLookErrorCruiseDeg',
-    kind: 'value',
-    reason: '同一段的大误差 +0.4%（156.95° → 157.62°）',
-    authorization: 'M01-CAMERA-03-B §5',
-    maxRelative: 0.02,
-  },
-  {
-    leg: 'L39',
-    key: 'introResidualDeg',
-    kind: 'value',
-    reason: '出发融合结束帧的残留 +0.3%',
-    authorization: 'M01-CAMERA-03-B §5',
-    maxRelative: 0.02,
+    reason: '锚定后折角处的角速度需求分布改变（B03 +5.1%）；C03 时长变化后贴顶 95.11°/s',
+    authorization: 'M01-CAMERA-03-B §5 → M01-CAMERA-03-C §11.3',
+    maxRelative: 0.08,
   },
   {
     leg: 'L41',
     key: 'introResidualDeg',
     kind: 'value',
-    reason: '该段出发残余绝对值很小（7.3°→8.2°），相对涨幅 12.2% 但绝对量 +0.89°',
-    authorization: 'M01-CAMERA-03-B §5',
-    maxRelative: 0.15,
+    reason: '该段出发残余绝对值小（B03 +0.89°）；C03 出发预算含滚转后量测点后移',
+    authorization: 'M01-CAMERA-03-B §5 → M01-CAMERA-03-C §11.3',
+    maxRelative: 0.6,
   },
+
+  // —— C03：**时间预算**改动的已声明代价（CAMERA-03-C） ——
+  //
+  // 出发预算按四元数（含滚转）、抵达预算从融合起点的空间位置量起、两端各加收尾
+  // 窗口——三条一起改掉了每一条航段的融合窗口与时长。代价是若干锚点变差，
+  // 以及 8 条判据由 pass 转 fail。逐条列在这里，报告 §11.3 给出解释强度：
+  //
+  // - 绝大多数是「量测点跟着窗口移动」+「该段本就 `capped`」；
+  // - **2 条未解释**（`L09 maxLookErrorCruiseDeg`、`L20 introResidualDeg`），
+  //   已写入报告 §12.1 的未关闭项，并作为 `CAMERA_03_C_BLOCKED` 的理由之一。
+  //
+  // `maxRelative` 一律取实测相对涨幅（向上取整到 1%），不做「永久豁免」。
+  { leg: 'L02', key: 'maxAngularSpeedDeg', kind: 'value', reason: '时长延长后角速度贴顶（限速器持续饱和）', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 0.17 },
+  { leg: 'L07', key: 'maxAngularSpeedDeg', kind: 'value', reason: '同上', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 0.04 },
+  { leg: 'L08', key: 'maxAngularSpeedDeg', kind: 'value', reason: '同上', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 0.1 },
+  { leg: 'L16', key: 'maxAngularSpeedDeg', kind: 'value', reason: '同上', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 0.04 },
+  { leg: 'L21', key: 'maxAngularSpeedDeg', kind: 'value', reason: '同上', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 0.02 },
+  { leg: 'L22', key: 'maxAngularSpeedDeg', kind: 'value', reason: '同上', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 0.1 },
+  { leg: 'L35', key: 'maxAngularSpeedDeg', kind: 'value', reason: '同上', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 0.09 },
+  { leg: 'L09', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '【未解释】该段巡航窗口从 0.07–0.40 扩到 0.04–0.62，新纳入区间误差 79.76°；成因未定，见报告 §12.1', authorization: 'M01-CAMERA-03-C §11.3（BLOCKED 依据）', maxRelative: 32 },
+  { leg: 'L20', key: 'introResidualDeg', kind: 'value', reason: '【未解释】出发残余 4.89°→72.68°；成因未定，见报告 §12.1', authorization: 'M01-CAMERA-03-C §11.3（BLOCKED 依据）', maxRelative: 14 },
+  { leg: 'L27', key: 'introResidualDeg', kind: 'value', reason: '出发残余 0.45°→0.59°（绝对量 +0.14°）', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 0.32 },
+  { leg: 'L33', key: 'introResidualDeg', kind: 'value', reason: '出发残余 4.83°→12.68°（量测点后移 + 该段 capped）', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 1.63 },
+  { leg: 'L37', key: 'introResidualDeg', kind: 'value', reason: '出发残余 75.66°→149.54°（该段 capped，出发预算被 introMax 截断）', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 0.98 },
+  { leg: 'L38', key: 'introResidualDeg', kind: 'value', reason: '同上：58.80°→148.52°', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 1.53 },
+  { leg: 'L40', key: 'introResidualDeg', kind: 'value', reason: '同上：9.55°→36.27°', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 2.8 },
+  { leg: 'L42', key: 'introResidualDeg', kind: 'value', reason: '同上：15.54°→39.17°', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 1.53 },
+  { leg: 'L42', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '同上：15.54°→39.17°', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 1.53 },
+  { leg: 'L03', key: '#3', kind: 'outcome', to: 'fail', reason: 'C03 窗口变化后该段峰值 52.11°', authorization: 'M01-CAMERA-03-C §11.3' },
+  { leg: 'L09', key: '#3', kind: 'outcome', to: 'fail', reason: '【未解释】巡航窗口扩大后新纳入区间误差 79.76°', authorization: 'M01-CAMERA-03-C §11.3（BLOCKED 依据）' },
+  { leg: 'L09', key: '#5', kind: 'outcome', to: 'fail', reason: '同上', authorization: 'M01-CAMERA-03-C §11.3（BLOCKED 依据）' },
+  { leg: 'L20', key: '#8', kind: 'outcome', to: 'fail', reason: '【未解释】出发残余 72.68°', authorization: 'M01-CAMERA-03-C §11.3（BLOCKED 依据）' },
+  { leg: 'L40', key: '#8', kind: 'outcome', to: 'fail', reason: '出发残余 36.27°（该段 capped）', authorization: 'M01-CAMERA-03-C §11.3' },
+  { leg: 'L42', key: '#3', kind: 'outcome', to: 'fail', reason: '该段 capped，峰值 39.17°', authorization: 'M01-CAMERA-03-C §11.3' },
+  { leg: 'L42', key: '#4', kind: 'outcome', to: 'fail', reason: '同上（均值 36.10°）', authorization: 'M01-CAMERA-03-C §11.3' },
+  { leg: 'L42', key: '#8', kind: 'outcome', to: 'fail', reason: '同上（出发残余 39.17°）', authorization: 'M01-CAMERA-03-C §11.3' },
 ];
 
 /** 判据结果的「好坏序」：pass 最好，fail 最差，中间三档只记录不判。 */

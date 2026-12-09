@@ -82,6 +82,51 @@ export const GEOMETRY_CHANGED_PAIRS: readonly string[] = [
 /** 位置偏差包络（世界单位）：实测最大 6.211，向上取 6.5。 */
 export const GEOMETRY_CHANGE_ENVELOPE = 6.5;
 
+/**
+ * ## CAMERA-03-C：**时间预算**变更（与 B03 的几何变更不同的一类）
+ *
+ * C03 把出发预算改成按四元数（含滚转）、把抵达预算改成从**融合起点的空间
+ * 位置**量起、并给两端各加了收尾窗口。这三条一起改变了**每一条**航段的
+ * 融合窗口与时长——包括 B03 里那 12 条「没有内部节点」的对照组。
+ *
+ * 于是 B03 的分法（「无内部节点 ⇒ 逐位相同」）在 C 之后不再成立：约束变成了
+ * **「相对 B 基线，42 条全部改变，且全部必须真的改变」**。这不是放宽，
+ * 而是把「局部性」换成了 C 阶段真正该守的东西：
+ *
+ * 1. 没有一条腿是「没变却声称已声明」（`not.toBe` 逐条验证）；
+ * 2. 改变幅度（位置）在包络内（见 `C_TIMING_ENVELOPE`）；
+ * 3. B03 的几何判据（`C-*` 探针里 M-25）继续钉住节点锚定本身。
+ *
+ * 逐条原因写在 `docs/reports/M01-CAMERA-03-C.md` §11.3。
+ */
+export const C_TIMING_DECLARED_PAIRS: readonly string[] = [
+  ...GEOMETRY_NEUTRAL_PAIRS,
+  ...GEOMETRY_CHANGED_PAIRS,
+];
+
+/**
+ * C 阶段位置偏差包络（世界单位）。
+ *
+ * 实测结论：**C03 的改动是纯时间的**。按同一空间进度 `eased` 匹配帧之后，
+ * 42 条腿相对 B 父基线的最大位置偏移仍是 **6.211 u**——与 B03 的几何偏移
+ * 完全相同，即 C 没有引入新的几何偏差（见 `camera-pose-completeness` 的
+ * `[M01C3B-POSE] maxShift`）。因此包络沿用 6.5。
+ *
+ * 注意口径：**不能按帧号比**。C03 改了时长，第 N 帧落在完全不同的位置，
+ * 按帧号比会得到 41.6 u 的假偏移——那是把「时间差」读成「几何差」。
+ */
+export const C_TIMING_ENVELOPE = 6.5;
+
+/** C03 之后，「时间预算不变」的对照组为空（每一条腿的窗口与时长都变了）。 */
+export function isTimingNeutral(_pair: string): boolean {
+  return false;
+}
+
+/** 是否在 C 的时间预算变更声明里。 */
+export function isDeclaredTimingChange(pair: string): boolean {
+  return C_TIMING_DECLARED_PAIRS.includes(pair);
+}
+
 /** 某条航段是否属于「必须不变」的对照组。 */
 export function isGeometryNeutral(pair: string): boolean {
   return GEOMETRY_NEUTRAL_PAIRS.includes(pair);

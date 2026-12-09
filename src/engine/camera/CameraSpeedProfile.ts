@@ -211,6 +211,114 @@ export function warpProgress(profile: SpeedProfile, eased: number): number {
   return previousPosition + (currentPosition - previousPosition) * ratio;
 }
 
+/**
+ * **速度预算驱动的时—空映射**（CAMERA-03-C / C02，候选 V3）。
+ *
+ * ## 与 `buildSpeedProfile` 的区别（不是同一条曲线换个系数）
+ *
+ * `buildSpeedProfile` 的密度是 `1 + gain·max(0, demand − 1)`：**只在需求超限
+ * 的地方加时间**，其余地方等速。它隐含「时长必须按 `meanWeight` 变长」，
+ * 于是时长天花板装不下就只能整段放弃（`shapingSkipped`）——42 条腿里 25 条
+ * 栽在这里。
+ *
+ * 本函数改成**直接按空间速度上限分配时间**：
+ *
+ * ```
+ * cap(s) = maxTurnRate / |dθ/ds|(s) / safety      // 该位置允许的最大速度
+ * w(s)   = max(1/V_max, 1/cap(s))                 // 走单位弧长要多少时间
+ * ```
+ *
+ * 于是「任何位置的实际速度 ≤ cap(s)」是一条**逐点**约束，而不是全局峰值比较。
+ * 时长不变的前提下，弯上多花的时间从直道来——直道因此跑到 `V_max`。
+ * 这就是 C02 要求的「在相同空间位置比较候选速度与参考速度」。
+ *
+ * ## 已知代价
+ *
+ * 直道速度升到 `V_max`（实测 36 → 40 u/s 量级）。它撞的是 `#12 绝对速度`
+ * ——那一条本来就是 `POLICY_PENDING`（`V_max` 未授权）。所以本函数把
+ * `capSpeed` / `demandAtCap` 一并返回，让报告能直接说清「要授权多少」。
+ */
+export function buildCappedProfile(
+  sampler: OrbitSampler,
+  leg: OrbitLeg,
+  tuning: CameraTuning = CAMERA_TUNING,
+  options: { vMax?: number; safety?: number } = {},
+): (SpeedProfile & { capSpeed: number; demandAtCap: number }) | null {
+  if (leg.kind !== 'rail') {
+    return null;
+  }
+
+  const vMax = Math.max(1e-3, options.vMax ?? 40);
+  const safety = clamp(options.safety ?? 1.15, 1, 4);
+  const demandDivisor = Math.max(1e-6, tuning.orientation.maxTurnRate);
+  const look = { target: new Vector3(), u: null as number | null, distance: 0, requested: 0 };
+
+  const directionAt = (progress: number, out: Vector3): boolean => {
+    const q = clamp(progress, 0, 1);
+    const u = leg.uFrom + (leg.uTo - leg.uFrom) * q;
+    const position = sampler.sample(leg, q).position;
+    resolveLookAhead(sampler, leg, position, u, tuning.cruiseSpeed, tuning, look);
+    out.subVectors(look.target, position);
+    if (out.lengthSq() < 1e-12) return false;
+    out.normalize();
+    return true;
+  };
+
+  const positions = new Float64Array(PROFILE_SAMPLES + 1);
+  const density = new Float64Array(PROFILE_SAMPLES + 1);
+  const before = new Vector3();
+  const after = new Vector3();
+  const floorDensity = 1 / vMax;
+  let maxDemand = 0;
+  let peakPerArc = 0;
+
+  for (let index = 0; index <= PROFILE_SAMPLES; index += 1) {
+    const progress = index / PROFILE_SAMPLES;
+    positions[index] = progress;
+
+    const low = progress - DIRECTION_STEP;
+    const high = progress + DIRECTION_STEP;
+    let perArc = 0;
+
+    if (directionAt(low, before) && directionAt(high, after)) {
+      const arc = Math.abs(high - low) * leg.arcLength;
+      perArc = arc > 1e-9 ? before.angleTo(after) / arc : 0;
+    }
+
+    peakPerArc = Math.max(peakPerArc, perArc);
+    const demandRatio = (perArc / demandDivisor) * safety;
+    maxDemand = Math.max(maxDemand, demandRatio);
+    density[index] = Math.max(floorDensity, (perArc * safety) / demandDivisor);
+  }
+
+  const cumulative = new Float64Array(PROFILE_SAMPLES + 1);
+  let acc = 0;
+  for (let index = 0; index <= PROFILE_SAMPLES; index += 1) {
+    if (index > 0) {
+      acc += ((density[index - 1]! + density[index]!) / 2) * (1 / PROFILE_SAMPLES);
+    }
+    cumulative[index] = acc;
+  }
+
+  const span = cumulative[PROFILE_SAMPLES] ?? 0;
+  if (!(span > 1e-9)) {
+    return null;
+  }
+  for (let index = 0; index <= PROFILE_SAMPLES; index += 1) {
+    cumulative[index] = (cumulative[index] ?? 0) / span;
+  }
+
+  return {
+    positions,
+    cumulativeTime: cumulative,
+    maxCurvature: peakPerArc,
+    maxDemand,
+    meanWeight: span,
+    capSpeed: vMax,
+    demandAtCap: maxDemand,
+  };
+}
+
 /** 便捷封装：把线性进度直接换成位置进度。 */
 export function positionProgress(
   profile: SpeedProfile | null,

@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 
+import { smoothstep } from '../math/easing';
 import type { CameraTuning } from './CameraConfig';
 import type { OrbitLeg } from '../orbit/OrbitPlan';
 import type { OrbitSampler } from '../orbit/OrbitSampler';
@@ -57,6 +58,44 @@ export function resolveLookAheadDistance(speed: number, tuning: CameraTuning): n
   return Math.min(lookAhead.max, Math.max(lookAhead.min, raw));
 }
 
+/**
+ * 段尾收敛：把前视目标在航段末段**混向抵达构图点**（CAMERA-03-C / C04）。
+ *
+ * ## 它修的是哪一条链
+ *
+ * 旧行为在 `q → 1` 时必然退化：`far` 被夹到本段末端，`RAIL_AHEAD === RAIL_HERE`，
+ * 于是目标 = `RAIL_HERE + OFFSET`，而镜头位置正是 `RAIL_HERE + OFFSET`
+ * ——**前视目标与镜头位置严格重合**。`CameraOrientationSolver` 因此走
+ * 「目标与镜头重合」早退（不执行限速、不执行末帧对齐），最后由
+ * `CameraMotion` 的抵达分支把姿态硬拷成 `endQuaternion`：实测最大一次
+ * **101.99°**（`encounter→wish`），与「预算外强制补转」是同一件事。
+ *
+ * ## 为什么混向「构图点」而不是「加一个极小偏移」
+ *
+ * 构图点就是 `endQuaternion` 的视线落点本身（`travelOrbit` 用
+ * `endLookAt − finalPosition` 构造终点朝向）。让前视目标收敛到它，
+ * 等于让**前视方向、抵达构图、最终姿态**在段尾成为同一个几何事实，
+ * 而不是三套各自差不多的东西。加极小偏移只是把退化推远一点，
+ * 语义上仍然是「看着零距离处」。
+ *
+ * ## 窗口为什么不从 0 开始
+ *
+ * `from` 取抵达融合的起点（`outroStart`），到 `to`（略早于 1）为止。
+ * 于是收敛只发生在**抵达融合窗口内**，不会侵入巡航量测；`to < 1`
+ * 是让姿态在最后一帧之前就已经精确落在 `endQuaternion` 上——
+ * 末帧的「对齐」于是退化成一次**验证**，而不是一次补转。
+ */
+export type LookAheadSettle = {
+  /** 构图点（世界坐标）：必须与终点朝向所用的视线落点同源。 */
+  target: Vector3;
+  /** 收敛起点（航段进度）。 */
+  from: number;
+  /** 收敛终点（航段进度，**严格小于 1**）。 */
+  to: number;
+  /** 本帧的航段进度 `q`。 */
+  progress: number;
+};
+
 const RAIL_HERE = new Vector3();
 const RAIL_AHEAD = new Vector3();
 const OFFSET = new Vector3();
@@ -112,8 +151,19 @@ function straightAhead(
  * 后者不但让观众觉得镜头斜着看，还要求角速度超过上限（那个方向 0.3 秒就变了），
  * 于是镜头只能滞后。
  *
- * 二分 6 次：u 的区间宽度通常在 1 量级，6 次后精度 1.6% ≈ 0.02 个世界单位，
- * 远小于一个像素对应的弧长。超限时才进入循环，直线上一次比较即返回。
+ * ## C01：为什么不再是「二分 6 次」
+ *
+ * 旧实现是二分：每次都把候选弧长夹到 `[MIN_CHORD_ARC, |far − here|]` 里折半。
+ * 它在 **`MIN_CHORD_ARC` 这个下限处不连续**：当半径 0.29 的折角让 0.6 世界单位
+ * 的弦角本身已经超过上限时，二分只能一路把 `hi` 压到 `lo`（= 下限）；
+ * 而只要 `here` 稍微移动、让 0.6 处的弦角回到上限以内，返回值就跳到更大的弧长。
+ * 实测 `departure→fortune` 在 `u ≈ 0.4485` 处**单帧跳 70°**——那不是「转得快」，
+ * 是前视目标自己瞬移（`angDemLook` 66.8°，`lookError` 12.3° → 81.5°）。
+ * 42 条航段的巡航误差峰 100°+ 全部落在这种跳变上。
+ *
+ * 新实现用**比例缩放**：弦角与弧长在小角下近似成正比，于是按 `maxChord / angle`
+ * 缩弧长，迭代两次。它在 `here` 上是连续的（没有阈值的折半），下限处只剩一个
+ * 斜率折点，不再是阶跃。方向因此连续，角速度不再是「一帧 70°」。
  */
 function limitChord(
   sampler: OrbitSampler,
@@ -124,44 +174,46 @@ function limitChord(
   high: number,
   maxChord: number,
 ): number {
-  if (!(maxChord > 0) || Math.abs(far - here) < 1e-9) {
+  const span = Math.abs(far - here);
+  if (!(maxChord > 0) || span < 1e-9) {
     return far;
   }
 
-  sampler.railPointAt(here, RAIL_HERE);
-  sampler.railPointAt(far, RAIL_AHEAD);
-  CHORD.subVectors(RAIL_AHEAD, RAIL_HERE);
+  // 下限：再短方向就没有意义了（弦长趋零时方向不可定义）。
+  // 取「请求弧长」与常量里的较小者，避免在极短段上把下限顶到段外。
+  const minArc = Math.min(MIN_CHORD_ARC, span);
+  let arc = span;
 
-  if (CHORD.lengthSq() < 1e-12) {
-    return far;
-  }
-
-  CHORD.normalize();
-  sampler.tangentAt(here, TANGENT_HERE);
-  if (sign < 0) TANGENT_HERE.negate();
-
-  if (TANGENT_HERE.angleTo(CHORD) <= maxChord) {
-    return far;
-  }
-
-  const total = Math.max(1e-9, sampler.totalLength);
-  let lo = MIN_CHORD_ARC / total;
-  let hi = Math.abs(far - here);
-
-  for (let step = 0; step < 6; step += 1) {
-    const mid = (lo + hi) / 2;
-    const u = Math.min(high, Math.max(low, here + sign * mid));
+  for (let step = 0; step < 3; step += 1) {
+    const u = Math.min(high, Math.max(low, here + sign * arc));
+    sampler.railPointAt(here, RAIL_HERE);
     sampler.railPointAt(u, RAIL_AHEAD);
     CHORD.subVectors(RAIL_AHEAD, RAIL_HERE);
 
-    if (CHORD.lengthSq() < 1e-12 || TANGENT_HERE.angleTo(CHORD.normalize()) > maxChord) {
-      hi = mid;
-    } else {
-      lo = mid;
+    if (CHORD.lengthSq() < 1e-12) {
+      return u;
     }
+
+    CHORD.normalize();
+    sampler.tangentAt(here, TANGENT_HERE);
+    if (sign < 0) TANGENT_HERE.negate();
+
+    const angle = TANGENT_HERE.angleTo(CHORD);
+    if (angle <= maxChord) {
+      // 记住夹紧后的**实际**弧长：`u` 可能被 `[low, high]` 夹过。
+      arc = Math.abs(u - here);
+      break;
+    }
+
+    // 比例缩放：弦角 ∝ 弧长（小角），按超出比例收，连续无阶跃。
+    const scaled = arc * (maxChord / angle);
+    if (!(Math.abs(scaled - arc) > 1e-6)) {
+      break;
+    }
+    arc = Math.max(minArc, scaled);
   }
 
-  return Math.min(high, Math.max(low, here + sign * lo));
+  return Math.min(high, Math.max(low, here + sign * arc));
 }
 
 /**
@@ -178,13 +230,15 @@ export function resolveLookAhead(
   speed: number,
   tuning: CameraTuning,
   out: LookAheadResult = RESULT,
+  settle: LookAheadSettle | null = null,
 ): LookAheadResult {
   const requested = resolveLookAheadDistance(speed, tuning);
   out.requested = requested;
 
   if (leg.kind === 'entry') {
     // 直线段：沿「当前点到终点」的方向取，绝不越过终点。
-    return straightAhead(position, leg.to, requested, out);
+    const result = straightAhead(position, leg.to, requested, out);
+    return applySettle(result, position, settle);
   }
 
   if (railU === null) {
@@ -193,7 +247,8 @@ export function resolveLookAhead(
     // 沿用旧目标会让视线停在上一颗星上，正是本次要消除的现象。
     const arrival = sampler.arrivalFrame(leg);
     out.u = null;
-    return straightAhead(position, arrival ? arrival.position : position, requested, out);
+    const result = straightAhead(position, arrival ? arrival.position : position, requested, out);
+    return applySettle(result, position, settle);
   }
 
   // 走到这里 leg 一定是 rail（entry 已在上面返回），所以 u 区间取本段两端。
@@ -216,6 +271,34 @@ export function resolveLookAhead(
   out.target.copy(RAIL_AHEAD).add(OFFSET);
   out.u = ahead;
   out.distance = RAIL_AHEAD.distanceTo(RAIL_HERE);
+  return applySettle(out, position, settle);
+}
+
+/**
+ * 把前视目标按段尾窗口混向构图点。
+ *
+ * 退化保护：构图点与镜头位置重合时（例如构图偏移被配成零向量），
+ * **不混合**——否则会把「退化」换成另一种退化。此时保持原来的轨道前视，
+ * 由 `CameraMotion` 的构图兜底分支负责终点朝向。
+ */
+function applySettle(
+  out: LookAheadResult,
+  position: Vector3,
+  settle: LookAheadSettle | null,
+): LookAheadResult {
+  if (!settle) return out;
+
+  const span = settle.to - settle.from;
+  if (!(span > 1e-9)) return out;
+
+  const raw = (settle.progress - settle.from) / span;
+  const weight = smoothstep(0, 1, Math.min(1, Math.max(0, raw)));
+  if (!(weight > 0)) return out;
+
+  // 构图点与镜头重合：混过去只会把目标重新变回「零距离」，不混。
+  if (settle.target.distanceToSquared(position) < 1e-12) return out;
+
+  out.target.lerp(settle.target, weight);
   return out;
 }
 

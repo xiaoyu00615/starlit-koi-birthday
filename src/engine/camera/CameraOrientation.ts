@@ -3,8 +3,8 @@ import { Quaternion, Vector3 } from 'three';
 import { smoothstep } from '../math/easing';
 import type { OrientationTuning } from './CameraConfig';
 import {
-  angleBetweenQuaternions,
   basisQuaternion,
+  quaternionAngleStable,
   dampTowards,
   dampingWeight,
   minimalArcRotation,
@@ -93,6 +93,22 @@ export type OrientationSolveInput = {
   /** 本帧时间步（秒）。 */
   delta: number;
   tuning: OrientationTuning;
+  /**
+   * 抵达融合**真正结束**的进度位置（CAMERA-03-C / C04）。
+   *
+   * 旧行为固定用 1：`outro = smoothstep(outroStart, 1, raw)`，于是
+   * 只有最后一帧才 `outro = 1`、目标才等于 `endQuaternion`。前一帧的目标
+   * 还差一段，限速器把这一步截断在 `maxTurnRate·dt`，残差留在末帧——
+   * 42 条航段全部栽在这里（`preSnapResidual` 0.002°–101.99°）。
+   *
+   * 传一个**略早于 1** 的值（`CameraMotion` 按 `ARRIVAL_SETTLE_SECONDS` 折算），
+   * 融合就会在最后若干帧之前完成；那之后目标恒等于 `endQuaternion`，
+   * 限速器一旦收敛到目标内 `maxAngle` 就会**精确返回目标**（`stepTowards`
+   * 的 `angle <= maxAngle` 分支），于是末帧残差是真正的 0，而不是「对齐补上去的」。
+   *
+   * 省略时退化为 1：既有调用方（测试、诊断）行为逐位不变。
+   */
+  outroEnd?: number;
 };
 
 const DESIRED = new Vector3();
@@ -152,9 +168,13 @@ export class CameraOrientationSolver {
   ): void {
     this.probeState.demand.copy(demand);
     this.probeState.limited.copy(limited);
+    // 三个残差量一律用**数值稳定式**（C04 之后末帧残差真的是 0）：
+    // `2·acos|dot|` 在 0 附近导数发散，1 ulp 的点积误差会被放大成 1e-6 rad
+    // 量级的假角度；而 `#7` 的判据恰好是 1e-6 rad，用发散式当量具就分不清
+    // 「真的收敛」与「量具噪声」（实测 1.7e-6° 的恒等式缺口全部来自这里）。
     this.probeState.limitedStepRad = limitedStepRad;
-    this.probeState.limitShortfallRad = angleBetweenQuaternions(demand, limited);
-    this.probeState.preSnapResidualRad = angleBetweenQuaternions(limited, input.endQuaternion);
+    this.probeState.limitShortfallRad = quaternionAngleStable(demand, limited);
+    this.probeState.preSnapResidualRad = quaternionAngleStable(limited, input.endQuaternion);
     this.probeState.snapped = input.raw >= 1 - 1e-9;
     this.probeState.stepped = stepped;
     // 三个「执行了没有」的标志由同一个入口写：早退路径唯一，所以
@@ -227,7 +247,10 @@ export class CameraOrientationSolver {
 
     // ④ 两段融合：出发从真实视角融到标架，抵达从标架融到目标构图。
     const intro = smoothstep(0, Math.max(1e-4, input.introEnd), input.raw);
-    const outro = smoothstep(Math.min(1, input.outroStart), 1, input.raw);
+    // 抵达融合的终点可以是**略早于 1** 的进度（C04）：那之后目标恒等于终点构图，
+    // 限速器因此能在末帧之前就精确收敛（见 `OrientationSolveInput.outroEnd`）。
+    const outroEnd = Math.min(1, Math.max(input.outroStart + 1e-6, input.outroEnd ?? 1));
+    const outro = smoothstep(Math.min(1, input.outroStart), outroEnd, input.raw);
 
     TARGET.copy(intro < 1 ? input.startQuaternion : this.dampedPath);
     if (intro < 1) {
@@ -246,7 +269,7 @@ export class CameraOrientationSolver {
 
     // ⑤′ 量测（只写快照，不改变任何状态）：限速前后各量一次，
     //    再把「⑥ 之前的残差」记下来——外面读到的 `out` 已经不是这个值。
-    this.fillProbe(input, TARGET, out, angleBetweenQuaternions(this.beforeLimit, out), true);
+    this.fillProbe(input, TARGET, out, quaternionAngleStable(this.beforeLimit, out), true);
 
     // ⑥ 末帧对齐到精确解。上面已经让残差收敛到零，所以这一步的幅度
     //    是**可测量**的：`CameraMotion` 会把它的角度记进 `arrivalSnapAngle`。

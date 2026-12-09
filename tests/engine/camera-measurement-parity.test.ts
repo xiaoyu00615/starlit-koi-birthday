@@ -5,7 +5,9 @@ import { signature } from './pose-signature';
 import baseline from '../../tests/fixtures/camera-pose-baseline.json';
 import {
   isDeclaredGeometryChange,
+  isDeclaredTimingChange,
   isGeometryNeutral,
+  isTimingNeutral,
 } from './declared-geometry-changes';
 
 /**
@@ -56,6 +58,17 @@ function signatureOf(spec: (typeof specs)[number]): { frames: number; signature:
   return { frames: trace.frames.length, signature: signature(values) };
 }
 
+/**
+ * 是否属于「必须逐位相同」的对照组。
+ *
+ * B03 的分法是「无内部节点」；C03 改变了**每一条**腿的时长与融合窗口，
+ * 于是对照组为空（见 `declared-geometry-changes.ts` 的 C 段说明）。
+ * 判据因此变成「相对 A 的父基线，42 条全部改变、且全部必须真的改变」。
+ */
+function poseNeutral(pair: string): boolean {
+  return isGeometryNeutral(pair) && isTimingNeutral(pair);
+}
+
 describe('B 量测接线的行为中性（位姿序列对照）', () => {
   it('42 条航段的帧数与基线一致', () => {
     expect(rows.length).toBe(42);
@@ -68,18 +81,21 @@ describe('B 量测接线的行为中性（位姿序列对照）', () => {
   });
 
   for (const [index, spec] of specs.entries()) {
-    it(`${spec.id} ${spec.pair} 位姿指纹 ${isGeometryNeutral(spec.pair) ? '与基线逐位相同' : '按声明改变'}`, () => {
+    it(`${spec.id} ${spec.pair} 位姿指纹 ${poseNeutral(spec.pair) ? '与基线逐位相同' : '按声明改变'}`, () => {
       const base = rows[index]!;
       const current = signatureOf(spec);
 
-      if (isGeometryNeutral(spec.pair)) {
+      if (poseNeutral(spec.pair)) {
         // 帧数先比：帧数不同说明时长/步长变了，指纹比较就没有意义。
         expect(current.frames).toBe(base.frames);
         expect(current.signature).toBe(base.signature);
         return;
       }
 
-      expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但未声明`).toBe(true);
+      expect(
+        isDeclaredGeometryChange(spec.pair) || isDeclaredTimingChange(spec.pair),
+        `${spec.pair} 改变了但未声明`,
+      ).toBe(true);
       expect(current.signature, `${spec.pair} 已声明改变，但指纹没变`).not.toBe(base.signature);
     }, 60_000);
   }

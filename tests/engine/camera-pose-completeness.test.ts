@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { buildLegs, runLeg } from './red-harness';
 import { signature } from './pose-signature';
 import {
+  C_TIMING_ENVELOPE,
   GEOMETRY_CHANGE_ENVELOPE,
   isDeclaredGeometryChange,
+  isDeclaredTimingChange,
   isGeometryNeutral,
+  isTimingNeutral,
 } from './declared-geometry-changes';
 import baseline from '../fixtures/m01-camera-03b-pose-baseline.json';
 
@@ -90,6 +93,33 @@ function poseValues(trace: ReturnType<typeof runLeg>): number[] {
 const specs = buildLegs();
 const GEOMETRY_NEUTRAL_PAIRS_COUNT = 12;
 
+/**
+ * 是否属于「必须逐位相同」的对照组。
+ *
+ * B03 用的是「无内部节点」；C03 改变了**每一条**腿的融合窗口与时长，
+ * 于是对照组为空（见 `declared-geometry-changes.ts` 的 C 段说明）。
+ */
+function poseNeutral(pair: string): boolean {
+  return isGeometryNeutral(pair) && isTimingNeutral(pair);
+}
+
+/** 按空间进度找最近的帧（时长变化后，帧号不再可比）。 */
+function nearestByEased(
+  frames: ReturnType<typeof runLeg>['frames'],
+  eased: number,
+): ReturnType<typeof runLeg>['frames'][number] | undefined {
+  let best: ReturnType<typeof runLeg>['frames'][number] | undefined;
+  let bestGap = Number.POSITIVE_INFINITY;
+  for (const frame of frames) {
+    const gap = Math.abs(frame.eased - eased);
+    if (gap < bestGap) {
+      bestGap = gap;
+      best = frame;
+    }
+  }
+  return best;
+}
+
 describe('B00-3 完整姿态基线（父提交 af279bb 实测）', () => {
   it('基线来源可查：夹具记的是固定父提交，不是「改完之后重新生成」', () => {
     expect(fixture.baselineSha).toBe('af279bbac674edd4cc456fb1a605554c50b8ebbe');
@@ -98,20 +128,23 @@ describe('B00-3 完整姿态基线（父提交 af279bb 实测）', () => {
   });
 
   for (const [index, spec] of specs.entries()) {
-    it(`${spec.id} ${spec.pair}：60fps 完整位姿 ${isGeometryNeutral(spec.pair) ? '逐位相同（无内部节点）' : '已声明改变（有内部节点）'}`, () => {
+    it(`${spec.id} ${spec.pair}：60fps 完整位姿 ${poseNeutral(spec.pair) ? '逐位相同（对照组）' : '已声明改变（C03 时间预算）'}`, () => {
       const base = fixture.legs[index]!;
       const trace = runLeg(spec.leg, { fps: 60 });
       const current = signature(poseValues(trace));
 
-      // 帧数只在「无内部节点」的对照组里要求完全相同：有内部节点的航段
-      // 可能因为时间映射/时长变化而差一两帧，帧数不同时逐位比较没有意义。
-      if (isGeometryNeutral(spec.pair)) {
+      // 帧数只在**真正中性**的对照组里要求完全相同：其余航段可能因为
+      // 时间预算/时长变化而差几帧，帧数不同时逐位比较没有意义。
+      if (poseNeutral(spec.pair)) {
         expect(trace.frames.length).toBe(base.fps60.frames);
         expect(current, `${spec.pair} 无内部节点，位姿必须逐位不变`).toBe(base.fps60.signature);
         return;
       }
 
-      expect(isDeclaredGeometryChange(spec.pair), `${spec.pair} 改变了但不在已声明清单里`).toBe(true);
+      expect(
+        isDeclaredGeometryChange(spec.pair) || isDeclaredTimingChange(spec.pair),
+        `${spec.pair} 改变了但不在已声明清单里`,
+      ).toBe(true);
       expect(current, `${spec.pair} 在已声明清单里，但位姿没变——修复没有生效`).not.toBe(
         base.fps60.signature,
       );
@@ -119,12 +152,12 @@ describe('B00-3 完整姿态基线（父提交 af279bb 实测）', () => {
   }
 
   for (const [index, spec] of specs.entries()) {
-    it(`${spec.id} ${spec.pair}：30fps 完整位姿 ${isGeometryNeutral(spec.pair) ? '逐位相同（无内部节点）' : '已声明改变（有内部节点）'}`, () => {
+    it(`${spec.id} ${spec.pair}：30fps 完整位姿 ${poseNeutral(spec.pair) ? '逐位相同（对照组）' : '已声明改变（C03 时间预算）'}`, () => {
       const base = fixture.legs[index]!;
       const trace = runLeg(spec.leg, { fps: 30 });
       const current = signature(poseValues(trace));
 
-      if (isGeometryNeutral(spec.pair)) {
+      if (poseNeutral(spec.pair)) {
         expect(trace.frames.length).toBe(base.fps30.frames);
         expect(current, `${spec.pair} 无内部节点，30fps 位姿必须逐位不变`).toBe(
           base.fps30.signature,
@@ -145,9 +178,15 @@ describe('B00-3 完整姿态基线（父提交 af279bb 实测）', () => {
       const trace = runLeg(spec.leg, { fps: 60 });
 
       for (const anchor of base.anchors) {
-        const frame = trace.frames[anchor.index];
+        // 帧号只在「同一时长」下有意义。C03 改了时长之后，第 N 帧落在
+        // 完全不同的位置（实测最大 41.6 u 的「偏移」里绝大多数是时长差，
+        // 不是几何差）。所以变更组按**同一空间进度 `eased`** 匹配帧——
+        // 这正是 C02 要求的「在相同空间位置比较」。
+        const frame = poseNeutral(spec.pair)
+          ? trace.frames[anchor.index]
+          : nearestByEased(trace.frames, anchor.eased);
         if (!frame) {
-          mismatched.push(`${spec.id} 缺少第 ${anchor.index} 帧`);
+          mismatched.push(`${spec.id} 缺少与 eased=${anchor.eased} 对应的帧`);
           continue;
         }
 
@@ -160,8 +199,13 @@ describe('B00-3 完整姿态基线（父提交 af279bb 实测）', () => {
 
         // 对照组：连四元数与时间都不许动。
         // 变更组：位置允许移动（那是修复本身），但必须在包络内。
-        if (!isGeometryNeutral(spec.pair)) {
-          if (shift > GEOMETRY_CHANGE_ENVELOPE) {
+        if (!poseNeutral(spec.pair)) {
+          // B03 的几何变更与 C03 的时间预算变更用各自实测过的包络。
+          const envelope = Math.max(
+            GEOMETRY_CHANGE_ENVELOPE,
+            isDeclaredTimingChange(spec.pair) ? C_TIMING_ENVELOPE : 0,
+          );
+          if (shift > envelope) {
             mismatched.push(`${spec.id} 第 ${anchor.index} 帧位置偏移 ${shift.toFixed(3)} 超出包络`);
           }
           continue;

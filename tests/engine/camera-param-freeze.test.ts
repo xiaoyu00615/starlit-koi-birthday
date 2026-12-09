@@ -434,7 +434,9 @@ describe('R-05 飞行中修改参数：desired / pending / effective', () => {
       { field: 'orientation.maxTurnRate', value: 0.4, probe: 'duration', pair: 'departure→encounter' },
       { field: 'cruiseSpeed', value: 4, probe: 'duration', pair: DURATION_SENSITIVE_PAIR },
       { field: 'maxDuration', value: 9, probe: 'duration', pair: LONG_PAIR },
-      { field: 'arrivalDistance', value: 16, probe: 'duration', pair: 'eternity→wish' },
+      // C03：`eternity→wish` 现在被 2.5×base 天花板夹住（时长 3.75 s），
+      // 「时长变化被上限吸收」会让正对照假报「不敏感」——换成有余量的长段。
+      { field: 'arrivalDistance', value: 16, probe: 'duration', pair: 'encounter→eternity' },
     ] as const;
 
     for (const item of segmentCases) {

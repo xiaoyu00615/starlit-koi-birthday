@@ -6,8 +6,9 @@ import { forwardOf, lookRotation, sameHemisphere } from '../math/vector';
 import type { OrbitLeg } from '../orbit/OrbitPlan';
 import type { OrbitSampler } from '../orbit/OrbitSampler';
 import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
-import { resolveLookAhead, type LookAheadResult } from './CameraLookAhead';
+import { resolveLookAhead, type LookAheadResult, type LookAheadSettle } from './CameraLookAhead';
 import {
+  buildCappedProfile,
   buildSpeedProfile,
   peakSpeedOf,
   positionProgress,
@@ -79,6 +80,18 @@ export type CameraMotionOptions = {
    * 它只**重新分配**本段的时间：总时长仍由时长预算决定，急弯处慢、直道处快。
    */
   speedShaping?: number;
+  /**
+   * 时间—位置映射的**策略身份**（CAMERA-03-C / C06）。
+   *
+   * - `'legacy'`（默认）：`easeInOutCubic`，或 `speedShaping>0` 时的
+   *   「只在超限处加时间」映射（V0 / V1）。
+   * - `'cap'`：按空间速度上限分配时间（V3）。它**不改时长**，只改分配。
+   *
+   * 默认必须是 `'legacy'`：C06 明令候选方案不得自动顶替基线。
+   */
+  shapingMode?: 'legacy' | 'cap';
+  /** `'cap'` 模式的绝对速度上限（世界单位 / 秒，`POLICY_PENDING` 的参数）。 */
+  capSpeed?: number;
 };
 
 /**
@@ -136,6 +149,33 @@ export const TURN_DURATION_FACTOR = 2.5;
 export const MAX_TURN_DURATION = 8;
 
 /**
+ * 抵达收尾窗口（秒）：融合完成之后、末帧之前，目标恒等于终点构图。
+ *
+ * 它**从融合窗口之外另加**（不占用融合本身的角速度预算）。作用是把
+ * 「末帧对齐」从一次补转降级为一次验证：限速器在这段时间里收敛到目标，
+ * `stepTowards` 一旦发现 `angle <= maxAngle` 就精确返回目标，
+ * 于是末帧的 `preSnapResidual` 是真正的 0。
+ *
+ * 下界 0.1 s ≈ 30 fps 三帧（留出至少一帧「已收敛」的余量）；
+ * 上界 0.45 s：再长就成了「抵达前先定住」的观感，没有必要。
+ */
+export const MIN_ARRIVAL_SETTLE_SECONDS = 0.1;
+export const MAX_ARRIVAL_SETTLE_SECONDS = 0.45;
+
+/** 收尾时间相对抵达融合时长的比例：融合越久，收尾也按比例久一点。 */
+const ARRIVAL_SETTLE_OF_OUTRO = 0.25;
+
+/**
+ * 出发收尾窗口（秒）：出发融合在 `introEnd` **之前**就已完成，剩下的这点时间
+ * 让限速器精确收敛到标架。
+ *
+ * 与抵达收尾同源（C04 / C03）：`smoothstep` 只在窗口末尾取到 1，所以
+ * 「融合恰好在 `introEnd` 结束」等价于「`introEnd` 那一帧还差一点点」。
+ * 判据 #8 量的正是那一帧的绝对视线误差——实测 `courage→departure` 96°。
+ */
+const INTRO_SETTLE_SECONDS = 0.12;
+
+/**
  * 时长天花板的**唯一实现**：`min(base × 2.5, 8)`。
  *
  * 为什么要导出：量测与用例要判「计划时长本身有没有越过天花板」，
@@ -153,8 +193,8 @@ export function durationCeiling(base: number): number {
  * （由 `outro` 定时长）。两头都算进巡航，同一份转角会被要求两次，
  * 实测把普通航段从 3.4 秒顶到 8.5 秒、整段旅程慢两三倍。
  */
-const CRUISE_BUDGET_FROM = 0.2;
-const CRUISE_BUDGET_TO = 0.65;
+export const CRUISE_BUDGET_FROM = 0.2;
+export const CRUISE_BUDGET_TO = 0.65;
 
 /**
  * 转 `radians` 需要多少秒，且**不撞角速度上限**。
@@ -171,6 +211,16 @@ function turnSeconds(radians: number, maxTurnRate: number): number {
 export const TURN_BUDGET_SAMPLES = 32;
 
 export type TurnBudget = {
+  /**
+   * 出发融合要转过的角（弧度）：从**起飞那一刻的真实姿态**到路径标架。
+   *
+   * 为什么按四元数算而不是按方向差算：`lookRotation`（终点构图）与
+   * `basisQuaternion`（路径标架）的滚转来源不同——前者查世界向上，后者用
+   * 平行传输的上方向。近天顶 / 近天底时两者能差几十度，只比方向会把这段
+   * 「必须转的滚转」当成零。实测 `courage→departure` 出发残余 96°：
+   * 预算只算了 0°（出发窗口压到 0.32 s），真实要转的滚转它根本没看见。
+   */
+  intro: number;
   /** 从路径标架转到目标构图的最大四元数夹角（弧度）。 */
   outro: number;
   /** 巡航中段累计转过的角度（弧度）。 */
@@ -205,6 +255,39 @@ export type TurnBudget = {
  * 对照见 `docs/evidence/m01-camera-02/data/`：32 点与 1200 点给出的
  * `cruise` 差一倍以上。加采样点不改变任何产品行为，只是量得更准。
  */
+/**
+ * 巡航与抵达的**空间分界**（`measureTurnBudget` 的两个入参）。
+ *
+ * ## 为什么不能再用固定的 0.2 / 0.65
+ *
+ * 融合窗口是**时间**进度（`raw`），而转角需求是**空间**量。旧写法把
+ * 「`raw ∈ [0.2, 0.65]` 算巡航、`raw ≥ 0.5` 算抵达」当成空间区间用，
+ * 于是抵达预算在一个**错的位置**上取样：`outroStart = 0.4` 的那一段，
+ * 抵达融合实际从空间进度 `easeInOutCubic(0.4) ≈ 0.35` 就开始了，
+ * 而预算只从 0.5 看——少算了 0.15 个空间进度里的转角。
+ *
+ * `encounter→wish` 就是这条：预算估 103°，实际要转 161°；按 103° 给的
+ * 抵达窗口装不下 161°，限速器一路贴着 95°/s 也追不上，末帧残差 53°。
+ *
+ * 现在两个分界由调用方按**时间窗口的空间等价位置**给出，并且迭代到自洽
+ * （见 `resolveWindows`）。默认值保留旧行为，供外部/历史调用逐位对账。
+ */
+export type TurnBudgetWindow = {
+  /** 巡航累计转角的取样区间起点（空间进度）。 */
+  cruiseFrom: number;
+  /** 巡航累计转角的取样区间终点（空间进度）。 */
+  cruiseTo: number;
+  /**
+   * 抵达预算从哪个空间进度量起（默认 0.5，历史口径）。
+   *
+   * 它只能**单点收敛**，不能无限迭代：`outroStart` 越小 ⇒ 空间起点越早 ⇒
+   * 需要的转角越大 ⇒ 时长越长 ⇒ `outroStart` 更小。这条正反馈会把一段
+   * 1.5 秒的航段推到 40 秒（实测）。所以只做两轮：第一轮用历史值 0.5，
+   * 第二轮用第一轮窗口的空间等价位置，然后**停**。
+   */
+  outroFrom: number;
+};
+
 export function measureTurnBudget(
   sampler: OrbitSampler,
   leg: OrbitLeg,
@@ -214,6 +297,11 @@ export function measureTurnBudget(
   endTravelDirection: Vector3,
   endForward: Vector3,
   steps: number = TURN_BUDGET_SAMPLES,
+  window: TurnBudgetWindow = {
+    cruiseFrom: CRUISE_BUDGET_FROM,
+    cruiseTo: CRUISE_BUDGET_TO,
+    outroFrom: 0.5,
+  },
 ): TurnBudget {
   const up = new Vector3();
   const forward = new Vector3();
@@ -227,13 +315,31 @@ export function measureTurnBudget(
   orthonormalizeUp(forward, up, up);
 
   const count = Math.max(2, Math.round(steps));
+  let intro = 0;
   let outro = angleBetweenDirections(endTravelDirection, endForward);
   let cruise = 0;
   let steepest = 0;
 
+  // s = 0 的标架必须单独算：它是出发融合的**终点**（到达标架）与起点
+  // （真实姿态）之间那段转角的另一端。循环从 1/count 起，直接跳过了它。
+  const first = sampler.sample(leg, 0, tuning);
+  resolveLookAhead(sampler, leg, first.position, first.u, 0, tuning, look);
+  {
+    const toLook = look.target.clone().sub(first.position);
+    if (toLook.lengthSq() > 1e-12) {
+      toLook.normalize();
+      minimalArcRotation(forward, toLook, rotation);
+      up.applyQuaternion(rotation);
+      orthonormalizeUp(toLook, up, up);
+      forward.copy(toLook);
+    }
+    basisQuaternion(forward, up, basis);
+    intro = angleBetweenQuaternions(basis, startQuaternion);
+  }
+
   for (let index = 1; index <= count; index += 1) {
     const s = index / count;
-    const sample = sampler.sample(leg, s);
+    const sample = sampler.sample(leg, s, tuning);
 
     resolveLookAhead(sampler, leg, sample.position, sample.u, 0, tuning, look);
     desired.subVectors(look.target, sample.position);
@@ -243,9 +349,8 @@ export function measureTurnBudget(
     desired.normalize();
     const step = angleBetweenDirections(forward, desired);
 
-    // 只把**中段**计入巡航预算：两端分别由 intro / outro 负责（见函数注释）。
-    // 但标架本身要一路推下去，否则后面的 outro 起点就不对了。
-    if (s >= CRUISE_BUDGET_FROM && s <= CRUISE_BUDGET_TO) {
+    // 巡航预算只统计**真正在巡航的那段空间**：两头分别是出发与抵达融合。
+    if (s >= window.cruiseFrom && s <= window.cruiseTo) {
       cruise += step;
       // 每单位进度上的转角：急弯处这一步会远大于平均值，
       // 而「会不会撞上角速度上限」只取决于最陡的那一段。
@@ -257,13 +362,16 @@ export function measureTurnBudget(
     orthonormalizeUp(desired, up, up);
     forward.copy(desired);
 
-    if (s < 0.5) continue;
-
     basisQuaternion(forward, up, basis);
+
+    if (s < window.outroFrom) continue;
+
+    // 抵达预算从**融合起点**量起：那一点到终点构图的四元数夹角，
+    // 才是抵达窗口真正要转过的量（含滚转）。取窗口起点之后的最大值。
     outro = Math.max(outro, angleBetweenQuaternions(basis, endQuaternion));
   }
 
-  return { outro, cruise, steepest };
+  return { intro, outro, cruise, steepest };
 }
 
 /**
@@ -287,6 +395,8 @@ export class CameraMotion {
   private tuning: CameraTuning;
   private instant: boolean;
   private speedShaping: number;
+  private shapingMode: 'legacy' | 'cap';
+  private capSpeed: number;
   private speedProfile: SpeedProfile | null = null;
   /** 本段的降速被时长上限挡掉了（装不下急弯降速的时间）。 */
   private shapingSkipped = false;
@@ -353,9 +463,33 @@ export class CameraMotion {
     distance: 0,
     requested: 0,
   };
+  /**
+   * 段尾前视收敛描述（C04）：每帧只改 `progress`，其余字段在起飞时定好。
+   * 它让「前视目标 → 构图点 → 终点姿态」在段尾成为同一个几何事实。
+   */
+  private readonly lookAheadSettle: LookAheadSettle = {
+    target: new Vector3(),
+    from: 1,
+    to: 1,
+    progress: 0,
+  };
 
   private introEnd = 0.18;
+  /**
+   * 出发融合**真正结束**的进度（`< introEnd`）。`introEnd` 是公开的窗口边界
+   * （巡航从它之后开始），收尾在 `[introBlendEnd, introEnd]`。
+   */
+  private introBlendEnd = 0.18;
   private outroStart = 0.72;
+  /**
+   * 抵达融合**真正结束**的进度（`< 1`，C04）。见 `MIN_ARRIVAL_SETTLE_SECONDS`。
+   * 它与 `outroStart` 一起定义「融合窗口」，`[outroSettleEnd, 1]` 是收尾窗口。
+   */
+  private outroSettleEnd = 1;
+  /** 本段收尾窗口的时长（秒）：记录用，进计划与证据。 */
+  private arrivalSettleSeconds = 0;
+  /** 终点构图的视线落点：段尾前视收敛的目标，必须与 `endQuaternion` 同源。 */
+  private readonly endLookAt = new Vector3();
   private adjustment: DurationAdjustment = {
     base: 0,
     actual: 0,
@@ -369,7 +503,6 @@ export class CameraMotion {
   /** 起点与轨道计划的差值，在 JOIN_WINDOW 内衰减到 0。 */
   private readonly deviation = new Vector3();
   private readonly scratchForward = new Vector3();
-  private readonly scratchPosition = new Vector3();
   private readonly scratchDirection = new Vector3();
 
   private readonly frame: MotionFrame = {
@@ -388,6 +521,8 @@ export class CameraMotion {
     this.instant = options.instant ?? false;
     this.tuning = options.tuning ?? CAMERA_TUNING;
     this.speedShaping = options.speedShaping ?? this.tuning.speedShaping ?? 0;
+    this.shapingMode = options.shapingMode ?? 'legacy';
+    this.capSpeed = options.capSpeed ?? 40;
     this.sampler = options.sampler;
   }
 
@@ -527,8 +662,17 @@ export class CameraMotion {
    * 验收要用它来定义「巡航窗口」——写死 0.18～0.82 会把反向航段的
    * 180° 转身算进方向跟随里，那是构图融合，不是跟随。
    */
-  get blendWindows(): { introEnd: number; outroStart: number } {
-    return { introEnd: this.introEnd, outroStart: this.outroStart };
+  get blendWindows(): { introEnd: number; outroStart: number; outroSettleEnd: number } {
+    return {
+      introEnd: this.introEnd,
+      outroStart: this.outroStart,
+      outroSettleEnd: this.outroSettleEnd,
+    };
+  }
+
+  /** 本段收尾窗口时长（秒）：`[outroSettleEnd, 1]` 在时间轴上的长度。 */
+  get arrivalSettleDuration(): number {
+    return this.arrivalSettleSeconds;
   }
 
   get currentRailU(): number | null {
@@ -683,6 +827,10 @@ export class CameraMotion {
     // 早期 entry 段固定用 `stanceOf(leg.toId)`，而引导线端点写死第一颗星，
     // 改道后两者不是同一个点，最后一帧只能靠 `position.copy(finalPosition)` 瞬移。
     const arrival = this.sampler.arrivalFrame(leg, this.plannedTuning);
+    // 终点构图的视线落点：`endQuaternion` 就是由「finalPosition → endLookAt」这
+    // 一个方向构造的。段尾前视必须收敛到**同一个点**，否则前视、构图与最终姿态
+    // 会各差一点点（C04 的退化链正是从这里开始）。
+    this.endLookAt.copy(endLookAt);
     // 兜底终点：`arrivalFrame` 对合法航段恒有值，这里只是让类型收窄，
     // 顺便保证「万一没有」也不会落到 undefined 上。
     const legEnd =
@@ -710,7 +858,11 @@ export class CameraMotion {
 
     // 时间—位置映射要在算窗口之前定好：它决定了「不急弯降速时需要多长」，
     // 而窗口是按时长折算成进度的。
-    this.speedProfile = buildSpeedProfile(this.sampler, leg, this.speedShaping, this.plannedTuning);
+    this.speedProfile =
+      this.shapingMode === 'cap'
+        ? buildCappedProfile(this.sampler, leg, this.plannedTuning, { vMax: this.capSpeed })
+        : buildSpeedProfile(this.sampler, leg, this.speedShaping, this.plannedTuning);
+    this.shapingSkipped = this.shapingMode === 'cap' && this.speedProfile === null;
     this.resolveWindows(
       leg,
       arrival ? arrival.travelDirection : this.scratchDirection,
@@ -758,7 +910,11 @@ export class CameraMotion {
       tuning: this.plannedTuning,
       plan: this.sampler.orbitPlan,
       sampler: this.sampler,
-      windows: { introEnd: this.introEnd, outroStart: this.outroStart },
+      windows: {
+        introEnd: this.introEnd,
+        outroStart: this.outroStart,
+        outroSettleEnd: this.outroSettleEnd,
+      },
       duration: {
         base: this.adjustment.base,
         actual: this.adjustment.actual,
@@ -795,51 +951,12 @@ export class CameraMotion {
   ): void {
     const { orientation } = this.plannedTuning;
 
-    // 出发方向：用本段 s=0 处的前视点推出朝向，而不是直接拿切向——
-    // 伴轨横移会让「切向」与「实际该看的方向」差十几度。
-    const startRailU = leg.kind === 'rail' ? leg.uFrom : null;
-    const startLook = resolveLookAhead(
-      this.sampler,
-      leg,
-      this.position,
-      startRailU,
-      0,
-      this.plannedTuning,
-    );
-    const startDirection = this.scratchPosition.subVectors(startLook.target, this.position);
-    forwardOf(this.startQuaternion, this.scratchForward);
-
-    const introTurn =
-      startDirection.lengthSq() < 1e-9
-        ? 0
-        : angleBetweenDirections(this.scratchForward, startDirection.normalize());
-
+    // 出发方向与出发角的**准确口径**在 `measureTurnBudget` 的 `intro` 里：
+    // 它按四元数夹角算「真实姿态 → 出发窗口内的路径标架」，把滚转也包含进来。
+    // 只比视线方向的旧写法在这里漏掉了整整一类需求：`courage→departure`
+    // 出发残余实测 96°，而预算给的是 0（窗口被压到最小值 0.32 s）。
     const endForward = this.scratchDirection; // 已归一化：终点视线方向
-    const budget = this.measureTurnBudget(leg, endTravelDirection, endForward);
-    const outroTurn = budget.outro;
-
-    const introSeconds = Math.min(
-      orientation.introMax,
-      Math.max(orientation.introMin, turnSeconds(introTurn, orientation.maxTurnRate)),
-    );
-    const outroSeconds = Math.min(
-      orientation.outroMax,
-      Math.max(orientation.outroMin, turnSeconds(outroTurn, orientation.maxTurnRate)),
-    );
-
     const base = leg.duration;
-    // 巡航段本身也要转向：真实路线的相邻航段方向差约 87°，跨多节点时
-    // 累计超过 400°。按 3.4 秒上限飞完，就是 150°/s 的均值、220°/s 的峰值
-    // ——远超 95°/s 的上限，镜头只能一路滞后。
-    // 所以时长还要被「这段路总共要转多少度」约束，而不是只看两端。
-    // 均值口径不够：转角集中在急弯处，最陡那一段的瞬时率可能是均值的三四倍。
-    // 这里用「最陡一段」定时长，并按 easing 导数峰值折算成瞬时口径。
-    const steepestSeconds = (budget.steepest / orientation.maxTurnRate) * EASE_IN_OUT_CUBIC_PEAK_RATE;
-    const cruiseSeconds = Math.max(
-      turnSeconds(budget.cruise, orientation.maxTurnRate),
-      steepestSeconds,
-    );
-    const required = introSeconds + outroSeconds + Math.max(orientation.minCruise, cruiseSeconds);
     // 上限不是「不想等」，而是「慢到爬也不行」：航段时长超过基础时长两倍半、
     // 或超过 8 秒之后，宁可让镜头在急弯处滞后，也不要让一次飞行变成慢动作。
     // 两条都是**上界**，所以取更紧的那一条。
@@ -848,61 +965,154 @@ export class CameraMotion {
     // 在第一项恒大于它（base 的倍数 ≥ 1）时毫无作用，于是第二项是死代码，
     // 8 秒这条约束从来没有生效过——源码写了、文档写了、测试却证明不了。
     const ceiling = durationCeiling(base);
-    // ① 转身预算给出的时长：只保证「转得完」。
-    let actual = Math.max(base, Math.min(required, ceiling));
 
-    // ② 曲率自适应速度（方案 A）再给一个**时长下限**。
+    // —— 窗口 ↔ 时长 ↔ 转角需求：三者互相依赖，迭代到自洽（C03）——
     //
-    // 「急弯降速、直道不变」在时间上是矛盾的：总时长固定的话，弯上多花的
-    // 时间只能从直道挤——实测 encounter→eternity 的峰速从 51 涨到 65 单位/秒，
-    // 撞穿既有判据（50）。所以正向的做法是让整段变长，而不是让直道变快。
+    // 窗口按时长折算成**时间**进度，而转角需求是**空间**量。于是：
+    // 给定窗口 → 能量出端点在空间的哪里 → 得到该处的抵达转角 → 得到所需时长
+    // → 时长又决定窗口。旧实现把这条链在每个环节上各拍一个常数
+    // （`raw ≥ 0.5` 当空间界、`0.4` 当抵达窗口下限），实测在
+    // `encounter→wish` 上少估了 58°（103° vs 161°），抵达残差 53°。
     //
-    // 光乘时间密度积分还不够：时间轴重排后直道落在缓动曲线上的位置变了，
-    // 峰速仍可能高出一成（45.9 → 50.8）。所以直接量峰速，超出就把整段
-    // 一起放慢——「不加速任何一处」是硬约束，不是近似目标。
-    if (profile) {
-      const floor = base * profile.meanWeight;
+    // 三轮足够：映射是单调的、每次修正都朝同一个方向（实测第 2 轮起变化 < 1e-3）。
+    let from = positionProgress(profile, CRUISE_BUDGET_FROM);
+    let to = positionProgress(profile, CRUISE_BUDGET_TO);
+    // 抵达预算的取样起点：第一轮用历史口径 0.5，第二轮用第一轮窗口的
+    // 空间等价位置。只做两轮——见 `TurnBudgetWindow.outroFrom` 的收敛说明。
+    let outroFrom = 0.5;
+    let budget: TurnBudget = { intro: 0, outro: 0, cruise: 0, steepest: 0 };
+    let introSeconds = orientation.introMin;
+    let requiredOutro = orientation.outroMin;
+    let settleSeconds = MIN_ARRIVAL_SETTLE_SECONDS;
+    let outroSeconds = requiredOutro + settleSeconds;
+    let required = base;
+    let actual = base;
+    let intro = 0.18;
+    let outro = 0.72;
 
-      if (floor > ceiling + 1e-9) {
-        // 这段路的时长上限装不下「急弯降速」所需的额外时间。
-        // 两个选项都不好：硬塞会把直道加速（实测峰速 51 → 65），
-        // 超上限又会把 1.5 秒的短段拖成 9 秒的慢动作。
-        // 按既有策略（宁可滞后，也不慢动作）选择**放弃本段降速**，
-        // 并把这件事如实记在 `shapingSkipped` 上。
-        this.speedProfile = null;
-        this.shapingSkipped = true;
-      } else {
-        const referencePeak = peakSpeedOf(this.sampler, leg, null, actual);
-        let shaped = Math.max(actual, floor);
+    for (let pass = 0; pass < 2; pass += 1) {
+      budget = this.measureTurnBudget(leg, endTravelDirection, endForward, {
+        cruiseFrom: from,
+        cruiseTo: to,
+        outroFrom,
+      });
 
-        for (let attempt = 0; attempt < 2 && referencePeak > 1e-9; attempt += 1) {
-          const shapedPeak = peakSpeedOf(this.sampler, leg, profile, shaped);
-          if (shapedPeak <= referencePeak) break;
-          shaped = Math.min(ceiling, shaped * (shapedPeak / referencePeak) * 1.02);
+      // 出发融合本身需要的时长：从真实姿态转到出发窗口内的标架（含滚转）。
+      const requiredIntro = Math.min(
+        orientation.introMax,
+        Math.max(orientation.introMin, turnSeconds(budget.intro, orientation.maxTurnRate)),
+      );
+      // 出发收尾**另加**在融合之后：融合在 `introBlendEnd` 结束，之后到
+      // `introEnd` 是限速器收敛到标架的时间（与抵达收尾同一套语义）。
+      introSeconds = requiredIntro + INTRO_SETTLE_SECONDS;
+
+      // 抵达融合本身需要的时长（按时长预算夹在 [outroMin, outroMax]）。
+      requiredOutro = Math.min(
+        orientation.outroMax,
+        Math.max(orientation.outroMin, turnSeconds(budget.outro, orientation.maxTurnRate)),
+      );
+      // 收尾窗口**另加**在融合之后：它不参与「多少度 ÷ 多少秒」的角速度预算，
+      // 只负责让限速器在末帧之前精确收敛（C04）。取融合时长的 25%，夹在
+      // [0.1 s, 0.45 s] 之间。
+      settleSeconds = Math.min(
+        MAX_ARRIVAL_SETTLE_SECONDS,
+        Math.max(MIN_ARRIVAL_SETTLE_SECONDS, requiredOutro * ARRIVAL_SETTLE_OF_OUTRO),
+      );
+      outroSeconds = requiredOutro + settleSeconds;
+
+      // 巡航段本身也要转向：真实路线的相邻航段方向差约 87°，跨多节点时
+      // 累计超过 400°。按 3.4 秒上限飞完，就是 150°/s 的均值、220°/s 的峰值
+      // ——远超 95°/s 的上限，镜头只能一路滞后。
+      // 所以时长还要被「这段路总共要转多少度」约束，而不是只看两端。
+      // 均值口径不够：转角集中在急弯处，最陡那一段的瞬时率可能是均值的三四倍。
+      // 这里用「最陡一段」定时长，并按 easing 导数峰值折算成瞬时口径。
+      const steepestSeconds =
+        (budget.steepest / orientation.maxTurnRate) * EASE_IN_OUT_CUBIC_PEAK_RATE;
+      const cruiseSeconds = Math.max(
+        turnSeconds(budget.cruise, orientation.maxTurnRate),
+        steepestSeconds,
+      );
+      required = introSeconds + outroSeconds + Math.max(orientation.minCruise, cruiseSeconds);
+      // ① 转身预算给出的时长：只保证「转得完」。
+      actual = Math.max(base, Math.min(required, ceiling));
+
+      // ② 曲率自适应速度（方案 A）再给一个**时长下限**。
+      //
+      // 「急弯降速、直道不变」在时间上是矛盾的：总时长固定的话，弯上多花的
+      // 时间只能从直道挤——实测 encounter→eternity 的峰速从 51 涨到 65 单位/秒，
+      // 撞穿既有判据（50）。所以正向的做法是让整段变长，而不是让直道变快。
+      if (profile && this.shapingMode === 'legacy') {
+        const floor = base * profile.meanWeight;
+
+        if (floor > ceiling + 1e-9) {
+          // 这段路的时长上限装不下「急弯降速」所需的额外时间。
+          // 两个选项都不好：硬塞会把直道加速（实测峰速 51 → 65），
+          // 超上限又会把 1.5 秒的短段拖成 9 秒的慢动作。
+          // 按既有策略（宁可滞后，也不慢动作）选择**放弃本段降速**，
+          // 并把这件事如实记在 `shapingSkipped` 上。
+          if (pass === 0) {
+            this.speedProfile = null;
+            this.shapingSkipped = true;
+          }
+        } else {
+          const referencePeak = peakSpeedOf(this.sampler, leg, null, actual);
+          let shaped = Math.max(actual, floor);
+
+          for (let attempt = 0; attempt < 2 && referencePeak > 1e-9; attempt += 1) {
+            const shapedPeak = peakSpeedOf(this.sampler, leg, profile, shaped);
+            if (shapedPeak <= referencePeak) break;
+            shaped = Math.min(ceiling, shaped * (shapedPeak / referencePeak) * 1.02);
+          }
+
+          actual = Math.max(actual, shaped);
+          if (pass === 0) this.shapingSkipped = false;
         }
-
-        actual = shaped;
-        this.shapingSkipped = false;
       }
+
+      // 窗口按实际时长折算成进度，并保证「出发窗口」永远早于「抵达窗口」。
+      // 时长延长已经保证 introSeconds + outroSeconds + minCruise ≤ actual，
+      // 所以这里两段不会相交；夹紧只是为了防御浮点边界。
+      intro = clamp(introSeconds / Math.max(EPS, actual), 0.02, 0.6);
+      // 抵达窗口的下限只做**防御**（0.05），不再是 0.4：那个常数会在
+      // 「这一段大部分时间都在转向」时把抵达窗口偷偷砍短，正是 C04 的坑。
+      outro = clamp(1 - outroSeconds / Math.max(EPS, actual), 0.05, 0.98);
+      if (intro > outro - 0.02) {
+        const middle = (intro + outro) / 2;
+        intro = middle - 0.01;
+        outro = middle + 0.01;
+      }
+
+      from = positionProgress(profile, intro);
+      to = positionProgress(profile, outro);
+      // 第二轮把抵达取样起点挪到「抵达融合真正开始的那个空间位置」，
+      // 但不允许它反过来把时长推上去（只修正一次）。
+      outroFrom = Math.min(0.5, to);
     }
 
-    // 窗口按实际时长折算成进度，并保证「出发窗口」永远早于「抵达窗口」。
-    // 时长延长已经保证 introSeconds + outroSeconds + minCruise ≤ actual，
-    // 所以这里两段不会相交；夹紧只是为了防御浮点边界。
-    let intro = clamp(introSeconds / Math.max(EPS, actual), 0.02, 0.6);
-    let outro = clamp(1 - outroSeconds / Math.max(EPS, actual), 0.4, 0.98);
-    if (intro > outro - 0.02) {
-      const middle = (intro + outro) / 2;
-      intro = middle - 0.01;
-      outro = middle + 0.01;
-    }
+    const outroTurn = budget.outro;
+
+    // 收尾在进度上占 `settleSeconds / actual`，但绝不吃掉超过 30% 的抵达窗口
+    // （极短航段上否则会出现「融合刚开始就已经收尾」）。收尾结束时目标恒等于
+    // 终点构图，`[outroSettleEnd, 1]` 那一段的限速器只是在收敛——不是补转。
+    const settleProgress = Math.min(
+      Math.min(1, settleSeconds / Math.max(EPS, actual)),
+      Math.max(0, (1 - outro) * 0.3),
+    );
 
     this.introEnd = intro;
+    // 出发收尾：进度上占 `INTRO_SETTLE_SECONDS / actual`，但不超过出发窗口的一半。
+    const introSettleProgress = Math.min(
+      Math.min(1, INTRO_SETTLE_SECONDS / Math.max(EPS, actual)),
+      Math.max(0, intro * 0.5),
+    );
+    this.introBlendEnd = Math.max(0.005, intro - introSettleProgress);
     this.outroStart = outro;
+    this.outroSettleEnd = Math.min(1, 1 - settleProgress);
+    this.arrivalSettleSeconds = settleSeconds;
     this.adjustment = {
       base,
       actual,
-      introTurnDeg: (introTurn * 180) / Math.PI,
+      introTurnDeg: (budget.intro * 180) / Math.PI,
       outroTurnDeg: (outroTurn * 180) / Math.PI,
       cruiseTurnDeg: (budget.cruise * 180) / Math.PI,
       capped: required > ceiling + 1e-6,
@@ -918,6 +1128,7 @@ export class CameraMotion {
     leg: OrbitLeg,
     endTravelDirection: Vector3,
     endForward: Vector3,
+    window?: TurnBudgetWindow,
   ): TurnBudget {
     return measureTurnBudget(
       this.sampler,
@@ -928,6 +1139,7 @@ export class CameraMotion {
       endTravelDirection,
       endForward,
       TURN_BUDGET_SAMPLES,
+      window,
     );
   }
 
@@ -1013,6 +1225,12 @@ export class CameraMotion {
     this.railOffset = path.u === null ? null : this.position.distanceTo(path.rail);
 
     // 动态前视：看向「路的前方」，而不是插值两端机位。
+    // 段尾（抵达融合窗口内）混向构图点：否则末帧的前视目标会与镜头位置重合，
+    // 求解器早退、姿态被硬拷成终点构图（C04 的退化链）。
+    this.lookAheadSettle.target.copy(this.endLookAt);
+    this.lookAheadSettle.from = this.outroStart;
+    this.lookAheadSettle.to = this.outroSettleEnd;
+    this.lookAheadSettle.progress = raw;
     const look = resolveLookAhead(
       this.sampler,
       leg,
@@ -1021,6 +1239,7 @@ export class CameraMotion {
       this.speed,
       this.plannedTuning,
       this.lookAhead,
+      this.lookAheadSettle,
     );
     this.lookTarget.copy(look.target);
 
@@ -1031,8 +1250,11 @@ export class CameraMotion {
         startQuaternion: this.startQuaternion,
         endQuaternion: this.endQuaternion,
         raw,
-        introEnd: this.introEnd,
+        // 求解器用**收尾后的边界**：融合在 `introBlendEnd` 就已完成，
+        // 之后是收敛段。公开窗口 `introEnd` 仍报给量测与巡航切分。
+        introEnd: this.introBlendEnd,
         outroStart: this.outroStart,
+        outroEnd: this.outroSettleEnd,
         delta: dt,
         tuning: this.plannedTuning.orientation,
       },

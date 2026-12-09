@@ -107,12 +107,24 @@ export type CameraSnapshot = {
   /** 本帧的求解分支四标志（RED §IV：谁真的执行了）。 */
   solverFlags: SolverFlags;
   /**
-   * 参数版本号：每次 `setCameraTuning` 自增。
+   * **实际渲染参数**的版本号：每次 `setCameraTuning` 自增（`desired`）。
    *
-   * 逐帧带上它，就能证明「这一段到底用的是哪份配置」——飞行中改参数会
+   * 逐帧带上它，就能证明「舞台上此刻用的是哪份配置」——飞行中改参数会
    * 在时间轴上留下一个可辨的版本跳变，而不是靠事后猜。
+   *
+   * ⚠️ 它**不是**「这一段是按哪一版飞的」：那一个在 `planRevision` 里。
+   * 两者在飞行中改参数之后必然不同（C00-2 / F23：配置值与版本身份必须原子对应，
+   * 而且必须区分「渲染参数 / 轨道几何配置 / 运动计划配置」）。
    */
   tuningRevision: number;
+  /**
+   * **运动计划**的版本号（`CameraPathPlan.revision`）：起飞那一刻的配置版本。
+   *
+   * 没在飞时为 `null`（没有计划就没有版本，不伪造成 0）。
+   */
+  planRevision: number | null;
+  /** 本段轨道几何使用的配置版本（与 `planRevision` 同源；分开只为口径完整）。 */
+  geometryRevision: number | null;
   durationAdjustment: {
     base: number;
     actual: number;
@@ -709,6 +721,10 @@ export class StarfieldStage {
       }
     }
 
+    // F23：计划版本必须**在起飞这一刻**注入。旧实现从未调用
+    // `setPlannedRevision`，于是每一段的 `plan.revision` 恒为 0——
+    // 「这一段是第几版配置」这个问题在证据里根本答不出来。
+    this.motion.setPlannedRevision(this.tuningTracker.desiredRevision);
     const duration = this.motion.travelOrbit(leg, endLookAt);
 
     if (duration === 0) {
@@ -905,6 +921,8 @@ export class StarfieldStage {
       leg: this.motion.currentLeg,
       solverFlags: this.motion.solverFlags,
       tuningRevision: this.tuningTracker.desiredRevision,
+      planRevision: this.motion.pathPlan ? this.motion.pathPlan.revision : null,
+      geometryRevision: this.motion.pathPlan ? this.motion.pathPlan.revision : null,
       durationAdjustment: this.motion.durationAdjustment,
       arrivalSnapDeg: (this.motion.arrivalSnapAngle * 180) / Math.PI,
       blendWindows: this.motion.blendWindows,
