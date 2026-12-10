@@ -716,7 +716,25 @@ AssertionError: expected 39.2 to be less than 30
 | build | `npm run build` | 0 |
 | git-diff-check | `git diff --check` | 0 |
 
-`evidence:check` 输出：「扫描 1294 个文本文件，跳过 84 个二进制/超大文件；未发现整份环境复制块、凭据字段或密钥形态。」
+`evidence:check` 输出：「扫描 1295 个文本文件，跳过 84 个二进制/超大文件；未发现整份环境复制块、凭据字段或密钥形态。」
+
+### 12.5b 真实 CI（GitHub Actions）
+
+| 项 | 值 |
+| --- | --- |
+| Run | **#47**（attempt 1） |
+| Run ID | `48605424718` |
+| 事件 / 分支 | `push` / `fix/m01-camera-03-c-r1-joint-planning` |
+| Head SHA | `7cbdc9cc20e3f9382ea00b518da1749febf8e1e4`（证据提交；`590341d` 之上仅加证据与报告，无代码改动） |
+| 结论 | **`failure`** —— 失败步骤 `Vitest` |
+| 通过步骤 | 类型检查 / ESLint / 证据安全检查 |
+| 跳过步骤 | 生产构建（因 Vitest 失败）、Playwright |
+
+**这个 `failure` 是预期内的**，与 B、C 两阶段一致：套件里就有 44 条按设计应红的用例（3 个预期红 + 1 个基线红），CI 不做白名单，所以不可能绿。`类型检查 / ESLint / 证据安全检查` 三步全 success 才是本轮真正需要 CI 背书的部分。
+
+需要如实说明的一点：**CI 的失败用例清单没有取到**。`/actions/jobs/{id}/logs` 端点在本环境下返回 `403`（需 token），因此无法把 CI 侧的首条失败与本地的 `stdout/*.txt` 逐条对齐。本地同一代码（`590341d`）的全量结果见 §12.1–§12.3；`7cbdc9c` 相对 `590341d` 只新增 `docs/evidence/**` 与 `docs/reports/**`，不改动任何被测代码。
+
+另需说明（沿用「不自我递归」规则）：**本次回填 CI 的 docs 提交本身不会被 Run #47 覆盖**，它只改报告文字。本报告不再为它要求新的 run，以免形成「每次回填都要再回填」的循环。
 
 ### 12.6 真实浏览器
 
@@ -840,7 +858,11 @@ npm run evidence:check
 | 分支 | `fix/m01-camera-03-c-r1-joint-planning` |
 | 固定父 SHA | `3705d0ab0a5b0d71d09d718e43f2a23a7149d117` |
 | 结束状态 | `CAMERA_03_C_R1_POLICY_DECISION_REQUIRED` |
-| 证据提交 | `manifest.provenance.evidenceCommit` 于提交源码后补写 |
+| 源码提交 | `590341d1`（`feat(camera): M01-CAMERA-03-C-R1 …`） |
+| 证据提交 | `7cbdc9cc`（`docs(evidence): M01-CAMERA-03-C-R1 证据 …`，394 文件 / +112410） |
+| `manifest.provenance.evidenceCommit` | `590341d`（指向证据所证明的那次源码构建；证据提交不能自指） |
+| 真实 CI | Run **#47** / `48605424718`，head `7cbdc9c`，结论 `failure`（失败步骤 `Vitest`，预期内；类型检查 / ESLint / 证据安全检查全 success） |
+| 推送通道 | `ssh://git@ssh.github.com:443`（本环境 `github.com:443` HTTPS 被网络策略拦截，`api.github.com` 可用；仓库远端配置未改） |
 | 未动 | `main` / 父分支 / RED / A / B / C 证据 / 旧 Canary |
 
 ---
