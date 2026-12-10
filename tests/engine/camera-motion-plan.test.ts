@@ -1,44 +1,54 @@
-import type { Quaternion, Vector3 as ThreeVector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { CAMERA_TUNING } from '../../src/engine/camera/CameraConfig';
-import {
-  DEMAND_SAMPLES_MAX,
-  DEMAND_SAMPLES_START,
-  MOTION_STRATEGIES,
-  PEAK_CONVERGENCE,
-  analyzePathDemand,
-  planMotion,
-} from '../../src/engine/camera/CameraMotionPlanner';
 import { arrivalPoseAt, endLookAtFor } from '../../src/engine/camera/CameraLegTrace';
+import {
+  DEMAND_CONVERGENCE,
+  DEMAND_MAX_SAMPLES,
+  DEMAND_START_SAMPLES,
+} from '../../src/engine/camera/CameraMotionDemand';
+import {
+  durationCeiling,
+  planLegMotion,
+  turnSeconds,
+  type MotionFeasibility,
+  type MotionPlan,
+} from '../../src/engine/camera/CameraMotionPlan';
 import { lookRotation } from '../../src/engine/math/vector';
 import { OrbitSampler } from '../../src/engine/orbit/OrbitSampler';
 import { buildLegs, plan } from './red-harness';
 
 /**
- * 运动规划账本（CAMERA-03-C / C01 · C02）。
+ * 运动规划账本（CAMERA-03-C / C01 · C02，R1-02 起改为审**唯一权威**规划器）。
  *
- * 这一套不用「跑一遍看误差」的判据，而是直接审**规划出来的账**：
- * 需求峰是怎么量的、速度预算与天花板谁更紧、可行性结论是不是诚实。
+ * ## 为什么这个套件在 R1 里被重写
  *
- * 三条防「看起来对」的设计：
- * 1. 需求峰值必须**随采样加密收敛**（不是固定点数的一句话）；
- * 2. 速度预算必须是**逐点**积分（不是拿全局峰值除弧长）；
- * 3. 可行性必须能报 `INFEASIBLE_*`（删掉这条判断，下面的用例会红）。
+ * C 阶段这里审的是 `CameraMotionPlanner.planMotion`——那是**第二套**口径：
+ * 需求峰值用 32 点最陡区间外推（`steepest × 步数`），速度预算用它反推全局速度。
+ * R1-01 已证明那不是任何连续区间的上界，R1-02 要求「规划器是唯一权威入口」。
+ * 于是 `CameraMotionPlanner` 被删除，生产与量测统一走 `planLegMotion`：
+ * 这里的每一句断言现在都直接落在**生产真正执行的那份计划**上。
+ *
+ * ## 三条防「看起来对」的判据（换成 R1 口径后更强）
+ *
+ * 1. 需求是**积分**且随采样加密收敛（不是固定点数的一句话）；
+ * 2. 速度预算是**逐点**的（每个区间各自取更紧的那条限额，不是全局峰值除弧长）；
+ * 3. 可行性五类限制分别入账，`VERIFIED_FEASIBLE` 只可能来自 `confirmMotionPlan`
+ *    ——规划器自己最多报 `ESTIMATED`。
  */
 
 const target = plan();
 const sampler = new OrbitSampler(target, CAMERA_TUNING);
 const legs = buildLegs(target);
 
-/** 一段航段的终点构图（与 `CameraMotion.travelOrbit` 同一套推导）。 */
-function endFrameFor(spec: (typeof legs)[number]): {
-  finalPosition: { x: number; y: number; z: number };
-  endLookAt: ThreeVector3;
-  endQuaternion: Quaternion;
-  endTravelDirection: ThreeVector3;
-} {
+type Entry = { spec: (typeof legs)[number]; plan: MotionPlan };
+
+/** 与 `CameraMotion.travelOrbit` 同一套终点推导（量测不得另拼一份）。 */
+function planOf(spec: (typeof legs)[number]): MotionPlan {
   const leg = spec.leg;
+  const start = arrivalPoseAt(target, leg.fromId, CAMERA_TUNING);
+  if (!start) throw new Error(`${spec.id} 缺少出发停靠位`);
+
   const arrival = sampler.arrivalFrame(leg);
   const legEnd = leg.kind === 'entry' ? leg.to : sampler.sample(leg, 1).position;
   const finalPosition = arrival ? arrival.position : legEnd;
@@ -49,29 +59,50 @@ function endFrameFor(spec: (typeof legs)[number]): {
     direction.copy(arrival ? arrival.travelDirection : legEnd.clone().sub(finalPosition));
   }
   direction.normalize();
-  return {
-    finalPosition,
-    endLookAt,
+
+  return planLegMotion({
+    sampler,
+    leg,
+    tuning: CAMERA_TUNING,
+    startQuaternion: start.quaternion,
     endQuaternion: lookRotation(finalPosition, direction),
+    endPosition: finalPosition,
     endTravelDirection: arrival ? arrival.travelDirection : direction,
-  };
+    endForward: direction,
+    endLookAt,
+  });
 }
 
-describe('C01 需求分析', () => {
-  it('峰值随自适应加密收敛（finalCount > startCount，且相对变化可报告）', () => {
+const entries: Entry[] = legs.map((spec) => ({ spec, plan: planOf(spec) }));
+
+describe('C01 需求积分（R1-01 的可信量测）', () => {
+  it('积分随自适应加密收敛，未收敛必须如实标记', () => {
     const rows: Array<{ id: string; samples: number; converged: boolean; change: number }> = [];
-    for (const spec of legs) {
-      const demand = analyzePathDemand(sampler, spec.leg, CAMERA_TUNING, null, { vMax: 40 });
-      expect(demand.samples).toBeGreaterThanOrEqual(DEMAND_SAMPLES_START);
-      expect(demand.samples).toBeLessThanOrEqual(DEMAND_SAMPLES_MAX);
-      // 收敛与「已经加到上限」都必须被如实区分：不许把没收敛说成收敛。
+    for (const { spec, plan: motionPlan } of entries) {
+      const { demand } = motionPlan;
+      expect(demand.samples, `${spec.id} samples`).toBeGreaterThanOrEqual(DEMAND_START_SAMPLES);
+      expect(demand.samples, `${spec.id} samples`).toBeLessThanOrEqual(DEMAND_MAX_SAMPLES);
+      // 收敛与「已加到上限」必须被如实区分：不许把没收敛说成收敛。
       if (demand.converged) {
-        expect(demand.maxRelativeChange).toBeLessThanOrEqual(PEAK_CONVERGENCE);
+        expect(demand.maxRelativeChange, `${spec.id} change`).toBeLessThanOrEqual(DEMAND_CONVERGENCE);
       } else {
-        expect(demand.samples).toBe(DEMAND_SAMPLES_MAX);
+        expect(demand.samples, `${spec.id} 未收敛却没到上限`).toBe(DEMAND_MAX_SAMPLES);
+        expect(motionPlan.feasibility).toBe('UNRESOLVED_NUMERICS');
       }
-      expect(Number.isFinite(demand.peakTurnPerArc)).toBe(true);
-      expect(demand.peakTurnPerArc).toBeGreaterThanOrEqual(0);
+      expect(Number.isFinite(demand.peakDirectionPerCamera)).toBe(true);
+      expect(demand.peakDirectionPerCamera).toBeGreaterThanOrEqual(0);
+      // 两种口径都必须有值、都必须有限。
+      //
+      // 这里**不判** `requiredSeconds >= requiredSecondsDirection`：方向角是
+      // 「只吃方向、不吃滚转」的下界，但四元数不可量的区间会被排除出积分
+      // （计入 `invalidIntervals`），于是四元数口径**反而可能更小**
+      // （实测 L23 0.743 < 0.762）。那是量测的诚实退化，不是「滚转能省时间」。
+      expect(Number.isFinite(demand.requiredSeconds)).toBe(true);
+      expect(Number.isFinite(demand.requiredSecondsDirection)).toBe(true);
+      expect(demand.requiredSeconds).toBeGreaterThan(0);
+      if (demand.invalidIntervals > 0) {
+        expect(demand.complete, `${spec.id} 有退化区间却报 complete`).toBe(false);
+      }
       rows.push({
         id: spec.id,
         samples: demand.samples,
@@ -82,143 +113,194 @@ describe('C01 需求分析', () => {
     console.log(`[M01C3]${JSON.stringify({ kind: 'demand-convergence', rows })}`);
   }, 900_000);
 
-  it('实际路径长度 ≥ 弧长（偏移与偏离补偿只会让路更长，不会更短）', () => {
-    for (const spec of legs) {
-      const demand = analyzePathDemand(sampler, spec.leg, CAMERA_TUNING, null, { vMax: 40 });
-      expect(demand.pathLength).toBeGreaterThan(spec.arcLength * 0.9);
-      // 48 个等分点上的折线长度必然略小于真实弧长，这里只判同一数量级。
-      expect(demand.pathLength).toBeLessThan(spec.arcLength * 4);
+  it('镜头路径长度与轨道弧长同量级（内侧伴轨偏移可以略短，不得差出一个量级）', () => {
+    // 为什么不是「≥ 弧长」：镜头骑在轨道**外侧偏移**上，弯道内侧的偏移路径
+    // 比轨道本身短（实测 L19 = 0.905 × 弧长、L21 = 1.826 × 弧长）。
+    // 断言只能卡「同量级」，把方向说死会得到一个假的物理前提。
+    const ratios: Array<{ id: string; ratio: number }> = [];
+    for (const { spec, plan: motionPlan } of entries) {
+      const ratio = motionPlan.demand.cameraLength / motionPlan.demand.railLength;
+      expect(ratio, `${spec.id} cameraLength 过短`).toBeGreaterThan(0.85);
+      expect(ratio, `${spec.id} cameraLength 过长`).toBeLessThan(3);
+      ratios.push({ id: spec.id, ratio: Number(ratio.toFixed(4)) });
     }
+    console.log(`[M01C3]${JSON.stringify({ kind: 'camera-length-ratio', ratios })}`);
   }, 900_000);
 });
 
 describe('C02 速度预算必须是空间逐点的', () => {
-  it('逐点积分 ≥ 全局 V_max 口径（弯上必须多花时间）', () => {
-    for (const spec of legs) {
-      const demand = analyzePathDemand(sampler, spec.leg, CAMERA_TUNING, null, { vMax: 40 });
-      expect(demand.speedBudgetSeconds).toBeGreaterThanOrEqual(spec.arcLength / 40 * 0.95);
+  it('积分时长 ≥ 「整段按 V_max 走」的下界', () => {
+    for (const { spec, plan: motionPlan } of entries) {
+      const { demand } = motionPlan;
+      const floor = demand.cameraLength / demand.vMax;
+      expect(demand.requiredSeconds, `${spec.id} ${spec.pair}`).toBeGreaterThanOrEqual(
+        floor * 0.95,
+      );
     }
   }, 900_000);
 
   it('逐点积分 < 用峰值需求当唯一速度（否则就是把全局峰值当成逐点约束）', () => {
     let checked = 0;
-    for (const spec of legs) {
-      const demand = analyzePathDemand(sampler, spec.leg, CAMERA_TUNING, null, { vMax: 40 });
-      if (!(demand.peakTurnPerArc > 0.3) || !Number.isFinite(demand.capSpeedAtPeak)) continue;
+    for (const { spec, plan: motionPlan } of entries) {
+      const { demand } = motionPlan;
+      const peak = demand.peakQuaternionPerCamera;
+      if (!(peak > 0.3)) continue;
       checked += 1;
-      const globalPeakBudget = spec.arcLength / Math.max(1e-6, demand.capSpeedAtPeak);
-      // 只有一部分路需要降到峰值速度；整段都按它走会慢得多。
+      // 「整段都按峰值需求限速」= 每一处都当作最弯的地方。
+      const globalPeakBudget = (demand.cameraLength * peak) / demand.maxTurnRate;
       expect(
-        demand.speedBudgetSeconds,
-        `${spec.id} ${spec.pair}：逐点 ${demand.speedBudgetSeconds.toFixed(2)} s 对 全局峰值口径 ${globalPeakBudget.toFixed(2)} s`,
+        demand.requiredSeconds,
+        `${spec.id} ${spec.pair}：逐点 ${demand.requiredSeconds.toFixed(2)} s 对 全局峰值口径 ${globalPeakBudget.toFixed(2)} s`,
       ).toBeLessThan(globalPeakBudget * 0.6);
     }
     expect(checked).toBeGreaterThan(10);
   }, 900_000);
 
-  it('V_max 越大，预算时长不增（单调性）', () => {
-    for (const spec of legs.slice(0, 8)) {
-      const low = analyzePathDemand(sampler, spec.leg, CAMERA_TUNING, null, { vMax: 20 });
-      const high = analyzePathDemand(sampler, spec.leg, CAMERA_TUNING, null, { vMax: 80 });
-      expect(high.speedBudgetSeconds).toBeLessThanOrEqual(low.speedBudgetSeconds + 1e-6);
+  it('V_max 越大，需求时长不增（单调性）', () => {
+    for (const entry of entries.slice(0, 8)) {
+      const { spec, plan: motionPlan } = entry;
+      const base = {
+        sampler,
+        leg: spec.leg,
+        tuning: CAMERA_TUNING,
+        startQuaternion: motionPlan.start.quaternion,
+        endQuaternion: motionPlan.end.quaternion,
+        endPosition: motionPlan.end.position,
+        endTravelDirection: motionPlan.end.travelDirection,
+        endForward: motionPlan.end.lookAt.clone().sub(motionPlan.end.position).normalize(),
+        endLookAt: motionPlan.end.lookAt,
+      };
+      const fastPlan = planLegMotion({ ...base, vMax: 80 });
+      const slowPlan = planLegMotion({ ...base, vMax: 20 });
+      expect(fastPlan.demand.requiredSeconds, `${spec.id} vMax 单调`).toBeLessThanOrEqual(
+        slowPlan.demand.requiredSeconds + 1e-6,
+      );
     }
   }, 900_000);
 });
 
 describe('C02 可行性裁决', () => {
-  const plans = legs.map((spec) => {
-    const end = endFrameFor(spec);
-    const start = arrivalPoseAt(target, spec.leg.fromId, CAMERA_TUNING)!;
-    return {
-      spec,
-      plan: planMotion({
-        sampler,
-        leg: spec.leg,
-        tuning: CAMERA_TUNING,
-        startQuaternion: start.quaternion,
-        endQuaternion: end.endQuaternion,
-        endTravelDirection: end.endTravelDirection,
-        endForward: end.endLookAt.clone().sub(end.finalPosition).normalize(),
-        endLookAt: end.endLookAt,
-      }),
-    };
-  });
+  const VALID: readonly MotionFeasibility[] = [
+    'ESTIMATED',
+    'VERIFIED_FEASIBLE',
+    'INFEASIBLE',
+    'UNRESOLVED_NUMERICS',
+  ];
 
-  it('42 条航段都给出一个明确的可行性结论（不许沉默）', () => {
-    for (const { spec, plan: motionPlan } of plans) {
-      expect(
-        ['FEASIBLE', 'INFEASIBLE_DURATION_CEILING', 'INFEASIBLE_TURN_RATE', 'INFEASIBLE_SPEED_BUDGET'],
-        spec.id,
-      ).toContain(motionPlan.feasibility);
-      expect(motionPlan.notes.length).toBeGreaterThanOrEqual(0);
+  it('42 条航段都给出明确结论，且五类限制分别入账', () => {
+    for (const { spec, plan: motionPlan } of entries) {
+      expect(VALID, `${spec.id} 可行性结论缺失`).toContain(motionPlan.feasibility);
+      const kinds = motionPlan.constraints.map((item) => item.kind).sort();
+      expect(kinds, `${spec.id} 五类限制必须分别判定`).toEqual([
+        'ABSOLUTE_SPEED_CAP',
+        'ANGULAR_RATE_CAP',
+        'ARRIVAL_CONSTRAINT',
+        'DURATION_CAP',
+        'POINTWISE_RELATIVE_CAP',
+      ]);
+      // 没有 confirm 就报 VERIFIED_FEASIBLE 是禁止的（R1-02）。
+      expect(motionPlan.feasibility, `${spec.id} 未验证却报已验证`).not.toBe('VERIFIED_FEASIBLE');
     }
   });
 
-  it('被天花板截断的航段必须报 INFEASIBLE 并给出缺口', () => {
-    const capped = plans.filter((entry) => entry.plan.capped);
+  it('被天花板截断的航段必须给出非「可行」结论，且计划时长不越过天花板', () => {
+    const capped = entries.filter((entry) => entry.plan.duration.capped);
     expect(capped.length).toBeGreaterThan(10);
-    for (const { plan: motionPlan } of capped) {
-      expect(motionPlan.feasibility).not.toBe('FEASIBLE');
-      expect(motionPlan.shortfallSeconds).toBeGreaterThan(0);
-      expect(motionPlan.plannedDuration).toBeLessThanOrEqual(motionPlan.ceiling + 1e-9);
-    }
-  });
-
-  it('报 FEASIBLE 的航段必须真的装得下（转身需求与速度预算都不超）', () => {
-    for (const { plan: motionPlan } of plans.filter((entry) => entry.plan.feasibility === 'FEASIBLE')) {
-      expect(motionPlan.requiredDuration).toBeLessThanOrEqual(motionPlan.ceiling + 1e-6);
-      expect(motionPlan.demand.speedBudgetSeconds).toBeLessThanOrEqual(
-        motionPlan.plannedDuration + 1e-6,
+    for (const { spec, plan: motionPlan } of capped) {
+      // 截断 + 需求积分不可量（L23 有退化区间）时，两条诚实结论都合法；
+      // 非法的是「截断了还报 ESTIMATED」。
+      expect(['INFEASIBLE', 'UNRESOLVED_NUMERICS'], `${spec.id} 截断却报可行`).toContain(
+        motionPlan.feasibility,
       );
+      expect(motionPlan.duration.planned, `${spec.id} planned > ceiling`).toBeLessThanOrEqual(
+        motionPlan.duration.ceiling + 1e-9,
+      );
+      expect(motionPlan.duration.required, `${spec.id} 截断却没有缺口`).toBeGreaterThan(
+        motionPlan.duration.ceiling + 1e-6,
+      );
+      expect(motionPlan.duration.limiting, `${spec.id} 限制来源`).toBe('duration-ceiling');
     }
   });
 
-  it('同一份入参反复规划逐位相同（纯函数）', () => {
+  it('报 ESTIMATED 的航段必须真的装得下（五类限制全部满足）', () => {
+    const estimated = entries.filter((entry) => entry.plan.feasibility === 'ESTIMATED');
+    expect(estimated.length).toBeGreaterThan(0);
+    for (const { spec, plan: motionPlan } of estimated) {
+      expect(motionPlan.duration.capped, `${spec.id} 未截断`).toBe(false);
+      for (const item of motionPlan.constraints) {
+        expect(item.satisfied, `${spec.id} ${item.kind} ${item.worst} > ${item.limit}`).toBe(true);
+      }
+    }
+  });
+
+  it('同一份入参反复规划逐位相同（纯函数，含时间映射）', () => {
     const spec = legs[3]!;
-    const end = endFrameFor(spec);
-    const start = arrivalPoseAt(target, spec.leg.fromId, CAMERA_TUNING)!;
+    const entry = entries[3]!;
     const args = {
       sampler,
       leg: spec.leg,
       tuning: CAMERA_TUNING,
-      startQuaternion: start.quaternion,
-      endQuaternion: end.endQuaternion,
-      endTravelDirection: end.endTravelDirection,
-      endForward: end.endLookAt.clone().sub(end.finalPosition).normalize(),
-      endLookAt: end.endLookAt,
+      startQuaternion: entry.plan.start.quaternion,
+      endQuaternion: entry.plan.end.quaternion,
+      endPosition: entry.plan.end.position,
+      endTravelDirection: entry.plan.end.travelDirection,
+      endForward: entry.plan.end.lookAt.clone().sub(entry.plan.end.position).normalize(),
+      endLookAt: entry.plan.end.lookAt,
     };
-    const a = planMotion(args);
-    const b = planMotion(args);
-    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    const a = planLegMotion(args);
+    const b = planLegMotion(args);
+    for (let index = 0; index <= 16; index += 1) {
+      expect(a.mapping.progressAt(index / 16)).toBe(b.mapping.progressAt(index / 16));
+    }
+    expect(a.identity.fingerprint).toBe(b.identity.fingerprint);
+    expect(a.duration.planned).toBe(b.duration.planned);
+    expect(a.windows).toEqual(b.windows);
+    expect(a.constraints.map((item) => [item.kind, item.worst])).toEqual(
+      b.constraints.map((item) => [item.kind, item.worst]),
+    );
   });
 });
 
-describe('C06 候选策略身份', () => {
-  it('五类候选都在，身份唯一，基线 V0 已接线', () => {
-    expect(MOTION_STRATEGIES.length).toBe(5);
-    expect(new Set(MOTION_STRATEGIES.map((item) => item.id)).size).toBe(5);
-    expect(MOTION_STRATEGIES.map((item) => item.id)).toEqual(['V0', 'V1', 'V2', 'V3', 'V4']);
-    expect(MOTION_STRATEGIES.find((item) => item.id === 'V0')!.wired).toBe(true);
-    for (const item of MOTION_STRATEGIES) {
-      expect(item.label.length).toBeGreaterThan(0);
-      expect(item.changes.length).toBeGreaterThan(0);
-    }
+describe('C06 策略身份与默认值', () => {
+  it('规划器默认给生产基线 V2（不得自动升到候选 V4）', () => {
+    expect(entries[0]!.plan.strategy).toBe('V2');
   });
 
-  it('默认策略身份是 V0（候选不得自动顶替基线）', () => {
+  it('五类策略都能真的规划出来（身份唯一性由 `camera-c-r1-strategies` 负责）', () => {
     const spec = legs[0]!;
-    const end = endFrameFor(spec);
-    const start = arrivalPoseAt(target, spec.leg.fromId, CAMERA_TUNING)!;
-    const motionPlan = planMotion({
-      sampler,
-      leg: spec.leg,
-      tuning: CAMERA_TUNING,
-      startQuaternion: start.quaternion,
-      endQuaternion: end.endQuaternion,
-      endTravelDirection: end.endTravelDirection,
-      endForward: end.endLookAt.clone().sub(end.finalPosition).normalize(),
-      endLookAt: end.endLookAt,
-    });
-    expect(motionPlan.strategy).toBe('V0');
+    const entry = entries[0]!;
+    const planned: string[] = [];
+    for (const strategy of ['V0', 'V1', 'V2', 'V3', 'V4'] as const) {
+      const motionPlan = planLegMotion({
+        sampler,
+        leg: spec.leg,
+        tuning: CAMERA_TUNING,
+        startQuaternion: entry.plan.start.quaternion,
+        endQuaternion: entry.plan.end.quaternion,
+        endPosition: entry.plan.end.position,
+        endTravelDirection: entry.plan.end.travelDirection,
+        endForward: entry.plan.end.lookAt.clone().sub(entry.plan.end.position).normalize(),
+        endLookAt: entry.plan.end.lookAt,
+        strategy,
+      });
+      expect(motionPlan.strategy).toBe(strategy);
+      // 五条都必须是**可执行**的计划：有映射、有时长、有五类限制。
+      expect(motionPlan.mapping.kind).toMatch(/^(legacy-ease|table)$/u);
+      expect(motionPlan.duration.planned).toBeGreaterThan(0);
+      expect(motionPlan.constraints.length).toBe(5);
+      planned.push(strategy);
+    }
+    expect(planned).toEqual(['V0', 'V1', 'V2', 'V3', 'V4']);
+  });
+
+  it('天花板与 180° 转身预算仍是产品常量（未被 R1 悄悄放宽）', () => {
+    // base 4 s：2.5×4 = 10 > 8 ⇒ 必须恰好停在 8。
+    expect(durationCeiling(4)).toBe(8);
+    // base 2 s：2.5×2 = 5 < 8 ⇒ 按比例。
+    expect(durationCeiling(2)).toBe(5);
+    expect(turnSeconds(Math.PI, CAMERA_TUNING.orientation.maxTurnRate)).toBeCloseTo(
+      (Math.PI / CAMERA_TUNING.orientation.maxTurnRate) * 1.5 * 1.15,
+      9,
+    );
   });
 });

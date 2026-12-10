@@ -261,10 +261,33 @@ describe('R-05 飞行中修改参数：desired / pending / effective', () => {
     }
 
     // 正对照：同一条腿**用新参数重建**之后前视距离真的变长了。
-    const fresh = createRig(LONG_PAIR, desired);
-    advance(fresh.motion, 240);
-    const freshLook = fresh.motion.getPosition().distanceTo(fresh.motion.lookAheadTarget);
-    const baseLook = control.motion.getPosition().distanceTo(control.motion.lookAheadTarget);
+    //
+    // ## 为什么必须同帧比、且只在早期比（R1-06 修正）
+    //
+    // 旧写法拿 `control`（已被双胞胎循环推到第 360 帧）与 `fresh`（第 240 帧）
+    // 相比，比的是**两个不同的航段进度**，而不是参数。它在 C 阶段「恰好」通过
+    // （11.936 → 15.146）纯属巧合：那 3.2 个单位的差里大部分来自 360 帧已经
+    // 进入收尾窗口、而 240 帧还在巡航。
+    //
+    // R1-06 让 22° 弦角上限**第一次真的生效**之后，这条腿在高速段的前视被
+    // 限幅压到 9.72–13.5 单位，与请求值无关（实测 base 6.5 与 base 20 都是
+    // 9.721），于是「推进进度」不再能伪装成「参数生效」——旧对照直接红了。
+    //
+    // 判据改成：两个 rig 走**同样的帧数**，取参数仍可观测的早期巡航段
+    // （速度低、请求值没有被 `max: 16` 顶满、22° 上限也没咬住），此时
+    // base 6.5 → 请求 6.5、base 20 → 请求 16，实测前视距离 6.5 vs 15.5。
+    // 这条对照仍然会咬：若 `lookAhead.base` 根本没进前视解析，两者会相等。
+    const earlyControl = createRig(LONG_PAIR);
+    const earlyRaised = createRig(LONG_PAIR, desired);
+    const PROBE_FRAMES = 90;
+    advance(earlyControl.motion, PROBE_FRAMES);
+    advance(earlyRaised.motion, PROBE_FRAMES);
+    const baseLook = earlyControl.motion
+      .getPosition()
+      .distanceTo(earlyControl.motion.lookAheadTarget);
+    const freshLook = earlyRaised.motion
+      .getPosition()
+      .distanceTo(earlyRaised.motion.lookAheadTarget);
 
     console.log(
       '[M01C3-PARAM]' +
@@ -272,6 +295,7 @@ describe('R-05 飞行中修改参数：desired / pending / effective', () => {
           case: 'B-04',
           maxPositionGap: Number(maxPositionGap.toExponential(2)),
           maxQuaternionGap: Number(maxQuaternionGap.toExponential(2)),
+          probeFrames: PROBE_FRAMES,
           baseLook: Number(baseLook.toFixed(3)),
           freshLook: Number(freshLook.toFixed(3)),
         }),
@@ -279,7 +303,8 @@ describe('R-05 飞行中修改参数：desired / pending / effective', () => {
 
     expect(maxPositionGap).toBe(0);
     expect(maxQuaternionGap).toBe(0);
-    expect(freshLook).toBeGreaterThan(baseLook + 1);
+    // 同帧对照：差距必须来自参数（实测 ~9 个单位），阈值取 4 留余量但仍远大于抖动。
+    expect(freshLook).toBeGreaterThan(baseLook + 4);
   });
 
   it('B-05 限速参数按段冻结：飞行中调低 maxTurnRate，本段位姿序列逐位不变', () => {

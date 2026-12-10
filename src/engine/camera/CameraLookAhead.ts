@@ -42,6 +42,17 @@ export type LookAheadResult = {
   distance: number;
   /** 请求的前视距离（夹紧前）。 */
   requested: number;
+  /**
+   * 在**最短有效前视弧长**处仍然超过 `maxChord` 的那部分（弧度，≥ 0）。
+   *
+   * R1-06 的契约：限幅只允许「把距离收回来」，**不许**为了满足上限去放宽上限。
+   * 收到下限还不满足时，这里如实报出超出量，而不是继续缩短（那会让方向不可定义），
+   * 也不是悄悄放过（那会让角速度预算失效）。
+   *
+   * 选填是**为了不改动既有构造点**（`CameraMotionPlan` / `CameraSpeedProfile`
+   * 等处各有一个只填四个字段的临时对象）；`resolveLookAhead` 出去的每一份都填。
+   */
+  chordOverflowRad?: number;
 };
 
 /**
@@ -105,12 +116,22 @@ const TANGENT_HERE = new Vector3();
 /** 弦角限幅后允许的最短前视弧长（世界单位）：再短方向就没有意义了。 */
 const MIN_CHORD_ARC = 0.6;
 
+/**
+ * 比例缩放的迭代上限。
+ *
+ * 小角下弦角与弧长近似成正比，一次缩放就该落到上限附近；38° → 22° 已经不算
+ * 小角，所以要留出几次修正。**迭代次数不是判据**——判据是末尾那次复核：
+ * 收敛不了就报 `chordOverflowRad`，绝不把「迭代跑完了」当成「限幅成功」。
+ */
+const CHORD_SCALE_PASSES = 8;
+
 /** 复用的结果对象：每帧调用，不新建。读取方需要保留请自行 copy。 */
 const RESULT: LookAheadResult = {
   target: new Vector3(),
   u: null,
   distance: 0,
   requested: 0,
+  chordOverflowRad: 0,
 };
 
 /**
@@ -133,6 +154,7 @@ function straightAhead(
     out.target.copy(target);
     out.u = null;
     out.distance = 0;
+    out.chordOverflowRad = 0;
     return out;
   }
 
@@ -140,6 +162,8 @@ function straightAhead(
   out.target.copy(position).addScaledVector(OFFSET.divideScalar(remaining), step);
   out.u = null;
   out.distance = step;
+  // 直线段没有「弦角」这回事：方向与路径方向共线。
+  out.chordOverflowRad = 0;
   return out;
 }
 
@@ -173,47 +197,86 @@ function limitChord(
   low: number,
   high: number,
   maxChord: number,
-): number {
+): { u: number; overflowRad: number } {
   const span = Math.abs(far - here);
   if (!(maxChord > 0) || span < 1e-9) {
-    return far;
+    return { u: far, overflowRad: 0 };
   }
 
-  // 下限：再短方向就没有意义了（弦长趋零时方向不可定义）。
-  // 取「请求弧长」与常量里的较小者，避免在极短段上把下限顶到段外。
-  const minArc = Math.min(MIN_CHORD_ARC, span);
-  let arc = span;
+  // 下限必须是**同一个空间**里的量，而且要用**本段的局部标度**换算。
+  //
+  // 旧写法 `Math.min(MIN_CHORD_ARC, span)` 把 0.6 **世界单位**直接当成了
+  // 0.6 **参数 u**：在总长 148.9 的轨道上 0.6 u 是 89 世界单位，于是下限
+  // 永远大于请求弧长（16 世界单位 ≈ 0.107 u），比例缩放每次都被 `Math.max`
+  // 夹回原值——限幅形同虚设。实测：`QUARTER_ARC` 夹具上弦角 **34.55°**，
+  // 上限 22°，前视距离 14.77 与「完全不限幅」逐位相同；42 条航段上同样一次
+  // 都没生效（`maxChord` 从来没起过作用）。
+  //
+  // 用全局 `totalLength` 换算也不够：`u` 在各段上的世界密度不同（入场段、
+  // 半径 0.29 的折角段差一个量级）。这里直接用**实测弦长**定标：
+  // 先把整段请求弧长的弦量出来，再按 `MIN_CHORD_ARC / 弦长` 同比缩。
+  sampler.railPointAt(here, RAIL_HERE);
+  sampler.tangentAt(here, TANGENT_HERE);
+  if (sign < 0) TANGENT_HERE.negate();
 
-  for (let step = 0; step < 3; step += 1) {
-    const u = Math.min(high, Math.max(low, here + sign * arc));
-    sampler.railPointAt(here, RAIL_HERE);
+  const uAt = (arcU: number): number => Math.min(high, Math.max(low, here + sign * arcU));
+
+  /** 在参数弧长 `arcU` 处量弦长与弦角；弦长退化时 `angle` 为 `null`。 */
+  const probe = (arcU: number): { u: number; chord: number; angle: number | null } => {
+    const u = uAt(arcU);
     sampler.railPointAt(u, RAIL_AHEAD);
     CHORD.subVectors(RAIL_AHEAD, RAIL_HERE);
+    const chord = CHORD.length();
+    if (chord < 1e-6) return { u, chord, angle: null };
+    CHORD.divideScalar(chord);
+    return { u, chord, angle: TANGENT_HERE.angleTo(CHORD) };
+  };
 
-    if (CHORD.lengthSq() < 1e-12) {
-      return u;
-    }
+  const full = probe(span);
+  if (full.angle === null) return { u: full.u, overflowRad: 0 };
+  const minArcU =
+    full.chord > MIN_CHORD_ARC ? span * (MIN_CHORD_ARC / full.chord) : span;
 
-    CHORD.normalize();
-    sampler.tangentAt(here, TANGENT_HERE);
-    if (sign < 0) TANGENT_HERE.negate();
-
-    const angle = TANGENT_HERE.angleTo(CHORD);
-    if (angle <= maxChord) {
-      // 记住夹紧后的**实际**弧长：`u` 可能被 `[low, high]` 夹过。
-      arc = Math.abs(u - here);
-      break;
-    }
-
-    // 比例缩放：弦角 ∝ 弧长（小角），按超出比例收，连续无阶跃。
+  // ① 比例缩放：弦角 ∝ 弧长（小角），按超出比例收，连续无阶跃。
+  //
+  // **不做二分。** C01 已经用实测否掉了二分：二分在「下限处弦角仍超限」的
+  // 边界上会一帧跳到下限、下一帧跳回大弧长，实测 `departure→fortune` 在
+  // `u ≈ 0.4485` 单帧跳 70°。比例缩放没有阈值，`here` 连续时返回值也连续。
+  // 于是这里改成「多迭代 + 末尾复核」，而不是「迭代跑完就当成功」。
+  let arc = span;
+  let angle = full.angle;
+  for (let step = 0; step < CHORD_SCALE_PASSES; step += 1) {
+    if (angle <= maxChord) return { u: uAt(arc), overflowRad: 0 };
     const scaled = arc * (maxChord / angle);
-    if (!(Math.abs(scaled - arc) > 1e-6)) {
+    const next = Math.max(minArcU, scaled);
+    if (!(Math.abs(next - arc) > 1e-12)) {
+      arc = next;
       break;
     }
-    arc = Math.max(minArc, scaled);
+    arc = next;
+    const probed = probe(arc).angle;
+    if (probed === null) return { u: uAt(arc), overflowRad: 0 };
+    angle = probed;
   }
 
-  return Math.min(high, Math.max(low, here + sign * arc));
+  // ② 复核：缩放只是「估」，判据是**实测弦角**。
+  //
+  // R1-06 要求「比例缩放后确认实际弦角满足上限」。收到下限（0.6 世界单位）
+  // 仍然超限时，不再缩短——那会让方向不可定义；也不再假装成功——那会让
+  // 角速度预算失效。如实报出超出量，由调用方决定是「接受」还是「换策略」。
+  //
+  // ## 已实测并**否决**的候选策略：把下限抬到 `lookAhead.min`（3.5）
+  //
+  // 动机：0.6 个单位的前视目标几乎贴在镜头上，急弯上方向每帧乱跳。
+  // 实测（42 条航段、同一批轨迹）：下限抬到 3.5 之后
+  // `L09` 79.76°→75.66°（抬下限之前是 38.46°）、`L20` 出发残余
+  // 72.68°→42.79°（之前 8.75°），而 `L17` 71.96°→92.56°、
+  // `L23` 71.74°→88.98°、`L34` 62.61°→80.83°。
+  // 也就是说：抬下限**把两处回归的修复又丢了**，换来的只是别处的部分改善。
+  // 两条路都通不过，说明 22° 上限与这条路径的折角半径本身冲突——
+  // 那是产品参数问题（见报告 §POLICY），不是这里再调一个数能解决的。
+  if (angle <= maxChord) return { u: uAt(arc), overflowRad: 0 };
+  return { u: uAt(arc), overflowRad: angle - maxChord };
 }
 
 /**
@@ -260,7 +323,8 @@ export function resolveLookAhead(
   const here = Math.min(high, Math.max(low, railU));
   const du = (requested / Math.max(1e-9, sampler.totalLength)) * sign;
   const far = Math.min(high, Math.max(low, here + du));
-  const ahead = limitChord(sampler, here, far, sign, low, high, tuning.lookAhead.maxChord);
+  const limited = limitChord(sampler, here, far, sign, low, high, tuning.lookAhead.maxChord);
+  const ahead = limited.u;
 
   sampler.railPointAt(here, RAIL_HERE);
   sampler.railPointAt(ahead, RAIL_AHEAD);
@@ -271,6 +335,7 @@ export function resolveLookAhead(
   out.target.copy(RAIL_AHEAD).add(OFFSET);
   out.u = ahead;
   out.distance = RAIL_AHEAD.distanceTo(RAIL_HERE);
+  out.chordOverflowRad = limited.overflowRad;
   return applySettle(out, position, settle);
 }
 

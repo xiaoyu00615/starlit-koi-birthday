@@ -238,7 +238,14 @@ describe('R-06 Camera Lab 状态所有权', () => {
     // 改道 = 停表（位姿不动）+ 用当前 u 重新规划。
     motion.stop();
     expect(motion.getPosition().distanceTo(beforeStop)).toBe(0);
-    expect(motion.getQuaternion().angleTo(stopQuaternion)).toBe(0);
+    // 逐分量比，不比 `angleTo`：单位四元数自己和自己做 `angleTo` 会得到
+    // 2·acos(1 − 1e-16) ≈ 9e-8 —— 那是浮点噪声，不是姿态变了。
+    // 本仓库在 `camera-param-freeze` 的 B-04 里已经踩过同一个坑。
+    const stopNow = motion.getQuaternion();
+    expect(Math.abs(stopNow.x - stopQuaternion.x)).toBe(0);
+    expect(Math.abs(stopNow.y - stopQuaternion.y)).toBe(0);
+    expect(Math.abs(stopNow.z - stopQuaternion.z)).toBe(0);
+    expect(Math.abs(stopNow.w - stopQuaternion.w)).toBe(0);
 
     const redirect = createOrbitLegFromU(target, stopU!, 'eternity', TUNING);
     expect(redirect).not.toBeNull();

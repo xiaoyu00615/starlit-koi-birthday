@@ -131,30 +131,13 @@ export const DECLARED_CHANGES: DeclaredChange[] = [
   //
   // 每一条都带上界；`camera-history-baseline` 的 H-03 同时判
   // 「已声明」与「未超界」与「确实发生」。
-  {
-    leg: 'L03',
-    key: 'maxLookErrorCruiseDeg',
-    kind: 'value',
-    reason: '节点锚定让折角处不再贴切向（B03 +5.3%）；C03 改变时间预算后该段峰值升到 52.11°',
-    authorization: 'M01-CAMERA-03-B §5 → M01-CAMERA-03-C §11.3',
-    maxRelative: 5.7,
-  },
-  {
-    leg: 'L13',
-    key: 'maxAngularSpeedDeg',
-    kind: 'value',
-    reason: '锚定后折角处的角速度需求分布改变（B03 +5.1%）；C03 时长变化后贴顶 95.11°/s',
-    authorization: 'M01-CAMERA-03-B §5 → M01-CAMERA-03-C §11.3',
-    maxRelative: 0.08,
-  },
-  {
-    leg: 'L41',
-    key: 'introResidualDeg',
-    kind: 'value',
-    reason: '该段出发残余绝对值小（B03 +0.89°）；C03 出发预算含滚转后量测点后移',
-    authorization: 'M01-CAMERA-03-B §5 → M01-CAMERA-03-C §11.3',
-    maxRelative: 0.6,
-  },
+  // —— B03 的三条 value 声明在 R1-06 之后**不再复现**（已移出声明表） ——
+  //
+  // `L03:maxLookErrorCruiseDeg`、`L13:maxAngularSpeedDeg`、`L41:introResidualDeg`。
+  // 22° 弦角上限第一次真正生效之后，这三处都**变好**了（实测：L03 77.84°→11.00°、
+  // L13 78.11°→67.57°、L41 出发残余 11.58°→1.09°），于是「变差」这条观测消失，
+  // 按「声明了必须真的发生」的规则移出。B03 的代价记录仍留在
+  // `docs/reports/M01-CAMERA-03-B.md` §5。
 
   // —— C03：**时间预算**改动的已声明代价（CAMERA-03-C） ——
   //
@@ -176,21 +159,80 @@ export const DECLARED_CHANGES: DeclaredChange[] = [
   { leg: 'L35', key: 'maxAngularSpeedDeg', kind: 'value', reason: '同上', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 0.09 },
   { leg: 'L09', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '【未解释】该段巡航窗口从 0.07–0.40 扩到 0.04–0.62，新纳入区间误差 79.76°；成因未定，见报告 §12.1', authorization: 'M01-CAMERA-03-C §11.3（BLOCKED 依据）', maxRelative: 32 },
   { leg: 'L20', key: 'introResidualDeg', kind: 'value', reason: '【未解释】出发残余 4.89°→72.68°；成因未定，见报告 §12.1', authorization: 'M01-CAMERA-03-C §11.3（BLOCKED 依据）', maxRelative: 14 },
-  { leg: 'L27', key: 'introResidualDeg', kind: 'value', reason: '出发残余 0.45°→0.59°（绝对量 +0.14°）', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 0.32 },
-  { leg: 'L33', key: 'introResidualDeg', kind: 'value', reason: '出发残余 4.83°→12.68°（量测点后移 + 该段 capped）', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 1.63 },
-  { leg: 'L37', key: 'introResidualDeg', kind: 'value', reason: '出发残余 75.66°→149.54°（该段 capped，出发预算被 introMax 截断）', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 0.98 },
+  // `L27:introResidualDeg` 与 `L33:introResidualDeg` 同样在 R1-06 之后**变好**并移出：
+  // 实测 L27 0.591°→0.333°、L33 12.678°→0.288°（弦角限幅把出发帧的前视收近，
+  // 出发残余反而降下来）。
+  { leg: 'L37', key: 'introResidualDeg', kind: 'value', reason: '出发残余 75.66°→149.54°（该段 capped，出发预算被 introMax 截断）；R1-06 弦角限幅后升到 158.45°（+109.41%）', authorization: 'M01-CAMERA-03-C §11.3 → C-R1 §7', maxRelative: 1.10 },
   { leg: 'L38', key: 'introResidualDeg', kind: 'value', reason: '同上：58.80°→148.52°', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 1.53 },
   { leg: 'L40', key: 'introResidualDeg', kind: 'value', reason: '同上：9.55°→36.27°', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 2.8 },
   { leg: 'L42', key: 'introResidualDeg', kind: 'value', reason: '同上：15.54°→39.17°', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 1.53 },
   { leg: 'L42', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '同上：15.54°→39.17°', authorization: 'M01-CAMERA-03-C §11.3', maxRelative: 1.53 },
-  { leg: 'L03', key: '#3', kind: 'outcome', to: 'fail', reason: 'C03 窗口变化后该段峰值 52.11°', authorization: 'M01-CAMERA-03-C §11.3' },
-  { leg: 'L09', key: '#3', kind: 'outcome', to: 'fail', reason: '【未解释】巡航窗口扩大后新纳入区间误差 79.76°', authorization: 'M01-CAMERA-03-C §11.3（BLOCKED 依据）' },
-  { leg: 'L09', key: '#5', kind: 'outcome', to: 'fail', reason: '同上', authorization: 'M01-CAMERA-03-C §11.3（BLOCKED 依据）' },
-  { leg: 'L20', key: '#8', kind: 'outcome', to: 'fail', reason: '【未解释】出发残余 72.68°', authorization: 'M01-CAMERA-03-C §11.3（BLOCKED 依据）' },
+  // —— C03 的 3 条 outcome 声明在 R1-06 之后**不再复现**（已移出声明表） ——
+  //
+  // 规则是「声明了必须真的发生」。R1-06 修掉 `limitChord` 的量纲混用之后，
+  // 22° 弦角上限第一次真的生效，这三条观测都消失了：
+  //
+  // - `L03:#3`（C03 窗口变化后峰值 52.11°）：弦角限幅后该段峰值为 **11.00°**，判据转 pass；
+  // - `L09:#5`（超预算持续时长）：限幅后归零，判据转 pass；
+  // - `L20:#8`（出发残余 72.68°）：限幅后 **8.75°**，判据转 pass
+  //   ——这正是 R1-05 要求解释的那处回归，修好后它连「例外」都不需要了。
+  //
+  // 它们记录的 C 阶段代价仍留在 `docs/reports/M01-CAMERA-03-C.md` §12.1；
+  // 移出声明表是为了不留下「永久豁免」的死条目。
+
+  { leg: 'L09', key: '#3', kind: 'outcome', to: 'fail', reason: '弦角限幅后仍为 38.46°（C 阶段是 79.76°，R1-06 修掉量纲混用后减半但仍超 30°）', authorization: 'M01-CAMERA-03-C §11.3 → C-R1 §5' },
   { leg: 'L40', key: '#8', kind: 'outcome', to: 'fail', reason: '出发残余 36.27°（该段 capped）', authorization: 'M01-CAMERA-03-C §11.3' },
   { leg: 'L42', key: '#3', kind: 'outcome', to: 'fail', reason: '该段 capped，峰值 39.17°', authorization: 'M01-CAMERA-03-C §11.3' },
   { leg: 'L42', key: '#4', kind: 'outcome', to: 'fail', reason: '同上（均值 36.10°）', authorization: 'M01-CAMERA-03-C §11.3' },
   { leg: 'L42', key: '#8', kind: 'outcome', to: 'fail', reason: '同上（出发残余 39.17°）', authorization: 'M01-CAMERA-03-C §11.3' },
+  // —— R1-06：22° 弦角上限**首次真正生效**的实测代价（CAMERA-03-C-R1） ——
+  //
+  // `limitChord` 的量纲混用让这道上限在 42 条航段上一次都没生效（见报告 §5）。
+  // 修好之后，急弯段的前视被压到「弦角 = 22°」处，视线的稳态偏差变小、
+  // 但**跟得上**的难度变大：目标更近 ⇒ 方向随位置变化更快 ⇒ 阻尼滞后的
+  // 视线误差峰值反而上升。
+  //
+  // 归因证据（同一批轨迹、只切 `maxChord` 一个开关）：
+  // 关闭上限时 L04 128.39° / L17 71.96° / L19 74.63° / L23 71.74°，
+  // 打开上限后 143.82° / 115.76° / 119.45° / 114.32°；
+  // 同一开关下 L03 77.84°→11.00°、L09 79.76°→38.46°、L20 出发残余
+  // 72.68°→8.75°（两处回归由此修好）。**一换一，不是净改善。**
+  //
+  // 每条的 `maxRelative` 都是实测涨幅向上取整到 1%，不做永久豁免。
+  // 这 31 条不是「已批准的产品取舍」，而是「本阶段没权限裁决、先如实记账」，
+  // 见报告 §POLICY 的待裁决事项。
+  { leg: 'L04', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 7.87%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.08 },
+  { leg: 'L05', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 5.67%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.06 },
+  { leg: 'L06', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 4.76%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.05 },
+  { leg: 'L10', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 9.09%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.10 },
+  { leg: 'L11', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 6.58%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.07 },
+  { leg: 'L12', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 5.91%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.06 },
+  { leg: 'L16', key: 'introResidualDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 103.51%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 1.04 },
+  { leg: 'L17', key: 'introResidualDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 52.39%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.53 },
+  { leg: 'L17', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 8.41%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.09 },
+  { leg: 'L18', key: 'introResidualDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 43.64%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.44 },
+  { leg: 'L19', key: 'introResidualDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 10.40%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.11 },
+  { leg: 'L19', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 19.93%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.20 },
+  { leg: 'L20', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 8.55%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.09 },
+  { leg: 'L23', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 9.94%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.10 },
+  { leg: 'L24', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 6.38%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.07 },
+  { leg: 'L25', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 3.45%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.04 },
+  { leg: 'L26', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 4.48%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.05 },
+  { leg: 'L27', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 9.07%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.10 },
+  { leg: 'L30', key: 'introResidualDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 122.42%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 1.23 },
+  { leg: 'L30', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 7.11%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.08 },
+  { leg: 'L31', key: 'introResidualDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 0.36%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.01 },
+  { leg: 'L31', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 3.09%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.04 },
+  { leg: 'L32', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 2.91%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.03 },
+  { leg: 'L33', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 9.12%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.10 },
+  { leg: 'L34', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 8.18%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.09 },
+  { leg: 'L37', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 1.02%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.02 },
+  { leg: 'L38', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 2.64%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.03 },
+  { leg: 'L39', key: 'introResidualDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 12.44%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.13 },
+  { leg: 'L39', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 4.35%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.05 },
+  { leg: 'L40', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 4.18%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.05 },
+  { leg: 'L41', key: 'maxLookErrorCruiseDeg', kind: 'value', reason: '22° 弦角上限首次真正生效（R1-06 修掉量纲混用）后前视缩短，该锚点变差 4.15%', authorization: 'M01-CAMERA-03-C-R1 §7（上限生效的实测代价）', maxRelative: 0.05 },
+
 ];
 
 /** 判据结果的「好坏序」：pass 最好，fail 最差，中间三档只记录不判。 */

@@ -68,8 +68,17 @@ export type OrientationProbe = {
   degenerateLookTarget: boolean;
   /** 本帧是否执行了 ⑤（限速器）。早退帧为 false。 */
   limiterExecuted: boolean;
-  /** 本帧是否执行了 ⑥（求解器内末帧对齐）。正常路径且 `raw ≥ 1-1e-9` 才为 true。 */
+  /** 本帧是否执行了 ⑥（求解器内末帧对齐）。正常路径、`raw ≥ 1-1e-9` 且**在预算内**才为 true。 */
   solverSnapExecuted: boolean;
+  /**
+   * 本帧的 ⑥ 是否**被预算拒绝**（R1-04 负对照的判别量）。
+   *
+   * 与 `solverSnapExecuted` 互补但不同时成立：末帧残差装不下时会看到
+   * `solverSnapRefused = true, solverSnapExecuted = false`。
+   */
+  solverSnapRefused: boolean;
+  /** 本帧 ⑥ 的预算判定结果（只写只读；早退帧为 false）。 */
+  solverSnapAllowed: boolean;
   /** 本帧传入的 `raw`（归一化时间进度）：量测要能复算判定条件，不能靠猜。 */
   raw: number;
   /** 本帧的时间步长（秒）。 */
@@ -111,6 +120,8 @@ export type OrientationSolveInput = {
   outroEnd?: number;
 };
 
+import { EPS_SNAP_RAD } from './CameraMotionPlan';
+
 const DESIRED = new Vector3();
 const TO_TARGET = new Vector3();
 const PATH_QUATERNION = new Quaternion();
@@ -142,6 +153,8 @@ export class CameraOrientationSolver {
     degenerateLookTarget: false,
     limiterExecuted: false,
     solverSnapExecuted: false,
+    solverSnapRefused: false,
+    solverSnapAllowed: false,
     raw: 0,
     delta: 0,
   };
@@ -176,12 +189,18 @@ export class CameraOrientationSolver {
     this.probeState.limitShortfallRad = quaternionAngleStable(demand, limited);
     this.probeState.preSnapResidualRad = quaternionAngleStable(limited, input.endQuaternion);
     this.probeState.snapped = input.raw >= 1 - 1e-9;
+    // 每帧先清，再由 ⑥ 自己置位：早退路径不会走到 ⑥，读到的必须是 false
+    // 而不是上一帧的旧值（R2 在 `probe.raw` 上踩过同一个坑）。
+    this.probeState.solverSnapAllowed = false;
+    this.probeState.solverSnapRefused = false;
     this.probeState.stepped = stepped;
     // 三个「执行了没有」的标志由同一个入口写：早退路径唯一，所以
     // `degenerateLookTarget === !stepped` 是恒等式而不是巧合。
     this.probeState.degenerateLookTarget = !stepped;
     this.probeState.limiterExecuted = stepped;
-    this.probeState.solverSnapExecuted = stepped && this.probeState.snapped;
+    // `solverSnapAllowed` 由 ⑥ 自己写（只有走到 ⑥ 才有意义）；早退路径为 false，
+    // 于是 `solverSnapExecuted` 在早退帧同样为 false —— 与「没跑」的定义一致。
+    this.probeState.solverSnapExecuted = stepped && this.probeState.snapped && this.probeState.solverSnapAllowed;
     this.probeState.raw = input.raw;
     this.probeState.delta = input.delta;
   }
@@ -271,11 +290,22 @@ export class CameraOrientationSolver {
     //    再把「⑥ 之前的残差」记下来——外面读到的 `out` 已经不是这个值。
     this.fillProbe(input, TARGET, out, quaternionAngleStable(this.beforeLimit, out), true);
 
-    // ⑥ 末帧对齐到精确解。上面已经让残差收敛到零，所以这一步的幅度
-    //    是**可测量**的：`CameraMotion` 会把它的角度记进 `arrivalSnapAngle`。
-    //    它不是「硬转」，而是消除累积浮点误差的收尾对齐——判据见测试
-    //    「末帧对齐幅度必须小到看不见」。
-    if (input.raw >= 1 - 1e-9) {
+    // ⑥ 末帧对齐到精确解 —— **只在合法剩余预算内**（CAMERA-03-C-R1 / R1-04）。
+    //
+    // 这里曾经是 `out.copy(input.endQuaternion)`，**无条件**。C04 把残差压到零
+    // 之后它看起来无害，于是 R1 的第一版守卫只加在了 `CameraMotion.update` 的
+    // 抵达分支上；负对照（`L37` + `baseDuration: 0.1`，上限 0.25 s）立刻暴露：
+    // 求解器先在 `solve()` 里把 67.15° 一次转完，控制器随后量到的残差是 **0**，
+    // 守卫当然放行——「不超预算强制抵达」根本没被执行到。
+    //
+    // 判据与控制器**同一把尺子**：`残差 ≤ maxTurnRate · Δt + EPS_SNAP_RAD`。
+    // 装不下就不装，姿态停在限速后的位置，`solverSnapRefused` 如实报出去。
+    const snapAllowed =
+      input.raw >= 1 - 1e-9 &&
+      quaternionAngleStable(out, input.endQuaternion) <= Math.max(0, maxAngle) + EPS_SNAP_RAD;
+    this.probeState.solverSnapAllowed = snapAllowed;
+    this.probeState.solverSnapRefused = input.raw >= 1 - 1e-9 && !snapAllowed;
+    if (snapAllowed) {
       out.copy(input.endQuaternion);
     }
     this.probeState.aligned.copy(out);

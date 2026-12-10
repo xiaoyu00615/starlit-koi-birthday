@@ -55,7 +55,10 @@ function pickShapedLeg() {
   return null;
 }
 
-describe('R-10 曲率自适应速度映射（speedShaping > 0）', () => {
+// 这一组每条都要建整套 rig 并跑完整航段，单跑 1–4 s；76 个文件并行时
+// 默认的 5 s 会在负载抖动下被踩破（实测全量跑 `TestTimeoutError`、单跑通过）。
+// 超时不是判据：断言一条不动，只给它足够的时间。
+describe('R-10 曲率自适应速度映射（speedShaping > 0）', { timeout: 120_000 }, () => {
   const picked = pickShapedLeg();
 
   it('T-01 增益 > 0 时必须真的构造出时间—位置映射（增益 0 时必须是 null）', () => {
@@ -116,6 +119,9 @@ describe('R-10 曲率自适应速度映射（speedShaping > 0）', () => {
     );
   });
 
+  // R1：这条用例要建两套完整 rig 并各跑 240 帧，单跑约 3 s；
+  // 76 个文件并行时会被默认 5 s 压垮（实测全量跑过一次 `TestTimeoutError`，
+  // 单跑 4.01 s 通过）。超时不是判据，判据在用例体里：给足时间，不许缩短断言。
   it('T-03 启用与禁用产生可观察差异；效果是**混合的**（B03 之后不再宣称全面变好）', () => {
     // ⚠️ 这条判据的**结论在 B03 之后变了**，必须如实写清楚：
     //
@@ -210,7 +216,7 @@ describe('R-10 曲率自适应速度映射（speedShaping > 0）', () => {
     expect(fingerprint(flat)).not.toBe(fingerprint(shaped));
     expect(shaped.legRuns[0]!.shaped).toBe(true);
     expect(flat.legRuns[0]!.shaped).toBe(false);
-  });
+  }, 60_000);
 
   it('T-03b 【发现】采样峰与逐帧峰不是同一个量：另有一条腿「采样过、逐帧没过」', () => {
     // `resolveWindows` 用 `peakSpeedOf(…, 96)` 的**采样峰**判「不加速任何一处」，

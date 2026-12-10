@@ -22,6 +22,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { poseFramePairs } from './m01c3-pose-frames.mjs';
+
 const args = {};
 for (let index = 2; index < process.argv.length; index += 1) {
   const key = process.argv[index];
@@ -117,37 +119,46 @@ function pausedRuns(samples) {
  *
  * 预算必须**逐帧按实际时间步**算：headless 的帧间隔不均匀，
  * 用固定的 1/60 会把「掉帧那一帧本该转 2 倍」误判成超预算。
+ *
+ * ## C00-4a（R1-08）：`traveling` 不许当过滤器
+ *
+ * 旧写法是 `if (!prev.traveling || !next.traveling) continue;`——抵达那一帧
+ * `traveling` 已经翻成 `false`，于是**跨进抵达的那一对帧被整对丢掉**，
+ * 而那正是转角最大的地方。分类与过滤现在都在 `scripts/m01c3-pose-frames.mjs`，
+ * 由 `tests/engine/camera-pose-frames.test.ts`（合成）与
+ * `tests/node/camera-pose-real-samples.test.ts`（真实样本）两处钉住。
+ *
+ * 这里额外报 `legacyFiltered`：按旧写法**会**被丢掉的那些帧对，以及其中最大转角。
+ * 报告里保留这个数，是为了让「过滤掉了多少」可复核，而不是一句「已修复」。
  */
 function continuity(samples) {
-  const steps = [];
-  for (let index = 1; index < samples.length; index += 1) {
-    const prev = samples[index - 1];
-    const next = samples[index];
-    if (prev.paused || next.paused) continue;
-    if (!prev.traveling || !next.traveling) continue;
-    if (prev.motionDelta <= 0 || next.motionDelta <= 0) continue;
-    const step = dist(prev.position, next.position);
-    const angle = quatAngleDeg(prev.quaternion, next.quaternion);
-    const budget = OMEGA_DEG * Math.max(1e-6, next.motionDelta);
-    steps.push({ step, angle, budget, ratio: budget > 0 ? angle / budget : 0, delta: next.motionDelta });
-  }
-
-  const stepValues = steps.map((item) => item.step);
-  const ratios = steps.map((item) => item.ratio);
-  const worst = steps.reduce(
-    (acc, item) => (item.step > acc.step ? item : acc),
-    { step: 0, angle: 0, budget: 0, ratio: 0, delta: 0 },
+  const scan = poseFramePairs(samples, OMEGA_DEG);
+  const measured = scan.measured;
+  const blank = { step: 0, angleDeg: 0, budgetDeg: 0, ratio: 0, deltaSeconds: 0, role: null };
+  const worstStep = measured.reduce((acc, item) => (item.step > acc.step ? item : acc), blank);
+  const worstAngle = measured.reduce((acc, item) => (item.angleDeg > acc.angleDeg ? item : acc), blank);
+  const legacyFiltered = scan.pairs.filter(
+    (pair) =>
+      (pair.role !== 'pause' && pair.role !== 'rest') && !(pair.prevTraveling && pair.nextTraveling),
   );
 
   return {
-    counted: steps.length,
+    counted: measured.length,
     /** 采样步长中位值（秒）：headless 常常只有 10–15fps，读数要连带这个一起看。 */
-    medianDelta: num(median(steps.map((item) => item.delta)), 6),
-    medianStep: num(median(stepValues)),
-    maxStep: num(worst.step),
-    maxAngleDeg: num(worst.angle, 4),
-    worstBudgetDeg: num(worst.budget, 4),
-    maxBudgetRatio: num(Math.max(0, ...ratios), 4),
+    medianDelta: num(median(measured.map((item) => item.deltaSeconds)), 6),
+    medianStep: num(median(measured.map((item) => item.step))),
+    maxStep: num(worstStep.step),
+    maxAngleDeg: num(worstAngle.angleDeg, 4),
+    /** 最大转角出现在哪种边界上（`arrival` / `takeoff` / `cruise` / …）。 */
+    maxAngleRole: worstAngle.role,
+    worstBudgetDeg: num(worstAngle.budgetDeg, 4),
+    maxBudgetRatio: num(Math.max(0, ...measured.map((item) => item.ratio)), 4),
+    roles: scan.roles,
+    legacyFiltered: {
+      count: legacyFiltered.length,
+      maxAngleDeg: num(Math.max(0, ...legacyFiltered.map((item) => item.angleDeg)), 4),
+      roles: [...new Set(legacyFiltered.map((item) => item.role))].sort(),
+    },
   };
 }
 
@@ -443,10 +454,64 @@ function checkRedirectComparison(straight, redirect) {
     fail('P-04', '改道条件的航段序列与直飞完全相同：改道没有真的改道');
   }
 
+  /**
+   * C00-5a（R1-08）：**公平对照**的四个前提必须逐条成立，不能靠「看起来差不多」。
+   *
+   * 1. 同源起点：同一条腿、同一个停靠位（位置 / 姿态差在呼吸摆动容差内）；
+   * 2. 同一中断点：两次都在同一 `progress` 上暂停（`pauseAtProgress` 相同）；
+   * 3. 同一目标：直飞的目标必须等于改道那次的**第一次**目标（`guardian`）——
+   *    否则比较的不是「改道 vs 直飞」，而是「去 A vs 去 B」；
+   * 4. 同一有效参数：`getEffectiveTuning()` 的 `revision` 与 `values` 逐项相同。
+   *    参数一变，所有读数都不同源，比较就没有意义。
+   */
+  const tuningA = straight.config?.effective ?? null;
+  const tuningB = redirect.config?.effective ?? null;
+  const sameTuningValues =
+    tuningA && tuningB ? JSON.stringify(tuningA.values) === JSON.stringify(tuningB.values) : false;
+  const sameRevision = tuningA && tuningB ? tuningA.revision === tuningB.revision : false;
+
+  const fairness = {
+    sameOriginId: straight.from === redirect.from,
+    sameFirstTarget: straight.to === redirect.firstTarget,
+    samePauseProgress:
+      typeof straight.pauseAtProgress === 'number' && typeof redirect.pauseAtProgress === 'number'
+        ? Math.abs(straight.pauseAtProgress - redirect.pauseAtProgress) < 1e-9
+        : null,
+    sameOriginPosition: positionGap <= 0.01,
+    sameOriginQuaternion: angleGap <= 0.5,
+    sameTuningValues,
+    sameRevision,
+    originPositionGap: num(positionGap, 12),
+    originAngleGapDeg: num(angleGap, 9),
+    pauseAtProgress: [num(straight.pauseAtProgress, 9), num(redirect.pauseAtProgress, 9)],
+    revision: [tuningA?.revision ?? null, tuningB?.revision ?? null],
+  };
+
+  if (!fairness.sameOriginId) {
+    fail('P-04', `两条条件的起点不是同一条腿：${straight.from} vs ${redirect.from}`);
+  }
+  if (!fairness.sameFirstTarget) {
+    fail(
+      'P-04',
+      `改道条件的第一目标与直飞目标不同：${redirect.firstTarget} vs ${straight.to}（比较不公平）`,
+    );
+  }
+  if (fairness.samePauseProgress === false) {
+    fail(
+      'P-04',
+      `两次中断不在同一进度：${straight.pauseAtProgress} vs ${redirect.pauseAtProgress}`,
+    );
+  } else if (fairness.samePauseProgress === null) {
+    note('P-04', '样本里没有 pauseAtProgress，中断点是否同源无法确认（旧样本才有这个字段）');
+  }
+  if (!sameTuningValues) fail('P-04', '两条条件的有效参数（values）不同：对照不同源');
+  if (!sameRevision) fail('P-04', '两条条件的参数 revision 不同：对照不同源');
+
   return {
     straight: { legs: legsA, continuity: a, arrivalSnapDeg: num(lastA.arrivalSnapDeg, 9) },
     redirect: { legs: legsB, continuity: b, arrivalSnapDeg: num(lastB.arrivalSnapDeg, 9) },
     startGap: { position: num(positionGap, 12), angleDeg: num(angleGap, 9) },
+    fairness,
   };
 }
 

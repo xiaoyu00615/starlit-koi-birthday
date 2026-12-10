@@ -17,6 +17,7 @@ import {
   type PathState,
 } from './CameraPathEvaluation';
 import { positionProgress, type SpeedProfile } from './CameraSpeedProfile';
+import type { MotionPlan, MotionPlanExperiment, MotionStrategyId } from './CameraMotionPlan';
 import { resolveLookAhead } from './CameraLookAhead';
 import { quaternionAngleStable } from './CameraRotation';
 import { angleBetweenDirections, rotationBetween } from './CameraTelemetry';
@@ -158,6 +159,10 @@ export type LegTraceFrame = {
   solverSnapExecuted: boolean;
   /** 本帧执行了 `CameraMotion` 抵达分支的对齐。 */
   motionSnapExecuted: boolean;
+  /** 控制器本帧是否判定**已经**到达精确构图（R1-04：超预算时为 false）。 */
+  arrivalReached: boolean;
+  /** 控制器本帧是否**拒绝**了超预算的强制对齐（诊断量）。 */
+  arrivalRefused: boolean;
   /** 求解器本帧收到的 `raw`（归一化时间进度）与步长：量测要能复算，不能靠猜。 */
   probeRaw: number;
   probeDelta: number;
@@ -335,6 +340,14 @@ export type LegTrace = {
   geometry: LegGeometryPoint[];
   /** 每段的计划期账本，与 `frame.legIndex` 对齐。 */
   legRuns: LegRunSummary[];
+  /**
+   * 首段的**不可变计划**（R1-02「规划器是唯一权威入口」的证据载体）。
+   *
+   * 量测要能回答「时长 / 窗口 / 映射 / 可行性到底是规划给的，还是控制器自己又算了一遍」，
+   * 就只能把规划本身带出来。多段连飞时首段之外的计划见 `legRuns`，
+   * 完整计划由调用方逐段取（`CameraMotion.motionPlan`）。
+   */
+  plan: MotionPlan | null;
 };
 
 export type LegTraceOptions = {
@@ -354,6 +367,10 @@ export type LegTraceOptions = {
   shapingMode?: 'legacy' | 'cap';
   /** `'cap'` 模式的绝对速度上限（世界单位 / 秒）。 */
   capSpeed?: number;
+  /** 运动规划策略身份（V0…V4）。省略时由控制器按 `shapingMode` 自选。 */
+  motionStrategy?: MotionStrategyId;
+  /** 规划期实验开关（R1-03 / R1-05 隔离实验用）。生产路径不传。 */
+  motionExperiment?: MotionPlanExperiment;
   /** 帧数上限，防止死循环。 */
   maxFrames?: number;
 };
@@ -475,6 +492,8 @@ export function traceLegs(
     speedShaping: options.speedShaping ?? 0,
     shapingMode: options.shapingMode,
     capSpeed: options.capSpeed,
+    motionStrategy: options.motionStrategy,
+    motionExperiment: options.motionExperiment,
   });
   const firstLeg = legs[0]!;
 
@@ -503,7 +522,14 @@ export function traceLegs(
   // `MAX_TURN_DURATION`）被调整，预算就会**先把量测截断**，看起来像「不收敛」。
   // 这是量测契约的一部分：帧预算只能是计划时长的上界，不能是另一套估计。
   const frameBudgetSeconds = legs.reduce(
-    (sum, item) => sum + durationCeiling(item.duration) + 1,
+    (sum, item) =>
+      sum +
+      Math.max(
+        durationCeiling(item.duration) + 1,
+        // 实验开关可以把上限放宽（`ceiling: 'extended'`）或改基础时长；量测预算
+        // 必须跟着放开，否则「不收敛」只是被帧数截断的假象。
+        options.motionExperiment ? item.duration * 12 + 41 : 0,
+      ),
     1,
   );
   // 帧预算按**引擎实际步长**算，不是名义 `1/fps`：`update` 会把步长夹到
@@ -640,6 +666,10 @@ export function traceLegs(
       limiterExecuted: flags.limiterExecuted,
       solverSnapExecuted: flags.solverSnapExecuted,
       motionSnapExecuted: flags.motionSnapExecuted,
+      // R1-04 / C00-4a：抵达是**条件判定**，不是一个由 `traveling=false` 推出来的事实。
+      // 量测必须拿到控制器自己的结论，否则「拒绝了强制对齐」会被读成「已经抵达」。
+      arrivalReached: motion.didReachArrival,
+      arrivalRefused: motion.didRefuseArrivalSnap,
       probeRaw: probe.raw,
       probeDelta: probe.delta,
       demandQuaternion: [probe.demand.x, probe.demand.y, probe.demand.z, probe.demand.w],
@@ -726,7 +756,7 @@ export function traceLegs(
     planGeneration: motion.planSnapshot.generation,
   });
 
-  return { summary, frames, geometry, legRuns };
+  return { summary, frames, geometry, legRuns, plan: motion.motionPlan };
 }
 
 /**

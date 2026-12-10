@@ -41,8 +41,7 @@ import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 
-const OUT = path.resolve(process.env.M01C3_PROBE_OUT ?? 'docs/evidence/m01-camera-03/red/probes');
-const MATRIX = 'tests/engine/camera-leg-matrix.test.ts';
+const OUT = path.resolve(process.env.M01C3_PROBE_OUT ?? 'docs/evidence/m01-camera-03/red/probes');const MATRIX = 'tests/engine/camera-leg-matrix.test.ts';
 const MATH = 'tests/engine/camera-math-contract.test.ts';
 const ARRIVAL = 'tests/engine/camera-arrival-contract.test.ts';
 const PRECISION = 'tests/engine/camera-precision.test.ts';
@@ -68,6 +67,15 @@ const MOTION_PLAN = 'tests/engine/camera-motion-plan.test.ts';
 const ARRIVAL_SETTLE = 'tests/engine/camera-arrival-settle.test.ts';
 const IRREGULAR = 'tests/engine/camera-irregular-step.test.ts';
 const PATH_ROLES = 'tests/engine/camera-path-roles.test.ts';
+// C-R1 新增：需求积分 / 策略身份 / 回归隔离 / 抵达守卫
+const DEMAND = 'tests/engine/camera-motion-demand.test.ts';
+const STRATEGIES = 'tests/engine/camera-c-r1-strategies.test.ts';
+const R1_REGRESSIONS = 'tests/engine/camera-c-r1-regressions.test.ts';
+const R1_ARRIVAL = 'tests/engine/camera-c-r1-arrival-guard.test.ts';
+const R1_ACCEL = 'tests/engine/camera-c-r1-acceleration.test.ts';
+// R1-08：浏览器边界帧分类（合成用例 + RED 阶段真实样本）
+const POSE_FRAMES = 'tests/engine/camera-pose-frames.test.ts';
+const REAL_POSES = 'tests/node/camera-pose-real-samples.test.ts';
 
 const ANSI = /\u001b\[[0-9;]*m/gu;
 const DATA_TAG = /^\[(M01C3(?:-[A-Za-z0-9]+)?)\](.*)$/u;
@@ -184,15 +192,23 @@ function tallyOf(datasets) {
 const PROBES = [
   {
     id: 'M-01',
-    title: '丢掉 speedProfile（时间—位置映射退化为等速）',
+    title: '丢掉时间—位置映射（执行层退化为等速缓动）',
     file: 'src/engine/camera/CameraMotion.ts',
-    // B02 之后这里传的是**冻结快照**（`plannedTuning`），不是 `this.tuning`。
-    from: '    this.speedProfile = buildSpeedProfile(this.sampler, leg, this.speedShaping, this.plannedTuning);',
-    to: '    this.speedProfile = null;\n    void buildSpeedProfile;',
-    // R1 时只有矩阵与 math：默认 `speedShaping = 0`，映射根本不构造，探针空跑（SURVIVED）。
-    // A05 补了 `camera-speed-shaping`（显式 gain > 0）之后，这里才有观测点。
-    suites: [SHAPING, MATRIX, MATH],
-    expect: 'T-01/T-02/T-04（映射被构造 / 被使用 / 账本报 shaped）至少一处变红',
+    // —— C-R1 之后探针搬家 ——
+    //
+    // 旧 `from` 是 `this.speedProfile = buildSpeedProfile(...)`。R1-02 把时间—位置
+    // 映射收口到规划器之后，控制器**不再自己建剖面**，那行代码已经不存在，探针
+    // 于是判 `PATCH_MISS`（R1-09 要求修掉的就是这件事）。PATCH_MISS 是执行错误
+    // 而不是「变异被杀死」，把它留在台账里等于用一个假结论掩盖探针失效。
+    //
+    // 新位置量的是**同一件事**：映射有没有真的被用来推进进度。`eased` 是执行层
+    // 唯一读映射的地方，把它退化成 `clamp(raw)` 就是「映射被丢掉」。
+    from: '    const eased = this.timeMapping ? this.timeMapping.progressAt(raw) : clamp(raw, 0, 1);',
+    to: '    const eased = clamp(raw, 0, 1);\n    void this.timeMapping;',
+    // 判据面也换了：`camera-speed-shaping`（T-02「映射被运行时使用」）与新加的
+    // `camera-c-r1-strategies`（`R107-EXEC` 比对中途 `eased`）各咬一口。
+    suites: [SHAPING, STRATEGIES, MATRIX],
+    expect: 'T-02（映射被运行时使用）/ R107-EXEC（V3·V4 中途 eased 偏离）至少一处变红',
   },
   {
     id: 'M-01b',
@@ -242,8 +258,9 @@ const PROBES = [
     id: 'M-04',
     title: 'ceiling 退回死代码写法',
     // A07 把天花板收成一个导出函数 `durationCeiling`（量测与用例都从它取），
-    // 所以探针目标从调用点搬到函数体：同一处缺陷、新的唯一落点。
-    file: 'src/engine/camera/CameraMotion.ts',
+    // R1-02 再把它下沉到 `CameraMotionPlan.ts`（规划器是唯一权威），
+    // 所以探针目标从调用点搬到「函数体所在的新文件」：同一处缺陷、新的唯一落点。
+    file: 'src/engine/camera/CameraMotionPlan.ts',
     from: '  return Math.min(base * TURN_DURATION_FACTOR, MAX_TURN_DURATION);',
     to: '  return Math.max(base * TURN_DURATION_FACTOR, Math.min(base, MAX_TURN_DURATION));',
     suites: [PLAN_LIMITS, MATRIX, ARRIVAL],
@@ -257,8 +274,13 @@ const PROBES = [
     to: '    arrivalSnapDeg: 0,',
     // 该字段已按决策 ③ 退出判据，所以矩阵不会变红。R1 另在 A-01 里钉了一条
     // 「它必须真的被量到」（42 条全部 > 0）——伪造「恒零」正是这条能抓住的东西。
-    suites: [ADJUDICATION, MATRIX],
-    expect: 'A-01 的「arrivalSnapDeg 不许恒零」必须变红；矩阵不变红是预期（该字段不是判据）',
+    //
+    // R1 追加 `R1_ARRIVAL`：**42 条默认腿的残差本来就 ≈ 0**，硬写 0 在那里
+    // 与真值不可区分（C 阶段就是这么 SURVIVED 的）。能区分的是**故意不可行**的
+    // 短时长负对照：残差 67.15°，`arrivalSnapDeg` 硬写 0 就与
+    // `preSnapResidualDeg` 对不上（`R104-INFEASIBLE` 里两条断言同时红）。
+    suites: [ADJUDICATION, MATRIX, R1_ARRIVAL],
+    expect: 'A-01 的「arrivalSnapDeg 必须真的被量到」或 R1-04 负对照里 `arrivalSnapDeg > 1` 必须变红',
   },
   {
     id: 'M-06',
@@ -366,13 +388,30 @@ const PROBES = [
     evidence: { command: 'grep -n "MIN_CHORD_ARC = " src/engine/camera/CameraLookAhead.ts', hits: 1 },
   },
   {
+    // —— 退役为等价变异（R1-09 的「旧字段退役」分支） ——
+    //
+    // C 阶段判 `SURVIVED`，当时归因是「判据没力」。R1 实测下来**不是判据的事**：
+    // 这个变异在现在的代码上**行为等价**。逐条证据（42 腿 / 17810 帧）：
+    //   `aligned !== output` 只出现在**第 0 帧**（42 腿各一次，最大 170.96°），
+    //   末帧一次都没有；`degenerateLast = 0`（「目标与镜头重合」的早退帧不再出现）。
+    // 而 `snapCorrectionDeg` 只读 `last`——末帧上两个读法必然同值，恒等式自然全绿。
+    // 也就是说：C04 + R1-04 之后，这条量测缺陷的**触发条件**已经被结构性删除。
+    // 历史结果（C: SURVIVED）保留；A-01 的末帧恒等式继续留在判据里，
+    // 一旦末帧的 `aligned` 与 `output` 重新分叉，这条恒等式就会立刻变红。
     id: 'M-17',
     title: 'snapCorrectionDeg 只读 aligned（早退帧量不到残差）',
-    file: 'src/engine/camera/CameraLegTrace.ts',
-    from: '  const snapCorrectionDeg = last\n    ? quaternionAngleDeg(last.limitedQuaternion, last.outputQuaternion)\n    : 0;',
-    to: '  const snapCorrectionDeg = last\n    ? quaternionAngleDeg(last.limitedQuaternion, last.alignedQuaternion)\n    : 0;',
-    suites: [ARRIVAL, MATRIX],
-    expect: '末帧恒等式（`lastFrameAngle = ⑤步长 + ⑥对齐量`）必须变红——这正是本轮修掉的量测缺陷',
+    status: 'EQUIVALENT_MUTANT',
+    reason:
+      '末帧上 `aligned` 与 `output` 恒等（差异只出现在第 0 帧），变异不改变任何可观测值；'
+      + '触发条件（早退帧）已被 C04 + R1-04 结构性删除。判据本身仍有保护能力（A-01 末帧恒等式）。',
+    evidence: {
+      legs: 42,
+      frames: 17810,
+      differByIndex: [[0, 42]],
+      lastFrameDiffers: 0,
+      degenerateLastFrames: 0,
+      command: 'npx vitest run tests/engine/camera-arrival-adjudication.test.ts —— 变异前后同为 3 passed / 0 failed',
+    },
   },
   {
     id: 'M-18',
@@ -397,8 +436,10 @@ const PROBES = [
   {
     id: 'M-20',
     title: '8 秒时长上限抬高到 100（上限形同虚设）',
-    file: 'src/engine/camera/CameraMotion.ts',
-    from: 'const MAX_TURN_DURATION = 8;',
+    // R1-02 把 `MAX_TURN_DURATION` 从 `CameraMotion` 下沉到 `CameraMotionPlan`
+    // （唯一的时长权威），常量定义跟着搬家；打旧文件只会 PATCH_MISS。
+    file: 'src/engine/camera/CameraMotionPlan.ts',
+    from: 'export const MAX_TURN_DURATION = 8;',
     to: 'const MAX_TURN_DURATION = 100;',
     suites: [PLAN_LIMITS, MATRIX],
     expect:
@@ -447,9 +488,12 @@ const PROBES = [
     file: 'src/engine/camera/CameraLegTrace.ts',
     from: '      solverSnapExecuted: flags.solverSnapExecuted,',
     to: '      solverSnapExecuted: true,',
-    suites: [ADJUDICATION],
+    // R1 追加 `R1_ARRIVAL`：A-01 的「末帧必须被某一条路径对齐过」是**单向**的
+    // （要么 ⑥ 要么抵达对齐），把 ⑥ 恒写 true 只会让它更绿。能区分的是
+    // R1-04 的不可行负对照：「预算外两条路径都必须报 false」。
+    suites: [ADJUDICATION, R1_ARRIVAL],
     expect:
-      'A-01 的四标志断言（`solverSnap=0`）必须变红：用来证明新增字段不是「恒真摆设」',
+      '`R104-INFEASIBLE` 的 `last.solverSnapExecuted === false` 必须变红——用来证明新增字段不是「恒真摆设」',
   },
 
   // —— CAMERA-03-C / C11：八个必测缺陷注入 ——
@@ -464,19 +508,23 @@ const PROBES = [
   },
   {
     id: 'C-02',
-    title: '【C02 必测】用全局 V_max 代替空间逐点速度上限',
-    file: 'src/engine/camera/CameraMotionPlanner.ts',
-    from: '    return { peak, at, budget, pathLength };',
-    to: '    const globalCap = peak > 1e-12 ? tuning.orientation.maxTurnRate / (peak * safety) : vMax;\n    return { peak, at, budget: leg.arcLength / Math.min(vMax, globalCap), pathLength };',
-    suites: [MOTION_PLAN],
-    expect: '「逐点积分 < 用峰值需求当唯一速度」必须变红：整段都按峰值需求限速',
+    title: '【C02 必测】用「一个最坏区间」代替空间的逐点积分',
+    // R1-01 把需求从「32 点最陡 × 步数」外推改成逐区间积分，旧载体
+    // （`CameraMotionPlanner.analyzePathDemand`）已随 R1-02 删除。
+    // 缺陷本身没消失，只是落点搬到唯一权威的积分实现上：
+    // 把「逐区间累加」退回「整段只取最坏一个区间」，等于用全局峰值替整段定时长。
+    file: 'src/engine/camera/CameraMotionDemand.ts',
+    from: '      requiredSeconds += Math.max(quaternionAngle / maxTurnRate, ds / vMax);',
+    to: '      requiredSeconds = Math.max(requiredSeconds, Math.max(quaternionAngle / maxTurnRate, ds / vMax));',
+    suites: [MOTION_PLAN, DEMAND],
+    expect: '「积分时长 ≥ 整段按 V_max 走的下界」必须变红：整段被压成一个最坏区间',
   },
   {
     id: 'C-03',
-    title: '【C02 必测】删除最终可行性确认（永远报 FEASIBLE）',
-    file: 'src/engine/camera/CameraMotionPlanner.ts',
-    from: '  if (requiredOver > 1e-6) {',
-    to: '  if (false && requiredOver > 1e-6) {',
+    title: '【C02 必测】删除最终可行性确认（永远报 ESTIMATED）',
+    file: 'src/engine/camera/CameraMotionPlan.ts',
+    from: '  } else if (capped || constraints.some((item) => !item.satisfied)) {',
+    to: '  } else if (false) {',
     suites: [MOTION_PLAN],
     expect: '「被天花板截断的航段必须报 INFEASIBLE」必须变红：沉默降级被抓住',
   },
@@ -509,12 +557,21 @@ const PROBES = [
   },
   {
     id: 'C-07',
-    title: '【C04 必测】浏览器位姿分析器过滤抵达帧',
-    file: 'scripts/m01c3-browser-poses.mjs',
-    from: "  const moving = samples.filter((sample) => sample.traveling && sample.motionDelta > 0);",
-    to: "  const moving = samples.filter((sample) => sample.traveling && sample.motionDelta > 0 && sample.index < samples.length - 1);",
-    suites: [],
-    expect: '当前没有自动化用例覆盖浏览器脚本 ⇒ 预期 SURVIVED（如实记为缺口，不伪造）',
+    title: '【C04 必测 / R1-08 重定位】浏览器位姿分析器过滤抵达帧',
+    // C 阶段这条打在 `scripts/m01c3-browser-poses.mjs` 的 `continuity()` 里，
+    // 而那个函数没有任何自动化用例覆盖 ⇒ 只能如实记 `SURVIVED`。
+    // R1-08（C00-4a）把分类与过滤拆成 `scripts/m01c3-pose-frames.mjs`，
+    // 并补了两组用例（合成 + 六份真实样本），探针随之搬到**可测的**那一行。
+    file: 'scripts/m01c3-pose-frames.mjs',
+    from: "  if (pair.role === 'rest') return false;\n  return true;",
+    to: "  if (pair.role === 'rest') return false;\n  return pair.nextTraveling === true;",
+    suites: ['tests/engine/camera-pose-frames.test.ts', 'tests/node/camera-pose-real-samples.test.ts'],
+    expect:
+      '`C004A-ARRIVAL`（抵达帧被过滤）与 `C004A-GAP`（真实样本里补回的帧对归零）必须变红',
+    evidence: {
+      cStageStatus: 'SURVIVED',
+      cStageReason: '当时没有自动化用例覆盖浏览器脚本，如实记为缺口',
+    },
   },
   {
     id: 'C-08',
@@ -525,6 +582,87 @@ const PROBES = [
     suites: [IRREGULAR],
     expect: '「第 N 帧步长被改写」必须变红：乱步长验收不只是看末端位姿',
   },
+  // ———— R1-09：七枚独立负对照 ————
+  //
+  // 每一枚都把**一种具体的错误行为**写进源码，并指明**哪条判据必须咬住它**。
+  // 判 `SURVIVED` 就是「该判据没有判别力」，要如实入账，不许改判据去就它。
+  {
+    id: 'R1-NC1',
+    title: '负对照①：用轨道弧长代替镜头弧长做需求积分（量纲混用复发）',
+    file: 'src/engine/camera/CameraMotionDemand.ts',
+    from: '    const ds = Math.max(0, after.sCamera - before.sCamera);',
+    to: '    const ds = Math.max(0, after.sRail - before.sRail);',
+    suites: [DEMAND, STRATEGIES],
+    expect: '需求积分夹具（直线 / 圆弧 / 非均匀伴轨）与原值不再一致，或 V3/V4 签名变化',
+  },
+  {
+    id: 'R1-NC2',
+    title: '负对照②：把积分时长强行压回基础时长（未重新验证就压缩）',
+    file: 'src/engine/camera/CameraMotionPlan.ts',
+    from: '    planned = Math.max(Math.min(base, ceiling), Math.min(required, ceiling));',
+    to: '    planned = base;',
+    suites: [STRATEGIES, R1_REGRESSIONS],
+    expect: '`R107-DEMAND` 的 `planned > base` 不再成立（V3/V4 的积分时长被强行压回基础时长）',
+  },
+  {
+    id: 'R1-NC3',
+    title: '负对照③：规划器未接入执行器（映射算了但不用）',
+    file: 'src/engine/camera/CameraMotion.ts',
+    from: '    const eased = this.timeMapping ? this.timeMapping.progressAt(raw) : clamp(raw, 0, 1);',
+    to: '    const eased = clamp(raw, 0, 1);\n    void this.timeMapping;',
+    suites: [STRATEGIES],
+    expect: '`R107-EXEC` 里 V3/V4 的中途 `eased` 退化成 `raw`',
+  },
+  {
+    id: 'R1-NC4',
+    title: '负对照④：忽略未收敛的采样（收敛标志恒真）',
+    file: 'src/engine/camera/CameraMotionDemand.ts',
+    // 打在**产生**收敛结论的那一行，而不是消费它的那一行：消费点
+    // （`planLegMotion` 里的 `!demand.converged`）在 42 条生产腿上暂时没有
+    // 可触发的样例（V4 下全部收敛，实测 `UNRESOLVED_NUMERICS = 0`），
+    // 直接打消费点会判 `SURVIVED`——那是判据缺口，不是实现干净。
+    // 打在产出点则立刻违反「收敛事实必须如实报」这条判据。
+    from: '    converged: maxRelativeChange <= DEMAND_CONVERGENCE,',
+    to: '    converged: true,',
+    suites: [DEMAND],
+    expect: '`camera-motion-demand` 里「自适应收敛如实报」「退化区间」两处对 `converged` 的断言变红',
+  },
+  {
+    id: 'R1-NC5',
+    title: '负对照⑤：删除最终可行性判定（计划一律自报 VERIFIED_FEASIBLE）',
+    file: 'src/engine/camera/CameraMotionPlan.ts',
+    // 打在 `planLegMotion` 的**返回**上，而不是 `confirmMotionPlan`：
+    // 计划自报的可行性是「最终可行性确认」的第一道闸；负对照要证明的是
+    // 「时长装不下时必须自报不可行」，所以必须改计划自己的结论。
+    // （第一版打的是 `confirmMotionPlan`，`R104-INFEASIBLE` 读的是计划的
+    // `feasibility`，于是判了 `SURVIVED`——打错函数，不是判据没力。）
+    from: '    feasibility,\n    notes: Object.freeze(notes),',
+    to: "    feasibility: 'VERIFIED_FEASIBLE',\n    notes: Object.freeze(notes),",
+    suites: [R1_ARRIVAL, R1_REGRESSIONS],
+    expect: '`R104-INFEASIBLE` 的 `feasibility !== VERIFIED_FEASIBLE` 变红',
+  },
+  {
+    id: 'R1-NC6',
+    title: '负对照⑥：无条件末帧复制（恢复 R1 之前那次一帧硬转）',
+    file: 'src/engine/camera/CameraMotion.ts',
+    from: '      if (snap.allowed) {\n        this.quaternion.copy(this.endQuaternion);',
+    to: '      if (true) {\n        this.quaternion.copy(this.endQuaternion);',
+    suites: [R1_ARRIVAL],
+    expect: '`R104-INFEASIBLE` 的 `snapFrames === 0` / `lastReached === false` 变红',
+  },
+  {
+    id: 'R1-NC7',
+    title: '负对照⑦：相同标签对应相同候选算法（V0 退回 V2）',
+    file: 'src/engine/camera/CameraMotionPlan.ts',
+    // V0 的身份已收成**一个**开关（`legacyV0`）：固定窗口、跳过两轮自洽、
+    // 无收尾窗口三处都读它。所以「V0 退回 V2」现在是一处变异就能证明的事——
+    // 收之前要同时改三处，第一版探针只改两处就判了 `SURVIVED`（探针没打全）。
+    from: "  const legacyV0 = strategy === 'V0';",
+    to: '  const legacyV0 = false;',
+    suites: [STRATEGIES],
+    expect: '`R107-SIG` 的五条签名不再两两不同（V0 与 V2 撞车）',
+  },
+
 ];
 
 const ONLY = (process.env.M01C3_PROBE_ONLY ?? '').split(',').map((item) => item.trim()).filter(Boolean);
@@ -532,6 +670,23 @@ const ONLY = (process.env.M01C3_PROBE_ONLY ?? '').split(',').map((item) => item.
 async function main() {
   await mkdir(OUT, { recursive: true });
   const baselineReport = path.join(OUT, '_baseline.report.json');
+
+  // 防呆：**已入库的证据目录**不许被默认路径覆盖。
+  //
+  // 这条守卫是本轮踩出来的：`OUT` 缺省指向 RED 阶段的证据目录，漏设
+  // `M01C3_PROBE_OUT` 就直接把 RED 的 `_baseline.*` / `M-xx.*` 重写了
+  // ——`git checkout` 能救回来，但「靠记得还原」不叫纪律。
+  // 现在：只要 `OUT` 里有被 git 跟踪的文件，就必须显式说「我就是要覆盖它」。
+  if (process.env.M01C3_PROBE_ALLOW_OVERWRITE !== '1') {
+    const tracked = await run('git', ['ls-files', '--', path.relative(process.cwd(), OUT)], {
+      cwd: process.cwd(),
+    }).catch(() => ({ stdout: '' }));
+    if (String(tracked.stdout).trim().length > 0) {
+      throw new Error(
+        `${OUT} 里有已入库的证据文件。换一个 M01C3_PROBE_OUT，或显式设 M01C3_PROBE_ALLOW_OVERWRITE=1。`,
+      );
+    }
+  }
 
   // 基线：探针前在同一棵树上跑一遍，作为「红了几条」的参照。
   const baseline = {};
@@ -544,6 +699,9 @@ async function main() {
     TIMEBASE, SHAPING, TUNING_STATE, HISTORY,
     CONTINUITY, SWITCHING, POSE_COMPLETE,
     LOOKAHEAD, MOTION_PLAN, ARRIVAL_SETTLE, IRREGULAR, PATH_ROLES,
+    // R1：需求积分 / 策略身份 / 回归隔离 / 抵达守卫 / 位姿帧分类（含真实样本）
+    DEMAND, STRATEGIES, R1_REGRESSIONS, R1_ARRIVAL, R1_ACCEL,
+    POSE_FRAMES, REAL_POSES,
   ];
   // `M01C3_PROBE_ONLY=C-02,C-04` 时只跑被选中的探针，基线也只跑它们用到的套件。
   const chosen = ONLY.length > 0 ? PROBES.filter((probe) => ONLY.includes(probe.id)) : PROBES;
@@ -605,7 +763,10 @@ async function main() {
 
     if (patchMiss) {
       // 已经把前面的补丁打上去的要撤回，否则会污染后续探针。
-      for (const backup of backups) await writeFile(backup.absolute, backup.original);
+      // **逆序**还原：同一个文件被连打两处时，`backups` 里存的是「每处补丁之前」
+      // 的快照，正序写回会让最后的写入覆盖掉最早的原件，源文件留着前面的补丁。
+      // 实测 `R1-NC5`（同一文件三处补丁）就是这样把 `if (false)` 留在了源码里。
+      for (const backup of [...backups].reverse()) await writeFile(backup.absolute, backup.original);
       await writeFile(
         path.join(OUT, `${probe.id}.json`),
         `${JSON.stringify({ id: probe.id, status: 'PATCH_MISS', ...patchMiss }, null, 2)}\n`,
@@ -651,14 +812,22 @@ async function main() {
         await writeFile(path.join(OUT, `${probe.id}.${name}.data.json`), `${JSON.stringify(extract(result.stdout), null, 2)}\n`, 'utf8');
       }
     } finally {
-      for (const backup of backups) await writeFile(backup.absolute, backup.original);
+      // 同上：逆序还原，多补丁同文件时才真的回到原件。
+      for (const backup of [...backups].reverse()) await writeFile(backup.absolute, backup.original);
     }
 
+    // 还原校验只看**每个文件的第一个快照**：那才是原件。
+    // 同一个文件被连打两处时，第二个快照的「原件」其实是打过第一处的中间态，
+    // 用它的哈希去比只会恒假（探针台账里表现为「还原失败」，而源码其实干净）。
     const restoreChecks = [];
+    const firstByFile = new Map();
     for (const backup of backups) {
+      if (!firstByFile.has(backup.absolute)) firstByFile.set(backup.absolute, backup);
+    }
+    for (const [absolute, backup] of firstByFile) {
       restoreChecks.push({
         file: backup.file,
-        ok: sha256(await readFile(backup.absolute)) === backup.hash,
+        ok: sha256(await readFile(absolute)) === backup.hash,
         sha256: backup.hash,
       });
     }
@@ -697,11 +866,31 @@ async function main() {
     );
   }
 
+  // `M01C3_PROBE_ONLY` 分批跑时，台账必须**累加**而不是被后一批覆盖：
+  // 探针结果天然分批（慢的与快的不在同一批），而台账要能一次读全。
+  const mergedRows = await (async () => {
+    try {
+      const previous = JSON.parse(await readFile(path.join(OUT, 'summary.json'), 'utf8'));
+      const byId = new Map();
+      for (const row of previous.probes ?? []) byId.set(row.id, row);
+      for (const row of rows) byId.set(row.id, row);
+      // 按本轮 PROBES 的定义顺序输出，未在本轮出现的排在其后（保持历史）。
+      const order = new Map(PROBES.map((probe, index) => [probe.id, index]));
+      return [...byId.values()].sort(
+        (a, b) => (order.get(a.id) ?? 999) - (order.get(b.id) ?? 999),
+      );
+    } catch {
+      return rows;
+    }
+  })();
+
   const summary = {
     stage: 'M01-CAMERA-03-RED',
     generatedAt: new Date().toISOString(),
     baseline,
-    probes: rows,
+    /** 本轮实际执行的探针（分批跑时只含这一批）。 */
+    probesThisRun: rows.map((row) => row.id),
+    probes: mergedRows,
     /** 七类状态计数（由下面的汇总回填）。 */
     statusCounts: {},
   };
@@ -713,7 +902,7 @@ async function main() {
     '| ID | 改动 | 状态 | 新增失败 | 判据变化 | 还原 |',
     '| --- | --- | --- | --- | --- | --- |',
   ];
-  for (const row of rows) {
+  for (const row of mergedRows) {
     const changes = row.tallyChanges?.length
       ? row.tallyChanges.map((c) => `${c.checkId} ${c.from}→${c.to}`).join('；')
       : '—';
