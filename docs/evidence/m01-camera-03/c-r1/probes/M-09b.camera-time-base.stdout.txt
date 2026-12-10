@@ -1,0 +1,50 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-time-base.test.ts > R-09 需求角速度的时间基准（A04） > T-01 单段：每帧 localT = raw × 实际计划时长，且需求与契约重算逐帧一致
+[M01C3A-TIMEBASE]{"case":"T-01","pair":"guardian→wish","baseDuration":3.4,"plannedDuration":8,"frames":481,"worstLocalGap":2.887e-15,"worstDemandGap":0}
+
+stdout | tests/engine/camera-time-base.test.ts > R-09 需求角速度的时间基准（A04） > T-02 多段连飞：每段的 raw 都从 0 走到 1，需求与契约重算一致
+[M01C3A-TIMEBASE]{"case":"T-02","pair":"departure→guardian","segments":6,"frames":1640,"worstDemandGap":0,"worstDetail":null,"rows":[{"from":"departure","to":"encounter","frames":177,"rawMin":0,"rawMax":1,"planned":2.9226,"demandSpread":306.07},{"from":"encounter","to":"eternity","frames":344,"rawMin":0.002911,"rawMax":1,"planned":5.7254,"demandSpread":85.998},{"from":"eternity","to":"wish","frames":225,"rawMin":0.004444,"rawMax":1,"planned":3.75,"demandSpread":146.995},{"from":"wish","to":"fortune","frames":440,"rawMin":0.002276,"rawMax":1,"planned":7.322,"demandSpread":85.331},{"from":"fortune","to":"courage","frames":225,"rawMin":0.004444,"rawMax":1,"planned":3.75,"demandSpread":96.571},{"from":"courage","to":"guardian","frames":229,"rawMin":0.004377,"rawMax":1,"planned":3.8078,"demandSpread":61.414}]}
+
+stdout | tests/engine/camera-time-base.test.ts > R-09 需求角速度的时间基准（A04） > T-03 时间基准是**局部**的：每段的 localT 都从 0 起，不背前面几段的账
+[M01C3A-TIMEBASE]{"case":"T-03","pair":"departure→guardian","segments":6,"rows":[{"from":"departure","to":"encounter","globalFirst":0,"localFirst":0,"localFirstExact":0,"localLast":2.9333,"planned":2.9226,"frames":177},{"from":"encounter","to":"eternity","globalFirst":2.95,"localFirst":2.95,"localFirstExact":2.9499999999999944,"localLast":8.6667,"planned":5.7254,"frames":344},{"from":"eternity","to":"wish","globalFirst":8.6833,"localFirst":8.683333,"localFirstExact":8.683333333333344,"localLast":12.4167,"planned":3.75,"frames":225},{"from":"wish","to":"fortune","globalFirst":12.4333,"localFirst":12.433333,"localFirstExact":12.43333333333353,"localLast":19.75,"planned":7.322,"frames":440},{"from":"fortune","to":"courage","globalFirst":19.7667,"localFirst":19.766667,"localFirstExact":19.766666666666826,"localLast":23.5,"planned":3.75,"frames":225},{"from":"courage","to":"guardian","globalFirst":23.5167,"localFirst":23.516667,"localFirstExact":23.516666666666612,"localLast":27.3167,"planned":3.8078,"frames":229}],"globalSpan":27.3167}
+
+stdout | tests/engine/camera-time-base.test.ts > R-09 需求角速度的时间基准（A04） > T-04 速度映射启用：需求按**本段自己的** profile 重算，且与不启用时不同
+[M01C3A-TIMEBASE]{"case":"T-04","pair":"guardian→wish","mappingDiff":0.106068,"meanWeight":1.2824,"worstWithProfile":0,"worstWithNullProfile":0.9979}
+
+stdout | tests/engine/camera-time-base.test.ts > R-09 需求角速度的时间基准（A04） > T-05 中途改道（从任意 u 起飞）：时间基准同样只认本段
+[M01C3A-TIMEBASE]{"case":"T-05","from":"u:0.4200","to":"wish","plannedDuration":4.0046,"frames":242,"worstGap":0}
+
+ ❯ tests/engine/camera-time-base.test.ts (5 tests | 1 failed) 455ms
+   ❯ R-09 需求角速度的时间基准（A04） (5)
+     ✓ T-01 单段：每帧 localT = raw × 实际计划时长，且需求与契约重算逐帧一致 93ms
+     ✓ T-02 多段连飞：每段的 raw 都从 0 走到 1，需求与契约重算一致 156ms
+     × T-03 时间基准是**局部**的：每段的 localT 都从 0 起，不背前面几段的账 105ms
+     ✓ T-04 速度映射启用：需求按**本段自己的** profile 重算，且与不启用时不同 83ms
+     ✓ T-05 中途改道（从任意 u 起飞）：时间基准同样只认本段 16ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  01:14:57
+   Duration  1.76s (environment 49%, tests 30%, setup 11%, import 4%, transform 4%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/probes/M-09b.camera-time-base.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-time-base.test.ts > R-09 需求角速度的时间基准（A04） > T-03 时间基准是**局部**的：每段的 localT 都从 0 起，不背前面几段的账
+AssertionError: 第 2 段的 localT 起点 2.9499999999999944s，应为 0.016666666666666666s: expected 2.933333333333328 to be less than 1e-9
+ ❯ tests/engine/camera-time-base.test.ts:342:9
+    340|         Math.abs(row.localFirstExact - expectedFirst),
+    341|         `第 ${index + 1} 段的 localT 起点 ${row.localFirstExact}s，应为 ${expe…
+    342|       ).toBeLessThan(1e-9);
+       |         ^
+    343|       // 每段的 localT 都不许超过「本段计划时长 + 一帧」——超了就是背了别人的账。
+    344|       expect(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

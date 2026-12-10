@@ -1,0 +1,43 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-c-r1-regressions.test.ts > R1-05 回归隔离归因 > 关闭弦角上限时判据分布与 C 报告逐项一致（重构行为等价）；打开上限后 #3/#4 各改善 1 条
+[R105-EQ]{"capOff":{"#3":25,"#4":21,"#5":23,"#8":9,"#14":41,"#7":0,"#15":0,"#6":0},"capOn":{"#3":26,"#4":22,"#5":23,"#8":8,"#14":41,"#7":0,"#15":0,"#6":0},"tally":{"#1:pass":42,"#2:pass":42,"#3:pass":16,"#4:pass":20,"#5:pass":19,"#6:pass":42,"#7:pass":42,"#8:pass":34,"#9:record":42,"#10:pass":42,"#11:record":42,"#12:pending":42,"#13:deferred":42,"#14:fail":41,"#15:pass":42,"#3:fail":26,"#4:fail":22,"#5:fail":23,"#8:fail":8,"#14:pass":1}}
+
+stdout | tests/engine/camera-c-r1-regressions.test.ts > R1-05 回归隔离归因 > 两处回归的根因是弦角限幅：关闭上限精确复现 79.76° / 72.68°，修好后 38.46° / 8.75°
+[R105-CAP]{"l09":{"capOff":79.7617,"capOn":38.456,"capped":true},"l20":{"capOff":72.6831,"capOn":8.7477,"capped":true}}
+
+stdout | tests/engine/camera-c-r1-regressions.test.ts > R1-05 回归隔离归因 > 出发预算退回方向角口径会让两处回归更差（C 的滚转预算不是回归来源）
+[R105-INTROBUDGET][{"id":"L09","cIntro8":0.292,"bIntro8":0.292,"cIntroEnd":0.05,"bIntroEnd":0.05},{"id":"L20","cIntro8":8.748,"bIntro8":113.972,"cIntroEnd":0.3555,"bIntroEnd":0.05},{"id":"L40","cIntro8":33.035,"bIntro8":132.445,"cIntroEnd":0.3975,"bIntroEnd":0.05},{"id":"L42","cIntro8":39.171,"bIntro8":132.422,"cIntroEnd":0.3895,"bIntroEnd":0.105}]
+
+stdout | tests/engine/camera-c-r1-regressions.test.ts > R1-05 回归隔离归因 > 关掉出发收尾窗口挪不动 introEnd 到 B 的 0.17–0.22（C 报告的归因不成立）
+[R105-INTROSETTLE][{"id":"L09","cIntroEnd":0.05,"offIntroEnd":0.035,"delta":-0.015},{"id":"L19","cIntroEnd":0.3555,"offIntroEnd":0.3405,"delta":-0.015},{"id":"L20","cIntroEnd":0.3555,"offIntroEnd":0.3405,"delta":-0.015},{"id":"L31","cIntroEnd":0.3527,"offIntroEnd":0.3377,"delta":-0.015},{"id":"L32","cIntroEnd":0.3527,"offIntroEnd":0.3377,"delta":-0.015},{"id":"L37","cIntroEnd":0.3975,"offIntroEnd":0.3825,"delta":-0.015},{"id":"L38","cIntroEnd":0.3975,"offIntroEnd":0.3825,"delta":-0.015},{"id":"L39","cIntroEnd":0.3975,"offIntroEnd":0.3825,"delta":-0.015},{"id":"L40","cIntroEnd":0.3975,"offIntroEnd":0.3825,"delta":-0.015},{"id":"L42","cIntroEnd":0.3895,"offIntroEnd":0.3895,"delta":0}]
+[R105-INTROSETTLE-REACH]{"reachable":[]}
+
+stdout | tests/engine/camera-c-r1-regressions.test.ts > R1-05 回归隔离归因 > 抵达预算取样起点退回 0.5 不改变任何一条腿的巡航量测（开关在 to ≥ 0.5 时退化）
+[R105-OUTROSAMPLE]{"windowDiffs":[{"id":"L29","delta":0.02326928127080896}],"measureDiffs":[],"legs":42}
+
+stdout | tests/engine/camera-c-r1-regressions.test.ts > R1-05 回归隔离归因 > 放开时长上限只对「缺时间」那部分有效：至少 6 条改善，`L09` 反而变差（几何冲突）
+[R105-CEILING][{"id":"L09","cLook3":38.46,"xLook3":71.51,"cIntro8":0.29,"xIntro8":0.02,"xDuration":40},{"id":"L19","cLook3":119.45,"xLook3":74.54,"cIntro8":109.95,"xIntro8":0.06,"xDuration":40},{"id":"L20","cLook3":117.69,"xLook3":71.93,"cIntro8":8.75,"xIntro8":0.05,"xDuration":40},{"id":"L31","cLook3":161.8,"xLook3":109.81,"cIntro8":95.39,"xIntro8":0.81,"xDuration":40},{"id":"L32","cLook3":157.5,"xLook3":105.75,"cIntro8":103.93,"xIntro8":0.74,"xDuration":40},{"id":"L37","cLook3":158.44,"xLook3":111.7,"cIntro8":158.44,"xIntro8":0.04,"xDuration":40},{"id":"L38","cLook3":158.08,"xLook3":107.29,"cIntro8":96.67,"xIntro8":0.03,"xDuration":40},{"id":"L39","cLook3":143.13,"xLook3":87.7,"cIntro8":66.1,"xIntro8":0.02,"xDuration":40},{"id":"L40","cLook3":137.22,"xLook3":85.33,"cIntro8":33.03,"xIntro8":0.02,"xDuration":40},{"id":"L42","cLook3":39.17,"xLook3":3.4,"cIntro8":39.17,"xIntro8":0.07,"xDuration":10.2}]
+[R105-CEILING-DIR]{"improved":9,"worsened":["L09"],"watched":10}
+[R105-CEILING-OVER5]{"zeroed":1,"residual":[{"id":"L09","over5":0.683},{"id":"L19","over5":0.633},{"id":"L20","over5":0.6},{"id":"L31","over5":0.9},{"id":"L32","over5":0.867},{"id":"L37","over5":0.9},{"id":"L38","over5":0.867},{"id":"L39","over5":0.7},{"id":"L40","over5":0.7}]}
+[R105-CEILING-PASS]{"passing":["L42"]}
+
+ ✓ tests/engine/camera-c-r1-regressions.test.ts (6 tests) 16347ms
+   ✓ R1-05 回归隔离归因 (6)
+     ✓ 关闭弦角上限时判据分布与 C 报告逐项一致（重构行为等价）；打开上限后 #3/#4 各改善 1 条 5486ms
+     ✓ 两处回归的根因是弦角限幅：关闭上限精确复现 79.76° / 72.68°，修好后 38.46° / 8.75° 550ms
+     ✓ 出发预算退回方向角口径会让两处回归更差（C 的滚转预算不是回归来源） 481ms
+     ✓ 关掉出发收尾窗口挪不动 introEnd 到 B 的 0.17–0.22（C 报告的归因不成立） 1791ms
+     ✓ 抵达预算取样起点退回 0.5 不改变任何一条腿的巡航量测（开关在 to ≥ 0.5 时退化） 5796ms
+     ✓ 放开时长上限只对「缺时间」那部分有效：至少 6 条改善，`L09` 反而变差（几何冲突） 2240ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  01:18:17
+   Duration  29.53s (tests 56%, import 41%, environment 3%, setup 1%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/probes/R1-NC5.camera-c-r1-regressions.report.json
+
+---STDERR---
+

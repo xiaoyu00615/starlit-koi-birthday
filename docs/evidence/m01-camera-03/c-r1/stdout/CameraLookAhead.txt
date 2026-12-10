@@ -1,0 +1,14 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+ ✓ src/engine/camera/CameraLookAhead.test.ts (22 tests) 39ms
+
+ Test Files  1 passed (1)
+      Tests  22 passed (22)
+   Start at  01:22:44
+   Duration  1.29s (environment 71%, setup 16%, import 5%, tests 4%, transform 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/raw/CameraLookAhead.report.json
+
+---STDERR---
+

@@ -1,0 +1,1449 @@
+{
+  "M01C3-SEED": [
+    {
+      "kind": "adjacent",
+      "seed": 20260421,
+      "pair": "departure→encounter",
+      "arcLength": 14.17,
+      "duration": 2.933,
+      "minRadius": 16.893,
+      "maxLookErrorCruiseDeg": 4.42,
+      "meanLookErrorCruiseDeg": 2.09,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 0.78,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 20260421,
+      "pair": "encounter→eternity",
+      "arcLength": 52.473,
+      "duration": 5.733,
+      "minRadius": 0.395,
+      "maxLookErrorCruiseDeg": 2.88,
+      "meanLookErrorCruiseDeg": 0.89,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 0.28,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 20260421,
+      "pair": "eternity→wish",
+      "arcLength": 14.325,
+      "duration": 3.75,
+      "minRadius": 0.395,
+      "maxLookErrorCruiseDeg": 10.8,
+      "meanLookErrorCruiseDeg": 4.26,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 10.8,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 20260421,
+      "pair": "wish→fortune",
+      "arcLength": 33.681,
+      "duration": 7.333,
+      "minRadius": 0.4,
+      "maxLookErrorCruiseDeg": 3,
+      "meanLookErrorCruiseDeg": 1.06,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 0.37,
+      "red": []
+    },
+    {
+      "kind": "adjacent",
+      "seed": 20260421,
+      "pair": "fortune→courage",
+      "arcLength": 16.756,
+      "duration": 3.75,
+      "minRadius": 0.4,
+      "maxLookErrorCruiseDeg": 11.57,
+      "meanLookErrorCruiseDeg": 4.5,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 11.57,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 20260421,
+      "pair": "courage→guardian",
+      "arcLength": 17.516,
+      "duration": 3.817,
+      "minRadius": 1.714,
+      "maxLookErrorCruiseDeg": 7.6,
+      "meanLookErrorCruiseDeg": 1.87,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 2.55,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 20260421,
+      "pair": "departure→guardian",
+      "corners": 5,
+      "arcLength": 148.921,
+      "duration": 8,
+      "preSnapResidualDeg": 0,
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#14"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 20260421,
+      "pair": "guardian→departure",
+      "corners": 5,
+      "arcLength": 148.921,
+      "duration": 8,
+      "preSnapResidualDeg": 0,
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#8",
+        "#14"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 20260421,
+      "pair": "encounter→guardian",
+      "corners": 4,
+      "arcLength": 134.751,
+      "duration": 8,
+      "preSnapResidualDeg": 0,
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 1,
+      "pair": "departure→eternity",
+      "arcLength": 63.122,
+      "duration": 3.4,
+      "minRadius": 0.089,
+      "maxLookErrorCruiseDeg": 0.71,
+      "meanLookErrorCruiseDeg": 0.14,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 0.8,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 1,
+      "pair": "eternity→encounter",
+      "arcLength": 52.757,
+      "duration": 4.733,
+      "minRadius": 0.089,
+      "maxLookErrorCruiseDeg": 4.19,
+      "meanLookErrorCruiseDeg": 1.2,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 0.69,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 1,
+      "pair": "encounter→fortune",
+      "arcLength": 18.259,
+      "duration": 3.983,
+      "minRadius": 1.309,
+      "maxLookErrorCruiseDeg": 7.67,
+      "meanLookErrorCruiseDeg": 3.63,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 3.03,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 1,
+      "pair": "fortune→wish",
+      "arcLength": 33.921,
+      "duration": 7.25,
+      "minRadius": 0.249,
+      "maxLookErrorCruiseDeg": 2.69,
+      "meanLookErrorCruiseDeg": 1.14,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 0.44,
+      "red": []
+    },
+    {
+      "kind": "adjacent",
+      "seed": 1,
+      "pair": "wish→courage",
+      "arcLength": 22.318,
+      "duration": 4.867,
+      "minRadius": 0.249,
+      "maxLookErrorCruiseDeg": 9.57,
+      "meanLookErrorCruiseDeg": 2.26,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 9.57,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 1,
+      "pair": "courage→guardian",
+      "arcLength": 17.515,
+      "duration": 3.817,
+      "minRadius": 1.123,
+      "maxLookErrorCruiseDeg": 9.5,
+      "meanLookErrorCruiseDeg": 2.16,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 4.44,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 1,
+      "pair": "departure→guardian",
+      "corners": 5,
+      "arcLength": 207.891,
+      "duration": 8,
+      "preSnapResidualDeg": 0,
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#14"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 1,
+      "pair": "guardian→departure",
+      "corners": 5,
+      "arcLength": 207.891,
+      "duration": 8,
+      "preSnapResidualDeg": 0,
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#8",
+        "#14"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 1,
+      "pair": "courage→departure",
+      "corners": 4,
+      "arcLength": 190.376,
+      "duration": 8,
+      "preSnapResidualDeg": 0,
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#8",
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7,
+      "pair": "departure→guardian",
+      "arcLength": 42.912,
+      "duration": 5.667,
+      "minRadius": 7.951,
+      "maxLookErrorCruiseDeg": 4.12,
+      "meanLookErrorCruiseDeg": 1.22,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 0.66,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7,
+      "pair": "guardian→wish",
+      "arcLength": 19.816,
+      "duration": 4.317,
+      "minRadius": 0.962,
+      "maxLookErrorCruiseDeg": 5.87,
+      "meanLookErrorCruiseDeg": 2.75,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 0.73,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7,
+      "pair": "wish→courage",
+      "arcLength": 22.403,
+      "duration": 4.883,
+      "minRadius": 0.962,
+      "maxLookErrorCruiseDeg": 7.3,
+      "meanLookErrorCruiseDeg": 2.67,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 2.49,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7,
+      "pair": "courage→fortune",
+      "arcLength": 16.752,
+      "duration": 3.75,
+      "minRadius": 0.726,
+      "maxLookErrorCruiseDeg": 6.77,
+      "meanLookErrorCruiseDeg": 2.7,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 0.85,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7,
+      "pair": "fortune→eternity",
+      "arcLength": 42.983,
+      "duration": 8,
+      "minRadius": 0.24,
+      "maxLookErrorCruiseDeg": 6.75,
+      "meanLookErrorCruiseDeg": 1.56,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 4.11,
+      "red": []
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7,
+      "pair": "eternity→encounter",
+      "arcLength": 52.366,
+      "duration": 3.4,
+      "minRadius": 0.24,
+      "maxLookErrorCruiseDeg": 12.14,
+      "meanLookErrorCruiseDeg": 0.77,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 12.14,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 7,
+      "pair": "departure→encounter",
+      "corners": 5,
+      "arcLength": 197.231,
+      "duration": 8,
+      "preSnapResidualDeg": 0,
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#14"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 7,
+      "pair": "encounter→departure",
+      "corners": 5,
+      "arcLength": 197.231,
+      "duration": 8,
+      "preSnapResidualDeg": 0,
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#14"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 7,
+      "pair": "encounter→guardian",
+      "corners": 4,
+      "arcLength": 154.32,
+      "duration": 8,
+      "preSnapResidualDeg": 0,
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 131,
+      "pair": "departure→fortune",
+      "arcLength": 22.979,
+      "duration": 5,
+      "minRadius": 0.445,
+      "maxLookErrorCruiseDeg": 3.83,
+      "meanLookErrorCruiseDeg": 0.97,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 0.68,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 131,
+      "pair": "fortune→encounter",
+      "arcLength": 17.686,
+      "duration": 3.85,
+      "minRadius": 0.445,
+      "maxLookErrorCruiseDeg": 14.65,
+      "meanLookErrorCruiseDeg": 2.74,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 14.65,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 131,
+      "pair": "encounter→courage",
+      "arcLength": 21.209,
+      "duration": 4.617,
+      "minRadius": 0.732,
+      "maxLookErrorCruiseDeg": 8.9,
+      "meanLookErrorCruiseDeg": 2.13,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 3.07,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 131,
+      "pair": "courage→eternity",
+      "arcLength": 32.143,
+      "duration": 6.45,
+      "minRadius": 0.403,
+      "maxLookErrorCruiseDeg": 3.33,
+      "meanLookErrorCruiseDeg": 0.87,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 0.85,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 131,
+      "pair": "eternity→wish",
+      "arcLength": 14.397,
+      "duration": 3.75,
+      "minRadius": 0.403,
+      "maxLookErrorCruiseDeg": 10.42,
+      "meanLookErrorCruiseDeg": 4.73,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 10.42,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 131,
+      "pair": "wish→guardian",
+      "arcLength": 19.227,
+      "duration": 4.183,
+      "minRadius": 2.5,
+      "maxLookErrorCruiseDeg": 5.48,
+      "meanLookErrorCruiseDeg": 1.38,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 1.36,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 131,
+      "pair": "departure→guardian",
+      "corners": 5,
+      "arcLength": 127.639,
+      "duration": 8,
+      "preSnapResidualDeg": 0,
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#14"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 131,
+      "pair": "guardian→departure",
+      "corners": 5,
+      "arcLength": 127.639,
+      "duration": 8,
+      "preSnapResidualDeg": 0,
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#8",
+        "#14"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 131,
+      "pair": "departure→wish",
+      "corners": 4,
+      "arcLength": 108.413,
+      "duration": 8,
+      "preSnapResidualDeg": 26.2387,
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#7",
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7717,
+      "pair": "departure→wish",
+      "arcLength": 52.663,
+      "duration": 3.4,
+      "minRadius": 0.076,
+      "maxLookErrorCruiseDeg": 0.73,
+      "meanLookErrorCruiseDeg": 0.15,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 0.82,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7717,
+      "pair": "wish→encounter",
+      "arcLength": 40.714,
+      "duration": 4.133,
+      "minRadius": 0.073,
+      "maxLookErrorCruiseDeg": 0.59,
+      "meanLookErrorCruiseDeg": 0.33,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 0.59,
+      "red": []
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7717,
+      "pair": "encounter→eternity",
+      "arcLength": 52.52,
+      "duration": 3.65,
+      "minRadius": 0.073,
+      "maxLookErrorCruiseDeg": 0.45,
+      "meanLookErrorCruiseDeg": 0.28,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 0.34,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7717,
+      "pair": "eternity→guardian",
+      "arcLength": 24.373,
+      "duration": 5.3,
+      "minRadius": 0.522,
+      "maxLookErrorCruiseDeg": 8.23,
+      "meanLookErrorCruiseDeg": 2.75,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 5.05,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7717,
+      "pair": "guardian→courage",
+      "arcLength": 17.683,
+      "duration": 3.85,
+      "minRadius": 1.745,
+      "maxLookErrorCruiseDeg": 5.66,
+      "meanLookErrorCruiseDeg": 2.89,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 3.19,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "adjacent",
+      "seed": 7717,
+      "pair": "courage→fortune",
+      "arcLength": 16.423,
+      "duration": 3.75,
+      "minRadius": 1.745,
+      "maxLookErrorCruiseDeg": 7.79,
+      "meanLookErrorCruiseDeg": 1.9,
+      "preSnapResidualDeg": 0,
+      "introResidualDeg": 2.5,
+      "red": [
+        "#14"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 7717,
+      "pair": "departure→fortune",
+      "corners": 5,
+      "arcLength": 204.376,
+      "duration": 8,
+      "preSnapResidualDeg": 0,
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#14"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 7717,
+      "pair": "fortune→departure",
+      "corners": 5,
+      "arcLength": 204.376,
+      "duration": 8,
+      "preSnapResidualDeg": 0,
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#14"
+      ]
+    },
+    {
+      "kind": "hardest",
+      "seed": 7717,
+      "pair": "courage→departure",
+      "corners": 4,
+      "arcLength": 187.953,
+      "duration": 8,
+      "preSnapResidualDeg": 0,
+      "red": [
+        "#3",
+        "#4",
+        "#5",
+        "#14"
+      ]
+    }
+  ],
+  "M01C3A-HISTORY": [
+    {
+      "case": "S-01",
+      "seed": 20260421,
+      "anyRed": true,
+      "reds": [
+        "departure→encounter:#14",
+        "encounter→eternity:#14",
+        "eternity→wish:#14",
+        "fortune→courage:#14",
+        "courage→guardian:#14"
+      ]
+    },
+    {
+      "case": "S-02",
+      "seed": 20260421,
+      "hardest": [
+        {
+          "pair": "departure→guardian",
+          "corners": 5,
+          "red": [
+            "#3",
+            "#4",
+            "#5",
+            "#14"
+          ]
+        },
+        {
+          "pair": "guardian→departure",
+          "corners": 5,
+          "red": [
+            "#3",
+            "#4",
+            "#5",
+            "#8",
+            "#14"
+          ]
+        },
+        {
+          "pair": "encounter→guardian",
+          "corners": 4,
+          "red": [
+            "#3",
+            "#4",
+            "#5",
+            "#14"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "S-01",
+      "seed": 1,
+      "anyRed": true,
+      "reds": [
+        "departure→eternity:#14",
+        "eternity→encounter:#14",
+        "encounter→fortune:#14",
+        "wish→courage:#14",
+        "courage→guardian:#14"
+      ]
+    },
+    {
+      "case": "S-02",
+      "seed": 1,
+      "hardest": [
+        {
+          "pair": "departure→guardian",
+          "corners": 5,
+          "red": [
+            "#3",
+            "#4",
+            "#5",
+            "#14"
+          ]
+        },
+        {
+          "pair": "guardian→departure",
+          "corners": 5,
+          "red": [
+            "#3",
+            "#4",
+            "#5",
+            "#8",
+            "#14"
+          ]
+        },
+        {
+          "pair": "courage→departure",
+          "corners": 4,
+          "red": [
+            "#3",
+            "#4",
+            "#5",
+            "#8",
+            "#14"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "S-01",
+      "seed": 7,
+      "anyRed": true,
+      "reds": [
+        "departure→guardian:#14",
+        "guardian→wish:#14",
+        "wish→courage:#14",
+        "courage→fortune:#14",
+        "eternity→encounter:#14"
+      ]
+    },
+    {
+      "case": "S-02",
+      "seed": 7,
+      "hardest": [
+        {
+          "pair": "departure→encounter",
+          "corners": 5,
+          "red": [
+            "#3",
+            "#4",
+            "#5",
+            "#14"
+          ]
+        },
+        {
+          "pair": "encounter→departure",
+          "corners": 5,
+          "red": [
+            "#3",
+            "#4",
+            "#5",
+            "#14"
+          ]
+        },
+        {
+          "pair": "encounter→guardian",
+          "corners": 4,
+          "red": [
+            "#3",
+            "#4",
+            "#5",
+            "#14"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "S-01",
+      "seed": 131,
+      "anyRed": true,
+      "reds": [
+        "departure→fortune:#14",
+        "fortune→encounter:#14",
+        "encounter→courage:#14",
+        "courage→eternity:#14",
+        "eternity→wish:#14",
+        "wish→guardian:#14"
+      ]
+    },
+    {
+      "case": "S-02",
+      "seed": 131,
+      "hardest": [
+        {
+          "pair": "departure→guardian",
+          "corners": 5,
+          "red": [
+            "#3",
+            "#4",
+            "#5",
+            "#14"
+          ]
+        },
+        {
+          "pair": "guardian→departure",
+          "corners": 5,
+          "red": [
+            "#3",
+            "#4",
+            "#5",
+            "#8",
+            "#14"
+          ]
+        },
+        {
+          "pair": "departure→wish",
+          "corners": 4,
+          "red": [
+            "#3",
+            "#4",
+            "#5",
+            "#7",
+            "#14"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "S-01",
+      "seed": 7717,
+      "anyRed": true,
+      "reds": [
+        "departure→wish:#14",
+        "encounter→eternity:#14",
+        "eternity→guardian:#14",
+        "guardian→courage:#14",
+        "courage→fortune:#14"
+      ]
+    },
+    {
+      "case": "S-02",
+      "seed": 7717,
+      "hardest": [
+        {
+          "pair": "departure→fortune",
+          "corners": 5,
+          "red": [
+            "#3",
+            "#4",
+            "#5",
+            "#14"
+          ]
+        },
+        {
+          "pair": "fortune→departure",
+          "corners": 5,
+          "red": [
+            "#3",
+            "#4",
+            "#5",
+            "#14"
+          ]
+        },
+        {
+          "pair": "courage→departure",
+          "corners": 4,
+          "red": [
+            "#3",
+            "#4",
+            "#5",
+            "#14"
+          ]
+        }
+      ]
+    }
+  ],
+  "M01C3-SEED-TALLY": [
+    {
+      "seeds": [
+        20260421,
+        1,
+        7,
+        131,
+        7717
+      ],
+      "perSeed": {
+        "1": {
+          "#1:pass": 9,
+          "#2:pass": 9,
+          "#3:pass": 6,
+          "#4:pass": 6,
+          "#5:pass": 6,
+          "#6:pass": 9,
+          "#7:pass": 9,
+          "#8:pass": 7,
+          "#9:record": 9,
+          "#11:record": 9,
+          "#12:pending": 9,
+          "#13:deferred": 9,
+          "#14:fail": 8,
+          "#15:pass": 9,
+          "#14:pass": 1,
+          "#3:fail": 3,
+          "#4:fail": 3,
+          "#5:fail": 3,
+          "#8:fail": 2
+        },
+        "7": {
+          "#1:pass": 9,
+          "#2:pass": 9,
+          "#3:pass": 6,
+          "#4:pass": 6,
+          "#5:pass": 6,
+          "#6:pass": 9,
+          "#7:pass": 9,
+          "#8:pass": 9,
+          "#9:record": 9,
+          "#11:record": 9,
+          "#12:pending": 9,
+          "#13:deferred": 9,
+          "#14:fail": 8,
+          "#15:pass": 9,
+          "#14:pass": 1,
+          "#3:fail": 3,
+          "#4:fail": 3,
+          "#5:fail": 3
+        },
+        "131": {
+          "#1:pass": 9,
+          "#2:pass": 9,
+          "#3:pass": 6,
+          "#4:pass": 6,
+          "#5:pass": 6,
+          "#6:pass": 9,
+          "#7:pass": 8,
+          "#8:pass": 8,
+          "#9:record": 9,
+          "#11:record": 9,
+          "#12:pending": 9,
+          "#13:deferred": 9,
+          "#14:fail": 9,
+          "#15:pass": 9,
+          "#3:fail": 3,
+          "#4:fail": 3,
+          "#5:fail": 3,
+          "#8:fail": 1,
+          "#7:fail": 1
+        },
+        "7717": {
+          "#1:pass": 9,
+          "#2:pass": 9,
+          "#3:pass": 6,
+          "#4:pass": 6,
+          "#5:pass": 6,
+          "#6:pass": 9,
+          "#7:pass": 9,
+          "#8:pass": 9,
+          "#9:record": 9,
+          "#11:record": 9,
+          "#12:pending": 9,
+          "#13:deferred": 9,
+          "#14:fail": 8,
+          "#15:pass": 9,
+          "#14:pass": 1,
+          "#3:fail": 3,
+          "#4:fail": 3,
+          "#5:fail": 3
+        },
+        "20260421": {
+          "#1:pass": 9,
+          "#2:pass": 9,
+          "#3:pass": 6,
+          "#4:pass": 6,
+          "#5:pass": 6,
+          "#6:pass": 9,
+          "#7:pass": 9,
+          "#8:pass": 8,
+          "#9:record": 9,
+          "#11:record": 9,
+          "#12:pending": 9,
+          "#13:deferred": 9,
+          "#14:fail": 8,
+          "#15:pass": 9,
+          "#14:pass": 1,
+          "#3:fail": 3,
+          "#4:fail": 3,
+          "#5:fail": 3,
+          "#8:fail": 1
+        }
+      },
+      "report": [
+        {
+          "seed": 20260421,
+          "order": [
+            "departure",
+            "encounter",
+            "eternity",
+            "wish",
+            "fortune",
+            "courage",
+            "guardian"
+          ],
+          "adjacent": [
+            {
+              "pair": "departure→encounter",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "encounter→eternity",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "eternity→wish",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "wish→fortune",
+              "red": []
+            },
+            {
+              "pair": "fortune→courage",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "courage→guardian",
+              "red": [
+                "#14"
+              ]
+            }
+          ],
+          "hardest": [
+            {
+              "pair": "departure→guardian",
+              "corners": 5,
+              "red": [
+                "#3",
+                "#4",
+                "#5",
+                "#14"
+              ]
+            },
+            {
+              "pair": "guardian→departure",
+              "corners": 5,
+              "red": [
+                "#3",
+                "#4",
+                "#5",
+                "#8",
+                "#14"
+              ]
+            },
+            {
+              "pair": "encounter→guardian",
+              "corners": 4,
+              "red": [
+                "#3",
+                "#4",
+                "#5",
+                "#14"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": 1,
+          "order": [
+            "departure",
+            "eternity",
+            "encounter",
+            "fortune",
+            "wish",
+            "courage",
+            "guardian"
+          ],
+          "adjacent": [
+            {
+              "pair": "departure→eternity",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "eternity→encounter",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "encounter→fortune",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "fortune→wish",
+              "red": []
+            },
+            {
+              "pair": "wish→courage",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "courage→guardian",
+              "red": [
+                "#14"
+              ]
+            }
+          ],
+          "hardest": [
+            {
+              "pair": "departure→guardian",
+              "corners": 5,
+              "red": [
+                "#3",
+                "#4",
+                "#5",
+                "#14"
+              ]
+            },
+            {
+              "pair": "guardian→departure",
+              "corners": 5,
+              "red": [
+                "#3",
+                "#4",
+                "#5",
+                "#8",
+                "#14"
+              ]
+            },
+            {
+              "pair": "courage→departure",
+              "corners": 4,
+              "red": [
+                "#3",
+                "#4",
+                "#5",
+                "#8",
+                "#14"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": 7,
+          "order": [
+            "departure",
+            "guardian",
+            "wish",
+            "courage",
+            "fortune",
+            "eternity",
+            "encounter"
+          ],
+          "adjacent": [
+            {
+              "pair": "departure→guardian",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "guardian→wish",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "wish→courage",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "courage→fortune",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "fortune→eternity",
+              "red": []
+            },
+            {
+              "pair": "eternity→encounter",
+              "red": [
+                "#14"
+              ]
+            }
+          ],
+          "hardest": [
+            {
+              "pair": "departure→encounter",
+              "corners": 5,
+              "red": [
+                "#3",
+                "#4",
+                "#5",
+                "#14"
+              ]
+            },
+            {
+              "pair": "encounter→departure",
+              "corners": 5,
+              "red": [
+                "#3",
+                "#4",
+                "#5",
+                "#14"
+              ]
+            },
+            {
+              "pair": "encounter→guardian",
+              "corners": 4,
+              "red": [
+                "#3",
+                "#4",
+                "#5",
+                "#14"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": 131,
+          "order": [
+            "departure",
+            "fortune",
+            "encounter",
+            "courage",
+            "eternity",
+            "wish",
+            "guardian"
+          ],
+          "adjacent": [
+            {
+              "pair": "departure→fortune",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "fortune→encounter",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "encounter→courage",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "courage→eternity",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "eternity→wish",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "wish→guardian",
+              "red": [
+                "#14"
+              ]
+            }
+          ],
+          "hardest": [
+            {
+              "pair": "departure→guardian",
+              "corners": 5,
+              "red": [
+                "#3",
+                "#4",
+                "#5",
+                "#14"
+              ]
+            },
+            {
+              "pair": "guardian→departure",
+              "corners": 5,
+              "red": [
+                "#3",
+                "#4",
+                "#5",
+                "#8",
+                "#14"
+              ]
+            },
+            {
+              "pair": "departure→wish",
+              "corners": 4,
+              "red": [
+                "#3",
+                "#4",
+                "#5",
+                "#7",
+                "#14"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": 7717,
+          "order": [
+            "departure",
+            "wish",
+            "encounter",
+            "eternity",
+            "guardian",
+            "courage",
+            "fortune"
+          ],
+          "adjacent": [
+            {
+              "pair": "departure→wish",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "wish→encounter",
+              "red": []
+            },
+            {
+              "pair": "encounter→eternity",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "eternity→guardian",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "guardian→courage",
+              "red": [
+                "#14"
+              ]
+            },
+            {
+              "pair": "courage→fortune",
+              "red": [
+                "#14"
+              ]
+            }
+          ],
+          "hardest": [
+            {
+              "pair": "departure→fortune",
+              "corners": 5,
+              "red": [
+                "#3",
+                "#4",
+                "#5",
+                "#14"
+              ]
+            },
+            {
+              "pair": "fortune→departure",
+              "corners": 5,
+              "red": [
+                "#3",
+                "#4",
+                "#5",
+                "#14"
+              ]
+            },
+            {
+              "pair": "courage→departure",
+              "corners": 4,
+              "red": [
+                "#3",
+                "#4",
+                "#5",
+                "#14"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

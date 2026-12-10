@@ -1,0 +1,84 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+ ❯ tests/engine/camera-measurement-parity.test.ts (44 tests | 1 failed) 1137ms
+   ❯ B 量测接线的行为中性（位姿序列对照） (44)
+     ✓ 42 条航段的帧数与基线一致 2ms
+     ✓ L01 departure→encounter 位姿指纹 按声明改变 45ms
+     ✓ L02 departure→eternity 位姿指纹 按声明改变 36ms
+     ✓ L03 departure→wish 位姿指纹 按声明改变 44ms
+     ✓ L04 departure→fortune 位姿指纹 按声明改变 27ms
+     ✓ L05 departure→courage 位姿指纹 按声明改变 48ms
+     ✓ L06 departure→guardian 位姿指纹 按声明改变 70ms
+     ✓ L07 encounter→departure 位姿指纹 按声明改变 13ms
+     ✓ L08 encounter→eternity 位姿指纹 按声明改变 23ms
+     ✓ L09 encounter→wish 位姿指纹 按声明改变 26ms
+     ✓ L10 encounter→fortune 位姿指纹 按声明改变 22ms
+     ✓ L11 encounter→courage 位姿指纹 按声明改变 18ms
+     ✓ L12 encounter→guardian 位姿指纹 按声明改变 41ms
+     ✓ L13 eternity→departure 位姿指纹 按声明改变 21ms
+     ✓ L14 eternity→encounter 位姿指纹 按声明改变 17ms
+     ✓ L15 eternity→wish 位姿指纹 按声明改变 10ms
+     ✓ L16 eternity→fortune 位姿指纹 按声明改变 19ms
+     ✓ L17 eternity→courage 位姿指纹 按声明改变 24ms
+     ✓ L18 eternity→guardian 位姿指纹 按声明改变 23ms
+     ✓ L19 wish→departure 位姿指纹 按声明改变 18ms
+     ✓ L20 wish→encounter 位姿指纹 按声明改变 25ms
+     ✓ L21 wish→eternity 位姿指纹 按声明改变 9ms
+     ✓ L22 wish→fortune 位姿指纹 按声明改变 13ms
+     ✓ L23 wish→courage 位姿指纹 按声明改变 38ms
+     ✓ L24 wish→guardian 位姿指纹 按声明改变 19ms
+     ✓ L25 fortune→departure 位姿指纹 按声明改变 18ms
+     ✓ L26 fortune→encounter 位姿指纹 按声明改变 21ms
+     ✓ L27 fortune→eternity 位姿指纹 按声明改变 30ms
+     ✓ L28 fortune→wish 位姿指纹 按声明改变 17ms
+     ✓ L29 fortune→courage 位姿指纹 按声明改变 12ms
+     ✓ L30 fortune→guardian 位姿指纹 按声明改变 17ms
+     ✓ L31 courage→departure 位姿指纹 按声明改变 29ms
+     ✓ L32 courage→encounter 位姿指纹 按声明改变 70ms
+     ✓ L33 courage→eternity 位姿指纹 按声明改变 32ms
+     ✓ L34 courage→wish 位姿指纹 按声明改变 21ms
+     ✓ L35 courage→fortune 位姿指纹 按声明改变 10ms
+     ✓ L36 courage→guardian 位姿指纹 按声明改变 13ms
+     ✓ L37 guardian→departure 位姿指纹 按声明改变 31ms
+     ✓ L38 guardian→encounter 位姿指纹 按声明改变 65ms
+     ✓ L39 guardian→eternity 位姿指纹 按声明改变 30ms
+     ✓ L40 guardian→wish 位姿指纹 按声明改变 22ms
+     ✓ L41 guardian→fortune 位姿指纹 按声明改变 16ms
+     ✓ L42 guardian→courage 位姿指纹 按声明改变 10ms
+     × 同一段跑两次得到同一指纹（确定性） 20ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 43 passed (44)
+   Start at  01:15:00
+   Duration  2.52s (tests 50%, environment 34%, setup 8%, transform 4%, import 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/probes/M-11.camera-measurement-parity.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-measurement-parity.test.ts > B 量测接线的行为中性（位姿序列对照） > 同一段跑两次得到同一指纹（确定性）
+AssertionError: expected { frames: 177, signature: '1022a39c' } to deeply equal { frames: 177, signature: '75944e52' }
+
+- Expected
++ Received
+
+  {
+    "frames": 177,
+-   "signature": "75944e52",
++   "signature": "1022a39c",
+  }
+
+ ❯ tests/engine/camera-measurement-parity.test.ts:106:20
+    104|     const first = signatureOf(specs[0]!);
+    105|     const second = signatureOf(specs[0]!);
+    106|     expect(second).toEqual(first);
+       |                    ^
+    107|   }, 60_000);
+    108| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

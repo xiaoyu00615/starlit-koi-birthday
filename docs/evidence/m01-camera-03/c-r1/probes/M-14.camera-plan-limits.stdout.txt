@@ -1,0 +1,55 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-01 8 秒转身上限：天花板取 min(2.5×base, 8)，长段停在 8.000s
+[M01C3-LIMIT]{"case":"L-01","cappedCount":40,"cappedByEightSeconds":["departure→eternity","departure→wish","departure→fortune","departure→courage","departure→guardian","encounter→wish","encounter→fortune","encounter→courage","encounter→guardian","eternity→departure","eternity→encounter","eternity→fortune","eternity→courage","eternity→guardian","wish→departure","wish→encounter","wish→courage","wish→guardian","fortune→departure","fortune→encounter","fortune→eternity","courage→departure","courage→encounter","courage→eternity","courage→wish","guardian→departure","guardian→encounter","guardian→eternity","guardian→wish"],"cappedByFactor":11,"maxDurationAll":8,"sampleByFactor":[{"pair":"encounter→departure","base":1.5,"actual":3.75},{"pair":"eternity→wish","base":1.5,"actual":3.75},{"pair":"wish→eternity","base":1.5,"actual":3.75}],"maxFrameQuantization":0.016237,"frameSeconds":0.016667,"plannedOverCeiling":[],"plannedUnderBase":[],"maxPlanned":8,"maxQuantization":0.016236935}
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-03 切段后连飞：位姿连续，末帧落在同一抵达位
+[M01C3-LIMIT]{"case":"L-03","frames":481,"maxFrameStep":1.2008,"endGap":0,"splitTotalDuration":8,"wholeDuration":8}
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-04 相邻航段没有中间节点：切段返回原段本身（M-14 的判别基线）
+[M01C3-LIMIT]{"case":"L-04","segments":1}
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-05 帧量化只允许一帧：实测引擎时间 ∈ [计划时长, 计划时长 + 1/60]
+[M01C3-LIMIT]{"case":"L-05","worstQuantization":0.016236935,"frameSeconds":0.016666667,"negative":[],"frames":[177,481,481,481,481]}
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-06 非固定帧率与大时间步：引擎时间仍等于计划时长，名义帧时间会放大
+[M01C3-LIMIT]{"case":"L-06","pair":"guardian→wish","rows":[{"fps":60,"planned":8,"measured":8,"nominalLastT":8,"actualLastT":8,"frames":481,"engineStep":0.016667,"quantized":0},{"fps":30,"planned":8,"measured":8,"nominalLastT":8,"actualLastT":8,"frames":241,"engineStep":0.033333,"quantized":0},{"fps":10,"planned":8,"measured":8,"nominalLastT":8,"actualLastT":8,"frames":81,"engineStep":0.1,"quantized":0},{"fps":5,"planned":8,"measured":8,"nominalLastT":16,"actualLastT":8,"frames":81,"engineStep":0.1,"quantized":0},{"fps":2,"planned":8,"measured":8,"nominalLastT":40,"actualLastT":8,"frames":81,"engineStep":0.1,"quantized":0}]}
+
+stdout | tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-07 天花板的解析式：min(2.5×base, 8) 对任意基础时长都成立
+[M01C3-LIMIT]{"case":"L-07","rows":[{"base":0.2,"ceiling":0.5,"expected":0.5},{"base":1.5,"ceiling":3.75,"expected":3.75},{"base":3.2,"ceiling":8,"expected":8},{"base":3.4,"ceiling":8,"expected":8},{"base":5,"ceiling":8,"expected":8},{"base":10,"ceiling":8,"expected":8},{"base":100,"ceiling":8,"expected":8}]}
+
+ ❯ tests/engine/camera-plan-limits.test.ts (7 tests | 1 failed) 2130ms
+   ❯ R-08 计划结构限制 (7)
+     ✓ L-01 8 秒转身上限：天花板取 min(2.5×base, 8)，长段停在 8.000s 1052ms
+     × L-02 中途停靠点必须切段：跨 5 个节点的航段切成 6 段 4ms
+     ✓ L-03 切段后连飞：位姿连续，末帧落在同一抵达位 130ms
+     ✓ L-04 相邻航段没有中间节点：切段返回原段本身（M-14 的判别基线） 1ms
+     ✓ L-05 帧量化只允许一帧：实测引擎时间 ∈ [计划时长, 计划时长 + 1/60] 879ms
+     ✓ L-06 非固定帧率与大时间步：引擎时间仍等于计划时长，名义帧时间会放大 62ms
+     ✓ L-07 天花板的解析式：min(2.5×base, 8) 对任意基础时长都成立 1ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  01:15:04
+   Duration  3.43s (tests 67%, environment 24%, setup 6%, transform 2%, import 2%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/probes/M-14.camera-plan-limits.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-plan-limits.test.ts > R-08 计划结构限制 > L-02 中途停靠点必须切段：跨 5 个节点的航段切成 6 段
+AssertionError: expected 1 to be greater than 1
+ ❯ tests/engine/camera-plan-limits.test.ts:140:29
+    138|     // departure→guardian 的 u 区间里夹着 5 颗星（基准种子的顺序里是 eternity、
+    139|     // wish、fortune、courage 加上起点之后的那一段），因此切成 6 段。
+    140|     expect(segments.length).toBeGreaterThan(1);
+       |                             ^
+    141|
+    142|     // 结构：首段从本段起点出发，末段到本段终点结束，逐段首尾相接。
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

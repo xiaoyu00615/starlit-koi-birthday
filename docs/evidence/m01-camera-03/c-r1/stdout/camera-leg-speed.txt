@@ -1,0 +1,26 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-leg-speed.test.ts > B00-2 跨段速度量测 > S-01 单段：本段弧长与总弧长相等 ⇒ 修前修后逐位相同（回归）
+[M01C3B-SPEED]{"case":"S-01","pair":"guardian→wish","arc":67.953,"railPeakSpeed":25.376,"legacy":25.376333398375763,"relative":0,"physical":25.221}
+
+stdout | tests/engine/camera-leg-speed.test.ts > B00-2 跨段速度量测 > S-02 两段（长度不同）：速度必须按段算，不许出现 Σarc/dt 的假峰
+[M01C3B-SPEED]{"case":"S-02","arcs":[14.17,66.798],"sumArc":80.968,"soloMax":24.945,"chainRailPeak":24.945,"chainPhysical":24.932,"legacyPeak":4858.1,"legacyOverSolo":194.8,"boundaryStep":0,"guardSoloFrames":177}
+
+stdout | tests/engine/camera-leg-speed.test.ts > B00-2 跨段速度量测 > S-03 正反向成对：反向段的方向不影响速度量（只影响位置序列）
+[M01C3B-SPEED]{"case":"S-03","forwardArc":14.17,"backwardArc":14.17,"chainRailPeak":14.452,"soloMax":14.452,"boundaries":1}
+
+stdout | tests/engine/camera-leg-speed.test.ts > B00-2 跨段速度量测 > S-04 六段连续穿越：每段各自计时，段切换位置连续
+[M01C3B-SPEED]{"case":"S-04","segments":6,"boundaries":5,"sumArc":148.921,"chainRailPeak":27.393,"soloMax":27.393,"legacyPeak":8935.2,"boundaryStep":0,"maxStep":0.5999,"perLeg":[{"index":0,"from":"departure","to":"encounter","arc":14.17,"planned":2.923,"frames":177,"deviationFull":0},{"index":1,"from":"encounter","to":"eternity","arc":52.473,"planned":5.725,"frames":344,"deviationFull":0},{"index":2,"from":"eternity","to":"wish","arc":14.325,"planned":3.75,"frames":225,"deviationFull":0},{"index":3,"from":"wish","to":"fortune","arc":33.681,"planned":7.322,"frames":440,"deviationFull":0},{"index":4,"from":"fortune","to":"courage","arc":16.756,"planned":3.75,"frames":225,"deviationFull":0},{"index":5,"from":"courage","to":"guardian","arc":17.516,"planned":3.808,"frames":229,"deviationFull":0}]}
+
+ ✓ tests/engine/camera-leg-speed.test.ts (4 tests) 341ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  01:20:42
+   Duration  1.66s (environment 54%, tests 24%, setup 12%, import 5%, transform 5%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/raw/camera-leg-speed.report.json
+
+---STDERR---
+

@@ -1,0 +1,57 @@
+{
+  "id": "R1-NC2",
+  "title": "负对照②：把积分时长强行压回基础时长（未重新验证就压缩）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionPlan.ts",
+      "from": "    planned = Math.max(Math.min(base, ceiling), Math.min(required, ceiling));",
+      "to": "    planned = base;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionPlan.ts",
+        "ok": true,
+        "sha256": "3a3d2c4a920b298ecc7bd28d0dbbbcf14bb244f416207e7f1b0a69fac6e009db"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r1-strategies.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r1-strategies.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r1/probes/R1-NC2.camera-c-r1-strategies.report.json",
+      "exitCode": 1,
+      "passed": 4,
+      "failed": 1,
+      "baselinePassed": 5,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R1-07 五种策略的真实身份 V3 / V4 的时长来自需求积分，且 V4 ≥ V3（四元数需求包含方向角需求）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "R1-NC2.camera-c-r1-strategies.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-c-r1-regressions.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r1-regressions.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r1/probes/R1-NC2.camera-c-r1-regressions.report.json",
+      "exitCode": 0,
+      "passed": 6,
+      "failed": 0,
+      "baselinePassed": 6,
+      "baselineFailed": 0,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "R1-NC2.camera-c-r1-regressions.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

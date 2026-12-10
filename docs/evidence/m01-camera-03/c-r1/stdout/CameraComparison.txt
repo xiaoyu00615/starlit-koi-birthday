@@ -1,0 +1,53 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | src/engine/camera/CameraComparison.test.ts > 三种方案对照 > 打印对照表
+┌─────────┬──────┬────────────────────────────┬───────┬──────┬────────┬──────────┬───────────┬─────────┬─────────┬───────┬──────────┬──────────┬────────┐
+│ (index) │ 段   │ 方案                       │ 时长  │ 段数 │ 巡航峰 │ 巡航均值 │ 超40°持续 │ 需求°/s │ 实际°/s │ 峰速  │ 速度突变 │ 末帧对齐 │ capped │
+├─────────┼──────┼────────────────────────────┼───────┼──────┼────────┼──────────┼───────────┼─────────┼─────────┼───────┼──────────┼──────────┼────────┤
+│ 0       │ '08' │ '现状（单段 / 等速）'      │ 8     │ 1    │ 137.2  │ 68.4     │ 1.13      │ 2639    │ 95.1    │ 29.79 │ 191.3    │ 0        │ true   │
+│ 1       │ '08' │ 'A 曲率自适应速度'         │ 8     │ 1    │ 22.8   │ 13.8     │ 0         │ 1022    │ 95.1    │ 62.82 │ 2139.3   │ 0        │ true   │
+│ 2       │ '08' │ 'C 分段穿越'               │ 14.9  │ 3    │ 39.2   │ 2.6      │ 0         │ 82      │ 95.1    │ 32.92 │ 189.2    │ 0        │ true   │
+│ 3       │ '08' │ 'B 路线平滑（折角圆弧化）' │ 8     │ 1    │ 129.6  │ 63.7     │ 1.17      │ 2502    │ 95.1    │ 20.67 │ 545.8    │ 0        │ true   │
+│ 4       │ '09' │ '现状（单段 / 等速）'      │ 8     │ 1    │ 114.2  │ 38.2     │ 0.88      │ 1619    │ 95.1    │ 32.24 │ 236.7    │ 0        │ true   │
+│ 5       │ '09' │ 'A 曲率自适应速度'         │ 8     │ 1    │ 114.2  │ 38.2     │ 0.88      │ 1619    │ 95.1    │ 32.24 │ 236.7    │ 0        │ true   │
+│ 6       │ '09' │ 'C 分段穿越'               │ 14.83 │ 3    │ 8.5    │ 1.8      │ 0         │ 127     │ 95.1    │ 31.33 │ 252.6    │ 0        │ true   │
+│ 7       │ '09' │ 'B 路线平滑（折角圆弧化）' │ 8     │ 1    │ 91.8   │ 31       │ 0.85      │ 2513    │ 95.1    │ 23.54 │ 118.8    │ 0        │ true   │
+└─────────┴──────┴────────────────────────────┴───────┴──────┴────────┴──────────┴───────────┴─────────┴─────────┴───────┴──────────┴──────────┴────────┘
+[EVIDENCE]{"kind":"variant-comparison","seed":20260421,"fps":60,"tuning":{"cruiseSpeed":11.5,"maxTurnRateDeg":95.11,"lookAheadBase":6.5,"maxChordDeg":22,"arrivalDistance":7.2},"legs":[{"leg":"08","description":"guardian → wish","arcLength":67.95,"curvature":{"samples":1201,"minRadius":0.39,"maxCurvature":2.536},"variants":{"baseline":{"duration":8,"baseDuration":3.4,"capped":true,"segments":1,"maxLookErrorCruiseDeg":137.2,"meanLookErrorCruiseDeg":68.4,"maxLookErrorDeg":168.7,"maxSustainedOver40Sec":1.13,"maxAngularSpeedDeg":95.1,"maxRequiredRateDeg":2639,"maxFrameStepDeg":168.7,"arrivalSnapDeg":0,"meanSpeed":8.49,"maxSpeed":29.79,"maxSpeedStep":191.3},"curveSpeed":{"duration":8,"baseDuration":3.4,"capped":true,"segments":1,"maxLookErrorCruiseDeg":22.8,"meanLookErrorCruiseDeg":13.8,"maxLookErrorDeg":168.7,"maxSustainedOver40Sec":0,"maxAngularSpeedDeg":95.1,"maxRequiredRateDeg":1022,"maxFrameStepDeg":168.7,"arrivalSnapDeg":0,"meanSpeed":8.49,"maxSpeed":62.82,"maxSpeedStep":2139.3},"segmented":{"duration":14.9,"baseDuration":1.52,"capped":true,"segments":3,"maxLookErrorCruiseDeg":39.2,"meanLookErrorCruiseDeg":2.6,"maxLookErrorDeg":168.7,"maxSustainedOver40Sec":0,"maxAngularSpeedDeg":95.1,"maxRequiredRateDeg":82,"maxFrameStepDeg":168.7,"arrivalSnapDeg":0,"meanSpeed":4.56,"maxSpeed":32.92,"maxSpeedStep":189.2},"smoothedRoute":{"duration":8,"baseDuration":3.4,"capped":true,"segments":1,"maxLookErrorCruiseDeg":129.6,"meanLookErrorCruiseDeg":63.7,"maxLookErrorDeg":168.9,"maxSustainedOver40Sec":1.17,"maxAngularSpeedDeg":95.1,"maxRequiredRateDeg":2502,"maxFrameStepDeg":168.92,"arrivalSnapDeg":0,"meanSpeed":6.61,"maxSpeed":20.67,"maxSpeedStep":545.8}}},{"leg":"09","description":"courage → guardian 飞 25% 后改道 → eternity","arcLength":65.91,"curvature":{"samples":1201,"minRadius":0.39,"maxCurvature":2.535},"variants":{"baseline":{"duration":8,"baseDuration":3.4,"capped":true,"segments":1,"maxLookErrorCruiseDeg":114.2,"meanLookErrorCruiseDeg":38.2,"maxLookErrorDeg":143.3,"maxSustainedOver40Sec":0.88,"maxAngularSpeedDeg":95.1,"maxRequiredRateDeg":1619,"maxFrameStepDeg":143.35,"arrivalSnapDeg":0,"meanSpeed":8.24,"maxSpeed":32.24,"maxSpeedStep":236.7},"curveSpeed":{"duration":8,"baseDuration":3.4,"capped":true,"segments":1,"maxLookErrorCruiseDeg":114.2,"meanLookErrorCruiseDeg":38.2,"maxLookErrorDeg":143.3,"maxSustainedOver40Sec":0.88,"maxAngularSpeedDeg":95.1,"maxRequiredRateDeg":1619,"maxFrameStepDeg":143.35,"arrivalSnapDeg":0,"meanSpeed":8.24,"maxSpeed":32.24,"maxSpeedStep":236.7},"segmented":{"duration":14.83,"baseDuration":1.5,"capped":true,"segments":3,"maxLookErrorCruiseDeg":8.5,"meanLookErrorCruiseDeg":1.8,"maxLookErrorDeg":149,"maxSustainedOver40Sec":0,"maxAngularSpeedDeg":95.1,"maxRequiredRateDeg":127,"maxFrameStepDeg":148.96,"arrivalSnapDeg":0,"meanSpeed":4.44,"maxSpeed":31.33,"maxSpeedStep":252.6},"smoothedRoute":{"duration":8,"baseDuration":3.4,"capped":true,"segments":1,"maxLookErrorCruiseDeg":91.8,"meanLookErrorCruiseDeg":31,"maxLookErrorDeg":138.6,"maxSustainedOver40Sec":0.85,"maxAngularSpeedDeg":95.1,"maxRequiredRateDeg":2513,"maxFrameStepDeg":138.59,"arrivalSnapDeg":0,"meanSpeed":6.02,"maxSpeed":23.54,"maxSpeedStep":118.8}}}],"smoothing":{"maxRadius":8,"totalLength":123.74,"starOffset":[0,0.61,4.83,1.1,5.38,3.58,0],"stanceShift":5.54,"railShift":10.48,"corners":[{"index":1,"turnDeg":43.3,"radius":8,"offset":13.69},{"index":2,"turnDeg":151.5,"radius":1.57,"offset":0.05},{"index":3,"turnDeg":56.7,"radius":8,"offset":8.86},{"index":4,"turnDeg":146.4,"radius":2.18,"offset":0.1},{"index":5,"turnDeg":104.8,"radius":5.56,"offset":1.46}]},"perNode":[{"id":"departure","turnDeg":2.1,"minRadius":15.68},{"id":"encounter","turnDeg":6,"minRadius":7.57},{"id":"eternity","turnDeg":98.4,"minRadius":0.34},{"id":"wish","turnDeg":9.9,"minRadius":5.81},{"id":"fortune","turnDeg":90.2,"minRadius":0.4},{"id":"courage","turnDeg":34,"minRadius":1.58},{"id":"guardian","turnDeg":1.7,"minRadius":18.83}]}
+
+stdout | src/engine/camera/CameraComparison.test.ts > 三种方案对照 > 曲率自适应速度（A）：B03 之后不再全面达标（记录，不宣称）
+[M01C3B-COMPARE]{"case":"A-variant","rows":[{"leg":"08","maxLook":22.8,"meanLook":13.8,"sustained":0,"arrivalSnap":0,"peakOk":false,"meetsAll":false},{"leg":"09","maxLook":114.2,"meanLook":38.2,"sustained":0.88,"arrivalSnap":0,"peakOk":true,"meetsAll":false}],"meetsAll":0,"legs":2}
+
+ ❯ src/engine/camera/CameraComparison.test.ts (5 tests | 1 failed) 20ms
+   ❯ 三种方案对照 (5)
+     ✓ 打印对照表 8ms
+     ✓ 单段（现状）在 08 / 09 上都达不到目标 1ms
+     ✓ 曲率自适应速度（A）：B03 之后不再全面达标（记录，不宣称） 1ms
+     × 分段穿越（C）巡航也达标，但把硬转搬到了中间节点 7ms
+     ✓ 路线平滑（B）被短边长度卡住：曲率有改善但仍不够 1ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  01:22:53
+   Duration  1.74s (environment 51%, import 31%, setup 12%, transform 4%, tests 1%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/raw/CameraComparison.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/engine/camera/CameraComparison.test.ts > 三种方案对照 > 分段穿越（C）巡航也达标，但把硬转搬到了中间节点
+AssertionError: expected 39.2 to be less than 30
+ ❯ src/engine/camera/CameraComparison.test.ts:176:47
+    174|
+    175|       expect(segmented.segments).toBeGreaterThan(1);
+    176|       expect(segmented.maxLookErrorCruiseDeg).toBeLessThan(TARGET.maxL…
+       |                                               ^
+    177|       expect(segmented.meanLookErrorCruiseDeg).toBeLessThan(TARGET.mea…
+    178|       expect(segmented.maxSustainedOver40Sec).toBeLessThanOrEqual(TARG…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

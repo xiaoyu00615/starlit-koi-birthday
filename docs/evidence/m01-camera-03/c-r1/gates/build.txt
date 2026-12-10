@@ -1,0 +1,30 @@
+$ npm run build
+exit=0
+---STDOUT---
+
+> memoria-web@0.1.0 build
+> npm run typecheck && vite build
+
+
+> memoria-web@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit
+
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 163 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                          0.74 kB │ gzip:   0.49 kB
+dist/assets/JourneyStage-CvS4rf0P.css    1.19 kB │ gzip:   0.55 kB
+dist/assets/index-Wc842i25.css          37.27 kB │ gzip:   7.69 kB
+dist/assets/index-CdqAse1z.js          361.93 kB │ gzip: 116.06 kB
+dist/assets/JourneyStage-CLven9Jw.js   631.07 kB │ gzip: 162.16 kB
+
+✓ built in 1.16s
+
+---STDERR---
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 620 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.

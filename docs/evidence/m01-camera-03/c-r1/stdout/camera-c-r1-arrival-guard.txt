@@ -1,0 +1,28 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-c-r1-arrival-guard.test.ts > R1-04 末帧条件守卫 > 负对照：故意不可行的短时长不制造抵达，残差如实留下
+[R104-INFEASIBLE]{"leg":"L37","base":0.1,"planned":0.25,"ceiling":0.25,"capped":true,"limiting":"duration-ceiling","feasibility":"INFEASIBLE","failed":["ABSOLUTE_SPEED_CAP","POINTWISE_RELATIVE_CAP","ANGULAR_RATE_CAP","ARRIVAL_CONSTRAINT"],"preSnapDeg":67.3115,"refusedFrames":1,"reachedFrames":0,"snapFrames":0,"lastReached":false,"lastRefused":true}
+
+stdout | tests/engine/camera-c-r1-arrival-guard.test.ts > R1-04 末帧条件守卫 > 负对照不是「没飞到」：时间轴走完之后仍然拒绝（不许伪造收敛）
+[R104-ENCORE]{"lastRaw":1,"endAngleDeg":67.3115,"budgetDeg":1.5852}
+
+stdout | tests/engine/camera-c-r1-arrival-guard.test.ts > R1-04 末帧条件守卫 > 正对照：可行时长下精确抵达且不再有强制修正（C04 的 42/42 保持）
+[R104-FEASIBLE]{"planned":8,"capped":true,"lastReached":true,"lastRefused":false,"endAngleDeg":0,"preSnapDeg":0}
+
+stdout | tests/engine/camera-c-r1-arrival-guard.test.ts > R1-04 末帧条件守卫 > 42 条腿在正式参数下全部抵达，且没有任何一条触发拒绝（保留 C04 的 42/42）
+[R104-ALL]{"rejected":[],"missed":[],"legs":42}
+
+ ✓ tests/engine/camera-c-r1-arrival-guard.test.ts (5 tests) 1044ms
+   ✓ R1-04 末帧条件守卫 (5)
+     ✓ 42 条腿在正式参数下全部抵达，且没有任何一条触发拒绝（保留 C04 的 42/42） 910ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  01:21:57
+   Duration  2.34s (tests 50%, environment 35%, setup 8%, transform 3%, import 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/raw/camera-c-r1-arrival-guard.report.json
+
+---STDERR---
+

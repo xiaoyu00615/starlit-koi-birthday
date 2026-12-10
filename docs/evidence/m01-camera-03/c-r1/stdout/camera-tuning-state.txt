@@ -1,0 +1,32 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-tuning-state.test.ts > R-12 配置读取契约（A09） > U-01 未起飞：desired 是请求值，effective 退化且 generation = 0，pending 恒 false
+[M01C3A-TUNING]{"case":"U-01","keys":18,"desiredRevision":0,"effectiveGeneration":0,"pending":false}
+
+stdout | tests/engine/camera-tuning-state.test.ts > R-12 配置读取契约（A09） > U-02 起飞后改参数：desired 前进、effective 停在起飞那份、pending = true
+[M01C3A-TUNING]{"case":"U-02","desiredRevision":1,"effectiveRevision":0,"pending":true,"desiredCruise":10.35,"effectiveCruise":11.5,"generation":1}
+
+stdout | tests/engine/camera-tuning-state.test.ts > R-12 配置读取契约（A09） > U-03 下一次起飞：effective 追上 desired，pending 回落
+[M01C3A-TUNING]{"case":"U-03","generation":2,"effectiveRevision":1,"pending":false}
+
+stdout | tests/engine/camera-tuning-state.test.ts > R-12 配置读取契约（A09） > U-04 版本号只增不减，且同一份对象重复装载得到**两个不同快照**
+[M01C3A-TUNING]{"case":"U-04","desiredRevision":3,"distinctSnapshots":true,"frozen":true}
+
+stdout | tests/engine/camera-tuning-state.test.ts > R-12 配置读取契约（A09） > U-06 装载后外部继续改原对象，不会污染已装载的那份（冻结的是值，不是引用）
+[M01C3A-TUNING]{"case":"U-06","frozenWriteThrew":true,"unchanged":true,"midLateral":2.6}
+
+stdout | tests/engine/camera-tuning-state.test.ts > R-12 配置读取契约（A09） > U-05 读数覆盖面：18 个可调量逐个可被真实改动看见（V-03 的机制前提）
+[M01C3A-TUNING]{"case":"U-05","keys":18,"rows":[{"tuningField":"fov","changed":true},{"tuningField":"cruiseSpeed","changed":true},{"tuningField":"minDuration","changed":true},{"tuningField":"maxDuration","changed":true},{"tuningField":"arrivalDistance","changed":true},{"tuningField":"arrivalRise","changed":true},{"tuningField":"speedShaping","changed":true},{"tuningField":"lookAhead.base","changed":true},{"tuningField":"lookAhead.speedGain","changed":true},{"tuningField":"lookAhead.min","changed":true},{"tuningField":"lookAhead.max","changed":true},{"tuningField":"lookAhead.maxChord","changed":true},{"tuningField":"orientation.maxTurnRate","changed":true},{"tuningField":"orientation.damping","changed":true},{"tuningField":"companion.midPullBack","changed":true},{"tuningField":"companion.midRise","changed":true},{"tuningField":"companion.midLateral","changed":true},{"tuningField":"companion.edge","changed":true}]}
+
+ ✓ tests/engine/camera-tuning-state.test.ts (7 tests) 94ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  01:20:39
+   Duration  1.40s (environment 65%, setup 15%, tests 8%, transform 6%, import 6%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/raw/camera-tuning-state.report.json
+
+---STDERR---
+

@@ -1,0 +1,213 @@
+{
+  "C004A-REAL-FILES": [
+    [
+      [
+        "P-01-reverse-08",
+        136
+      ],
+      [
+        "P-02-pause-redirect-09",
+        162
+      ],
+      [
+        "P-03-lifecycle",
+        46
+      ],
+      [
+        "P-04a-straight",
+        42
+      ],
+      [
+        "P-04b-redirect",
+        152
+      ],
+      [
+        "P-05-adjacent",
+        64
+      ]
+    ]
+  ],
+  "C004A-REAL-ROLES": [
+    {
+      "roles": {
+        "rest": 124,
+        "takeoff": 5,
+        "cruise": 432,
+        "arrival": 6,
+        "pause": 27,
+        "redirect": 2
+      },
+      "arrivals": [
+        {
+          "shot": "P-01-reverse-08",
+          "angleDeg": 0.3451,
+          "deltaSeconds": 0.0667,
+          "ratio": 0.0544
+        },
+        {
+          "shot": "P-02-pause-redirect-09",
+          "angleDeg": 0.2392,
+          "deltaSeconds": 0.1,
+          "ratio": 0.0251
+        },
+        {
+          "shot": "P-03-lifecycle",
+          "angleDeg": 0.3613,
+          "deltaSeconds": 0.0666,
+          "ratio": 0.057
+        },
+        {
+          "shot": "P-04a-straight",
+          "angleDeg": 0.3648,
+          "deltaSeconds": 0.0667,
+          "ratio": 0.0575
+        },
+        {
+          "shot": "P-04b-redirect",
+          "angleDeg": 0.1974,
+          "deltaSeconds": 0.0833,
+          "ratio": 0.0249
+        },
+        {
+          "shot": "P-05-adjacent",
+          "angleDeg": 0.2336,
+          "deltaSeconds": 0.0667,
+          "ratio": 0.0368
+        }
+      ]
+    }
+  ],
+  "C004A-REAL-GAP": [
+    [
+      {
+        "shot": "P-01-reverse-08",
+        "legacyCounted": 105,
+        "currentCounted": 107,
+        "newlyCounted": 2,
+        "nowExcluded": 0,
+        "newlyMaxDeg": 0.3451,
+        "newlyRoles": [
+          "arrival",
+          "takeoff"
+        ]
+      },
+      {
+        "shot": "P-02-pause-redirect-09",
+        "legacyCounted": 136,
+        "currentCounted": 119,
+        "newlyCounted": 2,
+        "nowExcluded": 19,
+        "newlyMaxDeg": 1.837,
+        "newlyRoles": [
+          "arrival",
+          "takeoff"
+        ]
+      },
+      {
+        "shot": "P-03-lifecycle",
+        "legacyCounted": 32,
+        "currentCounted": 33,
+        "newlyCounted": 1,
+        "nowExcluded": 0,
+        "newlyMaxDeg": 0.3613,
+        "newlyRoles": [
+          "arrival"
+        ]
+      },
+      {
+        "shot": "P-04a-straight",
+        "legacyCounted": 19,
+        "currentCounted": 21,
+        "newlyCounted": 2,
+        "nowExcluded": 0,
+        "newlyMaxDeg": 1.8363,
+        "newlyRoles": [
+          "arrival",
+          "takeoff"
+        ]
+      },
+      {
+        "shot": "P-04b-redirect",
+        "legacyCounted": 126,
+        "currentCounted": 120,
+        "newlyCounted": 2,
+        "nowExcluded": 8,
+        "newlyMaxDeg": 1.1089,
+        "newlyRoles": [
+          "arrival",
+          "takeoff"
+        ]
+      },
+      {
+        "shot": "P-05-adjacent",
+        "legacyCounted": 43,
+        "currentCounted": 45,
+        "newlyCounted": 2,
+        "nowExcluded": 0,
+        "newlyMaxDeg": 1.1856,
+        "newlyRoles": [
+          "arrival",
+          "takeoff"
+        ]
+      }
+    ]
+  ],
+  "C004A-REAL-EXCLUDED": [
+    [
+      [
+        "P-02-pause-redirect-09",
+        19
+      ],
+      [
+        "P-04b-redirect",
+        8
+      ]
+    ]
+  ],
+  "C004A-REAL-BUDGET": [
+    [
+      {
+        "shot": "P-01-reverse-08",
+        "motionDelta": 0.0667,
+        "frameDelta": 0.0667,
+        "deltaSeconds": 0.0667,
+        "budgetDeg": 6.343903
+      },
+      {
+        "shot": "P-02-pause-redirect-09",
+        "motionDelta": 0.1,
+        "frameDelta": 0.1,
+        "deltaSeconds": 0.1,
+        "budgetDeg": 9.511099
+      },
+      {
+        "shot": "P-03-lifecycle",
+        "motionDelta": 0.0666,
+        "frameDelta": 0.0666,
+        "deltaSeconds": 0.0666,
+        "budgetDeg": 6.334392
+      },
+      {
+        "shot": "P-04a-straight",
+        "motionDelta": 0.0667,
+        "frameDelta": 0.0667,
+        "deltaSeconds": 0.0667,
+        "budgetDeg": 6.343903
+      },
+      {
+        "shot": "P-04b-redirect",
+        "motionDelta": 0.0833,
+        "frameDelta": 0.0833,
+        "deltaSeconds": 0.0833,
+        "budgetDeg": 7.922746
+      },
+      {
+        "shot": "P-05-adjacent",
+        "motionDelta": 0.0667,
+        "frameDelta": 0.0667,
+        "deltaSeconds": 0.0667,
+        "budgetDeg": 6.343903
+      }
+    ]
+  ]
+}

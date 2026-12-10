@@ -1,0 +1,26 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-pose-frames.test.ts > C00-4a 边界帧分类 > 五种边界都被分类出来（起飞 / 暂停 / 恢复 / 改道 / 抵达）
+[C004A-ROLES]{"roles":{"rest":1,"takeoff":1,"cruise":7,"pause":3,"resume":1,"redirect":1,"arrival":1},"frames":15}
+
+stdout | tests/engine/camera-pose-frames.test.ts > C00-4a 边界帧分类 > 抵达帧对**必须**进统计：`traveling` 只用于分类，不许用于过滤
+[C004A-ARRIVAL]{"role":"arrival","nextTraveling":false,"measured":true,"angleDeg":0.5,"deltaSeconds":0.016667,"budgetDeg":1.585183}
+
+stdout | tests/engine/camera-pose-frames.test.ts > C00-4a 边界帧分类 > 抵达真超预算时报得出来，预算内不误报（分析器不是恒报也不是不报）
+[C004A-CAPABILITY]{"withinBudget":{"deg":0.5,"ratio":0.3154},"overBudget":{"deg":12,"ratio":7.5701}}
+
+stdout | tests/engine/camera-pose-frames.test.ts > C00-4a 边界帧分类 > 旧写法（按 `traveling` 过滤）到底丢掉了多少转角——缺口必须可量化
+[C004A-GAP]{"legacyCounted":8,"currentCounted":11,"legacyMaxDeg":2,"currentMaxDeg":12}
+
+ ✓ tests/engine/camera-pose-frames.test.ts (7 tests) 9ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  01:22:38
+   Duration  1.19s (environment 78%, setup 18%, transform 2%, tests 1%, import 1%, worker 1%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/raw/camera-pose-frames.report.json
+
+---STDERR---
+

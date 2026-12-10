@@ -1,0 +1,201 @@
+{
+  "M01C3A-BASELINE": [
+    {
+      "case": "H-01",
+      "capturedSha": "4117896",
+      "capturedBranch": "fix/m01-camera-03-red",
+      "suites": 12,
+      "total": 155,
+      "passed": 111,
+      "failed": 44,
+      "legsWithFail": 42
+    },
+    {
+      "case": "H-02",
+      "improvedCount": 87,
+      "improved": [
+        "L01#7 fail→pass",
+        "L01#15 fail→pass",
+        "L02#7 fail→pass",
+        "L02#15 fail→pass",
+        "L03#7 fail→pass",
+        "L03#15 fail→pass",
+        "L04#7 fail→pass",
+        "L04#15 fail→pass",
+        "L05#7 fail→pass",
+        "L05#15 fail→pass",
+        "L06#7 fail→pass",
+        "L06#15 fail→pass"
+      ],
+      "undeclared": [],
+      "declared": [
+        "L02:maxAngularSpeedDeg",
+        "L07:maxAngularSpeedDeg",
+        "L08:maxAngularSpeedDeg",
+        "L16:maxAngularSpeedDeg",
+        "L21:maxAngularSpeedDeg",
+        "L22:maxAngularSpeedDeg",
+        "L35:maxAngularSpeedDeg",
+        "L09:maxLookErrorCruiseDeg",
+        "L20:introResidualDeg",
+        "L37:introResidualDeg",
+        "L38:introResidualDeg",
+        "L40:introResidualDeg",
+        "L42:introResidualDeg",
+        "L42:maxLookErrorCruiseDeg",
+        "L09:#3",
+        "L40:#8",
+        "L42:#3",
+        "L42:#4",
+        "L42:#8",
+        "L04:maxLookErrorCruiseDeg",
+        "L05:maxLookErrorCruiseDeg",
+        "L06:maxLookErrorCruiseDeg",
+        "L10:maxLookErrorCruiseDeg",
+        "L11:maxLookErrorCruiseDeg",
+        "L12:maxLookErrorCruiseDeg",
+        "L16:introResidualDeg",
+        "L17:introResidualDeg",
+        "L17:maxLookErrorCruiseDeg",
+        "L18:introResidualDeg",
+        "L19:introResidualDeg",
+        "L19:maxLookErrorCruiseDeg",
+        "L20:maxLookErrorCruiseDeg",
+        "L23:maxLookErrorCruiseDeg",
+        "L24:maxLookErrorCruiseDeg",
+        "L25:maxLookErrorCruiseDeg",
+        "L26:maxLookErrorCruiseDeg",
+        "L27:maxLookErrorCruiseDeg",
+        "L30:introResidualDeg",
+        "L30:maxLookErrorCruiseDeg",
+        "L31:introResidualDeg",
+        "L31:maxLookErrorCruiseDeg",
+        "L32:maxLookErrorCruiseDeg",
+        "L33:maxLookErrorCruiseDeg",
+        "L34:maxLookErrorCruiseDeg",
+        "L37:maxLookErrorCruiseDeg",
+        "L38:maxLookErrorCruiseDeg",
+        "L39:introResidualDeg",
+        "L39:maxLookErrorCruiseDeg",
+        "L40:maxLookErrorCruiseDeg",
+        "L41:maxLookErrorCruiseDeg"
+      ]
+    },
+    {
+      "case": "H-03",
+      "compared": 378,
+      "betterCount": 139,
+      "better": [
+        "L01 preSnapResidualDeg 0.051404→0.0000",
+        "L01 lastFrameAngleDeg 0.0514→0.0000",
+        "L01 introResidualDeg 1.5898→0.7807",
+        "L01 maxLookErrorCruiseDeg 4.586543379355885→4.4205",
+        "L02 preSnapResidualDeg 0.022111→0.0000",
+        "L02 lastFrameAngleDeg 0.0221→0.0000",
+        "L02 introResidualDeg 1.5249→0.6963",
+        "L02 maxLookErrorCruiseDeg 6.422724604445806→5.9766"
+      ],
+      "worse": [],
+      "overBound": [],
+      "declaredValueHits": [
+        "L02:maxAngularSpeedDeg",
+        "L04:maxLookErrorCruiseDeg",
+        "L05:maxLookErrorCruiseDeg",
+        "L06:maxLookErrorCruiseDeg",
+        "L07:maxAngularSpeedDeg",
+        "L08:maxAngularSpeedDeg",
+        "L09:maxLookErrorCruiseDeg",
+        "L10:maxLookErrorCruiseDeg",
+        "L11:maxLookErrorCruiseDeg",
+        "L12:maxLookErrorCruiseDeg",
+        "L16:introResidualDeg",
+        "L16:maxAngularSpeedDeg",
+        "L17:introResidualDeg",
+        "L17:maxLookErrorCruiseDeg",
+        "L18:introResidualDeg",
+        "L19:introResidualDeg",
+        "L19:maxLookErrorCruiseDeg",
+        "L20:introResidualDeg",
+        "L20:maxLookErrorCruiseDeg",
+        "L21:maxAngularSpeedDeg",
+        "L22:maxAngularSpeedDeg",
+        "L23:maxLookErrorCruiseDeg",
+        "L24:maxLookErrorCruiseDeg",
+        "L25:maxLookErrorCruiseDeg",
+        "L26:maxLookErrorCruiseDeg",
+        "L27:maxLookErrorCruiseDeg",
+        "L30:introResidualDeg",
+        "L30:maxLookErrorCruiseDeg",
+        "L31:introResidualDeg",
+        "L31:maxLookErrorCruiseDeg",
+        "L32:maxLookErrorCruiseDeg",
+        "L33:maxLookErrorCruiseDeg",
+        "L34:maxLookErrorCruiseDeg",
+        "L35:maxAngularSpeedDeg",
+        "L37:introResidualDeg",
+        "L37:maxLookErrorCruiseDeg",
+        "L38:introResidualDeg",
+        "L38:maxLookErrorCruiseDeg",
+        "L39:introResidualDeg",
+        "L39:maxLookErrorCruiseDeg",
+        "L40:introResidualDeg",
+        "L40:maxLookErrorCruiseDeg",
+        "L41:maxLookErrorCruiseDeg",
+        "L42:introResidualDeg",
+        "L42:maxLookErrorCruiseDeg"
+      ],
+      "directions": {
+        "preSnapResidualDeg": -1,
+        "lastFrameAngleDeg": -1,
+        "introResidualDeg": -1,
+        "maxAngularSpeedDeg": -1,
+        "maxLookErrorCruiseDeg": -1,
+        "minRadius": 0,
+        "duration": 0,
+        "cameraPeakSpeed": 0,
+        "railPeakSpeed": 0
+      }
+    },
+    {
+      "case": "H-04",
+      "observed": [
+        {
+          "jumpRow": "J-01:guardian→wish",
+          "before": 47.15,
+          "after": 6.08
+        },
+        {
+          "jumpRow": "J-02:guardian→wish",
+          "before": 47.15,
+          "after": 6.08
+        },
+        {
+          "jumpRow": "J-03:departure→guardian",
+          "before": 26.51,
+          "after": 6.14
+        },
+        {
+          "jumpRow": "J-04:courage→guardian",
+          "before": 6.66,
+          "after": 5.58
+        }
+      ],
+      "regressions": []
+    },
+    {
+      "case": "H-05",
+      "baseline": {
+        "degenerateFinalFrames": 42,
+        "solverSnapFinalFrames": 0,
+        "motionSnapFinalFrames": 42,
+        "buckets": {
+          "numeric": 0,
+          "withinBudget": 34,
+          "hardTurn": 8
+        },
+        "minResidualDeg": 0.002123
+      },
+      "note": "结构性事实只记录：早退分支修好之后这三个数会变，把它当契约会让正确实现过不了"
+    }
+  ]
+}

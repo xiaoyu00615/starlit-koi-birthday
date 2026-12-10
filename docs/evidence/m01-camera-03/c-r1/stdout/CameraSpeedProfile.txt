@@ -1,0 +1,14 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+ ✓ src/engine/camera/CameraSpeedProfile.test.ts (8 tests) 84ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  01:22:50
+   Duration  1.36s (environment 68%, setup 15%, tests 8%, import 5%, transform 4%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/raw/CameraSpeedProfile.report.json
+
+---STDERR---
+

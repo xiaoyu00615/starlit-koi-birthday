@@ -1,0 +1,78 @@
+{
+  "id": "M-08",
+  "title": "isAtNodeArrival 只试正向",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/orbit/leg-resolution.ts",
+      "from": "  return [false, true].some((backward) => {",
+      "to": "  return [false].some((backward) => {"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/orbit/leg-resolution.ts",
+        "ok": true,
+        "sha256": "a2bfcbe6af45195e2423054fa776ffd374ab9a452bc7fc3e80976ced83377972"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-lab-ownership.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-lab-ownership.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r1/probes/M-08.camera-lab-ownership.report.json",
+      "exitCode": 1,
+      "passed": 9,
+      "failed": 1,
+      "baselinePassed": 10,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R-06 Camera Lab 状态所有权 C-01 正反向抵达守卫：两侧都认（M-08 的目标用例）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-08.camera-lab-ownership.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r1/probes/M-08.camera-leg-matrix.report.json",
+      "exitCode": 1,
+      "passed": 3,
+      "failed": 41,
+      "baselinePassed": 3,
+      "baselineFailed": 41,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": {
+        "#1:pass": 42,
+        "#2:pass": 42,
+        "#3:pass": 16,
+        "#4:pass": 20,
+        "#5:pass": 19,
+        "#6:pass": 42,
+        "#7:pass": 42,
+        "#8:pass": 34,
+        "#9:record": 42,
+        "#10:pass": 42,
+        "#11:record": 42,
+        "#12:pending": 42,
+        "#13:deferred": 42,
+        "#14:fail": 41,
+        "#15:pass": 42,
+        "#3:fail": 26,
+        "#4:fail": 22,
+        "#5:fail": 23,
+        "#8:fail": 8,
+        "#14:pass": 1
+      },
+      "tallyDiff": [],
+      "stdoutFile": "M-08.camera-leg-matrix.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

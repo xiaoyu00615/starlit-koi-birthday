@@ -1,0 +1,46 @@
+{
+  "C004A-ROLES": [
+    {
+      "roles": {
+        "rest": 1,
+        "takeoff": 1,
+        "cruise": 7,
+        "pause": 3,
+        "resume": 1,
+        "redirect": 1,
+        "arrival": 1
+      },
+      "frames": 15
+    }
+  ],
+  "C004A-ARRIVAL": [
+    {
+      "role": "arrival",
+      "nextTraveling": false,
+      "measured": true,
+      "angleDeg": 0.5,
+      "deltaSeconds": 0.016667,
+      "budgetDeg": 1.585183
+    }
+  ],
+  "C004A-CAPABILITY": [
+    {
+      "withinBudget": {
+        "deg": 0.5,
+        "ratio": 0.3154
+      },
+      "overBudget": {
+        "deg": 12,
+        "ratio": 7.5701
+      }
+    }
+  ],
+  "C004A-GAP": [
+    {
+      "legacyCounted": 8,
+      "currentCounted": 11,
+      "legacyMaxDeg": 2,
+      "currentMaxDeg": 12
+    }
+  ]
+}

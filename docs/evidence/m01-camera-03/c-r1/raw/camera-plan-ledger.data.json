@@ -1,0 +1,3250 @@
+{
+  "M01C3-PLANLEDGER": [
+    [
+      {
+        "id": "L01",
+        "pair": "departure→encounter",
+        "backward": false,
+        "arcLength": 14.17,
+        "cameraLength": 21.92,
+        "baseDuration": 1.5,
+        "ceiling": 3.75,
+        "requiredDuration": 2.92,
+        "plannedDuration": 2.92,
+        "capped": false,
+        "limiting": "turn-rate",
+        "arrivalSettleSeconds": 0.134,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.003472569127015346,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 2.5222,
+        "peakDirectionPerCamera": 1.0938,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 19.7,
+          "cruise": 27.9,
+          "outro": 29.5
+        },
+        "windows": {
+          "introEnd": 0.163,
+          "outroStart": 0.771,
+          "outroSettleEnd": 0.9542
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 36.0192,
+            "limit": 40,
+            "at": 0.1363,
+            "satisfied": true,
+            "excess": -0.0995
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 1.3381,
+            "limit": 1,
+            "at": 0.8779,
+            "satisfied": false,
+            "excess": 0.3381
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 2.2213,
+            "limit": 1.66,
+            "at": 0.8779,
+            "satisfied": false,
+            "excess": 0.3381
+          },
+          "DURATION_CAP": {
+            "worst": 2.9226,
+            "limit": 3.75,
+            "at": -1,
+            "satisfied": true,
+            "excess": -0.2206
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 2.9226,
+            "limit": 2.9226,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": []
+      },
+      {
+        "id": "L02",
+        "pair": "departure→eternity",
+        "backward": false,
+        "arcLength": 66.64,
+        "cameraLength": 73.69,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 11.44,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.349,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.0035660853099980768,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 4.1062,
+        "peakDirectionPerCamera": 1.6041,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 19.7,
+          "cruise": 69.9,
+          "outro": 76.9
+        },
+        "windows": {
+          "introEnd": 0.0596,
+          "outroStart": 0.782,
+          "outroSettleEnd": 0.9564
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 28.092,
+            "limit": 40,
+            "at": 0.4018,
+            "satisfied": true,
+            "excess": -0.2977
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 0.6174,
+            "limit": 1,
+            "at": 0.9404,
+            "satisfied": true,
+            "excess": -0.3826
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 1.0249,
+            "limit": 1.66,
+            "at": 0.9404,
+            "satisfied": true,
+            "excess": -0.3826
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 11.4412,
+            "at": -1,
+            "satisfied": false,
+            "excess": 0.4302
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 11.44 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L03",
+        "pair": "departure→wish",
+        "backward": false,
+        "arcLength": 80.97,
+        "cameraLength": 89.08,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 16.45,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 1024,
+        "demandConverged": true,
+        "demandChange": 0.0019902954165029307,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 13.2905,
+        "peakDirectionPerCamera": 22.4602,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 19.7,
+          "cruise": 71.3,
+          "outro": 178.3
+        },
+        "windows": {
+          "introEnd": 0.0596,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 30.0521,
+            "limit": 40,
+            "at": 0.335,
+            "satisfied": true,
+            "excess": -0.2487
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 5.9317,
+            "limit": 1,
+            "at": 0.747,
+            "satisfied": false,
+            "excess": 4.9317
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 9.8467,
+            "limit": 1.66,
+            "at": 0.747,
+            "satisfied": false,
+            "excess": 4.9317
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 16.4495,
+            "at": -1,
+            "satisfied": false,
+            "excess": 1.0562
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 16.45 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L04",
+        "pair": "departure→fortune",
+        "backward": false,
+        "arcLength": 114.65,
+        "cameraLength": 128,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 141.48,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 512,
+        "demandConverged": true,
+        "demandChange": 0.003672106201437582,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 7.2982,
+        "peakDirectionPerCamera": 14.8153,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 19.7,
+          "cruise": 275.8,
+          "outro": 159.3
+        },
+        "windows": {
+          "introEnd": 0.0596,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 52.8495,
+            "limit": 40,
+            "at": 0.5776,
+            "satisfied": false,
+            "excess": 0.3212
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 28.4886,
+            "limit": 1,
+            "at": 0.588,
+            "satisfied": false,
+            "excess": 27.4886
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 47.291,
+            "limit": 1.66,
+            "at": 0.588,
+            "satisfied": false,
+            "excess": 27.4886
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 141.4826,
+            "at": -1,
+            "satisfied": false,
+            "excess": 16.6853
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 141.48 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L05",
+        "pair": "departure→courage",
+        "backward": false,
+        "arcLength": 131.41,
+        "cameraLength": 148.78,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 127.32,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 2048,
+        "demandConverged": true,
+        "demandChange": 0.0007311650306272178,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 9.0015,
+        "peakDirectionPerCamera": 72.5185,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 19.7,
+          "cruise": 272.2,
+          "outro": 174.9
+        },
+        "windows": {
+          "introEnd": 0.0596,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 62.6531,
+            "limit": 40,
+            "at": 0.5,
+            "satisfied": false,
+            "excess": 0.5663
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 39.4888,
+            "limit": 1,
+            "at": 0.5116,
+            "satisfied": false,
+            "excess": 38.4888
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 65.5514,
+            "limit": 1.66,
+            "at": 0.5116,
+            "satisfied": false,
+            "excess": 38.4888
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 127.3194,
+            "at": -1,
+            "satisfied": false,
+            "excess": 14.9149
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 127.32 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L06",
+        "pair": "departure→guardian",
+        "backward": false,
+        "arcLength": 148.92,
+        "cameraLength": 164.6,
+        "baseDuration": 3.55,
+        "ceiling": 8,
+        "requiredDuration": 136.89,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 4096,
+        "demandConverged": true,
+        "demandChange": 0.0003211475725504788,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 9.1203,
+        "peakDirectionPerCamera": 161.8423,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 19.7,
+          "cruise": 284.5,
+          "outro": 165.6
+        },
+        "windows": {
+          "introEnd": 0.0596,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 69.9387,
+            "limit": 40,
+            "at": 0.5982,
+            "satisfied": false,
+            "excess": 0.7485
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 34.9956,
+            "limit": 1,
+            "at": 0.4546,
+            "satisfied": false,
+            "excess": 33.9956
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 58.0927,
+            "limit": 1.66,
+            "at": 0.4546,
+            "satisfied": false,
+            "excess": 33.9956
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 136.8914,
+            "at": -1,
+            "satisfied": false,
+            "excess": 16.1114
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 136.89 s，天花板 8.00 s（base 3.55 s）。"
+        ]
+      },
+      {
+        "id": "L07",
+        "pair": "encounter→departure",
+        "backward": true,
+        "arcLength": 14.17,
+        "cameraLength": 23.26,
+        "baseDuration": 1.5,
+        "ceiling": 3.75,
+        "requiredDuration": 4.71,
+        "plannedDuration": 3.75,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.25,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.0006334988261629884,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 0.6579,
+        "peakDirectionPerCamera": 0.3018,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 152.7,
+          "cruise": 1.9,
+          "outro": 55
+        },
+        "windows": {
+          "introEnd": 0.6,
+          "outroStart": 0.6673,
+          "outroSettleEnd": 0.9335
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 17.5359,
+            "limit": 40,
+            "at": 0.8733,
+            "satisfied": true,
+            "excess": -0.5616
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 1.2017,
+            "limit": 1,
+            "at": 0.7544,
+            "satisfied": false,
+            "excess": 0.2017
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 1.9949,
+            "limit": 1.66,
+            "at": 0.7544,
+            "satisfied": false,
+            "excess": 0.2017
+          },
+          "DURATION_CAP": {
+            "worst": 3.75,
+            "limit": 3.75,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 3.75,
+            "limit": 4.7071,
+            "at": -1,
+            "satisfied": false,
+            "excess": 0.2552
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 4.71 s，天花板 3.75 s（base 1.50 s）。"
+        ]
+      },
+      {
+        "id": "L08",
+        "pair": "encounter→eternity",
+        "backward": false,
+        "arcLength": 52.47,
+        "cameraLength": 59.04,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 5.73,
+        "plannedDuration": 5.73,
+        "capped": false,
+        "limiting": "none",
+        "arrivalSettleSeconds": 0.351,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.0010011610589635389,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 0.9009,
+        "peakDirectionPerCamera": 4.5091,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 5,
+          "cruise": 16,
+          "outro": 77.4
+        },
+        "windows": {
+          "introEnd": 0.0699,
+          "outroStart": 0.6936,
+          "outroSettleEnd": 0.9387
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 30.2558,
+            "limit": 40,
+            "at": 0.1413,
+            "satisfied": true,
+            "excess": -0.2436
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 0.8422,
+            "limit": 1,
+            "at": 0.9375,
+            "satisfied": true,
+            "excess": -0.1578
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 1.398,
+            "limit": 1.66,
+            "at": 0.9375,
+            "satisfied": true,
+            "excess": -0.1578
+          },
+          "DURATION_CAP": {
+            "worst": 5.7254,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": -0.2843
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 5.7254,
+            "limit": 5.7254,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          }
+        },
+        "feasibility": "ESTIMATED",
+        "strategy": "V2",
+        "notes": []
+      },
+      {
+        "id": "L09",
+        "pair": "encounter→wish",
+        "backward": false,
+        "arcLength": 66.8,
+        "cameraLength": 74.32,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 9.74,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 512,
+        "demandConverged": true,
+        "demandChange": 0.004951991384032855,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 6.2072,
+        "peakDirectionPerCamera": 77.0765,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 5,
+          "cruise": 27.9,
+          "outro": 167.2
+        },
+        "windows": {
+          "introEnd": 0.05,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 25.5167,
+            "limit": 40,
+            "at": 0.1413,
+            "satisfied": true,
+            "excess": -0.3621
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 6.0491,
+            "limit": 1,
+            "at": 0.716,
+            "satisfied": false,
+            "excess": 5.0491
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 10.0416,
+            "limit": 1.66,
+            "at": 0.716,
+            "satisfied": false,
+            "excess": 5.0491
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 9.738,
+            "at": -1,
+            "satisfied": false,
+            "excess": 0.2172
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 9.74 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L10",
+        "pair": "encounter→fortune",
+        "backward": false,
+        "arcLength": 100.48,
+        "cameraLength": 114.26,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 140.11,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.00183998075586719,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 1.1966,
+        "peakDirectionPerCamera": 4.5199,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 5,
+          "cruise": 250.4,
+          "outro": 153.1
+        },
+        "windows": {
+          "introEnd": 0.05,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 50.3338,
+            "limit": 40,
+            "at": 0.5231,
+            "satisfied": false,
+            "excess": 0.2583
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 29.3561,
+            "limit": 1,
+            "at": 0.5231,
+            "satisfied": false,
+            "excess": 28.3561
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 48.7312,
+            "limit": 1.66,
+            "at": 0.5231,
+            "satisfied": false,
+            "excess": 28.3561
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 140.1131,
+            "at": -1,
+            "satisfied": false,
+            "excess": 16.5141
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 140.11 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L11",
+        "pair": "encounter→courage",
+        "backward": false,
+        "arcLength": 117.24,
+        "cameraLength": 134.86,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 123.2,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.0018331008901000493,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 0.9644,
+        "peakDirectionPerCamera": 4.4981,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 5,
+          "cruise": 234.2,
+          "outro": 174.6
+        },
+        "windows": {
+          "introEnd": 0.05,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 54.674,
+            "limit": 40,
+            "at": 0.4437,
+            "satisfied": false,
+            "excess": 0.3668
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 30.3299,
+            "limit": 1,
+            "at": 0.4546,
+            "satisfied": false,
+            "excess": 29.3299
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 50.3476,
+            "limit": 1.66,
+            "at": 0.4546,
+            "satisfied": false,
+            "excess": 29.3299
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 123.2042,
+            "at": -1,
+            "satisfied": false,
+            "excess": 14.4005
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 123.20 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L12",
+        "pair": "encounter→guardian",
+        "backward": false,
+        "arcLength": 134.75,
+        "cameraLength": 150.64,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 141.99,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 2048,
+        "demandConverged": true,
+        "demandChange": 0.0022160207447012373,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 15.2491,
+        "peakDirectionPerCamera": 1356.8247,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 5,
+          "cruise": 373.4,
+          "outro": 161.6
+        },
+        "windows": {
+          "introEnd": 0.05,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 67.6669,
+            "limit": 40,
+            "at": 0.5563,
+            "satisfied": false,
+            "excess": 0.6917
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 35.9069,
+            "limit": 1,
+            "at": 0.3917,
+            "satisfied": false,
+            "excess": 34.9069
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 59.6054,
+            "limit": 1.66,
+            "at": 0.3917,
+            "satisfied": false,
+            "excess": 34.9069
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 141.9911,
+            "at": -1,
+            "satisfied": false,
+            "excess": 16.7489
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 141.99 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L13",
+        "pair": "eternity→departure",
+        "backward": true,
+        "arcLength": 66.64,
+        "cameraLength": 63.98,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 13.95,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.379,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.000759078170828138,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 0.1387,
+        "peakDirectionPerCamera": 9.8361,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 149.8,
+          "cruise": 56.9,
+          "outro": 83.6
+        },
+        "windows": {
+          "introEnd": 0.3546,
+          "outroStart": 0.763,
+          "outroSettleEnd": 0.9526
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 25.1314,
+            "limit": 40,
+            "at": 0.5116,
+            "satisfied": true,
+            "excess": -0.3717
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 0.9895,
+            "limit": 1,
+            "at": 0.0033,
+            "satisfied": true,
+            "excess": -0.0105
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 1.6426,
+            "limit": 1.66,
+            "at": 0.0033,
+            "satisfied": true,
+            "excess": -0.0105
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 13.9518,
+            "at": -1,
+            "satisfied": false,
+            "excess": 0.744
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 13.95 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L14",
+        "pair": "eternity→encounter",
+        "backward": true,
+        "arcLength": 52.47,
+        "cameraLength": 51.46,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 8.13,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.352,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.0006920870557957267,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 0.6941,
+        "peakDirectionPerCamera": 8.397,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 149.8,
+          "cruise": 16.2,
+          "outro": 77.7
+        },
+        "windows": {
+          "introEnd": 0.3546,
+          "outroStart": 0.7798,
+          "outroSettleEnd": 0.956
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 19.6507,
+            "limit": 40,
+            "at": 0.5116,
+            "satisfied": true,
+            "excess": -0.5087
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 0.9161,
+            "limit": 1,
+            "at": 0.0042,
+            "satisfied": true,
+            "excess": -0.0839
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 1.5208,
+            "limit": 1.66,
+            "at": 0.0042,
+            "satisfied": true,
+            "excess": -0.0839
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 8.1318,
+            "at": -1,
+            "satisfied": false,
+            "excess": 0.0165
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 8.13 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L15",
+        "pair": "eternity→wish",
+        "backward": false,
+        "arcLength": 14.32,
+        "cameraLength": 24.43,
+        "baseDuration": 1.5,
+        "ceiling": 3.75,
+        "requiredDuration": 10.73,
+        "plannedDuration": 3.75,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.347,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.0006529893759447249,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 0.5545,
+        "peakDirectionPerCamera": 14.3379,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 34.5,
+          "cruise": 29.4,
+          "outro": 76.6
+        },
+        "windows": {
+          "introEnd": 0.1991,
+          "outroStart": 0.5372,
+          "outroSettleEnd": 0.9074
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 29.3447,
+            "limit": 40,
+            "at": 0.1315,
+            "satisfied": true,
+            "excess": -0.2664
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 1.1953,
+            "limit": 1,
+            "at": 0.6997,
+            "satisfied": false,
+            "excess": 0.1953
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 1.9842,
+            "limit": 1.66,
+            "at": 0.6997,
+            "satisfied": false,
+            "excess": 0.1953
+          },
+          "DURATION_CAP": {
+            "worst": 3.75,
+            "limit": 3.75,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 3.75,
+            "limit": 10.7308,
+            "at": -1,
+            "satisfied": false,
+            "excess": 1.8615
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 10.73 s，天花板 3.75 s（base 1.50 s）。"
+        ]
+      },
+      {
+        "id": "L16",
+        "pair": "eternity→fortune",
+        "backward": false,
+        "arcLength": 48.01,
+        "cameraLength": 61.51,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 45.96,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.00015820550049335024,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 0.8017,
+        "peakDirectionPerCamera": 18.2629,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 34.5,
+          "cruise": 116.3,
+          "outro": 124
+        },
+        "windows": {
+          "introEnd": 0.0933,
+          "outroStart": 0.6627,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 25.9277,
+            "limit": 40,
+            "at": 0.5,
+            "satisfied": true,
+            "excess": -0.3518
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 0.801,
+            "limit": 1,
+            "at": 0.284,
+            "satisfied": true,
+            "excess": -0.199
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 1.3297,
+            "limit": 1.66,
+            "at": 0.284,
+            "satisfied": true,
+            "excess": -0.199
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 45.9614,
+            "at": -1,
+            "satisfied": false,
+            "excess": 4.7452
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 45.96 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L17",
+        "pair": "eternity→courage",
+        "backward": false,
+        "arcLength": 64.76,
+        "cameraLength": 79.47,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 115.66,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 512,
+        "demandConverged": true,
+        "demandChange": 0.004395913936907987,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 1.0332,
+        "peakDirectionPerCamera": 166.5019,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 34.5,
+          "cruise": 276.3,
+          "outro": 178.1
+        },
+        "windows": {
+          "introEnd": 0.0933,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 29.4858,
+            "limit": 40,
+            "at": 0.412,
+            "satisfied": true,
+            "excess": -0.2629
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 5.6063,
+            "limit": 1,
+            "at": 0.6827,
+            "satisfied": false,
+            "excess": 4.6063
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 9.3065,
+            "limit": 1.66,
+            "at": 0.6827,
+            "satisfied": false,
+            "excess": 4.6063
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 115.6585,
+            "at": -1,
+            "satisfied": false,
+            "excess": 13.4573
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 115.66 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L18",
+        "pair": "eternity→guardian",
+        "backward": false,
+        "arcLength": 82.28,
+        "cameraLength": 92.27,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 123.63,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 512,
+        "demandConverged": true,
+        "demandChange": 0.0013486449515034535,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 7.9828,
+        "peakDirectionPerCamera": 201.8055,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 34.5,
+          "cruise": 286.1,
+          "outro": 179.5
+        },
+        "windows": {
+          "introEnd": 0.0933,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 38.9133,
+            "limit": 40,
+            "at": 0.4884,
+            "satisfied": true,
+            "excess": -0.0272
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 24.6334,
+            "limit": 1,
+            "at": 0.588,
+            "satisfied": false,
+            "excess": 23.6334
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 40.8914,
+            "limit": 1.66,
+            "at": 0.588,
+            "satisfied": false,
+            "excess": 23.6334
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 123.6287,
+            "at": -1,
+            "satisfied": false,
+            "excess": 14.4536
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 123.63 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L19",
+        "pair": "wish→departure",
+        "backward": true,
+        "arcLength": 80.97,
+        "cameraLength": 73.24,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 129.98,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.273,
+        "demandSamples": 256,
+        "demandConverged": true,
+        "demandChange": 0.0029571844389948633,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 0.9267,
+        "peakDirectionPerCamera": 1.9804,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 150.2,
+          "cruise": 189.1,
+          "outro": 60.1
+        },
+        "windows": {
+          "introEnd": 0.3555,
+          "outroStart": 0.8297,
+          "outroSettleEnd": 0.9659
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 30.3193,
+            "limit": 40,
+            "at": 0.5116,
+            "satisfied": true,
+            "excess": -0.242
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 15.3122,
+            "limit": 1,
+            "at": 0.1797,
+            "satisfied": false,
+            "excess": 14.3122
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 25.4182,
+            "limit": 1.66,
+            "at": 0.1797,
+            "satisfied": false,
+            "excess": 14.3122
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 129.9845,
+            "at": -1,
+            "satisfied": false,
+            "excess": 15.2481
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 129.98 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L20",
+        "pair": "wish→encounter",
+        "backward": true,
+        "arcLength": 66.8,
+        "cameraLength": 60.45,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 119.68,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.21,
+        "demandSamples": 1024,
+        "demandConverged": true,
+        "demandChange": 0.00036008620332063574,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 1.3376,
+        "peakDirectionPerCamera": 3.2356,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 150.2,
+          "cruise": 164.7,
+          "outro": 46.3
+        },
+        "windows": {
+          "introEnd": 0.3555,
+          "outroStart": 0.8689,
+          "outroSettleEnd": 0.9738
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 24.932,
+            "limit": 40,
+            "at": 0.5,
+            "satisfied": true,
+            "excess": -0.3767
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 14.3517,
+            "limit": 1,
+            "at": 0.2109,
+            "satisfied": false,
+            "excess": 13.3517
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 23.8238,
+            "limit": 1.66,
+            "at": 0.2109,
+            "satisfied": false,
+            "excess": 13.3517
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 119.6818,
+            "at": -1,
+            "satisfied": false,
+            "excess": 13.9602
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 119.68 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L21",
+        "pair": "wish→eternity",
+        "backward": true,
+        "arcLength": 14.32,
+        "cameraLength": 26.15,
+        "baseDuration": 1.5,
+        "ceiling": 3.75,
+        "requiredDuration": 6.06,
+        "plannedDuration": 3.75,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.283,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.0007223897235662268,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 0.4372,
+        "peakDirectionPerCamera": 0.1453,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 150.2,
+          "cruise": 3.3,
+          "outro": 62.4
+        },
+        "windows": {
+          "introEnd": 0.6,
+          "outroStart": 0.6226,
+          "outroSettleEnd": 0.9245
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 24.4757,
+            "limit": 40,
+            "at": 0.8779,
+            "satisfied": true,
+            "excess": -0.3881
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 2.0237,
+            "limit": 1,
+            "at": 0.8685,
+            "satisfied": false,
+            "excess": 1.0237
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 3.3593,
+            "limit": 1.66,
+            "at": 0.8685,
+            "satisfied": false,
+            "excess": 1.0237
+          },
+          "DURATION_CAP": {
+            "worst": 3.75,
+            "limit": 3.75,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 3.75,
+            "limit": 6.0566,
+            "at": -1,
+            "satisfied": false,
+            "excess": 0.6151
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 6.06 s，天花板 3.75 s（base 1.50 s）。"
+        ]
+      },
+      {
+        "id": "L22",
+        "pair": "wish→fortune",
+        "backward": false,
+        "arcLength": 33.68,
+        "cameraLength": 45.58,
+        "baseDuration": 2.93,
+        "ceiling": 7.32,
+        "requiredDuration": 8,
+        "plannedDuration": 7.32,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.364,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.0040404122638288175,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 3.5232,
+        "peakDirectionPerCamera": 4.9855,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 5.7,
+          "cruise": 42.9,
+          "outro": 80.2
+        },
+        "windows": {
+          "introEnd": 0.0546,
+          "outroStart": 0.7516,
+          "outroSettleEnd": 0.9503
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 20.2511,
+            "limit": 40,
+            "at": 0.1413,
+            "satisfied": true,
+            "excess": -0.4937
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 0.861,
+            "limit": 1,
+            "at": 0.8994,
+            "satisfied": true,
+            "excess": -0.139
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 1.4293,
+            "limit": 1.66,
+            "at": 0.8994,
+            "satisfied": true,
+            "excess": -0.139
+          },
+          "DURATION_CAP": {
+            "worst": 7.322,
+            "limit": 7.322,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 7.322,
+            "limit": 7.9971,
+            "at": -1,
+            "satisfied": false,
+            "excess": 0.0922
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 8.00 s，天花板 7.32 s（base 2.93 s）。"
+        ]
+      },
+      {
+        "id": "L23",
+        "pair": "wish→courage",
+        "backward": false,
+        "arcLength": 50.44,
+        "cameraLength": 63.9,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 94.25,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 2048,
+        "demandConverged": true,
+        "demandChange": 0.0017490119737313132,
+        "demandComplete": false,
+        "invalidIntervals": 1,
+        "peakQuaternionPerCamera": 20.5633,
+        "peakDirectionPerCamera": 192.2572,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 5.7,
+          "cruise": 192.5,
+          "outro": 171
+        },
+        "windows": {
+          "introEnd": 0.05,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 24.3213,
+            "limit": 40,
+            "at": 0.5,
+            "satisfied": true,
+            "excess": -0.392
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 11.3337,
+            "limit": 1,
+            "at": 0.656,
+            "satisfied": false,
+            "excess": 10.3337
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 18.8139,
+            "limit": 1.66,
+            "at": 0.656,
+            "satisfied": false,
+            "excess": 10.3337
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 94.2519,
+            "at": -1,
+            "satisfied": false,
+            "excess": 10.7815
+          }
+        },
+        "feasibility": "UNRESOLVED_NUMERICS",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 94.25 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L24",
+        "pair": "wish→guardian",
+        "backward": false,
+        "arcLength": 67.95,
+        "cameraLength": 77.49,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 112.39,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 256,
+        "demandConverged": true,
+        "demandChange": 0.00040983178740125546,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 4.5162,
+        "peakDirectionPerCamera": 20.5983,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 5.7,
+          "cruise": 270,
+          "outro": 160.3
+        },
+        "windows": {
+          "introEnd": 0.05,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 30.5299,
+            "limit": 40,
+            "at": 0.5231,
+            "satisfied": true,
+            "excess": -0.2368
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 23.6491,
+            "limit": 1,
+            "at": 0.5,
+            "satisfied": false,
+            "excess": 22.6491
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 39.2574,
+            "limit": 1.66,
+            "at": 0.5,
+            "satisfied": false,
+            "excess": 22.6491
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 112.3853,
+            "at": -1,
+            "satisfied": false,
+            "excess": 13.0482
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 112.39 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L25",
+        "pair": "fortune→departure",
+        "backward": true,
+        "arcLength": 114.65,
+        "cameraLength": 111.29,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 128.19,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.003292915455222467,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 2.7451,
+        "peakDirectionPerCamera": 11.2998,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 152.4,
+          "cruise": 219.6,
+          "outro": 164.8
+        },
+        "windows": {
+          "introEnd": 0.3605,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 48.2525,
+            "limit": 40,
+            "at": 0.3917,
+            "satisfied": false,
+            "excess": 0.2063
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 35.4715,
+            "limit": 1,
+            "at": 0.4224,
+            "satisfied": false,
+            "excess": 34.4715
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 58.8827,
+            "limit": 1.66,
+            "at": 0.4224,
+            "satisfied": false,
+            "excess": 34.4715
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 128.1916,
+            "at": -1,
+            "satisfied": false,
+            "excess": 15.024
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 128.19 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L26",
+        "pair": "fortune→encounter",
+        "backward": true,
+        "arcLength": 100.48,
+        "cameraLength": 97.38,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 120.31,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.002579288621636041,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 2.3159,
+        "peakDirectionPerCamera": 11.017,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 152.4,
+          "cruise": 217.1,
+          "outro": 160
+        },
+        "windows": {
+          "introEnd": 0.3605,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 46.1666,
+            "limit": 40,
+            "at": 0.4437,
+            "satisfied": false,
+            "excess": 0.1542
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 24.8164,
+            "limit": 1,
+            "at": 0.4769,
+            "satisfied": false,
+            "excess": 23.8164
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 41.1953,
+            "limit": 1.66,
+            "at": 0.4769,
+            "satisfied": false,
+            "excess": 23.8164
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 120.3133,
+            "at": -1,
+            "satisfied": false,
+            "excess": 14.0392
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 120.31 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L27",
+        "pair": "fortune→eternity",
+        "backward": true,
+        "arcLength": 48.01,
+        "cameraLength": 53.85,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 14.2,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 512,
+        "demandConverged": true,
+        "demandChange": 0.004459289565203443,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 5.4141,
+        "peakDirectionPerCamera": 23.4122,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 152.4,
+          "cruise": 57.7,
+          "outro": 179.2
+        },
+        "windows": {
+          "introEnd": 0.3605,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 15.3117,
+            "limit": 40,
+            "at": 0.8733,
+            "satisfied": true,
+            "excess": -0.6172
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 0.9124,
+            "limit": 1,
+            "at": 0.6997,
+            "satisfied": true,
+            "excess": -0.0876
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 1.5147,
+            "limit": 1.66,
+            "at": 0.6997,
+            "satisfied": true,
+            "excess": -0.0876
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 14.2005,
+            "at": -1,
+            "satisfied": false,
+            "excess": 0.7751
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 14.20 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L28",
+        "pair": "fortune→wish",
+        "backward": true,
+        "arcLength": 33.68,
+        "cameraLength": 36.09,
+        "baseDuration": 2.93,
+        "ceiling": 7.32,
+        "requiredDuration": 8.12,
+        "plannedDuration": 7.32,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.0011910968059089806,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 0.4362,
+        "peakDirectionPerCamera": 5.2651,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 152.4,
+          "cruise": 15,
+          "outro": 122.5
+        },
+        "windows": {
+          "introEnd": 0.3938,
+          "outroStart": 0.6351,
+          "outroSettleEnd": 0.9385
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 13.55,
+            "limit": 40,
+            "at": 0.5,
+            "satisfied": true,
+            "excess": -0.6612
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 0.7622,
+            "limit": 1,
+            "at": 0.0058,
+            "satisfied": true,
+            "excess": -0.2378
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 1.2653,
+            "limit": 1.66,
+            "at": 0.0058,
+            "satisfied": true,
+            "excess": -0.2378
+          },
+          "DURATION_CAP": {
+            "worst": 7.322,
+            "limit": 7.322,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 7.322,
+            "limit": 8.1154,
+            "at": -1,
+            "satisfied": false,
+            "excess": 0.1084
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 8.12 s，天花板 7.32 s（base 2.93 s）。"
+        ]
+      },
+      {
+        "id": "L29",
+        "pair": "fortune→courage",
+        "backward": false,
+        "arcLength": 16.76,
+        "cameraLength": 25.59,
+        "baseDuration": 1.5,
+        "ceiling": 3.75,
+        "requiredDuration": 6.19,
+        "plannedDuration": 3.75,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.00015664354098201188,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 0.3344,
+        "peakDirectionPerCamera": 17.6816,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 34.7,
+          "cruise": 9.5,
+          "outro": 102.2
+        },
+        "windows": {
+          "introEnd": 0.1997,
+          "outroStart": 0.3859,
+          "outroSettleEnd": 0.88
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 22.6988,
+            "limit": 40,
+            "at": 0.8733,
+            "satisfied": true,
+            "excess": -0.4325
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 2.2226,
+            "limit": 1,
+            "at": 0.8587,
+            "satisfied": false,
+            "excess": 1.2226
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 3.6896,
+            "limit": 1.66,
+            "at": 0.8587,
+            "satisfied": false,
+            "excess": 1.2226
+          },
+          "DURATION_CAP": {
+            "worst": 3.75,
+            "limit": 3.75,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 3.75,
+            "limit": 6.1917,
+            "at": -1,
+            "satisfied": false,
+            "excess": 0.6511
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 6.19 s，天花板 3.75 s（base 1.50 s）。"
+        ]
+      },
+      {
+        "id": "L30",
+        "pair": "fortune→guardian",
+        "backward": false,
+        "arcLength": 34.27,
+        "cameraLength": 39.33,
+        "baseDuration": 2.98,
+        "ceiling": 7.45,
+        "requiredDuration": 40.36,
+        "plannedDuration": 7.45,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.357,
+        "demandSamples": 256,
+        "demandConverged": true,
+        "demandChange": 0.001771375557440474,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 1.216,
+        "peakDirectionPerCamera": 66.6739,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 34.7,
+          "cruise": 167.3,
+          "outro": 78.7
+        },
+        "windows": {
+          "introEnd": 0.1005,
+          "outroStart": 0.7606,
+          "outroSettleEnd": 0.9521
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 15.527,
+            "limit": 40,
+            "at": 0.1363,
+            "satisfied": true,
+            "excess": -0.6118
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 4.5915,
+            "limit": 1,
+            "at": 0.4884,
+            "satisfied": false,
+            "excess": 3.5915
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 7.622,
+            "limit": 1.66,
+            "at": 0.4884,
+            "satisfied": false,
+            "excess": 3.5915
+          },
+          "DURATION_CAP": {
+            "worst": 7.4504,
+            "limit": 7.4504,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 7.4504,
+            "limit": 40.356,
+            "at": -1,
+            "satisfied": false,
+            "excess": 4.4166
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 40.36 s，天花板 7.45 s（base 2.98 s）。"
+        ]
+      },
+      {
+        "id": "L31",
+        "pair": "courage→departure",
+        "backward": true,
+        "arcLength": 131.41,
+        "cameraLength": 124.22,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 143.81,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 512,
+        "demandConverged": true,
+        "demandChange": 0.004852111772702274,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 2.5387,
+        "peakDirectionPerCamera": 32.2101,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 149,
+          "cruise": 224.1,
+          "outro": 170.8
+        },
+        "windows": {
+          "introEnd": 0.3527,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 63.1877,
+            "limit": 40,
+            "at": 0.412,
+            "satisfied": false,
+            "excess": 0.5797
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 33.6565,
+            "limit": 1,
+            "at": 0.5,
+            "satisfied": false,
+            "excess": 32.6565
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 55.8698,
+            "limit": 1.66,
+            "at": 0.5,
+            "satisfied": false,
+            "excess": 32.6565
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 143.8135,
+            "at": -1,
+            "satisfied": false,
+            "excess": 16.9767
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 143.81 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L32",
+        "pair": "courage→encounter",
+        "backward": true,
+        "arcLength": 117.24,
+        "cameraLength": 111.44,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 141.15,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 4096,
+        "demandConverged": true,
+        "demandChange": 0.00020411075852863774,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 4.1301,
+        "peakDirectionPerCamera": 234.4947,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 149,
+          "cruise": 225.3,
+          "outro": 179.9
+        },
+        "windows": {
+          "introEnd": 0.3527,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 60.7658,
+            "limit": 40,
+            "at": 0.4657,
+            "satisfied": false,
+            "excess": 0.5191
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 36.8344,
+            "limit": 1,
+            "at": 0.5563,
+            "satisfied": false,
+            "excess": 35.8344
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 61.1451,
+            "limit": 1.66,
+            "at": 0.5563,
+            "satisfied": false,
+            "excess": 35.8344
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 141.1501,
+            "at": -1,
+            "satisfied": false,
+            "excess": 16.6438
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 141.15 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L33",
+        "pair": "courage→eternity",
+        "backward": true,
+        "arcLength": 64.76,
+        "cameraLength": 69.27,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 99.09,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 1024,
+        "demandConverged": true,
+        "demandChange": 0.0022074630901716095,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 15.4611,
+        "peakDirectionPerCamera": 33.2118,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 149,
+          "cruise": 178.5,
+          "outro": 179.5
+        },
+        "windows": {
+          "introEnd": 0.3527,
+          "outroStart": 0.6187,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 26.0194,
+            "limit": 40,
+            "at": 0.4437,
+            "satisfied": true,
+            "excess": -0.3495
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 14.373,
+            "limit": 1,
+            "at": 0.2605,
+            "satisfied": false,
+            "excess": 13.373
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 23.8591,
+            "limit": 1.66,
+            "at": 0.2605,
+            "satisfied": false,
+            "excess": 13.373
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 99.0863,
+            "at": -1,
+            "satisfied": false,
+            "excess": 11.3858
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 99.09 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L34",
+        "pair": "courage→wish",
+        "backward": true,
+        "arcLength": 50.44,
+        "cameraLength": 50.62,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 110.87,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 256,
+        "demandConverged": true,
+        "demandChange": 0.0015739437233324694,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 1.7608,
+        "peakDirectionPerCamera": 6.347,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 149,
+          "cruise": 178.1,
+          "outro": 117.7
+        },
+        "windows": {
+          "introEnd": 0.3527,
+          "outroStart": 0.677,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 22.7858,
+            "limit": 40,
+            "at": 0.5116,
+            "satisfied": true,
+            "excess": -0.4304
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 13.1688,
+            "limit": 1,
+            "at": 0.335,
+            "satisfied": false,
+            "excess": 12.1688
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 21.8603,
+            "limit": 1.66,
+            "at": 0.335,
+            "satisfied": false,
+            "excess": 12.1688
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 110.8696,
+            "at": -1,
+            "satisfied": false,
+            "excess": 12.8587
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 110.87 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L35",
+        "pair": "courage→fortune",
+        "backward": true,
+        "arcLength": 16.76,
+        "cameraLength": 23.69,
+        "baseDuration": 1.5,
+        "ceiling": 3.75,
+        "requiredDuration": 7.3,
+        "plannedDuration": 3.75,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.367,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.0014131784184349952,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 0.4888,
+        "peakDirectionPerCamera": 1.0853,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 149,
+          "cruise": 3.6,
+          "outro": 80.9
+        },
+        "windows": {
+          "introEnd": 0.5456,
+          "outroStart": 0.5656,
+          "outroSettleEnd": 0.9022
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 14.203,
+            "limit": 40,
+            "at": 0.5,
+            "satisfied": true,
+            "excess": -0.6449
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 0.9021,
+            "limit": 1,
+            "at": 0.6997,
+            "satisfied": true,
+            "excess": -0.0979
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 1.4974,
+            "limit": 1.66,
+            "at": 0.6997,
+            "satisfied": true,
+            "excess": -0.0979
+          },
+          "DURATION_CAP": {
+            "worst": 3.75,
+            "limit": 3.75,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 3.75,
+            "limit": 7.3041,
+            "at": -1,
+            "satisfied": false,
+            "excess": 0.9478
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 7.30 s，天花板 3.75 s（base 1.50 s）。"
+        ]
+      },
+      {
+        "id": "L36",
+        "pair": "courage→guardian",
+        "backward": false,
+        "arcLength": 17.52,
+        "cameraLength": 22.24,
+        "baseDuration": 1.52,
+        "ceiling": 3.81,
+        "requiredDuration": 15.89,
+        "plannedDuration": 3.81,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.1,
+        "demandSamples": 256,
+        "demandConverged": true,
+        "demandChange": 0.00030767769646677955,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 2.9399,
+        "peakDirectionPerCamera": 96.8164,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 19.4,
+          "cruise": 43.4,
+          "outro": 12.4
+        },
+        "windows": {
+          "introEnd": 0.1242,
+          "outroStart": 0.8897,
+          "outroSettleEnd": 0.9737
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 22.4603,
+            "limit": 40,
+            "at": 0.1363,
+            "satisfied": true,
+            "excess": -0.4385
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 0.7896,
+            "limit": 1,
+            "at": 0.9073,
+            "satisfied": true,
+            "excess": -0.2104
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 1.3108,
+            "limit": 1.66,
+            "at": 0.9073,
+            "satisfied": true,
+            "excess": -0.2104
+          },
+          "DURATION_CAP": {
+            "worst": 3.8078,
+            "limit": 3.8078,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 3.8078,
+            "limit": 15.8946,
+            "at": -1,
+            "satisfied": false,
+            "excess": 3.1742
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 15.89 s，天花板 3.81 s（base 1.52 s）。"
+        ]
+      },
+      {
+        "id": "L37",
+        "pair": "guardian→departure",
+        "backward": true,
+        "arcLength": 148.92,
+        "cameraLength": 145.43,
+        "baseDuration": 3.55,
+        "ceiling": 8,
+        "requiredDuration": 144.45,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.441,
+        "demandSamples": 1024,
+        "demandConverged": true,
+        "demandChange": 0.0033870641840871283,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 8.0222,
+        "peakDirectionPerCamera": 2.8669,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 168.7,
+          "cruise": 262.2,
+          "outro": 97.3
+        },
+        "windows": {
+          "introEnd": 0.3975,
+          "outroStart": 0.7242,
+          "outroSettleEnd": 0.9448
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 79.5065,
+            "limit": 40,
+            "at": 0.4769,
+            "satisfied": false,
+            "excess": 0.9877
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 39.825,
+            "limit": 1,
+            "at": 0.5563,
+            "satisfied": false,
+            "excess": 38.825
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 66.1096,
+            "limit": 1.66,
+            "at": 0.5563,
+            "satisfied": false,
+            "excess": 38.825
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 144.4452,
+            "at": -1,
+            "satisfied": false,
+            "excess": 17.0556
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 144.45 s，天花板 8.00 s（base 3.55 s）。"
+        ]
+      },
+      {
+        "id": "L38",
+        "pair": "guardian→encounter",
+        "backward": true,
+        "arcLength": 134.75,
+        "cameraLength": 132.04,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 141.05,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 4096,
+        "demandConverged": true,
+        "demandChange": 0.0018121684690039959,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 37.926,
+        "peakDirectionPerCamera": 3.9331,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 168.7,
+          "cruise": 318.8,
+          "outro": 133.6
+        },
+        "windows": {
+          "introEnd": 0.3975,
+          "outroStart": 0.6409,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 73.1145,
+            "limit": 40,
+            "at": 0.5231,
+            "satisfied": false,
+            "excess": 0.8279
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 24.2795,
+            "limit": 1,
+            "at": 0.6181,
+            "satisfied": false,
+            "excess": 23.2795
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 40.304,
+            "limit": 1.66,
+            "at": 0.6181,
+            "satisfied": false,
+            "excess": 23.2795
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 141.0476,
+            "at": -1,
+            "satisfied": false,
+            "excess": 16.631
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 141.05 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L39",
+        "pair": "guardian→eternity",
+        "backward": true,
+        "arcLength": 82.28,
+        "cameraLength": 90.75,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 113.36,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 1024,
+        "demandConverged": true,
+        "demandChange": 0.0009421188449206889,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 37.2164,
+        "peakDirectionPerCamera": 2.3109,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 168.7,
+          "cruise": 209.9,
+          "outro": 127.9
+        },
+        "windows": {
+          "introEnd": 0.3975,
+          "outroStart": 0.6538,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 36.8872,
+            "limit": 40,
+            "at": 0.5116,
+            "satisfied": true,
+            "excess": -0.0778
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 23.7318,
+            "limit": 1,
+            "at": 0.4224,
+            "satisfied": false,
+            "excess": 22.7318
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 39.3947,
+            "limit": 1.66,
+            "at": 0.4224,
+            "satisfied": false,
+            "excess": 22.7318
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 113.3596,
+            "at": -1,
+            "satisfied": false,
+            "excess": 13.1699
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 113.36 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L40",
+        "pair": "guardian→wish",
+        "backward": true,
+        "arcLength": 67.95,
+        "cameraLength": 71.3,
+        "baseDuration": 3.4,
+        "ceiling": 8,
+        "requiredDuration": 75.37,
+        "plannedDuration": 8,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 512,
+        "demandConverged": true,
+        "demandChange": 0.003062863847964217,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 22.3986,
+        "peakDirectionPerCamera": 2.1214,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 168.7,
+          "cruise": 202.4,
+          "outro": 127
+        },
+        "windows": {
+          "introEnd": 0.3975,
+          "outroStart": 0.6559,
+          "outroSettleEnd": 0.9438
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 29.7749,
+            "limit": 40,
+            "at": 0.4329,
+            "satisfied": true,
+            "excess": -0.2556
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 21.306,
+            "limit": 1,
+            "at": 0.5116,
+            "satisfied": false,
+            "excess": 20.306
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 35.368,
+            "limit": 1.66,
+            "at": 0.5116,
+            "satisfied": false,
+            "excess": 20.306
+          },
+          "DURATION_CAP": {
+            "worst": 8,
+            "limit": 8,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 8,
+            "limit": 75.3686,
+            "at": -1,
+            "satisfied": false,
+            "excess": 8.4211
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 75.37 s，天花板 8.00 s（base 3.40 s）。"
+        ]
+      },
+      {
+        "id": "L41",
+        "pair": "guardian→fortune",
+        "backward": true,
+        "arcLength": 34.27,
+        "cameraLength": 41.87,
+        "baseDuration": 2.98,
+        "ceiling": 7.45,
+        "requiredDuration": 37.01,
+        "plannedDuration": 7.45,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.0022877000333942276,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 0.5866,
+        "peakDirectionPerCamera": 0.5866,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 168.7,
+          "cruise": 115.3,
+          "outro": 147.9
+        },
+        "windows": {
+          "introEnd": 0.4268,
+          "outroStart": 0.5906,
+          "outroSettleEnd": 0.9396
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 14.448,
+            "limit": 40,
+            "at": 0.5982,
+            "satisfied": true,
+            "excess": -0.6388
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 4.6118,
+            "limit": 1,
+            "at": 0.5231,
+            "satisfied": false,
+            "excess": 3.6118
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 7.6556,
+            "limit": 1.66,
+            "at": 0.5231,
+            "satisfied": false,
+            "excess": 3.6118
+          },
+          "DURATION_CAP": {
+            "worst": 7.4504,
+            "limit": 7.4504,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 7.4504,
+            "limit": 37.0083,
+            "at": -1,
+            "satisfied": false,
+            "excess": 3.9673
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 37.01 s，天花板 7.45 s（base 2.98 s）。"
+        ]
+      },
+      {
+        "id": "L42",
+        "pair": "guardian→courage",
+        "backward": true,
+        "arcLength": 17.52,
+        "cameraLength": 23.54,
+        "baseDuration": 1.52,
+        "ceiling": 3.81,
+        "requiredDuration": 6.78,
+        "plannedDuration": 3.81,
+        "capped": true,
+        "limiting": "duration-ceiling",
+        "arrivalSettleSeconds": 0.45,
+        "demandSamples": 128,
+        "demandConverged": true,
+        "demandChange": 0.000593133590348882,
+        "demandComplete": true,
+        "invalidIntervals": 0,
+        "peakQuaternionPerCamera": 0.6888,
+        "peakDirectionPerCamera": 0.1965,
+        "mappingKind": "legacy-ease",
+        "meanDensity": 1,
+        "shaped": false,
+        "shapingSkipped": false,
+        "turnDeg": {
+          "intro": 168.7,
+          "cruise": 0.1,
+          "outro": 170.3
+        },
+        "windows": {
+          "introEnd": 0.3895,
+          "outroStart": 0.4095,
+          "outroSettleEnd": 0.8818
+        },
+        "constraints": {
+          "ABSOLUTE_SPEED_CAP": {
+            "worst": 15.7783,
+            "limit": 40,
+            "at": 0.0818,
+            "satisfied": true,
+            "excess": -0.6055
+          },
+          "POINTWISE_RELATIVE_CAP": {
+            "worst": 0.8759,
+            "limit": 1,
+            "at": 0.6912,
+            "satisfied": true,
+            "excess": -0.1241
+          },
+          "ANGULAR_RATE_CAP": {
+            "worst": 1.454,
+            "limit": 1.66,
+            "at": 0.6912,
+            "satisfied": true,
+            "excess": -0.1241
+          },
+          "DURATION_CAP": {
+            "worst": 3.8078,
+            "limit": 3.8078,
+            "at": -1,
+            "satisfied": true,
+            "excess": 0
+          },
+          "ARRIVAL_CONSTRAINT": {
+            "worst": 3.8078,
+            "limit": 6.7797,
+            "at": -1,
+            "satisfied": false,
+            "excess": 0.7805
+          }
+        },
+        "feasibility": "INFEASIBLE",
+        "strategy": "V2",
+        "notes": [
+          "转身预算需要 6.78 s，天花板 3.81 s（base 1.52 s）。"
+        ]
+      }
+    ]
+  ],
+  "M01C3-PLANSUMMARY": [
+    {
+      "legs": 42,
+      "estimated": 1,
+      "infeasible": 40,
+      "unresolved": 1,
+      "capped": 40,
+      "notConverged": 0,
+      "incompleteDemand": 1,
+      "maxRequired": 144.45,
+      "maxCameraLength": 164.6,
+      "turnSecondsOf180": 3.265
+    }
+  ]
+}

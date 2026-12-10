@@ -1,0 +1,29 @@
+{
+  "M01C3B-COMPARE": [
+    {
+      "case": "A-variant",
+      "rows": [
+        {
+          "leg": "08",
+          "maxLook": 22.8,
+          "meanLook": 13.8,
+          "sustained": 0,
+          "arrivalSnap": 0,
+          "peakOk": false,
+          "meetsAll": false
+        },
+        {
+          "leg": "09",
+          "maxLook": 114.2,
+          "meanLook": 38.2,
+          "sustained": 0.88,
+          "arrivalSnap": 0,
+          "peakOk": true,
+          "meetsAll": false
+        }
+      ],
+      "meetsAll": 0,
+      "legs": 2
+    }
+  ]
+}

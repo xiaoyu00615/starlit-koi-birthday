@@ -1,0 +1,10 @@
+{
+  "M01C3": [
+    {
+      "kind": "arrival-degeneracy",
+      "degenerate": 0,
+      "worstDistance": 0.0962,
+      "worstId": "L36@203"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "R1-NC1",
+  "title": "负对照①：用轨道弧长代替镜头弧长做需求积分（量纲混用复发）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionDemand.ts",
+      "from": "    const ds = Math.max(0, after.sCamera - before.sCamera);",
+      "to": "    const ds = Math.max(0, after.sRail - before.sRail);"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionDemand.ts",
+        "ok": true,
+        "sha256": "fbc59762be709877264b6480d20458aaccbbbdec22237c52278062eaa0e08ace"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-motion-demand.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-motion-demand.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r1/probes/R1-NC1.camera-motion-demand.report.json",
+      "exitCode": 1,
+      "passed": 9,
+      "failed": 2,
+      "baselinePassed": 11,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R1-01 解析夹具 非均匀伴轨：镜头路径长度 = ∫‖dP/dq‖dq（≠ 轨道弧长），按同一条弧长积分",
+        "R1-01 解析夹具 已知起点偏差：D 在 JOIN 窗口内衰减，路径长度与解析积一致"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "R1-NC1.camera-motion-demand.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-c-r1-strategies.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r1-strategies.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r1/probes/R1-NC1.camera-c-r1-strategies.report.json",
+      "exitCode": 0,
+      "passed": 5,
+      "failed": 0,
+      "baselinePassed": 5,
+      "baselineFailed": 0,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "R1-NC1.camera-c-r1-strategies.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

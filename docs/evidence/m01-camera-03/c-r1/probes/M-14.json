@@ -1,0 +1,92 @@
+{
+  "id": "M-14",
+  "title": "splitLegAtNodes 忽略 via（中途停靠点不切段）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/orbit/OrbitPlan.ts",
+      "from": "    if (stance.u > low + 1e-6 && stance.u < high - 1e-6) {",
+      "to": "    if (false && stance.u > low + 1e-6 && stance.u < high - 1e-6) {"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/orbit/OrbitPlan.ts",
+        "ok": true,
+        "sha256": "7645f66fdd788e10adeabde928a4409838f197017a938ad72bed68611d867b89"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-plan-limits.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-plan-limits.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r1/probes/M-14.camera-plan-limits.report.json",
+      "exitCode": 1,
+      "passed": 6,
+      "failed": 1,
+      "baselinePassed": 7,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R-08 计划结构限制 L-02 中途停靠点必须切段：跨 5 个节点的航段切成 6 段"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-14.camera-plan-limits.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-node-jump.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-node-jump.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r1/probes/M-14.camera-node-jump.report.json",
+      "exitCode": 0,
+      "passed": 4,
+      "failed": 0,
+      "baselinePassed": 4,
+      "baselineFailed": 0,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-14.camera-node-jump.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r1/probes/M-14.camera-leg-matrix.report.json",
+      "exitCode": 1,
+      "passed": 3,
+      "failed": 41,
+      "baselinePassed": 3,
+      "baselineFailed": 41,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": {
+        "#1:pass": 42,
+        "#2:pass": 42,
+        "#3:pass": 16,
+        "#4:pass": 20,
+        "#5:pass": 19,
+        "#6:pass": 42,
+        "#7:pass": 42,
+        "#8:pass": 34,
+        "#9:record": 42,
+        "#10:pass": 42,
+        "#11:record": 42,
+        "#12:pending": 42,
+        "#13:deferred": 42,
+        "#14:fail": 41,
+        "#15:pass": 42,
+        "#3:fail": 26,
+        "#4:fail": 22,
+        "#5:fail": 23,
+        "#8:fail": 8,
+        "#14:pass": 1
+      },
+      "tallyDiff": [],
+      "stdoutFile": "M-14.camera-leg-matrix.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

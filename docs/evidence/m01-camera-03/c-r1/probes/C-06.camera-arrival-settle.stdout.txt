@@ -1,0 +1,37 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-arrival-settle.test.ts > C04 抵达收尾 > 42 条航段：没有任何一帧的视线落点与镜头重合
+[M01C3]{"kind":"arrival-degeneracy","degenerate":0,"worstDistance":0.0962,"worstId":"L36@203"}
+
+ ❯ tests/engine/camera-arrival-settle.test.ts (4 tests | 1 failed) 2446ms
+   ❯ C04 抵达收尾 (4)
+     ✓ 42 条航段：没有任何一帧的视线落点与镜头重合 1141ms
+     ✓ 抵达融合在末帧之前就完成（outroSettleEnd < 1，且有非零收尾时长） 870ms
+     × 末帧残差 ≤ 1e-6 rad，且末帧整步转角不超过一帧的限速步长 166ms
+     ✓ 收尾段的目标方向 = 终点构图方向（前视与构图同源） 267ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  01:17:09
+   Duration  3.74s (tests 70%, environment 21%, setup 5%, import 2%, transform 2%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/probes/C-06.camera-arrival-settle.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-arrival-settle.test.ts > C04 抵达收尾 > 末帧残差 ≤ 1e-6 rad，且末帧整步转角不超过一帧的限速步长
+AssertionError: L06 末帧残差: expected 9.813253272304516 to be less than or equal to 0.00005729577951308232
+ ❯ tests/engine/camera-arrival-settle.test.ts:82:67
+     80|     for (const spec of legs) {
+     81|       const trace = runLeg(spec.leg);
+     82|       expect(trace.summary.preSnapResidualDeg, `${spec.id} 末帧残差`).toBe…
+       |                                                                   ^
+     83|       expect(trace.summary.lastFrameAngleDeg, `${spec.id} 末帧整步`).toBeL…
+     84|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

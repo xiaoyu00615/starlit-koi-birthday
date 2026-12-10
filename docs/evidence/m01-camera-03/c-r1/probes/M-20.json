@@ -1,0 +1,125 @@
+{
+  "id": "M-20",
+  "title": "8 秒时长上限抬高到 100（上限形同虚设）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionPlan.ts",
+      "from": "export const MAX_TURN_DURATION = 8;",
+      "to": "const MAX_TURN_DURATION = 100;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionPlan.ts",
+        "ok": true,
+        "sha256": "3a3d2c4a920b298ecc7bd28d0dbbbcf14bb244f416207e7f1b0a69fac6e009db"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-plan-limits.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-plan-limits.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r1/probes/M-20.camera-plan-limits.report.json",
+      "exitCode": 1,
+      "passed": 5,
+      "failed": 2,
+      "baselinePassed": 7,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R-08 计划结构限制 L-01 8 秒转身上限：天花板取 min(2.5×base, 8)，长段停在 8.000s",
+        "R-08 计划结构限制 L-07 天花板的解析式：min(2.5×base, 8) 对任意基础时长都成立"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-20.camera-plan-limits.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r1/probes/M-20.camera-leg-matrix.report.json",
+      "exitCode": 1,
+      "passed": 3,
+      "failed": 41,
+      "baselinePassed": 3,
+      "baselineFailed": 41,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": {
+        "#1:pass": 42,
+        "#2:pass": 42,
+        "#3:pass": 16,
+        "#4:pass": 20,
+        "#5:pass": 18,
+        "#6:pass": 42,
+        "#7:pass": 42,
+        "#8:pass": 36,
+        "#9:record": 42,
+        "#10:pass": 42,
+        "#11:record": 42,
+        "#12:pending": 42,
+        "#13:deferred": 42,
+        "#14:fail": 41,
+        "#15:pass": 42,
+        "#3:fail": 26,
+        "#4:fail": 22,
+        "#5:fail": 24,
+        "#14:pass": 1,
+        "#8:fail": 6
+      },
+      "tallyDiff": [
+        {
+          "checkId": "#5:fail",
+          "from": 23,
+          "to": 24
+        },
+        {
+          "checkId": "#5:pass",
+          "from": 19,
+          "to": 18
+        },
+        {
+          "checkId": "#8:fail",
+          "from": 8,
+          "to": 6
+        },
+        {
+          "checkId": "#8:pass",
+          "from": 34,
+          "to": 36
+        }
+      ],
+      "stdoutFile": "M-20.camera-leg-matrix.stdout.txt"
+    }
+  ],
+  "tallyChanges": [
+    {
+      "checkId": "#5:fail",
+      "from": 23,
+      "to": 24,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#5:pass",
+      "from": 19,
+      "to": 18,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#8:fail",
+      "from": 8,
+      "to": 6,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#8:pass",
+      "from": 34,
+      "to": 36,
+      "suite": "camera-leg-matrix"
+    }
+  ],
+  "bit": true
+}

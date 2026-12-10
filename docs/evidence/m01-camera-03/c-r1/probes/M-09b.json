@@ -1,0 +1,43 @@
+{
+  "id": "M-09b",
+  "title": "航段局部时间不重置（等价于用多段全局累计时间）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraLegTrace.ts",
+      "from": "    startEngineTime: startTime,",
+      "to": "    startEngineTime: 0,"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraLegTrace.ts",
+        "ok": true,
+        "sha256": "944b4b996c93a7963c08e823004450b20d50b494c1615f7553ba1ac24a5b9390"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-time-base.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-time-base.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r1/probes/M-09b.camera-time-base.report.json",
+      "exitCode": 1,
+      "passed": 4,
+      "failed": 1,
+      "baselinePassed": 5,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R-09 需求角速度的时间基准（A04） T-03 时间基准是**局部**的：每段的 localT 都从 0 起，不背前面几段的账"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-09b.camera-time-base.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

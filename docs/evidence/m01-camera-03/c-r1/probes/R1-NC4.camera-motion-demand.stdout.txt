@@ -1,0 +1,48 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-motion-demand.test.ts > R1-01 生产航段 > 自适应加密：收敛的是积分，且收敛时必须如实给出相对变化
+[M01C3R1]{"kind":"demand-integral","id":"L05","pair":"departure→courage","samples":2048,"converged":true,"change":0.0007157719866353517,"cameraLength":148.7845,"railLength":131.405,"requiredSeconds":6.8317,"requiredSecondsDirection":7.0645}
+
+stdout | tests/engine/camera-motion-demand.test.ts > R1-01 生产航段 > 未收敛必须**如实标记**：压低采样上限后 `converged = false` 且如实报相对变化
+[M01C3R1]{"kind":"demand-starved","legs":42,"unconverged":0,"worst":null,"samples":[64]}
+
+ ❯ tests/engine/camera-motion-demand.test.ts (11 tests | 1 failed) 148ms
+   ✓ R1-01 解析夹具 (8)
+     ✓ 直线：镜头路径长度 = L，方向不变，需求时长 = L / V_max 13ms
+     ✓ 恒定半径圆弧：dθ/ds = 1/R（解析），需求时长 = L / (maxTurnRate·R) 10ms
+     ✓ 非均匀伴轨：镜头路径长度 = ∫‖dP/dq‖dq（≠ 轨道弧长），按同一条弧长积分 11ms
+     ✓ 已知起点偏差：D 在 JOIN 窗口内衰减，路径长度与解析积一致 10ms
+     ✓ 不同路径长度：长度 ×4 ⇒ 需求时长 ×4（线性） 3ms
+     ✓ 已知完整四元数旋转：纯滚转 ⇒ 方向需求 0、四元数需求为正 5ms
+     ✓ 局部高曲率：总变差 = π/2（解析），积分在折角处只差 O(1/n) 4ms
+     ✓ 退化前视方向：掉点不会被当成零需求，而是 complete = false 1ms
+   ❯ R1-01 生产航段 (3)
+     ✓ 真实航段：首尾区间都进积分，路径长度 ≥ 轨道弧长 14ms
+     ✓ 自适应加密：收敛的是积分，且收敛时必须如实给出相对变化 45ms
+     × 未收敛必须**如实标记**：压低采样上限后 `converged = false` 且如实报相对变化 29ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  01:18:10
+   Duration  1.50s (environment 61%, setup 14%, tests 12%, import 6%, transform 6%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/probes/R1-NC4.camera-motion-demand.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-motion-demand.test.ts > R1-01 生产航段 > 未收敛必须**如实标记**：压低采样上限后 `converged = false` 且如实报相对变化
+AssertionError: expected 0 to be greater than 0
+ ❯ tests/engine/camera-motion-demand.test.ts:362:32
+    360|     );
+    361|     // 至少存在一条：否则「不收敛要被如实标记」这条判据在本仓库里没有样例。
+    362|     expect(unconverged.length).toBeGreaterThan(0);
+       |                                ^
+    363|     for (const demand of unconverged) {
+    364|       expect(demand.samples).toBe(64);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

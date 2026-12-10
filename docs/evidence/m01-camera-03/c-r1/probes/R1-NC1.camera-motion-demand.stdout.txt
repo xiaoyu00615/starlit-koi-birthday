@@ -1,0 +1,60 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-motion-demand.test.ts > R1-01 生产航段 > 自适应加密：收敛的是积分，且收敛时必须如实给出相对变化
+[M01C3R1]{"kind":"demand-integral","id":"L05","pair":"departure→courage","samples":2048,"converged":true,"change":0.0006842795253108826,"cameraLength":148.7845,"railLength":131.405,"requiredSeconds":6.5564,"requiredSecondsDirection":6.714}
+
+stdout | tests/engine/camera-motion-demand.test.ts > R1-01 生产航段 > 未收敛必须**如实标记**：压低采样上限后 `converged = false` 且如实报相对变化
+[M01C3R1]{"kind":"demand-starved","legs":42,"unconverged":42,"worst":null,"samples":[64]}
+
+ ❯ tests/engine/camera-motion-demand.test.ts (11 tests | 2 failed) 145ms
+   ❯ R1-01 解析夹具 (8)
+     ✓ 直线：镜头路径长度 = L，方向不变，需求时长 = L / V_max 11ms
+     ✓ 恒定半径圆弧：dθ/ds = 1/R（解析），需求时长 = L / (maxTurnRate·R) 10ms
+     × 非均匀伴轨：镜头路径长度 = ∫‖dP/dq‖dq（≠ 轨道弧长），按同一条弧长积分 16ms
+     × 已知起点偏差：D 在 JOIN 窗口内衰减，路径长度与解析积一致 7ms
+     ✓ 不同路径长度：长度 ×4 ⇒ 需求时长 ×4（线性） 2ms
+     ✓ 已知完整四元数旋转：纯滚转 ⇒ 方向需求 0、四元数需求为正 7ms
+     ✓ 局部高曲率：总变差 = π/2（解析），积分在折角处只差 O(1/n) 3ms
+     ✓ 退化前视方向：掉点不会被当成零需求，而是 complete = false 1ms
+   ✓ R1-01 生产航段 (3)
+     ✓ 真实航段：首尾区间都进积分，路径长度 ≥ 轨道弧长 13ms
+     ✓ 自适应加密：收敛的是积分，且收敛时必须如实给出相对变化 47ms
+     ✓ 未收敛必须**如实标记**：压低采样上限后 `converged = false` 且如实报相对变化 26ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 9 passed (11)
+   Start at  01:17:22
+   Duration  1.49s (environment 62%, setup 14%, tests 12%, transform 6%, import 6%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/probes/R1-NC1.camera-motion-demand.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-motion-demand.test.ts > R1-01 解析夹具 > 非均匀伴轨：镜头路径长度 = ∫‖dP/dq‖dq（≠ 轨道弧长），按同一条弧长积分
+AssertionError: expected 0.5 to be close to 0.5266980130845751, received difference is 0.02669801308457509, but expected 0.005
+ ❯ tests/engine/camera-motion-demand.test.ts:105:36
+    103|     expect(result.cameraLength / expected).toBeCloseTo(1, 2);
+    104|     // 积分用的是**镜头弧长**，不是轨道弧长：需求时长必须按前者算。
+    105|     expect(result.requiredSeconds).toBeCloseTo(expected / V_MAX, 2);
+       |                                    ^
+    106|   });
+    107|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/engine/camera-motion-demand.test.ts > R1-01 解析夹具 > 已知起点偏差：D 在 JOIN 窗口内衰减，路径长度与解析积一致
+AssertionError: expected 0.5 to be close to 0.5065317758824889, received difference is 0.006531775882488877, but expected 0.005
+ ❯ tests/engine/camera-motion-demand.test.ts:134:36
+    132|
+    133|     expect(result.cameraLength / expected).toBeCloseTo(1, 2);
+    134|     expect(result.requiredSeconds).toBeCloseTo(expected / V_MAX, 2);
+       |                                    ^
+    135|   });
+    136|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+

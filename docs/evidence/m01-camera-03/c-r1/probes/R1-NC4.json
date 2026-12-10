@@ -1,0 +1,43 @@
+{
+  "id": "R1-NC4",
+  "title": "负对照④：忽略未收敛的采样（收敛标志恒真）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionDemand.ts",
+      "from": "    converged: maxRelativeChange <= DEMAND_CONVERGENCE,",
+      "to": "    converged: true,"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionDemand.ts",
+        "ok": true,
+        "sha256": "fbc59762be709877264b6480d20458aaccbbbdec22237c52278062eaa0e08ace"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-motion-demand.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-motion-demand.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r1/probes/R1-NC4.camera-motion-demand.report.json",
+      "exitCode": 1,
+      "passed": 10,
+      "failed": 1,
+      "baselinePassed": 11,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R1-01 生产航段 未收敛必须**如实标记**：压低采样上限后 `converged = false` 且如实报相对变化"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "R1-NC4.camera-motion-demand.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

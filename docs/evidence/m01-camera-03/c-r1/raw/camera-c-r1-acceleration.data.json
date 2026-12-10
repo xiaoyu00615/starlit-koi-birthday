@@ -1,0 +1,257 @@
+{
+  "R106-DURATION": [
+    [
+      {
+        "id": "L09",
+        "normalDuration": 8,
+        "slowDuration": 40,
+        "fast14": 0.669411,
+        "slow14": 0.669411
+      },
+      {
+        "id": "L19",
+        "normalDuration": 8,
+        "slowDuration": 40,
+        "fast14": 0.74361,
+        "slow14": 0.74361
+      },
+      {
+        "id": "L20",
+        "normalDuration": 8,
+        "slowDuration": 40,
+        "fast14": 0.735884,
+        "slow14": 0.735884
+      },
+      {
+        "id": "L37",
+        "normalDuration": 8,
+        "slowDuration": 40,
+        "fast14": 0.419341,
+        "slow14": 0.419341
+      },
+      {
+        "id": "L42",
+        "normalDuration": 3.817,
+        "slowDuration": 10.2,
+        "fast14": 0.181872,
+        "slow14": 0.181872
+      }
+    ]
+  ],
+  "R106-A": [
+    [
+      {
+        "fps": 30,
+        "a": 356.8,
+        "dv": 11.8923
+      },
+      {
+        "fps": 60,
+        "a": 470.6,
+        "dv": 7.8428
+      },
+      {
+        "fps": 120,
+        "a": 578.2,
+        "dv": 4.818
+      },
+      {
+        "fps": 240,
+        "a": 600.5,
+        "dv": 2.5021
+      },
+      {
+        "fps": 480,
+        "a": 621,
+        "dv": 1.2937
+      },
+      {
+        "fps": 960,
+        "a": 623.1,
+        "dv": 0.6491
+      }
+    ]
+  ],
+  "R106-B": [
+    [
+      {
+        "id": "L03",
+        "detail": [
+          {
+            "fps": 30,
+            "a": 70.4,
+            "dv": 2.3483
+          },
+          {
+            "fps": 60,
+            "a": 185.6,
+            "dv": 3.0934
+          },
+          {
+            "fps": 120,
+            "a": 649.1,
+            "dv": 5.4093
+          },
+          {
+            "fps": 240,
+            "a": 1736.6,
+            "dv": 7.2358
+          },
+          {
+            "fps": 480,
+            "a": 2967.9,
+            "dv": 6.1831
+          },
+          {
+            "fps": 960,
+            "a": 6566.7,
+            "dv": 6.8403
+          }
+        ],
+        "convergent": false
+      },
+      {
+        "id": "L04",
+        "detail": [
+          {
+            "fps": 30,
+            "a": 167.1,
+            "dv": 5.5711
+          },
+          {
+            "fps": 60,
+            "a": 348.8,
+            "dv": 5.8137
+          },
+          {
+            "fps": 120,
+            "a": 502,
+            "dv": 4.1833
+          },
+          {
+            "fps": 240,
+            "a": 2227.8,
+            "dv": 9.2826
+          },
+          {
+            "fps": 480,
+            "a": 8196.6,
+            "dv": 17.0763
+          },
+          {
+            "fps": 960,
+            "a": 17566.8,
+            "dv": 18.2987
+          }
+        ],
+        "convergent": false
+      },
+      {
+        "id": "L37",
+        "detail": [
+          {
+            "fps": 30,
+            "a": 1311.6,
+            "dv": 43.7191
+          },
+          {
+            "fps": 60,
+            "a": 1405.1,
+            "dv": 23.4182
+          },
+          {
+            "fps": 120,
+            "a": 2419.8,
+            "dv": 20.1652
+          },
+          {
+            "fps": 240,
+            "a": 2905.6,
+            "dv": 12.1065
+          },
+          {
+            "fps": 480,
+            "a": 5453.4,
+            "dv": 11.3612
+          },
+          {
+            "fps": 960,
+            "a": 13655.9,
+            "dv": 14.2249
+          }
+        ],
+        "convergent": false
+      }
+    ]
+  ],
+  "R106-JUMP": [
+    {
+      "id": "L37",
+      "worstDv": 14.2249,
+      "around": [
+        {
+          "raw": 0.518099,
+          "eased": 0.552355,
+          "u": 0.447645,
+          "railStep": 0.04814,
+          "offsetDelta": 0.02689,
+          "deviationDelta": 0
+        },
+        {
+          "raw": 0.518229,
+          "eased": 0.552718,
+          "u": 0.447282,
+          "railStep": 0.04497,
+          "offsetDelta": 0.02647,
+          "deviationDelta": 0
+        },
+        {
+          "raw": 0.518359,
+          "eased": 0.55308,
+          "u": 0.44692,
+          "railStep": 0.06494,
+          "offsetDelta": 0.02611,
+          "deviationDelta": 0
+        },
+        {
+          "raw": 0.51849,
+          "eased": 0.553443,
+          "u": 0.446557,
+          "railStep": 0.05511,
+          "offsetDelta": 0.02581,
+          "deviationDelta": 0
+        },
+        {
+          "raw": 0.51862,
+          "eased": 0.553805,
+          "u": 0.446195,
+          "railStep": 0.05189,
+          "offsetDelta": 0.02552,
+          "deviationDelta": 0
+        }
+      ]
+    }
+  ],
+  "R106-CHORD": [
+    {
+      "on": {
+        "counted": 2646,
+        "capDeg": 22.002,
+        "worstDeg": 39.813,
+        "violations": 0,
+        "overflowed": 121,
+        "worstOverflowDeg": 17.812,
+        "reportedMismatch": 0
+      },
+      "off": {
+        "counted": 2646,
+        "capDeg": 180,
+        "worstDeg": 125.213,
+        "violations": 0,
+        "overflowed": 0,
+        "worstOverflowDeg": 0,
+        "reportedMismatch": 0
+      }
+    }
+  ]
+}

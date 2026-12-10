@@ -1,0 +1,14 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+ ✓ src/engine/camera/CameraMotion.test.ts (36 tests) 635ms
+
+ Test Files  1 passed (1)
+      Tests  36 passed (36)
+   Start at  01:22:59
+   Duration  1.95s (environment 45%, tests 37%, setup 10%, import 4%, transform 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/raw/CameraMotion.report.json
+
+---STDERR---
+

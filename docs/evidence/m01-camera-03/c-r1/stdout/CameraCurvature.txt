@@ -1,0 +1,43 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | src/engine/camera/CameraCurvature.test.ts > 真实航线曲率调查（08 / 09） > 轨道几何：折角把 151° 压进半径 0.34 的圆弧
+┌─────────┬─────────────┬────────┬───────┬─────────┬───────────┐
+│ (index) │ node        │ u      │ arc   │ turnDeg │ minRadius │
+├─────────┼─────────────┼────────┼───────┼─────────┼───────────┤
+│ 0       │ 'departure' │ 0      │ 0     │ 2.1     │ 15.68     │
+│ 1       │ 'encounter' │ 0.0952 │ 14.2  │ 6       │ 7.57      │
+│ 2       │ 'eternity'  │ 0.4475 │ 66.6  │ 98.4    │ 0.34      │
+│ 3       │ 'wish'      │ 0.5437 │ 81    │ 9.9     │ 5.81      │
+│ 4       │ 'fortune'   │ 0.7699 │ 114.6 │ 90.2    │ 0.4       │
+│ 5       │ 'courage'   │ 0.8824 │ 131.4 │ 34      │ 1.58      │
+│ 6       │ 'guardian'  │ 1      │ 148.9 │ 1.7     │ 18.83     │
+└─────────┴─────────────┴────────┴───────┴─────────┴───────────┘
+[EVIDENCE]{"kind":"orbit-geometry","totalLength":148.92,"nodes":[{"node":"departure","u":0,"arc":0,"turnDeg":2.1,"minRadius":15.68},{"node":"encounter","u":0.0952,"arc":14.2,"turnDeg":6,"minRadius":7.57},{"node":"eternity","u":0.4475,"arc":66.6,"turnDeg":98.4,"minRadius":0.34},{"node":"wish","u":0.5437,"arc":81,"turnDeg":9.9,"minRadius":5.81},{"node":"fortune","u":0.7699,"arc":114.6,"turnDeg":90.2,"minRadius":0.4},{"node":"courage","u":0.8824,"arc":131.4,"turnDeg":34,"minRadius":1.58},{"node":"guardian","u":1,"arc":148.9,"turnDeg":1.7,"minRadius":18.83}]}
+
+stdout | src/engine/camera/CameraCurvature.test.ts > 真实航线曲率调查（08 / 09） > 08 guardian → wish：曲率峰、需求角速度、滞后时长
+[EVIDENCE]{"kind":"leg-baseline","leg":"08","from":"guardian","to":"wish","arc":67.95,"samples":1201,"duration":8,"capped":true,"cruiseMaxLook":137.2,"cruiseOver40":1.13,"maxDemand":2639,"maxActual":95.1}
+
+stdout | src/engine/camera/CameraCurvature.test.ts > 真实航线曲率调查（08 / 09） > 09 courage → guardian 中途改道 eternity
+[EVIDENCE]{"kind":"leg-baseline","leg":"09","from":"courage","via":"guardian@0.25","to":"eternity","startProgress":0.254,"startU":0.8901,"arc":65.91,"duration":8,"capped":true,"cruiseMaxLook":114.2,"cruiseOver40":0.88,"maxDemand":1619}
+
+stdout | src/engine/camera/CameraCurvature.test.ts > 真实航线曲率调查（08 / 09） > 32 点转向预算不够：同一段路 32 点与 1200 点差三倍
+┌─────────┬──────┬──────────┬────────────┬────────────┬──────────────┐
+│ (index) │ leg  │ cruise32 │ cruise1200 │ steepest32 │ steepest1200 │
+├─────────┼──────┼──────────┼────────────┼────────────┼──────────────┤
+│ 0       │ '08' │ 241.9    │ 276.1      │ 2201.4     │ 7023.1       │
+│ 1       │ '09' │ 145.8    │ 156.5      │ 2955.2     │ 7138.9       │
+└─────────┴──────┴──────────┴────────────┴────────────┴──────────────┘
+[EVIDENCE]{"kind":"turn-budget-samples","rows":[{"leg":"08","cruise32":241.9,"cruise1200":276.1,"steepest32":2201.4,"steepest1200":7023.1},{"leg":"09","cruise32":145.8,"cruise1200":156.5,"steepest32":2955.2,"steepest1200":7138.9}]}
+
+ ✓ src/engine/camera/CameraCurvature.test.ts (4 tests) 210ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  01:22:47
+   Duration  1.61s (environment 60%, tests 16%, setup 15%, import 5%, transform 4%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/raw/CameraCurvature.report.json
+
+---STDERR---
+

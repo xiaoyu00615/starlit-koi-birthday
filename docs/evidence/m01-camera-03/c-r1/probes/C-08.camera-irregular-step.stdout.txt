@@ -1,0 +1,32 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+ ❯ tests/engine/camera-irregular-step.test.ts (2 tests | 1 failed) 125ms
+   ❯ C05 不规则步长完整航段 (2)
+     × 12 条代表航段（含内部节点 / 反向 / 短段）在不规则步长下仍收敛 27ms
+     ✓ 视线落点在整段里从不与镜头重合（乱步长不破坏 C04） 97ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  01:17:19
+   Duration  1.49s (environment 61%, setup 14%, tests 10%, transform 9%, import 5%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/probes/C-08.camera-irregular-step.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-irregular-step.test.ts > C05 不规则步长完整航段 > 12 条代表航段（含内部节点 / 反向 / 短段）在不规则步长下仍收敛
+AssertionError: 第 1 帧步长被改写: expected 0.016666666666666666 to be close to 0.03333333333333333, received difference is 0.016666666666666666, but expected 5e-13
+ ❯ tests/engine/camera-irregular-step.test.ts:68:48
+     66|         // 这条把「把步长写成常数」与「取消夹紧」都钉死：前者会让乱步长
+     67|         // 表面上仍然连续，后者会让一次卡顿真的把镜头甩出去。
+     68|         expect(lastDelta, `第 ${guard} 帧步长被改写`).toBeCloseTo(
+       |                                                ^
+     69|           Math.min(delta, MAX_MOTION_STEP),
+     70|           12,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

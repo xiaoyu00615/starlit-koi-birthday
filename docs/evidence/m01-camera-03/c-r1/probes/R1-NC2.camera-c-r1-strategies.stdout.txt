@@ -1,0 +1,47 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-c-r1-strategies.test.ts > R1-07 五种策略的真实身份 > 五种策略都能在同一份输入上产出计划（V4 可调用）
+[R107-CALLABLE][{"id":"L01","pair":"departure→encounter","V0":{"planned":1.5,"required":1.5,"mapping":"legacy-ease","introEnd":0.18,"outroStart":0.72,"feasibility":"INFEASIBLE","signature":"V0|1130672665|0|1.500000|0.180000|0.720000|1.000000|legacy-ease|flat|1.047437"},"V1":{"planned":2.9226,"required":2.9226,"mapping":"legacy-ease","introEnd":0.16304,"outroStart":0.77096,"feasibility":"INFEASIBLE","signature":"V1|1130672665|0|2.922639|0.163039|0.770958|0.954192|legacy-ease|shaped:1.000000|1.071906"},"V2":{"planned":2.9226,"required":2.9226,"mapping":"legacy-ease","introEnd":0.16304,"outroStart":0.77096,"feasibility":"INFEASIBLE","signature":"V2|1130672665|0|2.922639|0.163039|0.770958|0.954192|legacy-ease|flat|1.071906"},"V3":{"planned":1.5,"required":1.3398,"mapping":"table","introEnd":0.18667,"outroStart":0.72,"feasibility":"INFEASIBLE","signature":"V3|1130672665|0|1.500000|0.186667|0.720000|0.933333|table|shaped:0.026061|1.076492"},"V4":{"planned":1.5,"required":1.2028,"mapping":"table","introEnd":0.18667,"outroStart":0.72,"feasibility":"INFEASIBLE","signature":"V4|1130672665|0|1.500000|0.186667|0.720000|0.933333|table|shaped:0.026061|1.076492"}},{"id":"L04","pair":"departure→fortune","V0":{"planned":3.4,"required":3.4,"mapping":"legacy-ease","introEnd":0.18,"outroStart":0.72,"feasibility":"INFEASIBLE","signature":"V0|3831839590|0|3.400000|0.180000|0.720000|1.000000|legacy-ease|flat|6.482283"},"V1":{"planned":8,"required":141.4826,"mapping":"legacy-ease","introEnd":0.05956,"outroStart":0.61875,"feasibility":"INFEASIBLE","signature":"V1|3831839590|0|8.000000|0.059563|0.618750|0.943750|legacy-ease|shaped:1.148323|6.380596"},"V2":{"planned":8,"required":141.4826,"mapping":"legacy-ease","introEnd":0.05956,"outroStart":0.61875,"feasibility":"INFEASIBLE","signature":"V2|3831839590|0|8.000000|0.059563|0.618750|0.943750|legacy-ease|flat|6.380596"},"V3":{"planned":3.4,"required":6.5693,"mapping":"table","introEnd":0.22187,"outroStart":0.62413,"feasibility":"INFEASIBLE","signature":"V3|3831839590|0|3.400000|0.221872|0.624130|0.956938|table|shaped:0.050095|6.276212"},"V4":{"planned":3.4,"required":7.0306,"mapping":"table","introEnd":0.23745,"outroStart":0.60076,"feasibility":"INFEASIBLE","signature":"V4|3831839590|0|3.400000|0.237452|0.600759|0.956938|table|shaped:0.050095|6.211657"}},{"id":"L37","pair":"guardian→departure","V0":{"planned":3.5457,"required":3.5457,"mapping":"legacy-ease","introEnd":0.18,"outroStart":0.72,"feasibility":"INFEASIBLE","signature":"V0|1794337159|0|3.545732|0.180000|0.720000|1.000000|legacy-ease|flat|10.335782"},"V1":{"planned":8,"required":144.4452,"mapping":"legacy-ease","introEnd":0.39747,"outroStart":0.7242,"feasibility":"INFEASIBLE","signature":"V1|1794337159|0|8.000000|0.397467|0.724199|0.944840|legacy-ease|shaped:1.212837|7.513734"},"V2":{"planned":8,"required":144.4452,"mapping":"legacy-ease","introEnd":0.39747,"outroStart":0.7242,"feasibility":"INFEASIBLE","signature":"V2|1794337159|0|8.000000|0.397467|0.724199|0.944840|legacy-ease|flat|7.513734"},"V3":{"planned":3.5457,"required":8.5018,"mapping":"table","introEnd":0.27534,"outroStart":0.54393,"feasibility":"INFEASIBLE","signature":"V3|1794337159|0|3.545732|0.275342|0.543925|0.956938|table|shaped:0.059995|8.797785"},"V4":{"planned":3.5457,"required":10.8566,"mapping":"table","introEnd":0.3522,"outroStart":0.43026,"feasibility":"INFEASIBLE","signature":"V4|1794337159|0|3.545732|0.352197|0.430255|0.958551|table|shaped:0.059995|7.327774"}}]
+
+stdout | tests/engine/camera-c-r1-strategies.test.ts > R1-07 五种策略的真实身份 > 五条签名两两不同（不是同一份计划换五个名字）
+[R107-SIG]{"V0":"3.545732|0.180000|0.720000|1.000000|legacy-ease|flat|10.467775","V1":"8.000000|0.397467|0.724199|0.944840|legacy-ease|shaped:1.212837|7.511873","V2":"8.000000|0.397467|0.724199|0.944840|legacy-ease|flat|7.511873","V3":"3.545732|0.277838|0.540180|0.956938|table|shaped:0.059995|8.930874","V4":"3.545732|0.356664|0.424052|0.959049|table|shaped:0.059995|7.347926"}
+
+stdout | tests/engine/camera-c-r1-strategies.test.ts > R1-07 五种策略的真实身份 > V0 与 V2 在执行上真的不同：V0 无曲率降速剖面，V2 有
+[R107-V0V2]{"v0":{"shaped":false,"meanWeight":1,"planned":3.4},"v2":{"shaped":true,"meanWeight":1.1483,"planned":8}}
+
+stdout | tests/engine/camera-c-r1-strategies.test.ts > R1-07 五种策略的真实身份 > 控制器实际执行所选策略：`trace.plan.strategy` 就是传进去的那个
+[R107-EXEC][{"strategy":"V0","planned":3.5457,"mapping":"legacy-ease","midEased":0.508804,"midRaw":0.502952,"look3":159.87},{"strategy":"V1","planned":8,"mapping":"legacy-ease","midEased":0.482959,"midRaw":0.5,"look3":140.87},{"strategy":"V2","planned":8,"mapping":"legacy-ease","midEased":0.5,"midRaw":0.5,"look3":158.44},{"strategy":"V3","planned":3.5457,"mapping":"table","midEased":0.31145,"midRaw":0.502952,"look3":163.92},{"strategy":"V4","planned":3.5457,"mapping":"table","midEased":0.233017,"midRaw":0.502952,"look3":135.79}]
+
+ ❯ tests/engine/camera-c-r1-strategies.test.ts (5 tests | 1 failed) 1178ms
+   ❯ R1-07 五种策略的真实身份 (5)
+     ✓ 五种策略都能在同一份输入上产出计划（V4 可调用） 487ms
+     ✓ 五条签名两两不同（不是同一份计划换五个名字） 247ms
+     ✓ V0 与 V2 在执行上真的不同：V0 无曲率降速剖面，V2 有 44ms
+     × V3 / V4 的时长来自需求积分，且 V4 ≥ V3（四元数需求包含方向角需求） 108ms
+     ✓ 控制器实际执行所选策略：`trace.plan.strategy` 就是传进去的那个 290ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  01:17:30
+   Duration  2.55s (tests 51%, environment 33%, setup 7%, transform 6%, import 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/probes/R1-NC2.camera-c-r1-strategies.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-c-r1-strategies.test.ts > R1-07 五种策略的真实身份 > V3 / V4 的时长来自需求积分，且 V4 ≥ V3（四元数需求包含方向角需求）
+AssertionError: L04 V4 时长被压回 base: expected 3.4 to be greater than 3.4
+ ❯ tests/engine/camera-c-r1-strategies.test.ts:197:60
+    195|       // 所以分开断言：需求超基础时 `planned` 必须真的变大。
+    196|       if (v4.duration.required > v4.duration.base * 1.2) {
+    197|         expect(v4.duration.planned, `${id} V4 时长被压回 base`).toBeGreater…
+       |                                                            ^
+    198|           v4.duration.base,
+    199|         );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

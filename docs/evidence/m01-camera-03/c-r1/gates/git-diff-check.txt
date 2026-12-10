@@ -1,0 +1,10 @@
+$ git diff --check
+exit=0
+---STDOUT---
+
+---STDERR---
+warning: in the working copy of 'tests/engine/camera-lab-ownership.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/engine/camera-motion-plan.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/engine/camera-param-freeze.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/engine/camera-plan-ledger.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/engine/historical-baseline.ts', LF will be replaced by CRLF the next time Git touches it

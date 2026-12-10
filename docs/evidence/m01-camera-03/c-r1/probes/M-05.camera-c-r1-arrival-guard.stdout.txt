@@ -1,0 +1,56 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-c-r1-arrival-guard.test.ts > R1-04 末帧条件守卫 > 负对照：故意不可行的短时长不制造抵达，残差如实留下
+[R104-INFEASIBLE]{"leg":"L37","base":0.1,"planned":0.25,"ceiling":0.25,"capped":true,"limiting":"duration-ceiling","feasibility":"INFEASIBLE","failed":["ABSOLUTE_SPEED_CAP","POINTWISE_RELATIVE_CAP","ANGULAR_RATE_CAP","ARRIVAL_CONSTRAINT"],"preSnapDeg":67.3115,"refusedFrames":1,"reachedFrames":0,"snapFrames":0,"lastReached":false,"lastRefused":true}
+
+stdout | tests/engine/camera-c-r1-arrival-guard.test.ts > R1-04 末帧条件守卫 > 正对照：可行时长下精确抵达且不再有强制修正（C04 的 42/42 保持）
+[R104-FEASIBLE]{"planned":8,"capped":true,"lastReached":true,"lastRefused":false,"endAngleDeg":0,"preSnapDeg":0}
+
+stdout | tests/engine/camera-c-r1-arrival-guard.test.ts > R1-04 末帧条件守卫 > 42 条腿在正式参数下全部抵达，且没有任何一条触发拒绝（保留 C04 的 42/42）
+[R104-ALL]{"rejected":[],"missed":[],"legs":42}
+
+ ❯ tests/engine/camera-c-r1-arrival-guard.test.ts (5 tests | 2 failed) 1062ms
+   ❯ R1-04 末帧条件守卫 (5)
+     ✓ `canSnapToEnd` 只在合法预算内放行（含 `EPS_SNAP_RAD` 内的浮点余量） 2ms
+     × 负对照：故意不可行的短时长不制造抵达，残差如实留下 64ms
+     × 负对照不是「没飞到」：时间轴走完之后仍然拒绝（不许伪造收敛） 32ms
+     ✓ 正对照：可行时长下精确抵达且不再有强制修正（C04 的 42/42 保持） 38ms
+     ✓ 42 条腿在正式参数下全部抵达，且没有任何一条触发拒绝（保留 C04 的 42/42） 924ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 3 passed (5)
+   Start at  01:14:13
+   Duration  2.37s (tests 50%, environment 36%, setup 8%, import 3%, transform 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/probes/M-05.camera-c-r1-arrival-guard.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-c-r1-arrival-guard.test.ts > R1-04 末帧条件守卫 > 负对照：故意不可行的短时长不制造抵达，残差如实留下
+AssertionError: expected 0 to be greater than 1
+ ❯ tests/engine/camera-c-r1-arrival-guard.test.ts:136:42
+    134|     // 6. 抵达残差必须被**如实量到**：`arrivalSnapDeg` 就是抵达分支量到的
+    135|     //    未消除残差。硬写 0 会让「拒绝」变成一条没有读数的空话（M-05 的形状）。
+    136|     expect(short.summary.arrivalSnapDeg).toBeGreaterThan(1);
+       |                                          ^
+    137|     expect(short.summary.arrivalSnapDeg).toBeCloseTo(short.summary.pre…
+    138|   }, 120_000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/engine/camera-c-r1-arrival-guard.test.ts > R1-04 末帧条件守卫 > 负对照不是「没飞到」：时间轴走完之后仍然拒绝（不许伪造收敛）
+AssertionError: expected 0 to be greater than 1
+ ❯ tests/engine/camera-c-r1-arrival-guard.test.ts:148:42
+    146|     // 位置确实被交付到抵达位（那是位置的事），姿态却**没有**被改写成终点：
+    147|     // `arrivalSnapDeg` 就是抵达分支量到的、**没有**被消除的残差。
+    148|     expect(short.summary.arrivalSnapDeg).toBeGreaterThan(1);
+       |                                          ^
+    149|     const endAngle = quaternionAngleStable(
+    150|       asQuaternion(last.outputQuaternion),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+

@@ -1,0 +1,31 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+ ❯ tests/engine/camera-lookahead-continuity.test.ts (1 test | 1 failed) 54ms
+   ❯ C01 前视目标连续性 (1)
+     × 42 条航段：目标方向不需要爬到 1.5 u/s 以下才跟得上 53ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  01:17:06
+   Duration  1.46s (environment 68%, setup 16%, import 6%, transform 6%, tests 5%, worker 1%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/probes/C-05.camera-lookahead-continuity.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-lookahead-continuity.test.ts > C01 前视目标连续性 > 42 条航段：目标方向不需要爬到 1.5 u/s 以下才跟得上
+AssertionError: L04 departure→fortune q=0.576（u=0.582）目标方向一步 15.13° ⇒ 要跟上需 1.44 u/s（下限 1.5）: expected 15.125430640870228 to be less than or equal to 14.53914529083462
+ ❯ tests/engine/camera-lookahead-continuity.test.ts:110:13
+    108|             angle,
+    109|             `${spec.id} ${spec.pair} q=${q.toFixed(3)}（u=${progressAtU…
+    110|           ).toBeLessThanOrEqual(minAllowed);
+       |             ^
+    111|         }
+    112|         previous = direction.clone();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

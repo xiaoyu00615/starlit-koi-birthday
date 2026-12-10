@@ -1,0 +1,43 @@
+{
+  "id": "R1-NC3",
+  "title": "负对照③：规划器未接入执行器（映射算了但不用）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotion.ts",
+      "from": "    const eased = this.timeMapping ? this.timeMapping.progressAt(raw) : clamp(raw, 0, 1);",
+      "to": "    const eased = clamp(raw, 0, 1);\n    void this.timeMapping;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotion.ts",
+        "ok": true,
+        "sha256": "9ddabf6e24244d9a8c1b6bf99d1746bace2134e461bd2a2a46c52ddee97de168"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r1-strategies.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r1-strategies.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r1/probes/R1-NC3.camera-c-r1-strategies.report.json",
+      "exitCode": 1,
+      "passed": 4,
+      "failed": 1,
+      "baselinePassed": 5,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R1-07 五种策略的真实身份 控制器实际执行所选策略：`trace.plan.strategy` 就是传进去的那个"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "R1-NC3.camera-c-r1-strategies.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

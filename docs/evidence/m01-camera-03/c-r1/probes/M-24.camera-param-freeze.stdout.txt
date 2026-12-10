@@ -1,0 +1,73 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-01 计划冻结：中途改时长类参数，本段时长与融合窗口不变
+[M01C3-PARAM]{"case":"B-01","frozenDuration":8,"sensitiveBaseline":3.80777,"sensitiveWithDesired":7.61554,"frozenWindows":{"introEnd":0.059563105316431414,"outroStart":0.6187499999999999,"outroSettleEnd":0.94375}}
+
+stdout | tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-02 speedShaping 是 pending：本段不换时间映射，下一段才生效
+[M01C3-PARAM]{"case":"B-02","currentLegProfile":"null","nextLegProfile":"present"}
+
+stdout | tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-03 伴轨参数是 live，会**污染**正在执行的计划（真实缺陷，本轮不修）
+[M01C3-PARAM]{"case":"B-03","jump":0,"oneFrameStep":0.86618,"ratio":0,"classification":"CONTAMINATION"}
+
+stdout | tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-04 前视参数按段冻结：飞行中改前视，本段位姿序列与未改动时**逐位相同**
+[M01C3-PARAM]{"case":"B-04","maxPositionGap":0,"maxQuaternionGap":0.0000762,"probeFrames":90,"baseLook":6.893,"freshLook":15.328}
+
+stdout | tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-05 限速参数按段冻结：飞行中调低 maxTurnRate，本段位姿序列逐位不变
+[M01C3-PARAM]{"case":"B-05","maxPositionGap":0,"maxSpeedGap":0,"frozenDuration":8,"basePlan":2.922639,"tightenedPlan":3.75}
+
+stdout | tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-06 纯渲染参数（fov）不碰运动：位姿序列逐位不变
+[M01C3-PARAM]{"case":"B-06","frames":60,"firstDiffIndex":-1,"identical":true}
+
+stdout | tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-07 参数表的 rebuild 声明与实际生命周期一致（B02 之后只有 fov 是 live）
+[M01C3-PARAM]{"case":"B-07","observations":[{"tuningField":"fov","declared":"live","observed":"segment","evidence":"运动层不可观测（渲染参数）；B-06 用位姿逐位相同证明它不碰运动","comparable":false},{"tuningField":"lookAhead.base","declared":"segment","observed":"segment","evidence":"departure→guardian：当帧位移 =0，重建后敏感=true","comparable":true},{"tuningField":"companion.midLateral","declared":"segment","observed":"segment","evidence":"departure→guardian：当帧位移 =0，重建后敏感=true","comparable":true},{"tuningField":"orientation.maxTurnRate","declared":"segment","observed":"segment","evidence":"departure→encounter：当帧位移 =0，重建后敏感=true","comparable":true},{"tuningField":"cruiseSpeed","declared":"segment","observed":"segment","evidence":"courage→guardian：当帧位移 =0，重建后敏感=true","comparable":true},{"tuningField":"maxDuration","declared":"segment","observed":"segment","evidence":"departure→guardian：当帧位移 =0，重建后敏感=true","comparable":true},{"tuningField":"arrivalDistance","declared":"segment","observed":"segment","evidence":"encounter→eternity：当帧位移 =0，重建后敏感=true","comparable":true}]}
+
+stdout | tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-08 暂停期间改参数：位姿冻结不变；恢复后与未改动的那一段逐位同轨迹
+[M01C3-PARAM]{"case":"B-08","pauseDrift":0,"resumeGap":0,"pausedAt":0.6667}
+
+stdout | tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-09 显式改道用**当前真实位姿**建计划：起点不回到旧停靠位，也不重置位置
+[M01C3-PARAM]{"case":"B-09","from":"u:0.2894","to":"courage","startGap":0,"deviationFull":5.6785,"generation":2,"revision":0,"policy":"node-anchored"}
+
+ ❯ tests/engine/camera-param-freeze.test.ts (9 tests | 1 failed) 1492ms
+   ❯ R-05 飞行中修改参数：desired / pending / effective (9)
+     ✓ B-01 计划冻结：中途改时长类参数，本段时长与融合窗口不变 128ms
+     ✓ B-02 speedShaping 是 pending：本段不换时间映射，下一段才生效 129ms
+     ✓ B-03 伴轨参数是 live，会**污染**正在执行的计划（真实缺陷，本轮不修） 50ms
+     × B-04 前视参数按段冻结：飞行中改前视，本段位姿序列与未改动时**逐位相同** 197ms
+     ✓ B-05 限速参数按段冻结：飞行中调低 maxTurnRate，本段位姿序列逐位不变 109ms
+     ✓ B-06 纯渲染参数（fov）不碰运动：位姿序列逐位不变 96ms
+     ✓ B-07 参数表的 rebuild 声明与实际生命周期一致（B02 之后只有 fov 是 live） 601ms
+     ✓ B-08 暂停期间改参数：位姿冻结不变；恢复后与未改动的那一段逐位同轨迹 101ms
+     ✓ B-09 显式改道用**当前真实位姿**建计划：起点不回到旧停靠位，也不重置位置 78ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+   Start at  01:15:50
+   Duration  2.85s (tests 57%, environment 29%, setup 7%, transform 5%, import 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/probes/M-24.camera-param-freeze.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-param-freeze.test.ts > R-05 飞行中修改参数：desired / pending / effective > B-04 前视参数按段冻结：飞行中改前视，本段位姿序列与未改动时**逐位相同**
+AssertionError: expected 0.00007624957608654004 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 0.00007624957608654004
+
+ ❯ tests/engine/camera-param-freeze.test.ts:305:30
+    303|
+    304|     expect(maxPositionGap).toBe(0);
+    305|     expect(maxQuaternionGap).toBe(0);
+       |                              ^
+    306|     // 同帧对照：差距必须来自参数（实测 ~9 个单位），阈值取 4 留余量但仍远大于抖动。
+    307|     expect(freshLook).toBeGreaterThan(baseLook + 4);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

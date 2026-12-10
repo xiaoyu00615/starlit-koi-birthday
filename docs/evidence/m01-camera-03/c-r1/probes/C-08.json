@@ -1,0 +1,43 @@
+{
+  "id": "C-08",
+  "title": "【C05 必测】破坏不规则步长（把引擎步长写成常数 1/60）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotion.ts",
+      "from": "    const dt = Number.isFinite(delta) ? clamp(delta, 0, MAX_MOTION_STEP) : 0;",
+      "to": "    const dt = 1 / 60;\n    void delta;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotion.ts",
+        "ok": true,
+        "sha256": "9ddabf6e24244d9a8c1b6bf99d1746bace2134e461bd2a2a46c52ddee97de168"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-irregular-step.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-irregular-step.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r1/probes/C-08.camera-irregular-step.report.json",
+      "exitCode": 1,
+      "passed": 1,
+      "failed": 1,
+      "baselinePassed": 2,
+      "baselineFailed": 0,
+      "newFailures": [
+        "C05 不规则步长完整航段 12 条代表航段（含内部节点 / 反向 / 短段）在不规则步长下仍收敛"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "C-08.camera-irregular-step.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

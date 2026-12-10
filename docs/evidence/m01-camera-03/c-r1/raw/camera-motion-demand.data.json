@@ -1,0 +1,25 @@
+{
+  "M01C3R1": [
+    {
+      "kind": "demand-integral",
+      "id": "L05",
+      "pair": "departure→courage",
+      "samples": 2048,
+      "converged": true,
+      "change": 0.0007157719866353517,
+      "cameraLength": 148.7845,
+      "railLength": 131.405,
+      "requiredSeconds": 6.8317,
+      "requiredSecondsDirection": 7.0645
+    },
+    {
+      "kind": "demand-starved",
+      "legs": 42,
+      "unconverged": 42,
+      "worst": null,
+      "samples": [
+        64
+      ]
+    }
+  ]
+}

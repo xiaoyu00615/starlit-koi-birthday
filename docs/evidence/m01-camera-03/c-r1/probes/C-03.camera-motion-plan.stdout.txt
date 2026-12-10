@@ -1,0 +1,70 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-motion-plan.test.ts > C01 需求积分（R1-01 的可信量测） > 积分随自适应加密收敛，未收敛必须如实标记
+[M01C3]{"kind":"demand-convergence","rows":[{"id":"L01","samples":128,"converged":true,"change":0.003472569127015346},{"id":"L02","samples":128,"converged":true,"change":0.0035660853099980768},{"id":"L03","samples":1024,"converged":true,"change":0.0019902954165029307},{"id":"L04","samples":512,"converged":true,"change":0.003672106201437582},{"id":"L05","samples":2048,"converged":true,"change":0.0007311650306272178},{"id":"L06","samples":4096,"converged":true,"change":0.0003211475725504788},{"id":"L07","samples":128,"converged":true,"change":0.0006334988261629884},{"id":"L08","samples":128,"converged":true,"change":0.0010011610589635389},{"id":"L09","samples":512,"converged":true,"change":0.004951991384032855},{"id":"L10","samples":128,"converged":true,"change":0.00183998075586719},{"id":"L11","samples":128,"converged":true,"change":0.0018331008901000493},{"id":"L12","samples":2048,"converged":true,"change":0.0022160207447012373},{"id":"L13","samples":128,"converged":true,"change":0.000759078170828138},{"id":"L14","samples":128,"converged":true,"change":0.0006920870557957267},{"id":"L15","samples":128,"converged":true,"change":0.0006529893759447249},{"id":"L16","samples":128,"converged":true,"change":0.00015820550049335024},{"id":"L17","samples":512,"converged":true,"change":0.004395913936907987},{"id":"L18","samples":512,"converged":true,"change":0.0013486449515034535},{"id":"L19","samples":256,"converged":true,"change":0.0029571844389948633},{"id":"L20","samples":1024,"converged":true,"change":0.00036008620332063574},{"id":"L21","samples":128,"converged":true,"change":0.0007223897235662268},{"id":"L22","samples":128,"converged":true,"change":0.0040404122638288175},{"id":"L23","samples":2048,"converged":true,"change":0.0017490119737313132},{"id":"L24","samples":256,"converged":true,"change":0.00040983178740125546},{"id":"L25","samples":128,"converged":true,"change":0.003292915455222467},{"id":"L26","samples":128,"converged":true,"change":0.002579288621636041},{"id":"L27","samples":512,"converged":true,"change":0.004459289565203443},{"id":"L28","samples":128,"converged":true,"change":0.0011910968059089806},{"id":"L29","samples":128,"converged":true,"change":0.00015664354098201188},{"id":"L30","samples":256,"converged":true,"change":0.001771375557440474},{"id":"L31","samples":512,"converged":true,"change":0.004852111772702274},{"id":"L32","samples":4096,"converged":true,"change":0.00020411075852863774},{"id":"L33","samples":1024,"converged":true,"change":0.0022074630901716095},{"id":"L34","samples":256,"converged":true,"change":0.0015739437233324694},{"id":"L35","samples":128,"converged":true,"change":0.0014131784184349952},{"id":"L36","samples":256,"converged":true,"change":0.00030767769646677955},{"id":"L37","samples":1024,"converged":true,"change":0.0033870641840871283},{"id":"L38","samples":4096,"converged":true,"change":0.0018121684690039959},{"id":"L39","samples":1024,"converged":true,"change":0.0009421188449206889},{"id":"L40","samples":512,"converged":true,"change":0.003062863847964217},{"id":"L41","samples":128,"converged":true,"change":0.0022877000333942276},{"id":"L42","samples":128,"converged":true,"change":0.000593133590348882}]}
+
+stdout | tests/engine/camera-motion-plan.test.ts > C01 需求积分（R1-01 的可信量测） > 镜头路径长度与轨道弧长同量级（内侧伴轨偏移可以略短，不得差出一个量级）
+[M01C3]{"kind":"camera-length-ratio","ratios":[{"id":"L01","ratio":1.5467},{"id":"L02","ratio":1.1057},{"id":"L03","ratio":1.1002},{"id":"L04","ratio":1.1164},{"id":"L05","ratio":1.1323},{"id":"L06","ratio":1.1053},{"id":"L07","ratio":1.6417},{"id":"L08","ratio":1.1251},{"id":"L09","ratio":1.1126},{"id":"L10","ratio":1.1371},{"id":"L11","ratio":1.1503},{"id":"L12","ratio":1.1179},{"id":"L13","ratio":0.9601},{"id":"L14","ratio":0.9807},{"id":"L15","ratio":1.7053},{"id":"L16","ratio":1.2813},{"id":"L17","ratio":1.2271},{"id":"L18","ratio":1.1214},{"id":"L19","ratio":0.9046},{"id":"L20","ratio":0.905},{"id":"L21","ratio":1.8252},{"id":"L22","ratio":1.3534},{"id":"L23","ratio":1.2669},{"id":"L24","ratio":1.1403},{"id":"L25","ratio":0.9707},{"id":"L26","ratio":0.9692},{"id":"L27","ratio":1.1217},{"id":"L28","ratio":1.0716},{"id":"L29","ratio":1.527},{"id":"L30","ratio":1.1477},{"id":"L31","ratio":0.9453},{"id":"L32","ratio":0.9505},{"id":"L33","ratio":1.0696},{"id":"L34","ratio":1.0035},{"id":"L35","ratio":1.4135},{"id":"L36","ratio":1.2696},{"id":"L37","ratio":0.9765},{"id":"L38","ratio":0.9799},{"id":"L39","ratio":1.1029},{"id":"L40","ratio":1.0493},{"id":"L41","ratio":1.2216},{"id":"L42","ratio":1.344}]}
+
+ ❯ tests/engine/camera-motion-plan.test.ts (12 tests | 2 failed) 268ms
+   ✓ C01 需求积分（R1-01 的可信量测） (2)
+     ✓ 积分随自适应加密收敛，未收敛必须如实标记 11ms
+     ✓ 镜头路径长度与轨道弧长同量级（内侧伴轨偏移可以略短，不得差出一个量级） 2ms
+   ✓ C02 速度预算必须是空间逐点的 (3)
+     ✓ 积分时长 ≥ 「整段按 V_max 走」的下界 1ms
+     ✓ 逐点积分 < 用峰值需求当唯一速度（否则就是把全局峰值当成逐点约束） 1ms
+     ✓ V_max 越大，需求时长不增（单调性） 179ms
+   ❯ C02 可行性裁决 (4)
+     ✓ 42 条航段都给出明确结论，且五类限制分别入账 4ms
+     × 被天花板截断的航段必须给出非「可行」结论，且计划时长不越过天花板 4ms
+     × 报 ESTIMATED 的航段必须真的装得下（五类限制全部满足） 3ms
+     ✓ 同一份入参反复规划逐位相同（纯函数，含时间映射） 15ms
+   ✓ C06 策略身份与默认值 (3)
+     ✓ 规划器默认给生产基线 V2（不得自动升到候选 V4） 0ms
+     ✓ 五类策略都能真的规划出来（身份唯一性由 `camera-c-r1-strategies` 负责） 45ms
+     ✓ 天花板与 180° 转身预算仍是产品常量（未被 R1 悄悄放宽） 0ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 10 passed (12)
+   Start at  01:16:53
+   Duration  2.13s (environment 40%, import 29%, tests 14%, setup 9%, transform 7%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r1/probes/C-03.camera-motion-plan.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-motion-plan.test.ts > C02 可行性裁决 > 被天花板截断的航段必须给出非「可行」结论，且计划时长不越过天花板
+AssertionError: L02 截断却报可行: expected [ 'INFEASIBLE', 'UNRESOLVED_NUMERICS' ] to include 'ESTIMATED'
+ ❯ tests/engine/camera-motion-plan.test.ts:212:74
+    210|       // 截断 + 需求积分不可量（L23 有退化区间）时，两条诚实结论都合法；
+    211|       // 非法的是「截断了还报 ESTIMATED」。
+    212|       expect(['INFEASIBLE', 'UNRESOLVED_NUMERICS'], `${spec.id} 截断却报可行…
+       |                                                                          ^
+    213|         motionPlan.feasibility,
+    214|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/engine/camera-motion-plan.test.ts > C02 可行性裁决 > 报 ESTIMATED 的航段必须真的装得下（五类限制全部满足）
+AssertionError: L01 POINTWISE_RELATIVE_CAP 1.3381294802667383 > 1: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/engine/camera-motion-plan.test.ts:231:89
+    229|       expect(motionPlan.duration.capped, `${spec.id} 未截断`).toBe(false);
+    230|       for (const item of motionPlan.constraints) {
+    231|         expect(item.satisfied, `${spec.id} ${item.kind} ${item.worst} …
+       |                                                                                         ^
+    232|       }
+    233|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
