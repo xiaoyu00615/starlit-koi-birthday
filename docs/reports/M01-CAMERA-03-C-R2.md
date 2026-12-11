@@ -225,7 +225,9 @@ docs/evidence/m01-camera-03/c-r2/lab-template.html      ← 模板（生成器�
 ```
 
 生成器：`tests/node/camera-c-r2-prototype.test.ts`（走产品自己的 `createOrbitPlan` → `createOrbitLeg`
-→ `createPathCandidate`，固定 `sourceSha` / 种子 / 生成时间）。重跑即重出。
+→ `createPathCandidate`，固定 `sourceSha` / 种子 / 生成时间）。重跑即重出，**且逐字节一致**：
+`sourceSha` 与 `generatedAt` 都是常量（可用 `M01C3_PROTOTYPE_SHA` / `M01C3_PROTOTYPE_AT` 覆盖），
+第一版取「HEAD + 当前时间」，结果每跑一次测试就改写已入库证据、报告里的哈希随即失效——已修。
 
 功能：8 类代表航线 × G2/G4/G5 切换；播放 / 暂停 / 拖动 `q`；实时显示进度、时间、
 瞬时速度（`|dP/dq|·ease'(raw)/T`，缓动反解而非近似）、前视转向率、离星轨距离；
@@ -419,8 +421,8 @@ docs/evidence/m01-camera-03/c-r2/
 
 | 文件 | 字节 | SHA-256 |
 | --- | --- | --- |
-| `paths.json` | 1,273,796 | `10f73e04887f62bfd112458e7e17a84b6c24e523d64cc8db56d1ae1ffeb821a6` |
-| `camera-path-lab.html` | 598,787 | `a48a3ef3085b08906db6903228cc1ad2f85163f2978a8c4eeb5fa4f8a41b78d2` |
+| `paths.json` | 1,273,796 | `412ac74cb75106b9b9fe3fe56fee1dbd9cecbf4dc33136e315c065fda3681dfe` |
+| `camera-path-lab.html` | 598,787 | `a4223f957f7320fb7a8c90f77f28abf7a045aacdcec0ff874559d5e6a76b755a` |
 | `gates/full-vitest-current.log` | 398,008 | `c39481a7c80f392a88d256874a2e2ab13cb3024a92a23c446f814b9a0dc33e48` |
 | `gates/parent-4suites.log` | 191,827 | `6c46de608b7f310f122aa55035fec7375314bad58b94db2c00bd7d69ab0104d1` |
 | `gates/full-vitest-compare.json` | 1,398 | `dfeb16521382eb4a60620bee502c818678cd9fe6f8bdb1581196a442f6339c0a` |

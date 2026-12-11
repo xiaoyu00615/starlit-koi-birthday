@@ -23,7 +23,8 @@ npx vitest run tests/node/camera-c-r2-prototype.test.ts   # 重新生成 html + 
 ```
 
 生成器走的是产品自己的链路（`createOrbitPlan` → `createOrbitLeg` → `createPathCandidate`），
-固定种子 `20260421`、固定 `sourceSha`、固定生成时间，重跑结果应逐字节一致。
+固定种子 `20260421`、固定 `sourceSha` 与 `generatedAt`（均为常量，可用
+`M01C3_PROTOTYPE_SHA` / `M01C3_PROTOTYPE_AT` 覆盖），重跑结果**逐字节一致**（已实测两次 md5 相同）。
 
 浏览器验证用的是 Playwright chromium 打开 `file://`，`pageerror` 与 `console.error` 均为空。
 

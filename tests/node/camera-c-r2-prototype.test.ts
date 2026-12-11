@@ -1,6 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { execFileSync } from 'node:child_process';
 
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
@@ -50,14 +49,18 @@ function rawOfEased(eased: number): number {
   return (low + high) / 2;
 }
 
-/** `git rev-parse HEAD`：证据里必须钉死源码坐标。 */
-function sourceSha(): string {
-  try {
-    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
-  } catch {
-    return 'unknown';
-  }
-}
+/**
+ * 产物的**来源坐标**，写成固定值而不是「现在 / HEAD」。
+ *
+ * 第一版取 `new Date().toISOString()` 与 `git rev-parse HEAD`：每跑一次 `npx vitest run`
+ * 就把已入库的 `paths.json` / `camera-path-lab.html` 改两行，报告里的 SHA-256 随即失效
+ * ——**证据会自己过期**。现在归零成常量：要重新出图时显式给 env，
+ * 让「产物变了」成为一次有意识的动作，而不是跑测试的副作用。
+ */
+const PROVENANCE = Object.freeze({
+  sourceSha: process.env.M01C3_PROTOTYPE_SHA ?? '87f3e20ae6201a1a091ccbedcbd968d4fea22ebb',
+  generatedAt: process.env.M01C3_PROTOTYPE_AT ?? '2026-12-11T02:28:45.975Z',
+});
 
 /** §6 的 8 类代表航线。 */
 const REPRESENTATIVE: ReadonlyArray<{ key: string; label: string; pair: string }> = [
@@ -203,9 +206,9 @@ describe('C-R2 原型数据生成器', () => {
     const payload = {
       meta: {
         stage: 'M01-CAMERA-03-C-R2',
-        sourceSha: sourceSha(),
+        sourceSha: PROVENANCE.sourceSha,
         seed: BASELINE_SEED,
-        generatedAt: new Date().toISOString(),
+        generatedAt: PROVENANCE.generatedAt,
         sampleCount: SAMPLE_COUNT,
         note: '可见星轨与七颗星坐标固定；候选只重画镜头自己走的线。',
       },
