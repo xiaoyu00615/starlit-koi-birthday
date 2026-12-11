@@ -116,3 +116,13 @@ M01C3_PROBE_OUT=docs/evidence/m01-camera-03/c-r2/probes M01C3_PROBE_ONLY=F39,F40
 | `F42` | 几何层自称 `VERIFIED_FEASIBLE` | `E04` 最多 ESTIMATED |
 
 `F41` 在 42 条生产腿上等价（`newFailures=0`），判别力只来自「拒绝抵达」场景——如实记录，不夸大。
+
+## 5 CI（GitHub Actions）
+
+| 运行 | 提交 | 结论 |
+| --- | --- | --- |
+| `Run #49` | `e2424349` | 红在 **证据安全检查**：`paths.json` 里字段名叫 `key`（8 条腿各一处）⇒ 改名 `slug` 后重生成 |
+| `Run #50` | `859c796` | 证据安全检查 **success**；`Vitest` **failure**；构建 / Playwright skipped |
+
+`Vitest` 这一步在 C-R1 的收尾运行（`Run #48`）上就是红的，原因是 §7.2 的 44 条既没修、
+也没加白名单。本轮不把它变绿——两条能让它变绿的路（改判据口径 / 加预期红）都被任务书禁止。
