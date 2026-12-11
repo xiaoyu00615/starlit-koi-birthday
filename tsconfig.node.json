@@ -12,6 +12,14 @@
     "skipLibCheck": true,
     "noEmit": true,
 
+    // `tests/node/` 里现在也有「跑真实引擎再落盘」的生成器（C-R2 原型导出），
+    // 它们会 import `src/`，所以这套 program 也要能解析 `@/*`，否则
+    // `src/engine/math/vector.ts` 会在 node 侧编译失败。
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+
     "types": ["node"]
   },
   "include": ["vite.config.ts", "vitest.config.ts", "playwright.config.ts", "tests/node"]

@@ -176,6 +176,21 @@ export { EPS_SNAP_RAD } from './CameraMotionPlan';
  */
 export const MAX_MOTION_STEP = 0.1;
 
+/**
+ * 抵达收尾的**尾部预算**（秒，CAMERA-03-C-R2 / E03）。
+ *
+ * 时长用尽时姿态可能还差一点。旧行为是「拒绝补转 + 立刻停」，于是镜头停在
+ * 一个没对准的位姿上，旅程既不报抵达、也没有任何可继续的通道——静默卡死。
+ *
+ * 现在允许在位置已经到达终点的前提下，**继续按每帧预算**收敛最多这么久；
+ * 收敛到 `EPS_SNAP_RAD` 内才报抵达。用完还没到，就如实置
+ * `arrivalStatus = 'exhausted'` 并停下（外部可以显式 `completeArrival()`）。
+ */
+export const ARRIVAL_TAIL_MAX_SECONDS = 0.5;
+
+/** 抵达状态：旅程结束时到底发生了什么（E03 的「可恢复状态」）。 */
+export type ArrivalStatus = 'none' | 'settling' | 'reached' | 'exhausted';
+
 /** 偏离补偿的衰减窗口（值定义在 `CameraPathEvaluation`，见那里的说明）。 */
 export const DEVIATION_JOIN_WINDOW = JOIN_WINDOW;
 
@@ -217,6 +232,16 @@ export class CameraMotion {
   private arrivalReached = false;
   /** 末帧是否**拒绝**了超预算的强制对齐（诊断量）。 */
   private arrivalRefused = false;
+  /** 抵达状态（E03）：`settling` 期间 `traveling` 仍为 true，位置已在终点。 */
+  private arrivalStatus: ArrivalStatus = 'none';
+  /** 收尾尾部已经用掉的秒数。 */
+  private arrivalTailSeconds = 0;
+  /** 最近一次抵达判定时「帧前姿态到终点构图」所需的转角（rad）。 */
+  private arrivalResidualRad = 0;
+  /** 最近一帧交付姿态相对帧前姿态转过的角（rad）：E03 的逐帧预算证据。 */
+  private frameTurnRad = 0;
+  /** 本帧帧前姿态（E03：预算必须按它算，不能按 ⑤ 之后算）。 */
+  private readonly frameStartQuaternion = new Quaternion();
 
   private readonly position = new Vector3();
   private readonly quaternion = new Quaternion();
@@ -507,6 +532,51 @@ export class CameraMotion {
     return this.arrivalRefused;
   }
 
+  /** 抵达状态（E03）：`none` / `settling` / `reached` / `exhausted`。 */
+  get currentArrivalStatus(): ArrivalStatus {
+    return this.arrivalStatus;
+  }
+
+  /** 收尾尾部已经用掉的秒数（E03：证明「可恢复」是有界的）。 */
+  get arrivalTailDuration(): number {
+    return this.arrivalTailSeconds;
+  }
+
+  /** 抵达判定时「帧前姿态 → 终点构图」的转角（rad）：真实要补的角。 */
+  get arrivalResidualAngle(): number {
+    return this.arrivalResidualRad;
+  }
+
+  /** 最近一帧交付姿态相对帧前姿态转过的角（rad）：必须 ≤ 一帧预算。 */
+  get lastFrameTurnAngle(): number {
+    return this.frameTurnRad;
+  }
+
+  /**
+   * 显式完成抵达（E03 的可恢复通道）。
+   *
+   * 只在 `arrivalStatus === 'exhausted'` 时有意义：把姿态**直接**对齐到终点构图
+   * 并结束行程。它是外部（舞台 / 交互层）在「尾部预算用完仍未对准」时
+   * 做出的**显式决策**，不是控制器偷偷补一帧——所以它返回跳过的角度，
+   * 让调用方知道这次对齐超出了多少预算。
+   */
+  completeArrival(): number {
+    if (!this.arrivalReached && this.arrivalStatus !== 'exhausted') {
+      return 0;
+    }
+    const skipped = angleBetweenQuaternions(this.quaternion, this.endQuaternion);
+    this.quaternion.copy(this.endQuaternion);
+    this.orientation.reset(this.endQuaternion);
+    this.position.copy(this.finalPosition);
+    this.arrivalReached = true;
+    this.arrivalRefused = false;
+    this.arrivalStatus = 'reached';
+    this.traveling = false;
+    this.paused = false;
+    this.speed = 0;
+    return skipped;
+  }
+
   /**
    * 本段的融合窗口（进度位置）：出发段是「从当前真实视角转到航向」，
    * 抵达段是「从航向转到目标构图」。中间那段才是真正的巡航。
@@ -784,6 +854,10 @@ export class CameraMotion {
     this.paused = false;
     this.arrivalReached = false;
     this.arrivalRefused = false;
+    this.arrivalStatus = 'none';
+    this.arrivalTailSeconds = 0;
+    this.arrivalResidualRad = 0;
+    this.frameTurnRad = 0;
 
     this.plan = createPathPlan({
       leg: plannedLeg,
@@ -878,9 +952,13 @@ export class CameraMotion {
     this.lastStep = dt;
 
     const leg = this.leg;
+    // E03：帧前真实姿态必须在任何求解之前留一份。抵达判定与逐帧预算都以它为起点。
+    this.frameStartQuaternion.copy(this.quaternion);
 
-    this.elapsed = Math.min(this.elapsed + dt, this.duration);
-    const raw = this.duration > EPS ? this.elapsed / this.duration : 1;
+    // 时钟**不再夹到 duration**（E03）：收尾尾部要继续推进，否则每帧都停在
+    // `elapsed === duration` 上，姿态永远差最后一点、而且没有任何推进。
+    this.elapsed += dt;
+    const raw = this.duration > EPS ? Math.min(1, this.elapsed / this.duration) : 1;
     // 位置进度**只**来自计划里的映射（R1-02）：控制器不再自己组合缓动与剖面。
     // 没有计划（异常路径）时才退回 `easeInOutCubic`——那是防御，不是第二套口径。
     const eased = this.timeMapping ? this.timeMapping.progressAt(raw) : clamp(raw, 0, 1);
@@ -942,45 +1020,67 @@ export class CameraMotion {
     );
 
     this.speed = dt > 0 ? this.position.distanceTo(this.previousPosition) / dt : 0;
+    // 逐帧交付转角（E03 证据）：帧前姿态 → 本帧求解输出。
+    this.frameTurnRad = angleBetweenQuaternions(this.frameStartQuaternion, this.quaternion);
 
-    const arrived = this.elapsed >= this.duration - 1e-9;
+    const atEnd = this.elapsed >= this.duration - 1e-9;
 
-    if (arrived) {
-      // —— R1-04：只在**合法剩余预算内**才允许精确对齐 ——
+    if (atEnd) {
+      // —— R1-04 / E03：只在**合法剩余预算内**才允许精确对齐 ——
       //
       // 旧实现无条件 `copy(endQuaternion)`：只要时长不够，它就把「还差 100°」
       // 变成一次零时长硬转——预算外补转，而报告里看到的是「已抵达」。
-      // 现在先量残差，再与「一帧的限速步长 + EPS_SNAP_RAD」比：
-      // 装不下就**不装**，保持限速后的姿态，并如实报 `arrivalReached = false`。
-      this.arrivalSnap = angleBetweenQuaternions(this.quaternion, this.endQuaternion);
+      // R1 把守卫加在这里，但量的是 **⑤ 之后**的姿态：求解器 ⑥ 已经朝目标转过
+      // 一次，残差因此变小，守卫必然放行 → 一帧的转角可以是 `2 × ω·Δt`（E03）。
+      // 现在一律以**帧前真实姿态**为起点：`residualRad` 就是「这一帧走到终点
+      // 构图实际需要转多少」，与交付姿态的整段转角是同一个量。
       const snap = canSnapToEnd(
-        this.quaternion,
+        this.frameStartQuaternion,
         this.endQuaternion,
         this.plannedTuning.orientation.maxTurnRate,
         dt,
         EPS_SNAP_RAD,
       );
-      this.arrivalRefused = !snap.allowed;
-      this.arrivalReached = snap.allowed;
-      this.motionSnapExecuted = snap.allowed;
+      this.arrivalSnap = snap.residualRad;
+      this.arrivalResidualRad = snap.residualRad;
+
       if (snap.allowed) {
         this.quaternion.copy(this.endQuaternion);
         this.orientation.reset(this.endQuaternion);
+        this.arrivalReached = true;
+        this.arrivalRefused = false;
+        this.arrivalStatus = 'reached';
+        this.motionSnapExecuted = true;
+        this.traveling = false;
+        this.paused = false;
+      } else if (this.arrivalTailSeconds + dt <= ARRIVAL_TAIL_MAX_SECONDS) {
+        // 位置已经走到终点，只差姿态：**保持 traveling**，下一帧继续按预算收敛。
+        // 这不是「静默卡死」——它有界（`ARRIVAL_TAIL_MAX_SECONDS`）且可观测
+        // （`arrivalStatus === 'settling'`），并且不会触发抵达事件。
+        this.arrivalTailSeconds += dt;
+        this.arrivalStatus = 'settling';
+        this.arrivalReached = false;
+        this.arrivalRefused = false;
+      } else {
+        this.arrivalStatus = 'exhausted';
+        this.arrivalRefused = true;
+        this.arrivalReached = false;
+        this.traveling = false;
+        this.paused = false;
       }
+
       this.position.copy(this.finalPosition);
-      this.traveling = false;
-      this.paused = false;
       this.progress = 1;
       this.speed = 0;
       this.railU = leg.kind === 'entry' ? leg.arrivalU : leg.uTo;
       // 抵达时镜头停在停靠位，离金轨仍是 arrivalDistance 量级——如实报出来。
       this.railOffset = this.sampler.distanceToRail(this.railU, this.finalPosition);
-      this.deviation.set(0, 0, 0);
+      if (this.arrivalStatus !== 'settling') this.deviation.set(0, 0, 0);
     }
 
     // `arrived` 只在**真的**抵达精确构图时为 true：拒绝对齐的那一帧
     // 不许触发「抵达」业务事件（否则外部会把一次未完成的行程当成完成）。
-    return this.emit(arrived && this.arrivalReached);
+    return this.emit(atEnd && this.arrivalReached);
   }
 
   private emit(arrived: boolean): MotionFrame {

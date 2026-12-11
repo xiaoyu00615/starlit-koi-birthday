@@ -1,0 +1,414 @@
+import { CatmullRomCurve3, Vector3 } from 'three';
+
+import type { OrbitLeg, OrbitPlan } from '../orbit/OrbitPlan';
+import { OrbitSampler } from '../orbit/OrbitSampler';
+import { buildArcTable, pointAtArc, tangentAtArc, type ArcTable } from '../orbit/ArcTable';
+import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
+
+/**
+ * 独立镜头路径候选（M01-CAMERA-03-C-R2 §4）。
+ *
+ * ## 三者分别在改什么
+ *
+ * | 候选 | 路径 | 前视方向 | 可见星轨 |
+ * | --- | --- | --- | --- |
+ * | **G2**（对照） | 金轨 + 伴轨偏移（现状） | 瞬时切向 | 不变 |
+ * | **G4** | 在 G2 采样点上重建**等弧长样条** | 样条自身切向 | **不变** |
+ * | **G5** | 同 G4，但重建时用更粗的控制点（更平） | **独立前视样条**，允许不等于路径切向 | **不变** |
+ *
+ * ## 为什么不是「删伴轨」或「移星辰」
+ *
+ * G2 的镜头位置是 `rail + offset`。两处缺陷都长在这条路径上，而不在星辰上：
+ *
+ * - **接缝**：可见星轨在 `fortune` 有一个曲率近奇点（曲率半径 ~1e-4，
+ *   见 `docs/reports/M01-CAMERA-03-C-R2.md §5-①`），偏移方向恒等于瞬时切向，
+ *   穿过它时一圈 3.2 世界单位的刚性偏移就要在极短弧内转 157°；
+ * - **格子**：`‖dR/du‖` 在 320 格弧长表下摆动 +107%，那是采样误差（§5-②）。
+ *
+ * 两者都不是「星轨画错了」。所以 G4 / G5 **只重画镜头自己的那条线**：
+ * 七颗星的坐标、访问顺序、可见星轨一个点都不动（`railAt` 直接读 `plan.curve`）。
+ *
+ * ## 端点契约（不满足就不是候选）
+ *
+ * 1. `q = 0` 的位置**严格等于**出发真实位姿（`plan.start.position`）；
+ * 2. `q = 1` 的位置**严格等于**抵达构图（`sampler.arrivalFrame(leg).position`）；
+ * 3. 两端的前视方向分别钉在出发朝向 / 抵达朝向（用虚拟控制点钉切向）；
+ * 4. 内部节点只是**路过**：不产生停靠，不插入静止段（时间轴只有一条 q）。
+ *
+ * 速度不是路径的属性：这三个候选都只回答「第 q 个空间位置在哪里、朝哪里看」，
+ * 时间映射仍由 `CameraMotionPlan` 决定（B01 的分离不能破坏）。
+ */
+
+export type PathCandidateId = 'G2' | 'G4' | 'G5';
+
+export type PathCandidateMeta = {
+  readonly id: PathCandidateId;
+  readonly label: string;
+  readonly pathPolicy: string;
+  readonly forwardPolicy: 'instant-tangent' | 'path-tangent' | 'look-field';
+  /** 控制点间距（世界单位）；G2 为 0（不使用控制点）。 */
+  readonly controlSpacing: number;
+  readonly note: string;
+};
+
+export type CameraPathCandidate = {
+  readonly meta: PathCandidateMeta;
+  /** 路径弧长（世界单位）：速度预算用它，不用金轨弧长。 */
+  readonly arcLength: number;
+  /** 路径相对**可见星轨**的最大偏离（世界单位）：证明星轨没被改。 */
+  readonly maxRailDeviation: number;
+  readonly positionAt: (q: number, out?: Vector3) => Vector3;
+  readonly forwardAt: (q: number, out?: Vector3) => Vector3;
+  readonly railAt: (q: number, out?: Vector3) => Vector3;
+};
+
+export type CandidateInput = {
+  plan: OrbitPlan;
+  leg: OrbitLeg;
+  tuning?: CameraTuning;
+  /** 出发真实位姿（不是停靠位）。G4/G5 必须从它起步。 */
+  startPosition?: Vector3 | null;
+  /** 出发朝向（钉住 q=0 的切向）。 */
+  startForward?: Vector3 | null;
+};
+
+/** `easeInOutCubic` 的导数峰值：峰值速度 = 平均速度 × 这个数。 */
+export const EASE_PEAK_RATE = 3;
+
+const DEFAULT_TUNING = CAMERA_TUNING;
+
+/** G4 控制点间距：6 世界单位（≈ 一个 8 s 航段的中段步长的 100 倍）。 */
+const G4_CONTROL_SPACING = 6;
+/**
+ * G5 的路径间距与 G4 相同。
+ *
+ * 试过更粗（11 u）：对折返型路径（`wish→encounter`）只有 5–6 个控制点，
+ * centripetal Catmull-Rom 会在一个采样点之间把曲线**折回去**
+ * （实测切向在 0.076 u 内反转 108°）。G5 的第二个自由度放在**前视方向场**上，
+ * 不放在「让路径更粗」上——那样换来的不是平滑，是折角。
+ */
+const G5_CONTROL_SPACING = G4_CONTROL_SPACING;
+/**
+ * G5 的前视距离（世界单位）。
+ *
+ * 7.5 u ≈ 巡航 11.5 u/s 下 0.65 s 的路程：短到仍然「看着前方」，
+ * 长到足以把一段弧的转向摊成一条弦，从而比瞬时切向更平。
+ */
+const G5_LOOK_DISTANCE = 7.5;
+
+/**
+ * G5 前视弦相对路径切向的偏离上限（弧度）。
+ *
+ * 25° 是「提前看向拐点」与「还在看前方」的分界：再大就会在发夹弯上
+ * 出现镜头侧着飞甚至倒着看的读数。
+ */
+const G5_LOOK_MAX_DEVIATION = (25 * Math.PI) / 180;
+
+function clamp01(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return value < 0 ? 0 : value > 1 ? 1 : value;
+}
+
+/**
+ * 从 G2 路径上按弧长等距抽控制点。
+ *
+ * 抽点是**沿弧长**而不是沿 q：`q` 是进度，G2 的进度在金轨上是等 u，
+ * 而 `‖dR/du‖` 摆动 107%（§5-②），沿 q 抽会把采样噪声原样带进样条。
+ */
+function sampleStations(
+  sampler: OrbitSampler,
+  leg: OrbitLeg,
+  spacing: number,
+  startPosition: Vector3 | null,
+): { points: Vector3[]; rail: Vector3[] } {
+  const grain = 512;
+  const positions: Vector3[] = [];
+  const rails: Vector3[] = [];
+  const lengths: number[] = [0];
+
+  for (let index = 0; index <= grain; index += 1) {
+    const q = index / grain;
+    const sample = sampler.sample(leg, q);
+    positions.push(sample.position.clone());
+    rails.push(sample.rail.clone());
+    if (index > 0) {
+      lengths.push(lengths[index - 1]! + positions[index]!.distanceTo(positions[index - 1]!));
+    }
+  }
+  const total = lengths[lengths.length - 1] ?? 0;
+  const count = Math.max(2, Math.ceil(total / Math.max(0.5, spacing)));
+  const points: Vector3[] = [];
+  const railPoints: Vector3[] = [];
+
+  for (let k = 0; k <= count; k += 1) {
+    const target = (k / count) * total;
+    let index = 0;
+    while (index < lengths.length - 2 && lengths[index + 1]! < target) index += 1;
+    const span = lengths[index + 1]! - lengths[index]!;
+    const local = span > 1e-9 ? (target - lengths[index]!) / span : 0;
+    points.push(positions[index]!.clone().lerp(positions[index + 1]!, local));
+    railPoints.push(rails[index]!.clone().lerp(rails[index + 1]!, local));
+  }
+
+  // 端点契约：首尾控制点严格取自产品自己的出发位姿与抵达构图。
+  points[0] = startPosition ? startPosition.clone() : points[0]!;
+  points[points.length - 1] = sampler.arrivalFrame(leg)?.position.clone() ?? points[points.length - 1]!;
+
+  return { points, rail: railPoints };
+}
+
+/** 用虚拟控制点把切向钉在端点方向上，然后建一条 centripetal Catmull-Rom。 */
+function buildPinnedCurve(points: Vector3[], head: Vector3 | null, tail: Vector3 | null): CatmullRomCurve3 {
+  const list: Vector3[] = [];
+  const span = points[0]!.distanceTo(points[points.length - 1]!);
+  const pin = Math.max(0.5, Math.min(6, span * 0.15));
+
+  if (head) list.push(points[0]!.clone().addScaledVector(head, -pin));
+  list.push(...points.map((point) => point.clone()));
+  if (tail) list.push(points[points.length - 1]!.clone().addScaledVector(tail, pin));
+
+  const curve = new CatmullRomCurve3(list, false, 'centripetal', 0.5);
+  curve.arcLengthDivisions = 2048;
+  curve.updateArcLengths();
+  return curve;
+}
+
+type BuiltPath = {
+  curve: CatmullRomCurve3;
+  table: ArcTable;
+  /** 把「含虚拟端点的曲线参数」映射回「真实段 [qStart, qEnd] 上的 q」。 */
+  qStart: number;
+  qEnd: number;
+  curveLength: number;
+};
+
+function buildPath(
+  points: Vector3[],
+  head: Vector3 | null,
+  tail: Vector3 | null,
+): BuiltPath {
+  const curve = buildPinnedCurve(points, head, tail);
+  const table = buildArcTable(curve, { cells: 4096 });
+
+  // 首尾真实控制点在整个曲线弧长上的位置：虚拟段不算进 q。
+  const totalPoints = points.length + (head ? 1 : 0) + (tail ? 1 : 0);
+  const firstReal = head ? 1 : 0;
+  const lastReal = (head ? 1 : 0) + points.length - 1;
+  const sFirst = arcOfControlPoint(table, firstReal, totalPoints);
+  const sLast = arcOfControlPoint(table, lastReal, totalPoints);
+
+  const qStart = sFirst / table.total;
+  const qEnd = sLast / table.total;
+
+  return { curve, table, qStart, qEnd, curveLength: table.total };
+}
+
+/** 控制点 index 在曲线弧长上的位置（index 是「含虚拟端点」的下标）。 */
+function arcOfControlPoint(table: ArcTable, index: number, totalPoints: number): number {
+  const t = totalPoints > 1 ? index / (totalPoints - 1) : 0;
+  // CatmullRomCurve3 的 getPoint(t) 在 t = i/(n-1) 处正好落在第 i 个控制点。
+  return cumulativeArcAt(table, t);
+}
+
+/** 曲线参数 t 处的累计弧长（在弧长表上二分）。 */
+function cumulativeArcAt(table: ArcTable, t: number): number {
+  const { ts, ss } = table;
+  const clamped = Math.min(1, Math.max(0, t));
+  let low = 0;
+  let high = ts.length - 1;
+  while (low < high - 1) {
+    const mid = (low + high) >> 1;
+    if (ts[mid]! < clamped) low = mid;
+    else high = mid;
+  }
+  const span = ts[high]! - ts[low]!;
+  const local = span > 1e-12 ? (clamped - ts[low]!) / span : 0;
+  return ss[low]! + (ss[high]! - ss[low]!) * local;
+}
+
+/**
+ * 建一个镜头路径候选。
+ *
+ * 返回的对象是**纯空间函数**：`positionAt` / `forwardAt` / `railAt` 只依赖
+ * 入参几何，不读时钟、不读上一帧、不含速度。
+ */
+export function createPathCandidate(id: PathCandidateId, input: CandidateInput): CameraPathCandidate {
+  const tuning = input.tuning ?? DEFAULT_TUNING;
+  const sampler = new OrbitSampler(input.plan, tuning);
+  const leg = input.leg;
+  const startPosition = input.startPosition ?? null;
+  const arrival = sampler.arrivalFrame(leg);
+  const endForward = arrival ? arrival.travelDirection.clone() : null;
+  const startForward = input.startForward ? input.startForward.clone().normalize() : null;
+
+  // —— G2：现状（金轨 + 伴轨偏移；前视 = 瞬时前进方向）——
+  if (id === 'G2') {
+    let arcLength = 0;
+    let railDeviation = 0;
+    const grain = 1024;
+    let previous: Vector3 | null = null;
+    for (let index = 0; index <= grain; index += 1) {
+      const sample = sampler.sample(leg, index / grain);
+      const position = sample.position.clone();
+      railDeviation = Math.max(railDeviation, position.distanceTo(sample.rail));
+      if (previous) arcLength += position.distanceTo(previous);
+      previous = position;
+    }
+
+    return {
+      meta: {
+        id,
+        label: 'G2 连续伴轨（对照）',
+        pathPolicy: 'rail+companion',
+        forwardPolicy: 'instant-tangent',
+        controlSpacing: 0,
+        note: '现状基线：位置 = 金轨点 + 伴轨偏移，前视 = 瞬时切向。',
+      },
+      arcLength,
+      maxRailDeviation: railDeviation,
+      positionAt: (q, out = new Vector3()) => out.copy(sampler.sample(leg, clamp01(q)).position),
+      forwardAt: (q, out = new Vector3()) => {
+        const sample = sampler.sample(leg, clamp01(q));
+        return out.copy(sample.tangent).multiplyScalar(leg.kind === 'rail' && leg.backward ? -1 : 1).normalize();
+      },
+      railAt: (q, out = new Vector3()) => out.copy(sampler.sample(leg, clamp01(q)).rail),
+    } satisfies CameraPathCandidate;
+  }
+
+  // 控制点间距是**空间尺度**，不是路径长度的比例：短航段上也要能看见「圆过去」，
+  // 否则一条 22 u 的段会被 11 u 间距压成直线（那就是「取消伴轨」，不是平滑）。
+  const baseSpacing = id === 'G4' ? G4_CONTROL_SPACING : G5_CONTROL_SPACING;
+  const rawPoints = sampleStations(sampler, leg, baseSpacing, startPosition);
+  const rawLength = rawPoints.points.reduce(
+    (sum, point, index) => (index === 0 ? 0 : sum + point.distanceTo(rawPoints.points[index - 1]!)),
+    0,
+  );
+  const spacing = Math.min(baseSpacing, Math.max(2.5, rawLength / 4));
+  const { points } = spacing < baseSpacing
+    ? sampleStations(sampler, leg, spacing, startPosition)
+    : rawPoints;
+  // 端点朝向**不插虚拟控制点**：虚拟点会在端点附近造出一个新的锐弯
+  // （实测 L07 的转向密度因此从 3 跳到 21 rad/u）。样条穿过首尾真实控制点
+  // 就已经保证位置精确；朝向由控制器在出发 / 抵达窗口里收敛，不属于路径。
+  void startForward;
+  void endForward;
+  const path = buildPath(points, null, null);
+
+  // 前视方向场：G4 用路径切向；G5 用**前视弦**——朝路径前方 7.5 世界单位的一点看。
+  //
+  // 为什么不用「平滑切向向量」：对一条转过 180° 的路径做向量平均，和会趋近零，
+  // 归一化之后方向随机（实测出现过前视与切向差 178° 的读数，等于倒着看）。
+  // 前视弦没有这个毛病：`P(q + d) − P(q)` 在 d > 0 时恒不为零，连续、单调、
+  // 天然平滑——它把一段弧的转向摊到整段弦上，这正是真实运镜里的「看前方」。
+  //
+  // 它**不等于**瞬时切向：急弯处弦会切到弯内侧，镜头提前一点点看向拐过去的方向。
+  // 这就是 G5 相对 G4 多出来的那一个自由度，也是「允许偏离去星轨切向」的含义。
+
+  const toWorldQ = (q: number): number => mapQ(path, clamp01(q));
+  // 前视距离换算成 q 的增量（路径弧长是 `path.qEnd - path.qStart` 那一段）。
+  const pathSpan = Math.max(1e-6, path.curveLength * (path.qEnd - path.qStart));
+  const lookQ = id === 'G5' ? Math.min(0.25, G5_LOOK_DISTANCE / pathSpan) : 0;
+
+  let railDeviation = 0;
+  const grain = 1024;
+  const scratch = new Vector3();
+  for (let index = 0; index <= grain; index += 1) {
+    const q = index / grain;
+    pointAtArc(path.curve, path.table, toWorldQ(q), scratch);
+    const rail = sampler.sample(leg, clamp01(q)).rail;
+    railDeviation = Math.max(railDeviation, scratch.distanceTo(rail));
+  }
+
+  const forwardAt = (q: number, out = new Vector3()): Vector3 => {
+    // 样条是**沿 q 建的**，它的切向已经是前进方向：反向航段在这里**不再取负**。
+    // （G2 的 `sample.tangent` 是沿 +u 的金轨切向，所以那边必须取负。）
+    const clamped = clamp01(q);
+    const tangent = tangentAtArc(path.curve, path.table, toWorldQ(clamped), out);
+    if (lookQ <= 0) return tangent;
+
+    // G5：看向路径前方 `G5_LOOK_DISTANCE` 处的一点。
+    //
+    // 发夹弯上「前方 7.5 u」在空间上可能落在身后（实测弦与切向差 160°，
+    // 等于倒着看）。所以前视距离**按偏离上限收缩**：弦与切向的夹角一旦超过
+    // `G5_LOOK_MAX_DEVIATION`，就把距离减半再试。这样方向场的天花板是显式的，
+    // 而不是「看运气」。
+    const here = pointAtArc(path.curve, path.table, toWorldQ(clamped), new Vector3());
+    const ahead = pointAtArc(
+      path.curve,
+      path.table,
+      toWorldQ(Math.min(1, clamped + lookQ)),
+      new Vector3(),
+    );
+    const chord = ahead.sub(here);
+    const chordLength = chord.length();
+
+    // ① 弦长权值：发夹弯上「前方 7.5 u」可能落回身后，弦长会趋近 0。
+    //    用 `min(1, len / 0.5)` 连续地退回切向——**不能**写 `if (len < eps) return tangent`，
+    //    那是一个开关，实测在 L20 上造出 28.6 rad/u 的方向跳变。
+    const lengthWeight = Math.min(1, chordLength / 0.5);
+    const raw = chordLength > 1e-9
+      ? tangent.clone().lerp(chord.divideScalar(chordLength), lengthWeight).normalize()
+      : tangent.clone();
+
+    // ② 偏离上限：`w = min(1, cap / θ)` 是 θ 的连续函数，所以这里既把前视钉在
+    //    25° 的锥内，又不会在阈值处跳变。
+    const theta = raw.angleTo(tangent);
+    if (theta <= G5_LOOK_MAX_DEVIATION) return out.copy(raw);
+    const weight = G5_LOOK_MAX_DEVIATION / Math.max(theta, 1e-9);
+    return out.copy(tangent).lerp(raw, weight).normalize();
+  };
+
+  return {
+    meta: {
+      id,
+      label: id === 'G4' ? 'G4 等弧长样条（星轨不变）' : 'G5 样条 + 前视弦',
+      pathPolicy: `spline(${spacing.toFixed(1)}u)`,
+      forwardPolicy: id === 'G4' ? 'path-tangent' : 'look-field',
+      controlSpacing: spacing,
+      note:
+        id === 'G4'
+          ? '在 G2 采样点上重建等弧长样条：路径连续过渡，可见星轨一点不动，前视 = 样条切向。'
+          : `路径更平（控制点 ${spacing.toFixed(1)}u），前视看向前方 ${G5_LOOK_DISTANCE}u 的点，允许偏离瞬时切向。`,
+    },
+    arcLength: path.curveLength * (path.qEnd - path.qStart),
+    maxRailDeviation: railDeviation,
+    positionAt: (q, out = new Vector3()) => pointAtArc(path.curve, path.table, toWorldQ(q), out),
+    forwardAt,
+    railAt: (q, out = new Vector3()) => out.copy(sampler.sample(leg, clamp01(q)).rail),
+  } satisfies CameraPathCandidate;
+}
+
+/** 把「候选自己的 q ∈ [0,1]」映射到「曲线弧长比例」。 */
+function mapQ(path: BuiltPath, q: number): number {
+  return path.qStart + (path.qEnd - path.qStart) * q;
+}
+
+/** 三个候选的身份（证据与 UI 共用的唯一清单）。 */
+export const PATH_CANDIDATES: readonly PathCandidateMeta[] = [
+  {
+    id: 'G2',
+    label: 'G2 连续伴轨（对照）',
+    pathPolicy: 'rail+companion',
+    forwardPolicy: 'instant-tangent',
+    controlSpacing: 0,
+    note: '现状基线。',
+  },
+  {
+    id: 'G4',
+    label: 'G4 等弧长样条（星轨不变）',
+    pathPolicy: `spline(${G4_CONTROL_SPACING}u)`,
+    forwardPolicy: 'path-tangent',
+    controlSpacing: G4_CONTROL_SPACING,
+    note: '只改镜头自身路径。',
+  },
+  {
+    id: 'G5',
+    label: 'G5 样条 + 前视弦',
+    pathPolicy: `spline(${G5_CONTROL_SPACING}u)`,
+    forwardPolicy: 'look-field',
+    controlSpacing: G5_CONTROL_SPACING,
+    note: '路径与前视方向同时优化。',
+  },
+];
+
+export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5'];

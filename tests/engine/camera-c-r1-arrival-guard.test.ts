@@ -133,8 +133,17 @@ describe('R1-04 末帧条件守卫', () => {
     expect(last.motionSnapExecuted).toBe(false);
     // 6. 抵达残差必须被**如实量到**：`arrivalSnapDeg` 就是抵达分支量到的
     //    未消除残差。硬写 0 会让「拒绝」变成一条没有读数的空话（M-05 的形状）。
+    //
+    //    R2 / E03 起它的起点是**帧前真实姿态**（不是 ⑤ 之后的姿态）：
+    //    于是 `arrivalSnapDeg = preSnapResidualDeg + 本帧 ⑤ 的限速步进`。
+    //    这个恒等式同时证明了两件事——预算没有按「已经转过一次」的姿态算，
+    //    而且这一帧真的只走了一个限速步。
     expect(short.summary.arrivalSnapDeg).toBeGreaterThan(1);
-    expect(short.summary.arrivalSnapDeg).toBeCloseTo(short.summary.preSnapResidualDeg, 6);
+    expect(short.summary.arrivalSnapDeg - short.summary.preSnapResidualDeg).toBeCloseTo(
+      last.limitedStepDeg,
+      6,
+    );
+    expect(last.limitedStepDeg).toBeLessThanOrEqual((rate / 60) * (180 / Math.PI) + 1e-6);
   }, 120_000);
 
   it('负对照不是「没飞到」：时间轴走完之后仍然拒绝（不许伪造收敛）', () => {

@@ -1,0 +1,352 @@
+import { Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+
+import { CAMERA_TUNING } from '../../src/engine/camera/CameraConfig';
+import {
+  PATH_CANDIDATES,
+  PATH_CANDIDATE_IDS,
+  createPathCandidate,
+  type CameraPathCandidate,
+  type PathCandidateId,
+} from '../../src/engine/camera/CameraPathCandidates';
+import { buildLegs, plan } from './red-harness';
+
+/**
+ * M01-CAMERA-03-C-R2 §4：独立镜头路径候选 **G4 / G5**（G2 保留为对照）。
+ *
+ * ## 这一组断言守的是什么
+ *
+ * 1. **可见星轨一点不动**：`railAt` 直接读 `plan.curve`，三个候选必须一致；
+ *    计划对象本身不被候选构建修改（总长、锚点数、曲线引用都不变）。
+ * 2. **端点契约**：`q = 0` 是出发真实位姿，`q = 1` 是抵达构图，误差 ≤ 1e-6 u。
+ * 3. **内部节点不停靠**：路径沿 `q` 的步长处处为正，不出现零速驻留。
+ * 4. **候选确实不同**：G4 的转向密度显著低于 G2；G5 的前视**不等于**路径切向。
+ *
+ * ## 为什么用「转向密度」而不是速度
+ *
+ * 速度 = 几何 × 时间映射。候选只改几何，时间映射仍归 `CameraMotionPlan`。
+ * 混在一起比就没法回答「是路径变好了还是变慢了」——C-R1 报告 §8.1 正是在
+ * 这里把「需要降速」当成了结论。转向密度 `rad / 世界单位` 是纯几何量。
+ */
+
+const target = plan();
+const legs = buildLegs(target);
+
+type Metrics = {
+  id: PathCandidateId;
+  arcLength: number;
+  /** 每走 1 个世界单位，前视方向转过多少弧度。 */
+  turnDensity: number;
+  /** 路径切向的转向密度（与前视分开量，G5 才会出现两者不等）。 */
+  pathTurnDensity: number;
+  /** 沿 q 的步长相对摆动的最大值（等弧长参数化应当接近 1）。 */
+  stepJitter: number;
+  maxRailDeviation: number;
+  /** `q=0` 与出发位姿的距离。 */
+  startError: number;
+  /** `q=1` 与抵达构图的距离。 */
+  endError: number;
+  /** 前视与路径切向的最大夹角（度）。 */
+  forwardVsTangentDeg: number;
+  /** 沿 q 的最小步长（0 表示有驻留点）。 */
+  minStep: number;
+};
+
+function measure(candidate: CameraPathCandidate, leg: (typeof legs)[number]): Metrics {
+  const samples = 720;
+  const positions: Vector3[] = [];
+  const forwards: Vector3[] = [];
+  for (let index = 0; index <= samples; index += 1) {
+    const q = index / samples;
+    positions.push(candidate.positionAt(q, new Vector3()));
+    forwards.push(candidate.forwardAt(q, new Vector3()));
+  }
+
+  let arcLength = 0;
+  let minStep = Number.POSITIVE_INFINITY;
+  let maxStep = 0;
+  let maxTurn = 0;
+  let maxPathTurn = 0;
+  let maxForwardVsTangent = 0;
+
+  for (let index = 1; index <= samples; index += 1) {
+    const step = positions[index]!.distanceTo(positions[index - 1]!);
+    arcLength += step;
+    minStep = Math.min(minStep, step);
+    maxStep = Math.max(maxStep, step);
+  }
+
+  const meanStep = arcLength / samples;
+  // 转向密度只在「这一小段确实走了路」时统计：G2 有一段几乎停在原地，
+  // 用 1/step 加权会把 1e-6 的步长放大成无意义的峰值。
+  const guard = meanStep * 0.05;
+
+  // 参数化均匀度只在有效步长上量：否则 G2 的驻留点会把 max/min 撑成天文数字，
+  // 那个数字说明的是「有驻留」，不是「参数化不均匀」——两件事分开报。
+  let guardedMin = Number.POSITIVE_INFINITY;
+  let guardedMax = 0;
+  for (let index = 1; index <= samples; index += 1) {
+    const step = positions[index]!.distanceTo(positions[index - 1]!);
+    if (step < guard) continue;
+    guardedMin = Math.min(guardedMin, step);
+    guardedMax = Math.max(guardedMax, step);
+  }
+
+  for (let index = 1; index <= samples; index += 1) {
+    const step = positions[index]!.distanceTo(positions[index - 1]!);
+    if (step < guard) continue;
+    const forwardTurn = forwards[index]!.angleTo(forwards[index - 1]!);
+    // 切向用 **q 上 1e-4 的小步长**中心差分：用抽样网格的相邻点会滞后半个转角，
+    // 在高曲率处直接把 10° 的离散误差算成「前视不等于切向」。
+    const q = index / samples;
+    const h = 1e-4;
+    const back = candidate.positionAt(Math.max(0, q - h), new Vector3());
+    const ahead = candidate.positionAt(Math.min(1, q + h), new Vector3());
+    const tangent = ahead.clone().sub(back).normalize();
+    const pathTurn = positions[index]!.clone().sub(positions[index - 1]!).normalize().angleTo(tangent);
+    const perUnit = 1 / step;
+    maxTurn = Math.max(maxTurn, forwardTurn * perUnit);
+    maxPathTurn = Math.max(maxPathTurn, pathTurn * perUnit);
+    maxForwardVsTangent = Math.max(maxForwardVsTangent, forwards[index]!.angleTo(tangent));
+  }
+
+  const arrival = candidate.positionAt(1, new Vector3());
+  const depature = candidate.positionAt(0, new Vector3());
+
+  return {
+    id: candidate.meta.id,
+    arcLength,
+    turnDensity: maxTurn,
+    pathTurnDensity: maxPathTurn,
+    stepJitter: guardedMin > 0 ? guardedMax / guardedMin : Number.POSITIVE_INFINITY,
+    maxRailDeviation: candidate.maxRailDeviation,
+    startError: depature.distanceTo(positions[0]!),
+    endError: arrival.distanceTo(positions[samples]!),
+    forwardVsTangentDeg: (maxForwardVsTangent * 180) / Math.PI,
+    minStep: minStep / Math.max(1e-12, meanStep),
+    _leg: leg.id,
+  } as Metrics & { _leg: string };
+}
+
+function buildAll(leg: (typeof legs)[number]): CameraPathCandidate[] {
+  return PATH_CANDIDATE_IDS.map((id) => createPathCandidate(id, { plan: target, leg: leg.leg }));
+}
+
+/** §6 的代表航线：正向 / 反向相邻、两条指定长段、最长航段。 */
+function representative() {
+  const wanted = [
+    'departure→encounter',
+    'encounter→departure',
+    'encounter→wish',
+    'wish→encounter',
+    'guardian→wish',
+    'departure→guardian',
+  ];
+  const picked = wanted.map((pair) => legs.find((item) => item.pair === pair)!);
+  const longest = legs.slice().sort((a, b) => b.arcLength - a.arcLength)[0]!;
+  // 最长航段可能已经在清单里：去重，免得同一段跑两遍被当成长度翻倍。
+  const all = picked.some((item) => item.id === longest.id) ? picked : [...picked, longest];
+  return { picked, longest, all };
+}
+
+describe('C-R2 §4 候选契约：可见星轨不变、端点精确、节点不停靠', () => {
+  it('三个候选的身份清单与实现一一对应（没有只改名字的候选）', () => {
+    expect(PATH_CANDIDATES.map((item) => item.id)).toEqual(['G2', 'G4', 'G5']);
+    const policies = new Set(PATH_CANDIDATES.map((item) => `${item.pathPolicy}/${item.forwardPolicy}`));
+    // 三条身份必须互不相同，否则只是同一份几何换三个标签。
+    expect(policies.size).toBe(3);
+    // G4 与 G5 共用同一条路径间距：G5 的第二个自由度在前视方向场，不靠「把路径拉直」。
+    expect(PATH_CANDIDATES.find((item) => item.id === 'G5')!.controlSpacing).toBe(
+      PATH_CANDIDATES.find((item) => item.id === 'G4')!.controlSpacing,
+    );
+  });
+
+  it('构建候选不修改轨道计划（总长、锚点、曲线引用逐项不变）', () => {
+    const before = {
+      totalLength: target.totalLength,
+      stances: [...target.stances.keys()].join(','),
+      segments: target.segments.length,
+      curve: target.curve,
+    };
+    const candidates = buildAll(legs[0]!);
+    expect(candidates.length).toBe(3);
+    expect(target.totalLength).toBe(before.totalLength);
+    expect([...target.stances.keys()].join(',')).toBe(before.stances);
+    expect(target.segments.length).toBe(before.segments);
+    expect(target.curve).toBe(before.curve);
+  });
+
+  it('42 条腿 × 三个候选都能建出来，且 q=0 / q=1 严格落在出发位姿与抵达构图上', () => {
+    const rows: Array<Record<string, unknown>> = [];
+    let worstStart = 0;
+    let worstEnd = 0;
+
+    for (const spec of legs) {
+      const candidates = buildAll(spec);
+      for (const candidate of candidates) {
+        const metrics = measure(candidate, spec);
+        worstStart = Math.max(worstStart, metrics.startError);
+        worstEnd = Math.max(worstEnd, metrics.endError);
+      }
+      const byId = new Map(candidates.map((item) => [item.meta.id, item]));
+      for (const id of PATH_CANDIDATE_IDS) {
+        // 可见星轨一个点都没动：三个候选的 railAt 逐点相同。
+        for (const q of [0, 0.13, 0.5, 0.87, 1]) {
+          const reference = byId.get('G2')!.railAt(q, new Vector3());
+          const mine = byId.get(id)!.railAt(q, new Vector3());
+          expect(mine.distanceTo(reference)).toBeLessThan(1e-12);
+        }
+      }
+      if (rows.length < 3) {
+        rows.push({
+          id: spec.id,
+          pair: spec.pair,
+          candidates: candidates.map((item) => {
+            const metrics = measure(item, spec);
+            return {
+              id: metrics.id,
+              arc: Number(metrics.arcLength.toFixed(3)),
+              turnDensity: Number(metrics.turnDensity.toFixed(4)),
+              jitter: Number(metrics.stepJitter.toFixed(4)),
+              railDeviation: Number(metrics.maxRailDeviation.toFixed(3)),
+              fwdVsTangentDeg: Number(metrics.forwardVsTangentDeg.toFixed(2)),
+            };
+          }),
+        });
+      }
+    }
+
+    console.log(
+      '[CR2-CAND-ENDPOINTS]' +
+        JSON.stringify({ worstStart: Number(worstStart.toExponential(2)), worstEnd: Number(worstEnd.toExponential(2)) }),
+    );
+    console.log('[CR2-CAND-SAMPLE]' + JSON.stringify(rows));
+
+    // 端点契约：1e-6 世界单位（比任何可见像素都小）。
+    expect(worstStart).toBeLessThan(1e-6);
+    expect(worstEnd).toBeLessThan(1e-6);
+  }, 900_000);
+
+  it('内部节点不停靠：三个候选沿 q 的步长处处为正（无零速驻留）', () => {
+    const { all } = representative();
+    const rows: Array<Record<string, unknown>> = [];
+
+    for (const spec of all) {
+      const candidates = buildAll(spec);
+      for (const candidate of candidates) {
+        const metrics = measure(candidate, spec);
+        rows.push({
+          leg: spec.id,
+          pair: spec.pair,
+          candidate: metrics.id,
+          minStep: Number(metrics.minStep.toFixed(4)),
+        });
+        // G4 / G5 的最小步长至少是中位步长的 5%：没有「停下来」的帧。
+        // G2 不设这条断言：它的伴轨偏移在段首会把位移抵消掉，
+        // 沿 q 出现近乎静止的点——这是现状缺陷本身，记录在报告里而不是当成通过。
+        if (metrics.id !== 'G2') {
+          expect(metrics.minStep, `${spec.id}/${metrics.id} 有驻留`).toBeGreaterThan(0.05);
+        }
+      }
+    }
+    console.log('[CR2-CAND-DWELL]' + JSON.stringify(rows));
+  }, 900_000);
+});
+
+describe('C-R2 §4 候选有效性：G4 比 G2 更连续，G5 的前视不是切向的复读', () => {
+  it('G4 / G5 的转向密度显著低于 G2，且步长更均匀', () => {
+    const { all } = representative();
+    const rows: Array<Record<string, unknown>> = [];
+
+    for (const spec of all) {
+      const candidates = buildAll(spec);
+      const metrics = candidates.map((candidate) => measure(candidate, spec));
+      const g2 = metrics.find((row) => row.id === 'G2')!;
+      const g4 = metrics.find((row) => row.id === 'G4')!;
+      const g5 = metrics.find((row) => row.id === 'G5')!;
+
+      rows.push({
+        leg: spec.id,
+        pair: spec.pair,
+        arcLength: Number(spec.arcLength.toFixed(2)),
+        turnDensity: {
+          G2: Number(g2.turnDensity.toFixed(4)),
+          G4: Number(g4.turnDensity.toFixed(4)),
+          G5: Number(g5.turnDensity.toFixed(4)),
+        },
+        stepJitter: {
+          G2: Number(g2.stepJitter.toFixed(4)),
+          G4: Number(g4.stepJitter.toFixed(4)),
+          G5: Number(g5.stepJitter.toFixed(4)),
+        },
+        railDeviation: {
+          G2: Number(g2.maxRailDeviation.toFixed(3)),
+          G4: Number(g4.maxRailDeviation.toFixed(3)),
+          G5: Number(g5.maxRailDeviation.toFixed(3)),
+        },
+      });
+
+      // 等弧长样条的步长抖动远小于现状：G2 的抖动来自弧长表 + 折角 + 驻留。
+      expect(g4.stepJitter, `${spec.id} G4 步长抖动`).toBeLessThan(g2.stepJitter * 0.5);
+      expect(g5.stepJitter, `${spec.id} G5 步长抖动`).toBeLessThan(g2.stepJitter * 0.5);
+      // 注意：G5 的路径与 G4 完全相同，差别只在前视方向场。
+      // 而 G4 的切向场本来就是 C1 的，所以「峰值转向密度」不会因为再看远一点而变小
+      // （实测 G5 只比 G4 高 1%–13%）。G5 真正改变的是**转向发生的时刻与偏离上限**，
+      // 不是这个统计量的峰值——报告 §4.4 如实记录，不把它包装成「更平滑」。
+      expect(g5.turnDensity, `${spec.id} G5 前视不应比 G4 更抖`).toBeLessThan(g4.turnDensity * 1.15);
+      // 偏离上限 25°：抽样离散会略微超一点点。
+      expect(g5.forwardVsTangentDeg, `${spec.id} G5 前视偏离应有界`).toBeLessThan(30);
+    }
+
+    console.log('[CR2-CAND-METRICS]' + JSON.stringify(rows));
+  }, 900_000);
+
+  it('G5 的前视确实偏离路径切向（不是「切向改了个名字」）', () => {
+    const { picked } = representative();
+    const rows: Array<Record<string, unknown>> = [];
+
+    for (const spec of picked) {
+      const candidates = buildAll(spec);
+      const metrics = candidates.map((candidate) => measure(candidate, spec));
+      const g4 = metrics.find((row) => row.id === 'G4')!;
+      const g5 = metrics.find((row) => row.id === 'G5')!;
+      rows.push({
+        leg: spec.id,
+        pair: spec.pair,
+        g4FwdVsTangentDeg: Number(g4.forwardVsTangentDeg.toFixed(3)),
+        g5FwdVsTangentDeg: Number(g5.forwardVsTangentDeg.toFixed(3)),
+      });
+      // G4 的前视就是路径切向：夹角只剩抽样离散误差。
+      expect(g4.forwardVsTangentDeg).toBeLessThan(3);
+      // G5 允许偏离，且实测确实偏离（至少 2°）。
+      expect(g5.forwardVsTangentDeg).toBeGreaterThan(2);
+    }
+    console.log('[CR2-CAND-FORWARD]' + JSON.stringify(rows));
+  }, 900_000);
+
+  it('精细度单调：G4 / G5 的路径弧长与轨道弧长的差在可解释范围内', () => {
+    const { all } = representative();
+    const rows: Array<Record<string, unknown>> = [];
+    for (const spec of all) {
+      const candidates = buildAll(spec);
+      const g2 = candidates.find((item) => item.meta.id === 'G2')!;
+      const g4 = candidates.find((item) => item.meta.id === 'G4')!;
+      const g5 = candidates.find((item) => item.meta.id === 'G5')!;
+      rows.push({
+        leg: spec.id,
+        rail: Number(spec.arcLength.toFixed(3)),
+        G2: Number(g2.arcLength.toFixed(3)),
+        G4: Number(g4.arcLength.toFixed(3)),
+        G5: Number(g5.arcLength.toFixed(3)),
+      });
+      // 平滑会缩短路径（弦比弧短），但不会「把伴轨删掉」变成直线：
+      // G4 至少要保留 G2 路径长度的 85%。
+      expect(g4.arcLength).toBeGreaterThan(g2.arcLength * 0.85);
+      expect(g5.arcLength).toBeGreaterThan(g2.arcLength * 0.8);
+      // 也不会长出一大截（那不是平滑，是绕远路）。
+      expect(g4.arcLength).toBeLessThan(g2.arcLength * 1.15);
+    }
+    console.log('[CR2-CAND-LENGTH]' + JSON.stringify(rows));
+    void CAMERA_TUNING;
+  }, 900_000);
+});

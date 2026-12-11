@@ -79,6 +79,16 @@ export type OrientationProbe = {
   solverSnapRefused: boolean;
   /** 本帧 ⑥ 的预算判定结果（只写只读；早退帧为 false）。 */
   solverSnapAllowed: boolean;
+  /**
+   * **本帧交付姿态相对帧前真实姿态转过的角**（rad，含 ⑤ 的步进与 ⑥ 的对齐）。
+   *
+   * E03 的判别量：它必须 ≤ `frameBudgetRad`。旧实现里 ⑤ 用掉一整帧预算、
+   * ⑥ 又拿同一份预算再对一次齐，于是这里会出现接近 `2 × ω·Δt` 的值，
+   * 而所有既有判据（都只看 ⑥ 之前的残差）都读不出来。
+   */
+  deliveredTurnRad: number;
+  /** 本帧的角度预算 `ω·Δt`（rad）。 */
+  frameBudgetRad: number;
   /** 本帧传入的 `raw`（归一化时间进度）：量测要能复算判定条件，不能靠猜。 */
   raw: number;
   /** 本帧的时间步长（秒）。 */
@@ -155,6 +165,8 @@ export class CameraOrientationSolver {
     solverSnapExecuted: false,
     solverSnapRefused: false,
     solverSnapAllowed: false,
+    deliveredTurnRad: 0,
+    frameBudgetRad: 0,
     raw: 0,
     delta: 0,
   };
@@ -201,6 +213,9 @@ export class CameraOrientationSolver {
     // `solverSnapAllowed` 由 ⑥ 自己写（只有走到 ⑥ 才有意义）；早退路径为 false，
     // 于是 `solverSnapExecuted` 在早退帧同样为 false —— 与「没跑」的定义一致。
     this.probeState.solverSnapExecuted = stepped && this.probeState.snapped && this.probeState.solverSnapAllowed;
+    this.probeState.frameBudgetRad = Math.max(0, input.tuning.maxTurnRate * Math.max(0, input.delta));
+    // 早退帧：没有步进、没有对齐，交付转角恒为 0；正常帧由 ⑥ 之后覆写。
+    this.probeState.deliveredTurnRad = 0;
     this.probeState.raw = input.raw;
     this.probeState.delta = input.delta;
   }
@@ -290,25 +305,25 @@ export class CameraOrientationSolver {
     //    再把「⑥ 之前的残差」记下来——外面读到的 `out` 已经不是这个值。
     this.fillProbe(input, TARGET, out, quaternionAngleStable(this.beforeLimit, out), true);
 
-    // ⑥ 末帧对齐到精确解 —— **只在合法剩余预算内**（CAMERA-03-C-R1 / R1-04）。
+    // ⑥ 末帧对齐到精确解 —— **只在合法剩余预算内**（CAMERA-03-C-R1 / R1-04），
+    //    而且预算必须按**帧前真实姿态**算（CAMERA-03-C-R2 / E03）。
     //
-    // 这里曾经是 `out.copy(input.endQuaternion)`，**无条件**。C04 把残差压到零
-    // 之后它看起来无害，于是 R1 的第一版守卫只加在了 `CameraMotion.update` 的
-    // 抵达分支上；负对照（`L37` + `baseDuration: 0.1`，上限 0.25 s）立刻暴露：
-    // 求解器先在 `solve()` 里把 67.15° 一次转完，控制器随后量到的残差是 **0**，
-    // 守卫当然放行——「不超预算强制抵达」根本没被执行到。
-    //
-    // 判据与控制器**同一把尺子**：`残差 ≤ maxTurnRate · Δt + EPS_SNAP_RAD`。
-    // 装不下就不装，姿态停在限速后的位置，`solverSnapRefused` 如实报出去。
-    const snapAllowed =
-      input.raw >= 1 - 1e-9 &&
-      quaternionAngleStable(out, input.endQuaternion) <= Math.max(0, maxAngle) + EPS_SNAP_RAD;
+    // R1 的守卫用的是 `out`（⑤ 之后）与终点的夹角。它挡住了「无条件硬转」，
+    // 却没有挡住**重复消耗**：⑤ 已经朝目标转了 `ω·Δt`，残差随即变小，
+    // ⑥ 于是永远判定「装得下」并把这一帧的总转角推到 `2 × ω·Δt`。
+    // 复位判据只有一个：**从帧前姿态到最终交付姿态的整段转角 ≤ ω·Δt + ε**。
+    // `this.beforeLimit` 正是帧前输出（⑤ 之前），所以用它作起点。
+    const budget = Math.max(0, maxAngle);
+    const neededFromFrameStart = quaternionAngleStable(this.beforeLimit, input.endQuaternion);
+    const snapAllowed = input.raw >= 1 - 1e-9 && neededFromFrameStart <= budget + EPS_SNAP_RAD;
     this.probeState.solverSnapAllowed = snapAllowed;
     this.probeState.solverSnapRefused = input.raw >= 1 - 1e-9 && !snapAllowed;
     if (snapAllowed) {
       out.copy(input.endQuaternion);
     }
     this.probeState.aligned.copy(out);
+    this.probeState.frameBudgetRad = budget;
+    this.probeState.deliveredTurnRad = quaternionAngleStable(this.beforeLimit, out);
 
     this.output.copy(out);
     this.transportForward.copy(DESIRED);

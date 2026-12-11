@@ -254,6 +254,47 @@ export function integrateFrames(
   frames: readonly DemandFrame[],
   options: { vMax?: number; maxTurnRate?: number } = {},
 ): DemandIntegral {
+  return integrateFramesDetailed(frames, options).integral;
+}
+
+/**
+ * 逐区间时间 `dt_i = max(Δθ/ω, Δs/v)`（CAMERA-03-C-R2 / E01）。
+ *
+ * ## 为什么必须和积分一起给
+ *
+ * E01 的毛病是「需求积分正确、实际时间映射错误」两套算法：需求按 `ΔsCamera`
+ * 积分，映射却按 `1/count` 对 `q` 加权——等 `q` 区间不等弧长，于是时间表
+ * 与需求曲线不是同一条东西。修法不是「把映射也写对」，而是**只留一次计算**：
+ * 这张逐区间数组就是需求积分本身，映射只能对它的累积和做归一化。
+ *
+ * `ds` 与 `dQuat` 同时留下，是为了让「参考速度」（E02 的相对上限）能由同一次
+ * 量测定义：`v_ref,i = ds_i / dt_i`。没有它，相对上限只能再算一份，又分叉。
+ */
+export type IntervalReport = {
+  /** 区间数（= `frames.length − 1`）。 */
+  count: number;
+  /** `dt_i`（秒）：长度 `count`，`i` 对应区间 `[i, i+1]`。 */
+  seconds: Float64Array;
+  /** `ds_i`（镜头路径弧长）。 */
+  cameraArc: Float64Array;
+  /** `Δθ_i`（四元数转角，rad）。 */
+  quaternionAngle: Float64Array;
+  /** 该区间是否可量（退化区间为 false，`dt` 仍按速度下限给值）。 */
+  valid: Uint8Array;
+};
+
+/** 需求积分 + 逐区间明细：**同一个循环**产出，二者不可能分叉。 */
+export type DetailedIntegral = { integral: DemandIntegral; intervals: IntervalReport };
+
+/**
+ * 需求积分与逐区间时间的**唯一实现**。
+ *
+ * 端点必须参与：区间就是 `[frame[i−1], frame[i]]`，`i` 从 1 到 `n`（F31）。
+ */
+export function integrateFramesDetailed(
+  frames: readonly DemandFrame[],
+  options: { vMax?: number; maxTurnRate?: number } = {},
+): DetailedIntegral {
   const vMax = Math.max(1e-6, options.vMax ?? 40);
   const maxTurnRate = Math.max(1e-6, options.maxTurnRate ?? CAMERA_TUNING.orientation.maxTurnRate);
 
@@ -264,19 +305,26 @@ export function integrateFrames(
   let peakAt = 0;
   let invalidIntervals = 0;
 
+  const count = Math.max(0, frames.length - 1);
+  const seconds = new Float64Array(count);
+  const cameraArc = new Float64Array(count);
+  const quaternionAngles = new Float64Array(count);
+  const valid = new Uint8Array(count);
+
   for (let index = 1; index < frames.length; index += 1) {
     const before = frames[index - 1]!;
     const after = frames[index]!;
     const ds = Math.max(0, after.sCamera - before.sCamera);
+    const slot = index - 1;
+    cameraArc[slot] = ds;
 
-    if (!before.directionValid || !after.directionValid) {
-      invalidIntervals += 1;
-      continue;
-    }
-
-    // 退化到「同一点」的区间：没有可供差分的方向，不计入积分（但已计入退化）。
+    // 退化到「同一点」的区间：确实没有可走的距离，`dt = 0` 是物理事实，
+    // 但**必须**计入退化（`complete = false`），否则「量不出来」会被读成
+    // 「不需要时间」。它不能 `continue`，否则时间表里会缺一格，
+    // 归一化后等于把这一段的时间摊给别的区间——E01 禁止的正是这种隐性重分配。
     if (!(ds > MIN_CAMERA_ARC)) {
       invalidIntervals += 1;
+      seconds[slot] = 0;
       continue;
     }
 
@@ -285,8 +333,21 @@ export function integrateFrames(
       ? quaternionAngleStable(before.quaternion, after.quaternion)
       : Number.NaN;
 
+    const directionValid = before.directionValid && after.directionValid;
+
+    if (!directionValid) {
+      // 方向不可量但位置在动：**按速度下限给时间**，不当作零需求。
+      // 时长因此只是下界，`complete = false` 会把这件事报出去。
+      invalidIntervals += 1;
+      seconds[slot] = ds / vMax;
+      continue;
+    }
+
     if (Number.isFinite(quaternionAngle)) {
-      requiredSeconds += Math.max(quaternionAngle / maxTurnRate, ds / vMax);
+      quaternionAngles[slot] = quaternionAngle;
+      valid[slot] = 1;
+      seconds[slot] = Math.max(quaternionAngle / maxTurnRate, ds / vMax);
+      requiredSeconds += seconds[slot]!;
       const perCamera = quaternionAngle / ds;
       if (perCamera > peakQuaternion) {
         peakQuaternion = perCamera;
@@ -295,7 +356,7 @@ export function integrateFrames(
     } else {
       // 四元数不可量：只保证速度下限，并如实计入退化。
       invalidIntervals += 1;
-      requiredSeconds += ds / vMax;
+      seconds[slot] = ds / vMax;
     }
 
     // 方向口径**必须显式按自己的退化判据**，不能沿用四元数的结果。
@@ -305,20 +366,23 @@ export function integrateFrames(
   }
 
   return {
-    samples: frames.length - 1,
-    converged: false,
-    maxRelativeChange: Number.POSITIVE_INFINITY,
-    railLength: frames.length > 0 ? frames[frames.length - 1]!.sRail : 0,
-    cameraLength: frames.length > 0 ? frames[frames.length - 1]!.sCamera : 0,
-    requiredSeconds,
-    requiredSecondsDirection,
-    peakDirectionPerCamera: peakDirection,
-    peakQuaternionPerCamera: peakQuaternion,
-    peakAt,
-    invalidIntervals,
-    complete: invalidIntervals === 0,
-    vMax,
-    maxTurnRate,
+    integral: {
+      samples: frames.length - 1,
+      converged: false,
+      maxRelativeChange: Number.POSITIVE_INFINITY,
+      railLength: frames.length > 0 ? frames[frames.length - 1]!.sRail : 0,
+      cameraLength: frames.length > 0 ? frames[frames.length - 1]!.sCamera : 0,
+      requiredSeconds,
+      requiredSecondsDirection,
+      peakDirectionPerCamera: peakDirection,
+      peakQuaternionPerCamera: peakQuaternion,
+      peakAt,
+      invalidIntervals,
+      complete: invalidIntervals === 0,
+      vMax,
+      maxTurnRate,
+    },
+    intervals: { count, seconds, cameraArc, quaternionAngle: quaternionAngles, valid },
   };
 }
 
@@ -346,10 +410,38 @@ export function analyzeLegDemand(
     maxSamples?: number;
   } = {},
 ): DemandIntegral {
+  return analyzeLegDemandDetailed(input, options).integral;
+}
+
+/** 需求分析的全量产物：积分、采样帧与逐区间时间（E01 的单一口径）。 */
+export type DemandAnalysis = {
+  integral: DemandIntegral;
+  /** 收敛档位上的采样帧（映射表只能由它建）。 */
+  frames: DemandFrame[];
+  intervals: IntervalReport;
+};
+
+/**
+ * 自适应求需求，并**保留收敛档位的采样帧与逐区间时间**。
+ *
+ * E01 的关闭方式就是这个函数：规划器从这里拿到 `frames`，
+ * 时间表只允许对 `intervals.seconds` 做累积归一化。于是「需求用一套、
+ * 映射用另一套」在类型上就写不出来——`buildPlannedMapping` 只接受
+ * `DemandAnalysis`，不接受任意重采样。
+ */
+export function analyzeLegDemandDetailed(
+  input: LegFramesInput,
+  options: {
+    vMax?: number;
+    maxTurnRate?: number;
+    maxSamples?: number;
+  } = {},
+): DemandAnalysis {
   const limit = Math.max(DEMAND_START_SAMPLES, options.maxSamples ?? DEMAND_MAX_SAMPLES);
   let count = DEMAND_START_SAMPLES;
-  let previous = integrateFrames(buildLegFrames({ ...input, count }), options);
-  let current = previous;
+  let frames = buildLegFrames({ ...input, count });
+  let detailed = integrateFramesDetailed(frames, options);
+  let previous = detailed.integral;
   // 初值必须是 `Infinity` 而不是 0：一次都没加密过的积分，**不知道**自己收敛没有。
   // 原先写 0 的时候，`maxSamples <= DEMAND_START_SAMPLES` 会让循环一次都不跑，
   // 于是「未加密」被读成「变化 0% ⇒ 已收敛」——这正是 R1-09 负对照④要抓的
@@ -359,18 +451,22 @@ export function analyzeLegDemand(
 
   while (count < limit) {
     count *= 2;
-    current = integrateFrames(buildLegFrames({ ...input, count }), options);
-    const scale = Math.max(previous.requiredSeconds, current.requiredSeconds, 1e-9);
-    maxRelativeChange = Math.abs(current.requiredSeconds - previous.requiredSeconds) / scale;
+    frames = buildLegFrames({ ...input, count });
+    detailed = integrateFramesDetailed(frames, options);
+    const scale = Math.max(previous.requiredSeconds, detailed.integral.requiredSeconds, 1e-9);
+    maxRelativeChange = Math.abs(detailed.integral.requiredSeconds - previous.requiredSeconds) / scale;
     if (maxRelativeChange <= DEMAND_CONVERGENCE) break;
-    previous = current;
+    previous = detailed.integral;
   }
 
   return {
-    ...current,
-    samples: current.samples,
-    converged: maxRelativeChange <= DEMAND_CONVERGENCE,
-    maxRelativeChange,
+    integral: {
+      ...detailed.integral,
+      converged: maxRelativeChange <= DEMAND_CONVERGENCE,
+      maxRelativeChange,
+    },
+    frames,
+    intervals: detailed.intervals,
   };
 }
 

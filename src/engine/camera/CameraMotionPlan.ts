@@ -5,7 +5,7 @@ import type { OrbitLeg } from '../orbit/OrbitPlan';
 import type { OrbitSampler } from '../orbit/OrbitSampler';
 import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
 import { resolveLookAhead, type LookAheadResult } from './CameraLookAhead';
-import { analyzeLegDemand, type DemandIntegral } from './CameraMotionDemand';
+import { analyzeLegDemandDetailed, type DemandAnalysis, type DemandIntegral } from './CameraMotionDemand';
 import { createPathState, evaluatePathInto, JOIN_WINDOW, pathFingerprint } from './CameraPathEvaluation';
 import { buildCappedProfile, buildSpeedProfile, positionProgress, type SpeedProfile } from './CameraSpeedProfile';
 import {
@@ -178,10 +178,57 @@ export function measureTurnBudget(
 export type MotionStrategyId = 'V0' | 'V1' | 'V2' | 'V3' | 'V4';
 
 /**
+ * **参考速度曲线**：同一空间位置上的「应当走多快」（CAMERA-03-C-R2 / E02）。
+ *
+ * ## 为什么必须有它
+ *
+ * 旧的 `POINTWISE_RELATIVE_CAP` 算的是 `v · (dθ/ds) / ω`，而 `v · dθ/ds` 就是
+ * `dθ/dt` —— 这条判据**逐字等于** `ANGULAR_RATE_CAP` 除以同一个 `ω`。
+ * 两条约束的数值永远相同，所以「相对速度」这一项从来没有独立判定过任何东西。
+ *
+ * 现在它比较的是：**候选在某个空间位置的速度** ÷ **参考在同位置的速度**。
+ *
+ * `match` 明确匹配语义（E02 要求）：
+ * - `arc-fraction`：按**镜头路径的弧长比例**匹配。两条不同几何的路径在同一
+ *   `q` 上的世界坐标速度不可比（`q` 是各自的归一化参数），所以只能按
+ *   「走到全长的百分之几」对齐后再比**比值**，且比值的含义是
+ *   「同一站位上，候选比参考快多少倍」，不是「谁的世界坐标更大」。
+ * - `same-station`：同一条路径上按 `q` 直接对齐。
+ */
+export type SpeedReference = {
+  readonly id: string;
+  readonly match: 'arc-fraction' | 'same-station';
+  /** 采样站位的弧长比例（0→1）。 */
+  readonly arc: Float64Array;
+  /** 该站位的参考速度（世界单位 / 秒）。 */
+  readonly speed: Float64Array;
+};
+
+/** 在参考曲线上取某个弧长比例处的速度（线性插值，端点夹紧）。 */
+export function referenceSpeedAt(reference: SpeedReference, arcFraction: number): number {
+  const { arc, speed } = reference;
+  const count = arc.length;
+  if (count === 0) return 0;
+  const target = clamp(Number.isFinite(arcFraction) ? arcFraction : 0, 0, 1);
+  if (count === 1) return speed[0]!;
+  let low = 0;
+  let high = count - 1;
+  while (low < high - 1) {
+    const mid = (low + high) >> 1;
+    if (arc[mid]! <= target) low = mid;
+    else high = mid;
+  }
+  const span = arc[high]! - arc[low]!;
+  const ratio = span > 1e-12 ? (target - arc[low]!) / span : 0;
+  return speed[low]! + (speed[high]! - speed[low]!) * ratio;
+}
+
+/**
  * 时间映射：**实际执行**的那条 `raw → q`。
  *
  * `kind` 是审计字段：`legacy-ease` = 历史 `easeInOutCubic`（或曲率剖面）；
- * `table` = 按速度密度积分出来的表。两者都由计划持有，执行层不许另算。
+ * `table` = 由**需求积分的逐区间时间**累积归一化出来的表（E01）。
+ * 两者都由计划持有，执行层不许另算。
  */
 export type TimeMapping = {
   kind: 'legacy-ease' | 'table';
@@ -191,9 +238,15 @@ export type TimeMapping = {
   positions: Float64Array | null;
   /** `table` 模式的归一化时间网格，与 `positions` 等长。 */
   times: Float64Array | null;
-  /** 建表用的速度密度 `w(q) = dt/dq` 的积分（未归一化的总时长）。 */
+  /**
+   * 建表用的速度密度 `w(q) = dt/dq` 的积分（未归一化的总时长）。
+   *
+   * **它是秒**：由逐区间 `dt_i = max(Δθ/ω, Δs/v)` 累积而来（E01 之前的
+   * 实现把它算成了 `Σ(dt/ds)·(1/count)`，量纲是 s/m，见报告 §E01）。
+   */
   meanDensity: number;
 };
+
 
 /** 五类限制必须**分别**判定（R1-02）。 */
 export type MotionConstraintKind =
@@ -214,6 +267,21 @@ export type MotionConstraint = {
   satisfied: boolean;
   /** 超出比例（`worst / limit − 1`）。 */
   excess: number;
+  /**
+   * 判据的**比较语义**（E02 要求显式写出来）。
+   *
+   * `POINTWISE_RELATIVE_CAP` 必须说明「候选速度与谁比、按什么对齐」，
+   * 否则不同几何之间比世界坐标速度这件事无法被复核。
+   */
+  reference?: string;
+  /**
+   * 该判据**是否真的执行了**（E02）。
+   *
+   * `APPLICABLE = false` 表示这一项没有可用的参考，因此**不参与**可行性裁决：
+   * 既不算「满足」，也不算「违反」。旧实现把「没做」写成 `satisfied: true`，
+   * 于是复审看到的是一条永远绿的空判据。
+   */
+  applicable?: boolean;
 };
 
 /** 可行性：**不得**在没有 confirm 的情况下报 `VERIFIED_FEASIBLE`。 */
@@ -301,6 +369,17 @@ export type MotionPlanExperiment = {
   outroSettle?: 'on' | 'off';
   /** 时长上限：`legacy` = 2.5×base / 8 s；`extended` = 12×base / 40 s（仅实验）。 */
   ceiling?: 'legacy' | 'extended';
+  /**
+   * **绝对**时长上限（秒），C-R2 §2 新增的实验参数。
+   *
+   * 它与 `baseDuration` 是两件事，不能互相代替：
+   * - `baseDuration` 改的是「几何基线时长」，会同时把 `2.5×base` 这个上限抬高；
+   * - `maxDurationSeconds` 只封顶，不改变基线，所以能单独观测
+   *   「8 / 10 / 12 s 哪个上限下转身预算才装得下」。
+   *
+   * 给了它就**完全取代** `ceiling` 的两档常数（不是再取 min）。
+   */
+  maxDurationSeconds?: number;
   /** 基础时长候选（秒）：覆盖 `leg.duration`（R1-03 参数实验）。 */
   baseDuration?: number;
 };
@@ -327,6 +406,13 @@ export type MotionPlanInput = {
   /** 配置版本号。 */
   revision?: number;
   experiment?: MotionPlanExperiment;
+  /**
+   * 判**相对速度**用的参考曲线（E02）。
+   *
+   * 只在对照实验里由调用方显式给出（例如「G4 相对 G2」）。生产为 `undefined`，
+   * 此时相对上限标记为不适用，不参与可行性裁决——绝不悄悄算成「满足」。
+   */
+  relativeReference?: SpeedReference | null;
 };
 
 export type MotionPlan = {
@@ -372,11 +458,22 @@ export type MotionPlan = {
     readonly meanWeight: number;
     readonly shaped: boolean;
     readonly skipped: boolean;
+    /** 实际使用的曲率降速增益（E04：复现计划要用它，不能靠调用方记）。 */
+    readonly shapingGain: number;
   };
+  /**
+   * 规划时的实验开关回显（E04）。
+   *
+   * 「用计划自身的不可变配置重放一次」必须能拿到这些值；否则重放要猜参数，
+   * 猜错就变成了「另一个计划的确认」。生产恒为 `{}`。
+   */
+  readonly experiment: Readonly<MotionPlanExperiment>;
   readonly demand: DemandIntegral;
   readonly turn: { readonly introDeg: number; readonly cruiseDeg: number; readonly outroDeg: number };
   readonly constraints: readonly MotionConstraint[];
   readonly feasibility: MotionFeasibility;
+  /** 相对速度判据所用的参考曲线（无参考时为 null）。 */
+  readonly reference: SpeedReference | null;
   readonly notes: readonly string[];
 };
 
@@ -403,26 +500,41 @@ export const CONFIRM_TOLERANCE = 1e-3;
  */
 export const EPS_SNAP_RAD = 1e-6;
 
+/** 一个站位的执行速度（跨几何匹配与对照实验用）。 */
+export type StationSpeed = { arc: Float64Array; speed: Float64Array; q: Float64Array };
+
 export type PointwiseMeasurement = {
   peakSpeed: number;
   peakSpeedAt: number;
-  /** 逐点相对上限的最大比值（`speed · dθ/ds / maxTurnRate`）。 */
+  /** 逐点相对上限的最大比值：**候选速度 ÷ 同一站位的参考速度**（E02）。 */
   peakRelative: number;
   peakRelativeAt: number;
+  /** 该比值所用参考曲线的身份（无参考时为 `none`）。 */
+  relativeReference: string;
+  /** 相对上限是否**真的执行了**（没有参考时这条判据不参与裁决）。 */
+  relativeApplicable: boolean;
   peakAngularRate: number;
   peakAngularAt: number;
   degenerateFrames: number;
   samples: number;
+  /** 逐站位速度（`collect` 为 true 时填充）。 */
+  stations?: StationSpeed;
 };
 
 /**
  * **同一把量具**：沿一条执行映射逐点量速度与角速度。
  *
  * `planLegMotion` 用 256 点、`confirmMotionPlan` 用 1024 点，但量的是同一件事：
- * `v = ‖ΔP‖ / (Δraw · T)`、`ω = Δθ / (Δraw · T)`、相对比 `v · (Δθ/Δs) / ω_max`。
+ * `v = ‖ΔP‖ / (Δraw · T)`、`ω = Δθ / (Δraw · T)`。
  *
- * 为什么相对比要用**局部** `Δθ/Δs`：拿全局峰值当分母等于「用最坏的一点否决整段」，
- * 那正是 C02 禁止的「单一全局峰值代替逐点约束」。
+ * ## 相对速度（E02）
+ *
+ * 旧实现算 `v·(dθ/ds)/ω`：因为 `v·dθ/ds = dθ/dt`，它**逐字等于**角速度判据。
+ * 现在算 `v(本站) / v_ref(同一弧长比例站位)`，参考来自**另一条路径的真实执行速度**
+ * （或显式给定的参考曲线），与角速度、时长配额都无关。
+ *
+ * 没有参考时 `relativeApplicable = false`：这条判据**没有执行**，如实标记，
+ * 不参与可行性裁决（把它算成「满足」等于把没做的事说成做完了）。
  */
 export function measureExecutedMapping(input: {
   sampler: OrbitSampler;
@@ -434,9 +546,11 @@ export function measureExecutedMapping(input: {
   endLookAt: Vector3;
   windows: { outroStart: number; outroSettleEnd: number };
   samples: number;
+  reference?: SpeedReference | null;
+  collect?: boolean;
 }): PointwiseMeasurement {
   const count = Math.max(16, Math.round(input.samples));
-  const maxTurnRate = Math.max(1e-6, input.tuning.orientation.maxTurnRate);
+  const reference = input.reference ?? null;
   const state = createPathState();
   const look = { target: new Vector3(), u: null as number | null, distance: 0, requested: 0 };
   const settle = {
@@ -448,15 +562,19 @@ export function measureExecutedMapping(input: {
 
   let peakSpeed = 0;
   let peakSpeedAt = -1;
-  let peakRelative = 0;
-  let peakRelativeAt = -1;
   let peakAngular = 0;
   let peakAngularAt = -1;
   let degenerate = 0;
 
+  // 逐站位累计（弧长比例要等总长出来才能归一化，所以先记原始累积弧长）。
+  const stationQ: number[] = [];
+  const stationArc: number[] = [];
+  const stationSpeed: number[] = [];
+
   let previousPosition: Vector3 | null = null;
   let previousDirection: Vector3 | null = null;
   let previousRaw = 0;
+  let travelled = 0;
 
   for (let index = 0; index <= count; index += 1) {
     const raw = index / count;
@@ -472,6 +590,7 @@ export function measureExecutedMapping(input: {
       const dt = Math.max(1e-12, (raw - previousRaw) * input.duration);
       const ds = previousPosition.distanceTo(path.position);
       const speed = ds / dt;
+      travelled += ds;
       if (speed > peakSpeed) {
         peakSpeed = speed;
         peakSpeedAt = q;
@@ -479,18 +598,16 @@ export function measureExecutedMapping(input: {
 
       if (previousDirection && valid && ds > 1e-9) {
         const angle = previousDirection.angleTo(direction.clone().normalize());
-        const ratePerArc = angle / ds;
-        const relative = (speed * ratePerArc) / maxTurnRate;
-        if (relative > peakRelative) {
-          peakRelative = relative;
-          peakRelativeAt = q;
-        }
         const rate = angle / dt;
         if (rate > peakAngular) {
           peakAngular = rate;
           peakAngularAt = q;
         }
       }
+
+      stationQ.push(q);
+      stationArc.push(travelled);
+      stationSpeed.push(speed);
     }
 
     previousPosition = path.position.clone();
@@ -498,16 +615,63 @@ export function measureExecutedMapping(input: {
     previousRaw = raw;
   }
 
-  return {
+  // 归一化成弧长比例后再比：两条几何的 `q` 不可比，**弧长比例**才是同一站位。
+  let peakRelative = 0;
+  let peakRelativeAt = -1;
+  if (reference && stationArc.length > 0) {
+    const total = Math.max(1e-9, travelled);
+    for (let index = 0; index < stationArc.length; index += 1) {
+      const expected = referenceSpeedAt(reference, stationArc[index]! / total);
+      if (!(expected > 1e-9)) continue;
+      const relative = stationSpeed[index]! / expected;
+      if (relative > peakRelative) {
+        peakRelative = relative;
+        peakRelativeAt = stationQ[index]!;
+      }
+    }
+  }
+
+  const measurement: PointwiseMeasurement = {
     peakSpeed,
     peakSpeedAt,
     peakRelative,
     peakRelativeAt,
+    relativeReference: reference ? `${reference.id}/${reference.match}` : 'none',
+    relativeApplicable: reference !== null && stationArc.length > 0,
     peakAngularRate: peakAngular,
     peakAngularAt,
     degenerateFrames: degenerate,
     samples: count,
   };
+
+  if (input.collect) {
+    const total = Math.max(1e-9, travelled);
+    const arc = new Float64Array(stationArc.length);
+    for (let index = 0; index < stationArc.length; index += 1) arc[index] = stationArc[index]! / total;
+    measurement.stations = {
+      arc,
+      speed: new Float64Array(stationSpeed),
+      q: new Float64Array(stationQ),
+    };
+  }
+
+  return measurement;
+}
+
+/**
+ * 由一次执行量测造**参考速度曲线**（E02 的跨几何基准）。
+ *
+ * 用途固定：把 G2（历史连续伴轨）的实际速度分布当作参考，去判 G4 / G5
+ * 「在同一个弧长站位上是否比基准快」。
+ */
+export function speedReferenceFromMeasurement(
+  measurement: PointwiseMeasurement,
+  id: string,
+  match: 'arc-fraction' | 'same-station' = 'arc-fraction',
+): SpeedReference | null {
+  const stations = measurement.stations;
+  if (!stations || stations.arc.length === 0) return null;
+  return Object.freeze({ id, match, arc: stations.arc, speed: stations.speed });
 }
 
 function constraintsFromMeasurement(
@@ -530,6 +694,9 @@ function constraintsFromMeasurement(
       at: measurement.peakRelativeAt,
       satisfied: measurement.peakRelative <= 1 + CONFIRM_TOLERANCE,
       excess: measurement.peakRelative - 1,
+      // 没有参考曲线时这条判据**没有执行**，如实写明，而不是悄悄算成「满足」。
+      reference: measurement.relativeReference,
+      applicable: measurement.relativeApplicable,
     },
     {
       kind: 'ANGULAR_RATE_CAP',
@@ -570,7 +737,15 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
   const experiment = input.experiment ?? {};
   const leg = input.leg;
   const base = experiment.baseDuration ?? leg.duration;
-  const ceiling = experiment.ceiling === 'extended' ? Math.min(base * 12, 40) : durationCeiling(base);
+  // 三个来源的优先级：显式绝对上限 > 实验档位 > 历史口径。
+  // 绝对上限**不再乘 base**：`baseDuration` 与「上限」是两个自由度（C-R2 §2）。
+  const absoluteCeiling =
+    typeof experiment.maxDurationSeconds === 'number' && experiment.maxDurationSeconds > 0
+      ? experiment.maxDurationSeconds
+      : null;
+  const ceiling =
+    absoluteCeiling ??
+    (experiment.ceiling === 'extended' ? Math.min(base * 12, 40) : durationCeiling(base));
   const vMax = Math.max(1e-3, input.vMax ?? 40);
   const notes: string[] = [];
   const { orientation } = tuning;
@@ -605,54 +780,85 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
   let skipped = false;
   let effectiveProfile = profile;
 
+  /**
+   * V3 / V4 的**唯一**需求分析（E01）。
+   *
+   * 时长、窗口与时间表全部由它推出：窗口影响 `Q(q)` 的融合，融合影响 `dθ`，
+   * 所以推出来的窗口要**再量一次**需求。循环两遍即收敛（差异 ≤ 1% 就停），
+   * 这样「时长说需要 20 s、表却按 18 s 摊」不会发生。
+   */
+  let candidateAnalysis: DemandAnalysis | null = null;
+
   if (strategy === 'V3' || strategy === 'V4') {
-    // —— 候选：空间速度上限 / 联合规划 ——
-    //
-    // 时长由**需求积分**给出（不是转身预算，也不是全局峰值）：
-    // V3 只吃方向角，V4 吃完整四元数（含滚转）；两者都按镜头路径弧长积分。
-    const probe = analyzeLegDemand(
-      {
-        sampler: input.sampler,
-        leg,
-        tuning,
-        deviation: input.deviation ?? null,
-        startQuaternion: input.startQuaternion,
-        endQuaternion: input.endQuaternion,
-        introEnd: 0.18,
-        outroStart: 0.72,
-        outroSettleEnd: 0.9,
-        settleTarget: input.endLookAt,
-      },
-      { vMax, maxTurnRate: orientation.maxTurnRate },
-    );
+    const demandInput = (w: { introEnd: number; outroStart: number; outroSettleEnd: number }) => ({
+      sampler: input.sampler,
+      leg,
+      tuning,
+      deviation: input.deviation ?? null,
+      startQuaternion: input.startQuaternion,
+      endQuaternion: input.endQuaternion,
+      introEnd: w.introEnd,
+      outroStart: w.outroStart,
+      outroSettleEnd: w.outroSettleEnd,
+      settleTarget: input.endLookAt,
+    });
+    const options = { vMax, maxTurnRate: orientation.maxTurnRate };
 
-    const demandSeconds = strategy === 'V4' ? probe.requiredSeconds : probe.requiredSecondsDirection;
-    const introSeconds = clamp(demandSeconds * 0.12, orientation.introMin, orientation.introMax);
-    const outroSeconds = clamp(demandSeconds * 0.18, orientation.outroMin, orientation.outroMax);
-    const settle = Math.min(
-      MAX_ARRIVAL_SETTLE_SECONDS,
-      Math.max(MIN_ARRIVAL_SETTLE_SECONDS, outroSeconds * ARRIVAL_SETTLE_OF_OUTRO),
-    );
-    required = Math.max(base * 0.35, demandSeconds) + settle;
-    planned = Math.max(Math.min(base, ceiling), Math.min(required, ceiling));
-    capped = required > ceiling + 1e-6;
-    arrivalSettleSeconds = planned < required ? settle * (planned / Math.max(1e-9, required)) : settle;
-
-    const introEnd = clamp(introSeconds / Math.max(1e-9, planned), 0.02, 0.6);
-    const outroStart = clamp(
-      1 - (outroSeconds + arrivalSettleSeconds) / Math.max(1e-9, planned),
-      0.05,
-      0.98,
-    );
-    windows = {
-      introEnd,
-      introBlendEnd: Math.max(
-        0.005,
-        introEnd - Math.min(INTRO_SETTLE_SECONDS / Math.max(1e-9, planned), introEnd * 0.5),
-      ),
-      outroStart,
-      outroSettleEnd: Math.min(1, 1 - arrivalSettleSeconds / Math.max(1e-9, planned)),
+    /** 由需求积分推时长与窗口。 */
+    const derive = (probe: DemandIntegral) => {
+      const demandSeconds = strategy === 'V4' ? probe.requiredSeconds : probe.requiredSecondsDirection;
+      const introSeconds = clamp(demandSeconds * 0.12, orientation.introMin, orientation.introMax);
+      const outroSeconds = clamp(demandSeconds * 0.18, orientation.outroMin, orientation.outroMax);
+      const settleSeconds = Math.min(
+        MAX_ARRIVAL_SETTLE_SECONDS,
+        Math.max(MIN_ARRIVAL_SETTLE_SECONDS, outroSeconds * ARRIVAL_SETTLE_OF_OUTRO),
+      );
+      const req = Math.max(base * 0.35, demandSeconds) + settleSeconds;
+      const plan = Math.max(Math.min(base, ceiling), Math.min(req, ceiling));
+      const cap = req > ceiling + 1e-6;
+      const settleOut = plan < req ? settleSeconds * (plan / Math.max(1e-9, req)) : settleSeconds;
+      const introEnd = clamp(introSeconds / Math.max(1e-9, plan), 0.02, 0.6);
+      const outroFrom = clamp(1 - (outroSeconds + settleOut) / Math.max(1e-9, plan), 0.05, 0.98);
+      return {
+        required: req,
+        planned: plan,
+        capped: cap,
+        arrivalSettle: settleOut,
+        introSeconds,
+        outroSeconds,
+        windows: {
+          introEnd,
+          introBlendEnd: Math.max(
+            0.005,
+            introEnd - Math.min(INTRO_SETTLE_SECONDS / Math.max(1e-9, plan), introEnd * 0.5),
+          ),
+          outroStart: outroFrom,
+          outroSettleEnd: Math.min(1, 1 - settleOut / Math.max(1e-9, plan)),
+        },
+      };
     };
+
+    let analysis = analyzeLegDemandDetailed(
+      demandInput({ introEnd: 0.18, outroStart: 0.72, outroSettleEnd: 0.9 }),
+      options,
+    );
+    let derived = derive(analysis.integral);
+
+    for (let pass = 0; pass < 2; pass += 1) {
+      const before = derived.required;
+      const next = analyzeLegDemandDetailed(demandInput(derived.windows), options);
+      const nextDerived = derive(next.integral);
+      analysis = next;
+      derived = nextDerived;
+      if (Math.abs(nextDerived.required - before) <= Math.max(0.01, before * 0.01)) break;
+    }
+
+    candidateAnalysis = analysis;
+    required = derived.required;
+    planned = derived.planned;
+    capped = derived.capped;
+    arrivalSettleSeconds = derived.arrivalSettle;
+    windows = derived.windows;
 
     const budget = measureTurnBudget(
       input.sampler,
@@ -670,7 +876,9 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
       cruiseDeg: (budget.cruise * 180) / Math.PI,
       outroDeg: (budget.outro * 180) / Math.PI,
     };
-    if (!probe.complete) notes.push(`需求分析有 ${probe.invalidIntervals} 个退化区间：时长只是下界。`);
+    if (!analysis.integral.complete) {
+      notes.push(`需求分析有 ${analysis.integral.invalidIntervals} 个退化区间：时长只是下界。`);
+    }
     if (capped) {
       notes.push(
         `需求 ${required.toFixed(2)} s 超出时长上限 ${ceiling.toFixed(2)} s：映射被压缩 ${(
@@ -827,35 +1035,32 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
     if (experiment.outroSettle === 'off') notes.push('实验：无抵达收尾窗口。');
   }
 
-  const mapping =
-    strategy === 'V3' || strategy === 'V4'
-      ? buildPlannedMapping({
-          sampler: input.sampler,
-          leg,
-          tuning,
-          deviation: input.deviation ?? null,
-          endLookAt: input.endLookAt,
-          windows,
-          vMax,
-        })
-      : createLegacyMapping(effectiveProfile);
+  // —— 需求分析的**唯一**一份（E01）——
+  //
+  // 时间表只允许由这份 `analysis` 建；`demand` 是同一对象的积分视图。
+  // 之前是「先按一套密度建表、再另算一份积分」，两份数据可以互相矛盾。
+  const analysis =
+    candidateAnalysis ??
+    analyzeLegDemandDetailed(
+      {
+        sampler: input.sampler,
+        leg,
+        tuning,
+        deviation: input.deviation ?? null,
+        startQuaternion: input.startQuaternion,
+        endQuaternion: input.endQuaternion,
+        introEnd: windows.introEnd,
+        outroStart: windows.outroStart,
+        outroSettleEnd: windows.outroSettleEnd,
+        settleTarget: input.endLookAt,
+      },
+      { vMax, maxTurnRate: orientation.maxTurnRate },
+    );
+  const demand = analysis.integral;
 
-  const demand = analyzeLegDemand(
-    {
-      sampler: input.sampler,
-      leg,
-      tuning,
-      deviation: input.deviation ?? null,
-      startQuaternion: input.startQuaternion,
-      endQuaternion: input.endQuaternion,
-      introEnd: windows.introEnd,
-      outroStart: windows.outroStart,
-      outroSettleEnd: windows.outroSettleEnd,
-      settleTarget: input.endLookAt,
-    },
-    { vMax, maxTurnRate: orientation.maxTurnRate },
-  );
+  const mapping = strategy === 'V3' || strategy === 'V4' ? buildPlannedMapping(analysis) : createLegacyMapping(effectiveProfile);
 
+  const relativeReference = input.relativeReference ?? null;
   const measurement = measureExecutedMapping({
     sampler: input.sampler,
     leg,
@@ -866,6 +1071,7 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
     endLookAt: input.endLookAt,
     windows,
     samples: 256,
+    reference: relativeReference,
   });
 
   const constraints = constraintsFromMeasurement(measurement, {
@@ -884,7 +1090,7 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
         `需求积分未收敛：${demand.samples} 点仍有 ${(demand.maxRelativeChange * 100).toFixed(3)}% 变化。`,
       );
     }
-  } else if (capped || constraints.some((item) => !item.satisfied)) {
+  } else if (capped || constraints.some((item) => item.applicable !== false && !item.satisfied)) {
     feasibility = 'INFEASIBLE';
   }
 
@@ -893,7 +1099,10 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
     : constraints.some((item) => item.kind === 'ANGULAR_RATE_CAP' && !item.satisfied)
       ? 'turn-rate'
       : constraints.some(
-            (item) => (item.kind === 'ABSOLUTE_SPEED_CAP' || item.kind === 'POINTWISE_RELATIVE_CAP') && !item.satisfied,
+            (item) =>
+              item.applicable !== false &&
+              (item.kind === 'ABSOLUTE_SPEED_CAP' || item.kind === 'POINTWISE_RELATIVE_CAP') &&
+              !item.satisfied,
           )
         ? 'speed-budget'
         : 'none';
@@ -943,11 +1152,14 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
       meanWeight: effectiveProfile ? effectiveProfile.meanWeight : 1,
       shaped: effectiveProfile !== null,
       skipped,
+      shapingGain,
     }),
+    experiment: Object.freeze({ ...experiment }),
     demand,
     turn: Object.freeze(turn),
     constraints: Object.freeze(constraints),
     feasibility,
+    reference: relativeReference,
     notes: Object.freeze(notes),
   });
 }
@@ -964,92 +1176,52 @@ export function createLegacyMapping(profile: SpeedProfile | null): TimeMapping {
 }
 
 /**
- * 按**空间速度密度**建时间表（V3 / V4 的执行映射）。
+ * 由**需求分析的逐区间时间**建执行映射（CAMERA-03-C-R2 / E01）。
  *
- * `w(q) = dt/dq = max(1/vMax, |dθ/ds|/ω)`：每单位空间进度要花多少时间。
- * 积分并归一化到 `[0,1]` 后求逆，就是 `raw → q`。
+ * ## 旧实现错在哪
  *
- * 归一化会把表**拉伸**到计划时长：如果计划时长小于积分（撞天花板），
- * 实际速度就是按比例放大后的值——这正是 `confirm` 必须逐点复核的原因。
+ * 旧 `buildPlannedMapping` 每个采样点算 `w = max(1/vMax, (dθ/ds)/ω)`（单位 s/m），
+ * 然后按 `Σ w·(1/count)` 累积——把 `w` 当成了 `dt/dq`。等 `q` 区间不等弧长，
+ * 于是：
+ *
+ * 1. **量纲错**：`w` 是「每米多少秒」，加权却用「每格 1/count」，积分出来不是秒；
+ * 2. **分布错**：把「这一段要走多远」从时间分配里抹掉了，镜头路径弧长密度
+ *    变化 1.4–3 倍的航段上，时间被均匀摊到 `q` 而不是摊到路上；
+ * 3. **口径错**：只吃方向角、不吃完整四元数（滚转需求看不见）。
+ *
+ * 现在映射只在 `DemandAnalysis.intervals.seconds` 上做**累积 + 归一化**。
+ * 那张表就是需求积分本身（同一个循环产出），所以「需求对、映射错」在结构上
+ * 不可能发生：没有第二份密度曲线可以写错。
+ *
+ * 归一化到计划时长会把表整体拉伸（撞天花板时），实际速度按 `required/planned`
+ * 等比放大——那不是错误，是必须被逐点复核的事实。
  */
-export function buildPlannedMapping(input: {
-  sampler: OrbitSampler;
-  leg: OrbitLeg;
-  tuning: CameraTuning;
-  deviation: Vector3 | null;
-  endLookAt: Vector3;
-  windows: { outroStart: number; outroSettleEnd: number };
-  vMax: number;
-  samples?: number;
-}): TimeMapping {
-  const count = Math.max(16, Math.round(input.samples ?? 512));
-  const maxTurnRate = Math.max(1e-6, input.tuning.orientation.maxTurnRate);
-  const look = { target: new Vector3(), u: null as number | null, distance: 0, requested: 0 };
-  const settle = {
-    target: input.endLookAt,
-    from: input.windows.outroStart,
-    to: input.windows.outroSettleEnd,
-    progress: 0,
-  };
+export function buildPlannedMapping(analysis: DemandAnalysis): TimeMapping {
+  const frames = analysis.frames;
+  const intervals = analysis.intervals;
+  const count = Math.max(1, intervals.count);
+  const positions = new Float64Array(frames.length);
+  const times = new Float64Array(frames.length);
 
-  const positions = new Float64Array(count + 1);
-  const density = new Float64Array(count + 1);
-  const dirBefore = new Vector3();
-  const dirAfter = new Vector3();
-  let previous: Vector3 | null = null;
+  for (let index = 0; index < frames.length; index += 1) positions[index] = frames[index]!.q;
 
-  for (let index = 0; index <= count; index += 1) {
-    const q = index / count;
-    positions[index] = q;
-    const path = evaluatePathInto(createPathState(), input.sampler, input.leg, q, input.deviation, JOIN_WINDOW, input.tuning);
-
-    if (previous) {
-      const ds = previous.distanceTo(path.position);
-      if (ds > 1e-9) {
-        // 方向需求用中心差分（只看方向，映射才稳定；滚转进四元数需求另算）。
-        const half = 1 / count;
-        const lowQ = Math.max(0, q - half);
-        const highQ = Math.min(1, q + half);
-        settle.progress = lowQ;
-        const lowPath = evaluatePathInto(createPathState(), input.sampler, input.leg, lowQ, input.deviation, JOIN_WINDOW, input.tuning);
-        resolveLookAhead(input.sampler, input.leg, lowPath.position, lowPath.u, input.tuning.cruiseSpeed, input.tuning, look, settle);
-        dirBefore.subVectors(look.target, lowPath.position);
-        settle.progress = highQ;
-        const highPath = evaluatePathInto(createPathState(), input.sampler, input.leg, highQ, input.deviation, JOIN_WINDOW, input.tuning);
-        resolveLookAhead(input.sampler, input.leg, highPath.position, highPath.u, input.tuning.cruiseSpeed, input.tuning, look, settle);
-        dirAfter.subVectors(look.target, highPath.position);
-
-        let rate = 0;
-        if (dirBefore.lengthSq() > 1e-12 && dirAfter.lengthSq() > 1e-12) {
-          rate = dirBefore.normalize().angleTo(dirAfter.normalize()) / Math.max(1e-9, lowPath.position.distanceTo(highPath.position));
-        }
-        density[index] = Math.max(1 / input.vMax, rate / maxTurnRate);
-      } else {
-        density[index] = density[Math.max(0, index - 1)]!;
-      }
-    } else {
-      density[index] = 1 / input.vMax;
-    }
-    previous = path.position.clone();
-  }
-
-  const cumulative = new Float64Array(count + 1);
   let acc = 0;
-  for (let index = 0; index <= count; index += 1) {
-    if (index > 0) acc += ((density[index - 1]! + density[index]!) / 2) / count;
-    cumulative[index] = acc;
+  times[0] = 0;
+  for (let index = 0; index < count; index += 1) {
+    acc += intervals.seconds[index]!;
+    times[index + 1] = acc;
   }
-  const meanDensity = cumulative[count] ?? 0;
-  for (let index = 0; index <= count; index += 1) {
-    cumulative[index] = meanDensity > 1e-12 ? (cumulative[index] ?? 0) / meanDensity : index / count;
+  const meanDensity = acc;
+  for (let index = 0; index < times.length; index += 1) {
+    times[index] = meanDensity > 1e-12 ? times[index]! / meanDensity : index / count;
   }
-
-  const times = cumulative;
 
   return Object.freeze({
     kind: 'table' as const,
     progressAt: (raw: number) => {
       const target = clamp(raw, 0, 1);
+      // 空表 / 单点：没有可插值的东西，直接给端点，绝不返回 NaN。
+      if (times.length < 2) return positions[0] ?? 0;
       let low = 0;
       let high = times.length - 1;
       while (low < high) {
@@ -1061,7 +1233,9 @@ export function buildPlannedMapping(input: {
       const previousTime = times[low - 1] ?? 0;
       const currentTime = times[low] ?? 1;
       const delta = currentTime - previousTime;
-      const ratio = delta > 1e-12 ? (target - previousTime) / delta : 0;
+      // 退化区间会让两个时间点重合：停在原处是物理事实，不要回退到别的区间。
+      if (!(delta > 1e-12)) return positions[low] ?? 1;
+      const ratio = (target - previousTime) / delta;
       const previousPosition = positions[low - 1] ?? 0;
       const currentPosition = positions[low] ?? 1;
       return previousPosition + (currentPosition - previousPosition) * ratio;
@@ -1105,6 +1279,7 @@ export function confirmMotionPlan(
     endLookAt: plan.end.lookAt,
     windows: plan.windows,
     samples: context.samples ?? 1024,
+    reference: plan.reference,
   });
   const constraints = constraintsFromMeasurement(measurement, {
     vMax: plan.speed.vMax,
@@ -1122,10 +1297,10 @@ export function confirmMotionPlan(
     reasons.push(
       `数值不可用：退化帧 ${measurement.degenerateFrames}，需求 complete=${plan.demand.complete}，converged=${plan.demand.converged}。`,
     );
-  } else if (constraints.some((item) => !item.satisfied)) {
+  } else if (constraints.some((item) => item.applicable !== false && !item.satisfied)) {
     feasibility = 'INFEASIBLE';
     for (const item of constraints) {
-      if (!item.satisfied) {
+      if (item.applicable !== false && !item.satisfied) {
         reasons.push(
           `${item.kind}：实测 ${item.worst.toFixed(4)} 超限 ${item.limit.toFixed(4)}（q=${item.at.toFixed(3)}，+${(
             item.excess * 100
@@ -1134,7 +1309,15 @@ export function confirmMotionPlan(
       }
     }
   } else {
-    feasibility = 'VERIFIED_FEASIBLE';
+    // **几何层到此为止**（CAMERA-03-C-R2 / E04）。
+    //
+    // 这里量的是「沿计划的时间表重采样之后，速度/角速度/时长账本自洽」，
+    // 用的是**前视方向的差分**——它看不见限速器、阻尼与末帧对齐。
+    // R1 在这一层直接给 `VERIFIED_FEASIBLE`，等于用「映射自洽」冒充「执行已验证」。
+    // 现在最多 `ESTIMATED`；`VERIFIED_FEASIBLE` 只能由
+    // `confirmControllerExecution`（真的把控制器跑一遍）给出。
+    feasibility = 'ESTIMATED';
+    reasons.push('几何映射自洽（速度/角速度/时长账本）；执行层需 confirmControllerExecution 复核。');
   }
 
   return {

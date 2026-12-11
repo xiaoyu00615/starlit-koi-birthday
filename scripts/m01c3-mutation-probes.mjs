@@ -76,6 +76,8 @@ const R1_ACCEL = 'tests/engine/camera-c-r1-acceleration.test.ts';
 // R1-08：浏览器边界帧分类（合成用例 + RED 阶段真实样本）
 const POSE_FRAMES = 'tests/engine/camera-pose-frames.test.ts';
 const REAL_POSES = 'tests/node/camera-pose-real-samples.test.ts';
+// C-R2 新增：四项工程缺陷 E01–E04 的行为断言（F39–F42 的判据面）
+const R2_DEFECTS = 'tests/engine/camera-c-r2-defects.test.ts';
 
 const ANSI = /\u001b\[[0-9;]*m/gu;
 const DATA_TAG = /^\[(M01C3(?:-[A-Za-z0-9]+)?)\](.*)$/u;
@@ -514,8 +516,13 @@ const PROBES = [
     // 缺陷本身没消失，只是落点搬到唯一权威的积分实现上：
     // 把「逐区间累加」退回「整段只取最坏一个区间」，等于用全局峰值替整段定时长。
     file: 'src/engine/camera/CameraMotionDemand.ts',
-    from: '      requiredSeconds += Math.max(quaternionAngle / maxTurnRate, ds / vMax);',
-    to: '      requiredSeconds = Math.max(requiredSeconds, Math.max(quaternionAngle / maxTurnRate, ds / vMax));',
+    // —— C-R2 重定位（E01）——
+    // 旧 `from` 是 `requiredSeconds += Math.max(quaternionAngle / maxTurnRate, ds / vMax);`。
+    // E01 把「同一循环产出积分与逐区间秒数」之后，这个累加被拆成
+    // `seconds[slot]`（逐区间秒数）+ `requiredSeconds += seconds[slot]`（积分）。
+    // 缺陷本身没变，只是载体从「一行内联式」变成「一行累加」。
+    from: '      requiredSeconds += seconds[slot]!;',
+    to: '      requiredSeconds = Math.max(requiredSeconds, seconds[slot]!);',
     suites: [MOTION_PLAN, DEMAND],
     expect: '「积分时长 ≥ 整段按 V_max 走的下界」必须变红：整段被压成一个最坏区间',
   },
@@ -523,7 +530,11 @@ const PROBES = [
     id: 'C-03',
     title: '【C02 必测】删除最终可行性确认（永远报 ESTIMATED）',
     file: 'src/engine/camera/CameraMotionPlan.ts',
-    from: '  } else if (capped || constraints.some((item) => !item.satisfied)) {',
+    // —— C-R2 重定位（E04）——
+    // E04 把「几何层结论」与「控制器确认」拆成两层：控制器那一层的 `INFEASIBLE`
+    // 分支不再读 `capped`（它复算的是实测约束，天花板是几何层的事）。
+    // C-03 要咬的是**计划自报**的 `INFEASIBLE`，所以落点保持在带 `capped ||` 的那一支。
+    from: '  } else if (capped || constraints.some((item) => item.applicable !== false && !item.satisfied)) {',
     to: '  } else if (false) {',
     suites: [MOTION_PLAN],
     expect: '「被天花板截断的航段必须报 INFEASIBLE」必须变红：沉默降级被抓住',
@@ -550,10 +561,18 @@ const PROBES = [
     id: 'C-06',
     title: '【C04 必测】恢复预算外强制补转（抵达融合在 raw=1 才结束）',
     file: 'src/engine/camera/CameraOrientation.ts',
+    // —— C-R2 实测：本枚从 `KILLED` 变成 `SURVIVED`，原因是**变异被结构性补偿** ——
+    //
+    // 手动复现过（打补丁 → `npx vitest run tests/engine/camera-arrival-settle.test.ts`
+    // → 4/4 全绿 → 还原）：`outroEnd = 1` 之后，`raw = 1` 那一帧的融合参数本来就到 1，
+    // ⑤ 的输出**已经是**终点构图，残差恒为 0；末帧整步转角也落在限速步长内。
+    // 也就是说这个变异在 E03 之后**不再制造任何违例**，不是判据看不见它。
+    // 「预算外补转」这一类缺陷现在的判别力由 `F41` 提供（`R104-INFEASIBLE` 咬住）。
+    // 台账如实保留 `SURVIVED`，不改判据去就它。
     from: '    const outroEnd = Math.min(1, Math.max(input.outroStart + 1e-6, input.outroEnd ?? 1));',
     to: '    const outroEnd = 1;',
     suites: [ARRIVAL_SETTLE],
-    expect: '「末帧残差 ≤ 1e-6 rad」必须变红（残差重新变成补转量）',
+    expect: '「末帧残差 ≤ 1e-6 rad」必须变红（残差重新变成补转量）；C-R2 判 `SURVIVED`，原因见上方注释',
   },
   {
     id: 'C-07',
@@ -599,8 +618,13 @@ const PROBES = [
     id: 'R1-NC2',
     title: '负对照②：把积分时长强行压回基础时长（未重新验证就压缩）',
     file: 'src/engine/camera/CameraMotionPlan.ts',
-    from: '    planned = Math.max(Math.min(base, ceiling), Math.min(required, ceiling));',
-    to: '    planned = base;',
+    // —— C-R2 重定位（§2-B）——
+    // 旧 `from` 是 `planned = Math.max(Math.min(base, ceiling), Math.min(required, ceiling));`。
+    // `maxDurationSeconds`（真正独立的绝对上限）落地后，`base` 自己已经被夹进
+    // `ceiling`，写成 `Math.max(base, Math.min(required, ceiling))`。
+    // 负对照要注入的仍是同一件事：把积分时长**强行压回基础时长**。
+    from: '      planned = Math.max(base, Math.min(required, ceiling));',
+    to: '      planned = base;',
     suites: [STRATEGIES, R1_REGRESSIONS],
     expect: '`R107-DEMAND` 的 `planned > base` 不再成立（V3/V4 的积分时长被强行压回基础时长）',
   },
@@ -636,8 +660,12 @@ const PROBES = [
     // 「时长装不下时必须自报不可行」，所以必须改计划自己的结论。
     // （第一版打的是 `confirmMotionPlan`，`R104-INFEASIBLE` 读的是计划的
     // `feasibility`，于是判了 `SURVIVED`——打错函数，不是判据没力。）
-    from: '    feasibility,\n    notes: Object.freeze(notes),',
-    to: "    feasibility: 'VERIFIED_FEASIBLE',\n    notes: Object.freeze(notes),",
+    // —— C-R2 重定位（E02）——
+    // E02 给返回对象加了 `reference: relativeReference`，所以三行 `from` 必须跟着改；
+    // 只改 `feasibility,` 一行会命中控制器层那一处（`return { feasibility, ... }`，
+    // 形态不同，实际是 0 命中 → `PATCH_MISS`）。
+    from: '    feasibility,\n    reference: relativeReference,\n    notes: Object.freeze(notes),',
+    to: "    feasibility: 'VERIFIED_FEASIBLE',\n    reference: relativeReference,\n    notes: Object.freeze(notes),",
     suites: [R1_ARRIVAL, R1_REGRESSIONS],
     expect: '`R104-INFEASIBLE` 的 `feasibility !== VERIFIED_FEASIBLE` 变红',
   },
@@ -661,6 +689,68 @@ const PROBES = [
     to: '  const legacyV0 = false;',
     suites: [STRATEGIES],
     expect: '`R107-SIG` 的五条签名不再两两不同（V0 与 V2 撞车）',
+  },
+
+  // —— C-R2：F39–F42（四项工程缺陷各自的有效负对照）——
+  //
+  // ## 编号说明（必须先读）
+  //
+  // 任务书写的是「补充针对 F39—F42 的有效负对照」，但 `F39`–`F42` 在本仓库
+  // **没有任何编号定义**：
+  //
+  //     git grep -n "F39\|F40\|F41\|F42" -- docs scripts src tests   → 0 命中（除本文件）
+  //
+  // 历史证据里的探针是 `M-xx` / `C-xx` / `R1-NCx` 三套，没有 `F` 前缀。所以这里
+  // 按任务的**内容**（「有效负对照」）落位到本轮真正要证明的四个结论上，一位一枚：
+  // E01 映射口径、E02 相对速度站位、E03 末帧预算、E04 可行性分层。
+  // 每一枚都要求「注入后必须有用例变红」，判 `SURVIVED` 就是该判据没力，
+  // 如实入账，**不许**改判据去就它。
+  {
+    id: 'F39',
+    title: '负对照（E01）：把每步都算作同一份时间（映射口径退回「等 q 分配」）',
+    file: 'src/engine/camera/CameraMotionPlan.ts',
+    // 需求积分仍是对的（`intervals.seconds` 照旧算出来），只把**消费侧**换掉：
+    // 这就是 E01 的原型「需求积分对、实际映射错」——两套口径并存。
+    // 判据面：解析夹具 `P(q)=L·q²` 的半程时间必须落在弧长中点（0.7071），
+    // 等 q 分配只能给 0.5；且 `meanDensity` 不再是秒。
+    from: '    acc += intervals.seconds[index]!;\n    times[index + 1] = acc;',
+    to: '    acc += 1 / count;\n    times[index + 1] = acc;',
+    suites: [R2_DEFECTS],
+    expect: '`E01` 的「半程时间落在弧长中点」与「映射与需求积分同源」两处变红',
+  },
+  {
+    id: 'F40',
+    title: '负对照（E02）：相对速度判据退回 `v·(dθ/ds)/ω`（与角速度判据同结论）',
+    file: 'src/engine/camera/CameraMotionPlan.ts',
+    // 只换 `POINTWISE_RELATIVE_CAP` 的**取值**，不碰角速度判据：注入后两条判据
+    // 逐字相等（角速度 ÷ maxTurnRate），于是「角速度合格而相对速度超限」不再可能。
+    from:
+      '      worst: measurement.peakRelative,\n      at: measurement.peakRelativeAt,\n      satisfied: measurement.peakRelative <= 1 + CONFIRM_TOLERANCE,',
+    to:
+      '      worst: measurement.peakAngularRate / limits.maxTurnRate,\n      at: measurement.peakRelativeAt,\n      satisfied: measurement.peakAngularRate <= limits.maxTurnRate * (1 + CONFIRM_TOLERANCE),',
+    suites: [R2_DEFECTS],
+    expect: '`E02` 的「两判据给出不同结论」变红（相对速度跟随角速度一起合格）',
+  },
+  {
+    id: 'F41',
+    title: '负对照（E03）：抵达守卫改回量 ⑤ 之后的姿态（一帧预算花两次）',
+    file: 'src/engine/camera/CameraMotion.ts',
+    // 只把守卫的**起点**从帧前姿态换成求解器输出：残差被 ⑤ 预先吃掉一部分，
+    // 守卫必然更容易放行 ⇒ 单帧交付转角可达 `2 × ω·Δt`。
+    from: '      const snap = canSnapToEnd(\n        this.frameStartQuaternion,',
+    to: '      const snap = canSnapToEnd(\n        this.quaternion,',
+    suites: [R2_DEFECTS, R1_ARRIVAL],
+    expect: '`E03` 的「逐帧转角从不越过一帧预算」或「⑤ 与 ⑥ 不得各花一份」变红',
+  },
+  {
+    id: 'F42',
+    title: '负对照（E04）：几何层直接自称 `VERIFIED_FEASIBLE`（回到 R1 的口径）',
+    file: 'src/engine/camera/CameraMotionPlan.ts',
+    // 还原 R1 的错误：前视方向差分通过就宣布「已验证可行」。
+    from: "    feasibility = 'ESTIMATED';",
+    to: "    feasibility = 'VERIFIED_FEASIBLE';",
+    suites: [R2_DEFECTS],
+    expect: '`E04` 的「几何确认最多给 ESTIMATED」变红',
   },
 
 ];
@@ -702,6 +792,8 @@ async function main() {
     // R1：需求积分 / 策略身份 / 回归隔离 / 抵达守卫 / 位姿帧分类（含真实样本）
     DEMAND, STRATEGIES, R1_REGRESSIONS, R1_ARRIVAL, R1_ACCEL,
     POSE_FRAMES, REAL_POSES,
+    // C-R2：F39–F42 的判据面（E01–E04 的行为断言）
+    R2_DEFECTS,
   ];
   // `M01C3_PROBE_ONLY=C-02,C-04` 时只跑被选中的探针，基线也只跑它们用到的套件。
   const chosen = ONLY.length > 0 ? PROBES.filter((probe) => ONLY.includes(probe.id)) : PROBES;
@@ -915,15 +1007,26 @@ async function main() {
   await writeFile(path.join(OUT, 'table.md'), `${lines.join('\n')}\n`, 'utf8');
 
   const byStatus = {};
-  for (const row of rows) {
+  // 计数必须按**合并后**的台账算：分批执行（`M01C3_PROBE_ONLY`）时 `rows` 只有这一批，
+  // 用它算会把 `summary.json` 写成「本批 4 枚全 KILLED」——台账看着漂亮，实际是残的。
+  // 这是本轮真实踩到的：47 枚跑完后 `M01C3_PROBE_ONLY=C-02,...` 补跑一次，
+  // `statusCounts` 就只剩那 4 枚。
+  for (const row of mergedRows) {
     byStatus[row.status] = (byStatus[row.status] ?? 0) + 1;
   }
   // 生产变异只有 `KILLED` / `SURVIVED` 两类。`CONFIG_EXPERIMENT` 是测试侧改动，
   // 单独统计，**不许**并进「咬住」——那是虚假的判别力。
-  const killed = rows.filter((row) => row.status === 'KILLED').length;
-  const survived = rows.filter((row) => row.status === 'SURVIVED').length;
+  const killed = mergedRows.filter((row) => row.status === 'KILLED').length;
+  const survived = mergedRows.filter((row) => row.status === 'SURVIVED').length;
   console.log(
-    `[probe] 合计 ${rows.length} 枚：${Object.entries(byStatus)
+    `[probe] 本批 ${rows.length} 枚：${Object.entries(
+      rows.reduce((acc, row) => ({ ...acc, [row.status]: (acc[row.status] ?? 0) + 1 }), {}),
+    )
+      .map(([status, count]) => `${status}=${count}`)
+      .join(' ')}`,
+  );
+  console.log(
+    `[probe] 台账合计 ${mergedRows.length} 枚：${Object.entries(byStatus)
       .map(([status, count]) => `${status}=${count}`)
       .join(' ')}`,
   );
@@ -931,6 +1034,7 @@ async function main() {
     `[probe] 生产变异 ${killed + survived} 枚（咬住 ${killed} / 未咬住 ${survived}）；配置实验 ${byStatus.CONFIG_EXPERIMENT ?? 0} 枚不计入`,
   );
   summary.statusCounts = byStatus;
+  summary.productionMutants = { total: killed + survived, killed, survived };
   // 计数是在写盘之后算的，所以这里再落一次：`summary.json` 必须自带状态分布，
   // 否则报告只能靠 stdout 复述，脱离控制台就丢了。
   await writeFile(path.join(OUT, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8');
