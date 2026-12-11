@@ -2,9 +2,9 @@ import { Quaternion, Vector3 } from 'three';
 
 import { clamp, EASE_IN_OUT_CUBIC_PEAK_RATE } from '../math/easing';
 import type { OrbitLeg } from '../orbit/OrbitPlan';
-import type { OrbitSampler } from '../orbit/OrbitSampler';
+import type { LookField, MotionPathSource } from './MotionPathSource';
 import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
-import { resolveLookAhead, type LookAheadResult } from './CameraLookAhead';
+import { resolveLookAhead, resolveLookFieldTarget, type LookAheadResult } from './CameraLookAhead';
 import { analyzeLegDemandDetailed, type DemandAnalysis, type DemandIntegral } from './CameraMotionDemand';
 import { createPathState, evaluatePathInto, JOIN_WINDOW, pathFingerprint } from './CameraPathEvaluation';
 import { buildCappedProfile, buildSpeedProfile, positionProgress, type SpeedProfile } from './CameraSpeedProfile';
@@ -104,7 +104,7 @@ export type TurnBudgetWindow = {
  * `basisQuaternion`），否则「V2 是否仍是基线」这句话无法自证。
  */
 export function measureTurnBudget(
-  sampler: OrbitSampler,
+  sampler: MotionPathSource,
   leg: OrbitLeg,
   tuning: CameraTuning,
   startQuaternion: Quaternion,
@@ -113,6 +113,7 @@ export function measureTurnBudget(
   endForward: Vector3,
   steps: number = TURN_BUDGET_SAMPLES,
   window: TurnBudgetWindow = { cruiseFrom: CRUISE_BUDGET_FROM, cruiseTo: CRUISE_BUDGET_TO, outroFrom: 0.5 },
+  lookField: LookField | null = null,
 ): TurnBudget {
   const up = new Vector3();
   const forward = new Vector3();
@@ -132,7 +133,14 @@ export function measureTurnBudget(
   let steepest = 0;
 
   const first = sampler.sample(leg, 0, tuning);
-  resolveLookAhead(sampler, leg, first.position, first.u, 0, tuning, look);
+  if (lookField) {
+    resolveLookFieldTarget(lookField, 0, first.position, 0, tuning, look.target, null);
+    look.u = first.u;
+    look.distance = look.target.distanceTo(first.position);
+    look.requested = look.distance;
+  } else {
+    resolveLookAhead(sampler, leg, first.position, first.u, 0, tuning, look);
+  }
   {
     const toLook = look.target.clone().sub(first.position);
     if (toLook.lengthSq() > 1e-12) {
@@ -150,7 +158,14 @@ export function measureTurnBudget(
     const s = index / count;
     const sample = sampler.sample(leg, s, tuning);
 
-    resolveLookAhead(sampler, leg, sample.position, sample.u, 0, tuning, look);
+    if (lookField) {
+      resolveLookFieldTarget(lookField, s, sample.position, 0, tuning, look.target, null);
+      look.u = sample.u;
+      look.distance = look.target.distanceTo(sample.position);
+      look.requested = look.distance;
+    } else {
+      resolveLookAhead(sampler, leg, sample.position, sample.u, 0, tuning, look);
+    }
     desired.subVectors(look.target, sample.position);
     if (desired.lengthSq() < 1e-12) continue;
     desired.normalize();
@@ -385,7 +400,7 @@ export type MotionPlanExperiment = {
 };
 
 export type MotionPlanInput = {
-  sampler: OrbitSampler;
+  sampler: MotionPathSource;
   leg: OrbitLeg;
   tuning?: CameraTuning;
   startQuaternion: Quaternion;
@@ -413,6 +428,14 @@ export type MotionPlanInput = {
    * 此时相对上限标记为不适用，不参与可行性裁决——绝不悄悄算成「满足」。
    */
   relativeReference?: SpeedReference | null;
+  /**
+   * 前视**方向场**（G4 / G5 候选专用）。
+   *
+   * 生产为 `undefined`（瞬时前视）。给了它，需求积分、时间映射与控制器
+   * 必须共用这一条方向场；`planSignature` 会把身份记进去，防止「计划说 A、
+   * 执行 B」被审计成同一份计划。
+   */
+  lookField?: LookField | null;
 };
 
 export type MotionPlan = {
@@ -474,6 +497,8 @@ export type MotionPlan = {
   readonly feasibility: MotionFeasibility;
   /** 相对速度判据所用的参考曲线（无参考时为 null）。 */
   readonly reference: SpeedReference | null;
+  /** 前视方向场身份（生产为 `rail`；候选为 `G4:path-tangent` / `G5:look-field`）。 */
+  readonly lookFieldId: string;
   readonly notes: readonly string[];
 };
 
@@ -537,7 +562,7 @@ export type PointwiseMeasurement = {
  * 不参与可行性裁决（把它算成「满足」等于把没做的事说成做完了）。
  */
 export function measureExecutedMapping(input: {
-  sampler: OrbitSampler;
+  sampler: MotionPathSource;
   leg: OrbitLeg;
   tuning: CameraTuning;
   mapping: TimeMapping;
@@ -548,6 +573,8 @@ export function measureExecutedMapping(input: {
   samples: number;
   reference?: SpeedReference | null;
   collect?: boolean;
+  /** 前视方向场（候选专用）；省略时走金轨前视。 */
+  lookField?: LookField | null;
 }): PointwiseMeasurement {
   const count = Math.max(16, Math.round(input.samples));
   const reference = input.reference ?? null;
@@ -581,7 +608,12 @@ export function measureExecutedMapping(input: {
     const q = input.mapping.progressAt(raw);
     const path = evaluatePathInto(state, input.sampler, input.leg, q, input.deviation, JOIN_WINDOW, input.tuning);
     settle.progress = q;
-    resolveLookAhead(input.sampler, input.leg, path.position, path.u, input.tuning.cruiseSpeed, input.tuning, look, settle);
+    if (input.lookField) {
+      resolveLookFieldTarget(input.lookField, q, path.position, input.tuning.cruiseSpeed, input.tuning, look.target, settle);
+      look.u = path.u;
+    } else {
+      resolveLookAhead(input.sampler, input.leg, path.position, path.u, input.tuning.cruiseSpeed, input.tuning, look, settle);
+    }
     const direction = look.target.clone().sub(path.position);
     const valid = direction.lengthSq() > 1e-12;
     if (!valid) degenerate += 1;
@@ -797,6 +829,7 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
       deviation: input.deviation ?? null,
       startQuaternion: input.startQuaternion,
       endQuaternion: input.endQuaternion,
+      lookField: input.lookField ?? null,
       introEnd: w.introEnd,
       outroStart: w.outroStart,
       outroSettleEnd: w.outroSettleEnd,
@@ -870,6 +903,7 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
       input.endForward,
       TURN_BUDGET_SAMPLES,
       { cruiseFrom: CRUISE_BUDGET_FROM, cruiseTo: CRUISE_BUDGET_TO, outroFrom: 0.5 },
+        input.lookField ?? null,
     );
     turn = {
       introDeg: (budget.intro * 180) / Math.PI,
@@ -920,6 +954,7 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
         input.endForward,
         TURN_BUDGET_SAMPLES,
         { cruiseFrom: CRUISE_BUDGET_FROM, cruiseTo: CRUISE_BUDGET_TO, outroFrom: 0.5 },
+          input.lookField ?? null,
       );
       turn = {
         introDeg: (budgetV0.intro * 180) / Math.PI,
@@ -940,6 +975,10 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
         input.endForward,
         TURN_BUDGET_SAMPLES,
         { cruiseFrom: from, cruiseTo: to, outroFrom },
+        // 方向场必须一起进预算：G4/G5 的末段朝向是按**自己那条前视**收敛的，
+        // 拿金轨的 `endTravelDirection` 估 outro，会把 153° 的转身估成 29°，
+        // 于是时长按旧前视定、控制器按新前视转——末段必然「exhausted」。
+        input.lookField ?? null,
       );
 
       const introRadians =
@@ -1053,6 +1092,7 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
         outroStart: windows.outroStart,
         outroSettleEnd: windows.outroSettleEnd,
         settleTarget: input.endLookAt,
+        lookField: input.lookField ?? null,
       },
       { vMax, maxTurnRate: orientation.maxTurnRate },
     );
@@ -1072,6 +1112,7 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
     windows,
     samples: 256,
     reference: relativeReference,
+    lookField: input.lookField ?? null,
   });
 
   const constraints = constraintsFromMeasurement(measurement, {
@@ -1160,6 +1201,7 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
     constraints: Object.freeze(constraints),
     feasibility,
     reference: relativeReference,
+    lookFieldId: input.lookField ? input.lookField.id : 'rail',
     notes: Object.freeze(notes),
   });
 }
@@ -1265,7 +1307,13 @@ export type ConfirmResult = {
  */
 export function confirmMotionPlan(
   plan: MotionPlan,
-  context: { sampler: OrbitSampler; tuning?: CameraTuning; deviation?: Vector3 | null; samples?: number },
+  context: {
+    sampler: MotionPathSource;
+    tuning?: CameraTuning;
+    deviation?: Vector3 | null;
+    samples?: number;
+    lookField?: LookField | null;
+  },
 ): ConfirmResult {
   const tuning = context.tuning ?? CAMERA_TUNING;
   const leg = materializeLeg(plan.leg);
@@ -1280,6 +1328,7 @@ export function confirmMotionPlan(
     windows: plan.windows,
     samples: context.samples ?? 1024,
     reference: plan.reference,
+    lookField: context.lookField ?? null,
   });
   const constraints = constraintsFromMeasurement(measurement, {
     vMax: plan.speed.vMax,
@@ -1364,5 +1413,9 @@ export function planSignature(plan: MotionPlan): string {
     // 不把它写进签名，两个策略就会被审计成「同一份计划」——R1-07 明令禁止。
     plan.speed.shaped ? `shaped:${plan.speed.meanWeight.toFixed(6)}` : 'flat',
     plan.demand.requiredSeconds.toFixed(6),
+    // 方向场身份同样必须进签名：G4（路径切向）与 G5（前视弦）可以在时长、
+    // 窗口、映射上完全相同，唯一差别就是「看向哪」。不写进签名，
+    // 两份不同的计划会被审计成同一份。
+    plan.lookFieldId,
   ].join('|');
 }

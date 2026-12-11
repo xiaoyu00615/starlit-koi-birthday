@@ -51,12 +51,39 @@ export type PathCandidateMeta = {
   readonly note: string;
 };
 
+/**
+ * 端点契约（**显式**，不许自比较）。
+ *
+ * 复审指出的问题：旧测试拿「候选自己算出来的 q=0 点」当期望值去断言
+ * 「q=0 等于起点」——两边是同一个数，永远成立。所以端点必须由候选**声明**，
+ * 并且声明的是**它的来源**，让测试能拿独立算出来的真实位姿去对：
+ *
+ * - `startPosition`：q=0 的位置。`startSource = 'caller'` 表示它来自调用方
+ *   给的真实位姿（G4 / G5 必须如此）；`'path-native'` 表示这条路径本身
+ *   只能从金轨的段首起步（G2 的现状）。
+ * - `endPosition`：q=1 的位置，来自**产品自己的**抵达构图（`arrivalFrame`）。
+ * - `startTangent` / `endTangent`：**路径切向**，只说明「这条路朝哪走」。
+ * - `orientationSource`：交付姿态的唯一来源是控制器的出发 / 抵达融合——
+ *   候选**不产出姿态**，也不接受 `startForward` / `endForward` 这种
+ *   「听起来像契约、实际没人实现」的入参。
+ */
+export type CandidateEndpoints = {
+  readonly startPosition: Vector3;
+  readonly endPosition: Vector3;
+  readonly startSource: 'caller' | 'path-native';
+  readonly startTangent: Vector3;
+  readonly endTangent: Vector3;
+  readonly orientationSource: 'controller-fusion';
+};
+
 export type CameraPathCandidate = {
   readonly meta: PathCandidateMeta;
   /** 路径弧长（世界单位）：速度预算用它，不用金轨弧长。 */
   readonly arcLength: number;
   /** 路径相对**可见星轨**的最大偏离（世界单位）：证明星轨没被改。 */
   readonly maxRailDeviation: number;
+  /** 端点契约（见 `CandidateEndpoints`）：测试拿它跟独立算出的位姿对账。 */
+  readonly endpoints: CandidateEndpoints;
   readonly positionAt: (q: number, out?: Vector3) => Vector3;
   readonly forwardAt: (q: number, out?: Vector3) => Vector3;
   readonly railAt: (q: number, out?: Vector3) => Vector3;
@@ -66,10 +93,14 @@ export type CandidateInput = {
   plan: OrbitPlan;
   leg: OrbitLeg;
   tuning?: CameraTuning;
-  /** 出发真实位姿（不是停靠位）。G4/G5 必须从它起步。 */
-  startPosition?: Vector3 | null;
-  /** 出发朝向（钉住 q=0 的切向）。 */
-  startForward?: Vector3 | null;
+  /**
+   * 出发真实位姿（**必填**，不是停靠位、不是候选自己算的点）。
+   *
+   * 为什么必填：G4 / G5 的整条样条是从这个点起笔的。给 `null` 就等于
+   * 「从金轨段首起步」，而金轨段首与真实位姿在反向航段上可以差一整个
+   * 停靠偏移（7 u+）——那会让「q=0 等于出发位姿」变成一句自证的话。
+   */
+  startPosition: Vector3;
 };
 
 /** `easeInOutCubic` 的导数峰值：峰值速度 = 平均速度 × 这个数。 */
@@ -119,7 +150,7 @@ function sampleStations(
   sampler: OrbitSampler,
   leg: OrbitLeg,
   spacing: number,
-  startPosition: Vector3 | null,
+  startPosition: Vector3,
 ): { points: Vector3[]; rail: Vector3[] } {
   const grain = 512;
   const positions: Vector3[] = [];
@@ -150,8 +181,8 @@ function sampleStations(
     railPoints.push(rails[index]!.clone().lerp(rails[index + 1]!, local));
   }
 
-  // 端点契约：首尾控制点严格取自产品自己的出发位姿与抵达构图。
-  points[0] = startPosition ? startPosition.clone() : points[0]!;
+  // 端点契约：首尾控制点严格取自**调用方给的真实出发位姿**与产品自己的抵达构图。
+  points[0] = startPosition.clone();
   points[points.length - 1] = sampler.arrivalFrame(leg)?.position.clone() ?? points[points.length - 1]!;
 
   return { points, rail: railPoints };
@@ -236,10 +267,8 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
   const tuning = input.tuning ?? DEFAULT_TUNING;
   const sampler = new OrbitSampler(input.plan, tuning);
   const leg = input.leg;
-  const startPosition = input.startPosition ?? null;
+  const startPosition = input.startPosition.clone();
   const arrival = sampler.arrivalFrame(leg);
-  const endForward = arrival ? arrival.travelDirection.clone() : null;
-  const startForward = input.startForward ? input.startForward.clone().normalize() : null;
 
   // —— G2：现状（金轨 + 伴轨偏移；前视 = 瞬时前进方向）——
   if (id === 'G2') {
@@ -255,6 +284,21 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
       previous = position;
     }
 
+    const tangentAtQ = (q: number): Vector3 => {
+      const sample = sampler.sample(leg, q);
+      const tangent = sample.tangent.clone();
+      if (leg.kind === 'rail' && leg.backward) tangent.negate();
+      return tangent.normalize();
+    };
+    const endpoints: CandidateEndpoints = {
+      startPosition: sampler.sample(leg, 0).position.clone(),
+      endPosition: arrival ? arrival.position.clone() : sampler.sample(leg, 1).position.clone(),
+      startSource: 'path-native',
+      startTangent: tangentAtQ(0),
+      endTangent: tangentAtQ(1),
+      orientationSource: 'controller-fusion',
+    };
+
     return {
       meta: {
         id,
@@ -266,6 +310,7 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
       },
       arcLength,
       maxRailDeviation: railDeviation,
+      endpoints,
       positionAt: (q, out = new Vector3()) => out.copy(sampler.sample(leg, clamp01(q)).position),
       forwardAt: (q, out = new Vector3()) => {
         const sample = sampler.sample(leg, clamp01(q));
@@ -290,8 +335,9 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
   // 端点朝向**不插虚拟控制点**：虚拟点会在端点附近造出一个新的锐弯
   // （实测 L07 的转向密度因此从 3 跳到 21 rad/u）。样条穿过首尾真实控制点
   // 就已经保证位置精确；朝向由控制器在出发 / 抵达窗口里收敛，不属于路径。
-  void startForward;
-  void endForward;
+  //
+  // 这也意味着**没有** `startForward` / `endForward` 入参：那会是一个
+  // 「听起来像契约、实际没人实现」的假接口（复审 R2-REVIEW-FIX §3 点名）。
   const path = buildPath(points, null, null);
 
   // 前视方向场：G4 用路径切向；G5 用**前视弦**——朝路径前方 7.5 世界单位的一点看。
@@ -358,6 +404,26 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
     return out.copy(tangent).lerp(raw, weight).normalize();
   };
 
+  const positionAtQ = (q: number, out = new Vector3()): Vector3 =>
+    pointAtArc(path.curve, path.table, toWorldQ(q), out);
+  const pathTangentAt = (q: number): Vector3 => {
+    const step = 1e-4;
+    const clamped = clamp01(q);
+    const behind = positionAtQ(Math.max(0, clamped - step), new Vector3());
+    const ahead = positionAtQ(Math.min(1, clamped + step), new Vector3());
+    const tangent = ahead.sub(behind);
+    if (tangent.lengthSq() < 1e-18) return new Vector3(0, 0, -1);
+    return tangent.normalize();
+  };
+  const endpoints: CandidateEndpoints = {
+    startPosition: startPosition.clone(),
+    endPosition: arrival ? arrival.position.clone() : positionAtQ(1, new Vector3()),
+    startSource: 'caller',
+    startTangent: pathTangentAt(0),
+    endTangent: pathTangentAt(1),
+    orientationSource: 'controller-fusion',
+  };
+
   return {
     meta: {
       id,
@@ -372,7 +438,8 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
     },
     arcLength: path.curveLength * (path.qEnd - path.qStart),
     maxRailDeviation: railDeviation,
-    positionAt: (q, out = new Vector3()) => pointAtArc(path.curve, path.table, toWorldQ(q), out),
+    endpoints,
+    positionAt: positionAtQ,
     forwardAt,
     railAt: (q, out = new Vector3()) => out.copy(sampler.sample(leg, clamp01(q)).rail),
   } satisfies CameraPathCandidate;

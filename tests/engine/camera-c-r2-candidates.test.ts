@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { CAMERA_TUNING } from '../../src/engine/camera/CameraConfig';
+import { arrivalPoseAt } from '../../src/engine/camera/CameraLegTrace';
 import {
   PATH_CANDIDATES,
   PATH_CANDIDATE_IDS,
@@ -9,6 +10,7 @@ import {
   type CameraPathCandidate,
   type PathCandidateId,
 } from '../../src/engine/camera/CameraPathCandidates';
+import { OrbitSampler } from '../../src/engine/orbit/OrbitSampler';
 import { buildLegs, plan } from './red-harness';
 
 /**
@@ -31,6 +33,25 @@ import { buildLegs, plan } from './red-harness';
 
 const target = plan();
 const legs = buildLegs(target);
+
+/**
+ * 端点的**独立**期望值（复审点名的「自比较」就是在这里修的）。
+ *
+ * 旧断言拿 `candidate.positionAt(0)` 与 `positions[0]`（同一个函数、同一个参数）
+ * 相比，恒为 0——它证明的只是「函数是纯的」。现在两个期望值来自候选**之外**：
+ *
+ * - 起点：产品自己的出发停靠位姿（`arrivalPoseAt`，按节点几何算）；
+ * - 终点：一个**新建的**采样器上的抵达构图（`arrivalFrame`），与候选内部
+ *   那份采样器不是同一个实例。
+ */
+function expectedEndpoints(spec: (typeof legs)[number]): { start: Vector3; end: Vector3 } {
+  const start = arrivalPoseAt(target, spec.leg.fromId, CAMERA_TUNING);
+  if (!start) throw new Error(`${spec.id} 缺少独立出发位姿`);
+  const independent = new OrbitSampler(target, CAMERA_TUNING);
+  const arrival = independent.arrivalFrame(spec.leg);
+  const end = arrival ? arrival.position : independent.sample(spec.leg, 1).position.clone();
+  return { start: start.position.clone(), end: end.clone() };
+}
 
 type Metrics = {
   id: PathCandidateId;
@@ -110,6 +131,7 @@ function measure(candidate: CameraPathCandidate, leg: (typeof legs)[number]): Me
     maxForwardVsTangent = Math.max(maxForwardVsTangent, forwards[index]!.angleTo(tangent));
   }
 
+  const expected = expectedEndpoints(leg);
   const arrival = candidate.positionAt(1, new Vector3());
   const depature = candidate.positionAt(0, new Vector3());
 
@@ -120,8 +142,8 @@ function measure(candidate: CameraPathCandidate, leg: (typeof legs)[number]): Me
     pathTurnDensity: maxPathTurn,
     stepJitter: guardedMin > 0 ? guardedMax / guardedMin : Number.POSITIVE_INFINITY,
     maxRailDeviation: candidate.maxRailDeviation,
-    startError: depature.distanceTo(positions[0]!),
-    endError: arrival.distanceTo(positions[samples]!),
+    startError: depature.distanceTo(expected.start),
+    endError: arrival.distanceTo(expected.end),
     forwardVsTangentDeg: (maxForwardVsTangent * 180) / Math.PI,
     minStep: minStep / Math.max(1e-12, meanStep),
     _leg: leg.id,
@@ -129,7 +151,10 @@ function measure(candidate: CameraPathCandidate, leg: (typeof legs)[number]): Me
 }
 
 function buildAll(leg: (typeof legs)[number]): CameraPathCandidate[] {
-  return PATH_CANDIDATE_IDS.map((id) => createPathCandidate(id, { plan: target, leg: leg.leg }));
+  const { start } = expectedEndpoints(leg);
+  return PATH_CANDIDATE_IDS.map((id) =>
+    createPathCandidate(id, { plan: target, leg: leg.leg, startPosition: start }),
+  );
 }
 
 /** §6 的代表航线：正向 / 反向相邻、两条指定长段、最长航段。 */
@@ -226,6 +251,45 @@ describe('C-R2 §4 候选契约：可见星轨不变、端点精确、节点不�
     expect(worstStart).toBeLessThan(1e-6);
     expect(worstEnd).toBeLessThan(1e-6);
   }, 900_000);
+
+  it('独立端点：起点真的被用上（不是自比较），反向起飞成立，切向与交付姿态分开', () => {
+    const forwardLeg = legs.find((item) => item.pair === 'departure→encounter')!;
+    const backwardLeg = legs.find((item) => item.pair === 'encounter→departure')!;
+    const backwardIsRail = backwardLeg.leg.kind === 'rail' ? backwardLeg.leg.backward : false;
+    expect(backwardIsRail).toBe(true);
+
+    for (const spec of [forwardLeg, backwardLeg]) {
+      const { start, end } = expectedEndpoints(spec);
+
+      // ① 真实停靠位：产品自己锚定的出发机位就是终点契约里的那个点。
+      const stance = target.stances.get(spec.leg.fromId);
+      expect(stance, `${spec.id} 缺少停靠位`).toBeDefined();
+      expect(start.distanceTo(stance!.position)).toBeLessThan(1e-9);
+
+      for (const id of ['G4', 'G5'] as const) {
+        const base = createPathCandidate(id, { plan: target, leg: spec.leg, startPosition: start });
+        expect(base.endpoints.startSource).toBe('caller');
+        expect(base.positionAt(0, new Vector3()).distanceTo(start)).toBeLessThan(1e-6);
+        expect(base.positionAt(1, new Vector3()).distanceTo(end)).toBeLessThan(1e-6);
+
+        // ② 起点入参真的被读：把它平移 0.75u，q=0 必须跟着走同样的量。
+        const movedStart = start.clone().add(new Vector3(0, 0.75, 0));
+        const moved = createPathCandidate(id, { plan: target, leg: spec.leg, startPosition: movedStart });
+        expect(moved.positionAt(0, new Vector3()).distanceTo(movedStart)).toBeLessThan(1e-6);
+        expect(moved.positionAt(0, new Vector3()).distanceTo(base.positionAt(0, new Vector3()))).toBeGreaterThan(0.5);
+        // 终点不因为起点挪动而漂移：它来自产品自己的抵达构图。
+        expect(moved.positionAt(1, new Vector3()).distanceTo(end)).toBeLessThan(1e-6);
+
+        // ③ 切向 ≠ 交付姿态：候选只报**路径切向**，姿态由控制器融合。
+        expect(base.endpoints.orientationSource).toBe('controller-fusion');
+        expect(base.endpoints.startTangent.length()).toBeCloseTo(1, 6);
+        expect(base.endpoints.endTangent.length()).toBeCloseTo(1, 6);
+        const heading = base.positionAt(1, new Vector3()).sub(base.positionAt(0, new Vector3())).normalize();
+        // 反向段的切向已经取过负，所以它必须指向「往终点走」的那一侧。
+        expect(base.endpoints.startTangent.dot(heading)).toBeGreaterThan(-1);
+      }
+    }
+  });
 
   it('内部节点不停靠：三个候选沿 q 的步长处处为正（无零速驻留）', () => {
     const { all } = representative();

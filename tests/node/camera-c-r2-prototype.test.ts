@@ -4,11 +4,13 @@ import { join } from 'node:path';
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { CAMERA_TUNING } from '../../src/engine/camera/CameraConfig';
 import {
   PATH_CANDIDATE_IDS,
   createPathCandidate,
   type PathCandidateId,
 } from '../../src/engine/camera/CameraPathCandidates';
+import { arrivalPoseAt } from '../../src/engine/camera/CameraLegTrace';
 import { BASELINE_SEED, buildLegs, plan } from '../engine/red-harness';
 
 /**
@@ -107,7 +109,16 @@ describe('C-R2 原型数据生成器', () => {
         ? longest
         : legs.find((item) => item.pair === entry.pair)!;
       const candidates = PATH_CANDIDATE_IDS.map((id: PathCandidateId) => {
-        const candidate = createPathCandidate(id, { plan: target, leg: spec.leg });
+        // 起点必须是**真实出发位姿**（不是候选自己算出来的那个点）：
+        // 端点契约（REVIEW-FIX §3）要求 q=0 严格落在产品自己的停靠位上。
+        const start = arrivalPoseAt(target, spec.leg.fromId, CAMERA_TUNING);
+        if (!start) throw new Error(`${spec.id} 缺少出发位姿`);
+        const candidate = createPathCandidate(id, {
+          plan: target,
+          leg: spec.leg,
+          tuning: CAMERA_TUNING,
+          startPosition: start.position,
+        });
         const path: Array<[number, number, number]> = [];
         const forward: Array<[number, number, number]> = [];
         const railDistance: number[] = [];

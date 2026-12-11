@@ -1,0 +1,24 @@
+{
+  // 端到端用例跑在 **Node**（Playwright 进程）里，但页面回调里会用到 DOM。
+  // 所以这套 program 同时要 `node` 与 `DOM`：放进 `tsconfig.json`（只有 DOM）
+  // 会把 `node:fs` 判成不可解析，放进 `tsconfig.node.json`（没有 DOM）
+  // 会把 `page.evaluate(() => document...)` 判成找不到 `document`。
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node"],
+    "baseUrl": "../..",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["./**/*.ts"]
+}

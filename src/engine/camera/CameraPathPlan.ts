@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import type { Quaternion } from 'three';
 
 import type { OrbitLeg, OrbitPlan } from '../orbit/OrbitPlan';
-import type { OrbitSampler } from '../orbit/OrbitSampler';
+import type { MotionPathSource } from './MotionPathSource';
 import { COMPANION_NODE_ANCHOR_WINDOW } from '../orbit/OrbitSampler';
 import type { CameraTuning } from './CameraConfig';
 
@@ -141,7 +141,7 @@ export function createPathPlan(input: {
   deviation: Vector3;
   tuning: CameraTuning;
   plan: OrbitPlan;
-  sampler: OrbitSampler;
+  sampler: MotionPathSource;
   windows: { introEnd: number; outroStart: number; outroSettleEnd?: number };
   duration: { base: number; actual: number; capped: boolean; reason: 'turn' | 'none' };
   speedShaping: { gain: number; applied: boolean; skipped: boolean };
@@ -206,7 +206,7 @@ export function createPathPlan(input: {
 function collectNodes(
   leg: OrbitLeg,
   plan: OrbitPlan,
-  sampler: OrbitSampler,
+  sampler: MotionPathSource,
   tuning: CameraTuning,
 ): PlannedNode[] {
   if (leg.kind !== 'rail') {

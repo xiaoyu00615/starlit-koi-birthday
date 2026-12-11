@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { smoothstep } from '../math/easing';
 import type { CameraTuning } from './CameraConfig';
 import type { OrbitLeg } from '../orbit/OrbitPlan';
-import type { OrbitSampler } from '../orbit/OrbitSampler';
+import type { LookField, MotionPathSource } from './MotionPathSource';
 
 /**
  * 动态前视：决定「这一段飞行中，镜头此刻应该看向哪里」。
@@ -190,7 +190,7 @@ function straightAhead(
  * 斜率折点，不再是阶跃。方向因此连续，角速度不再是「一帧 70°」。
  */
 function limitChord(
-  sampler: OrbitSampler,
+  sampler: MotionPathSource,
   here: number,
   far: number,
   sign: number,
@@ -286,7 +286,7 @@ function limitChord(
  * @param speed   本帧瞬时速度（世界单位 / 秒），参与前视距离计算
  */
 export function resolveLookAhead(
-  sampler: OrbitSampler,
+  sampler: MotionPathSource,
   leg: OrbitLeg,
   position: Vector3,
   railU: number | null,
@@ -351,20 +351,55 @@ function applySettle(
   position: Vector3,
   settle: LookAheadSettle | null,
 ): LookAheadResult {
-  if (!settle) return out;
+  blendSettle(out.target, position, settle);
+  return out;
+}
+
+/**
+ * 段尾混向构图点（**唯一实现**）。
+ *
+ * 抽出来是因为前视方向场（`LookField`）也要走同一条收敛规则：
+ * 需求积分、控制器与几何量测三处如果有三份 `smoothstep`，段尾就会各混各的。
+ */
+export function blendSettle(
+  target: Vector3,
+  position: Vector3,
+  settle: LookAheadSettle | null,
+): Vector3 {
+  if (!settle) return target;
 
   const span = settle.to - settle.from;
-  if (!(span > 1e-9)) return out;
+  if (!(span > 1e-9)) return target;
 
   const raw = (settle.progress - settle.from) / span;
   const weight = smoothstep(0, 1, Math.min(1, Math.max(0, raw)));
-  if (!(weight > 0)) return out;
+  if (!(weight > 0)) return target;
 
   // 构图点与镜头重合：混过去只会把目标重新变回「零距离」，不混。
-  if (settle.target.distanceToSquared(position) < 1e-12) return out;
+  if (settle.target.distanceToSquared(position) < 1e-12) return target;
 
-  out.target.lerp(settle.target, weight);
-  return out;
+  return target.lerp(settle.target, weight);
+}
+
+/**
+ * 前视**方向场**的落点（`LookField` 的唯一求值入口）。
+ *
+ * 距离仍按速度给（`resolveLookAheadDistance`，与轨道前视同一条规则），
+ * 方向来自候选自己；随后按段尾窗口混向构图点。
+ */
+export function resolveLookFieldTarget(
+  field: LookField,
+  q: number,
+  position: Vector3,
+  speed: number,
+  tuning: CameraTuning,
+  out: Vector3,
+  settle: LookAheadSettle | null,
+): Vector3 {
+  const requested = resolveLookAheadDistance(speed, tuning);
+  field.directionAt(q, position, out);
+  out.multiplyScalar(requested).add(position);
+  return blendSettle(out, position, settle);
 }
 
 /**

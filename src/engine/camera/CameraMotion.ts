@@ -3,9 +3,9 @@ import { Quaternion, Vector3 } from 'three';
 import { clamp } from '../math/easing';
 import { forwardOf, lookRotation, sameHemisphere } from '../math/vector';
 import type { OrbitLeg } from '../orbit/OrbitPlan';
-import type { OrbitSampler } from '../orbit/OrbitSampler';
+import type { MotionPathSource, LookField } from './MotionPathSource';
 import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
-import { resolveLookAhead, type LookAheadResult, type LookAheadSettle } from './CameraLookAhead';
+import { resolveLookAhead, resolveLookFieldTarget, type LookAheadResult, type LookAheadSettle } from './CameraLookAhead';
 import type { SpeedProfile } from './CameraSpeedProfile';
 import { CameraOrientationSolver, type OrientationProbe } from './CameraOrientation';
 import { JOIN_WINDOW, createPathState, evaluatePathInto, type PathState } from './CameraPathEvaluation';
@@ -95,7 +95,15 @@ export type CameraMotionOptions = {
   /** 减少动效模式：位移瞬时完成，但仍保证位姿合法。 */
   instant?: boolean;
   /** 轨道采样器：位置只能来自这里，不得由外部直接写坐标。 */
-  sampler: OrbitSampler;
+  sampler: MotionPathSource;
+  /**
+   * 隔离实验（Camera Lab）用的**前视方向场**。
+   *
+   * 生产为 `undefined`：前视沿金轨取（`resolveLookAhead`）。给了它，
+   * 距离仍按速度给、段尾仍混向构图点，唯一变的是「朝哪看」——
+   * 这正是 G4 / G5 的第二个自由度。
+   */
+  lookField?: LookField | null;
   /** 摄像机参数。省略时用 `CAMERA_TUNING`。 */
   tuning?: CameraTuning;
   /**
@@ -211,7 +219,11 @@ export const DEVIATION_JOIN_WINDOW = JOIN_WINDOW;
  * 连朝向求解器的标架与阻尼状态都停在原处（`update` 在 paused 分支直接返回）。
  */
 export class CameraMotion {
-  private readonly sampler: OrbitSampler;
+  private readonly sampler: MotionPathSource;
+  /** 本段覆盖的路径源（候选；`null` = 用 `sampler`）。 */
+  private pathSource: MotionPathSource | null = null;
+  /** 本段覆盖的前视方向场（候选；`null` = 沿金轨）。 */
+  private lookField: LookField | null = null;
   private tuning: CameraTuning;
   private instant: boolean;
   private speedShaping: number;
@@ -371,6 +383,17 @@ export class CameraMotion {
     this.motionStrategy = options.motionStrategy ?? (this.shapingMode === 'cap' ? 'V3' : 'V2');
     this.motionExperiment = options.motionExperiment;
     this.sampler = options.sampler;
+    this.lookField = options.lookField ?? null;
+  }
+
+  /**
+   * 本帧真正在用的路径源：候选覆盖优先，否则退回构造时那份。
+   *
+   * 为什么是「覆盖」而不是「换采样器」：`OrbitSampler` 的引用还被场景、
+   * 量测与快照持有；换掉它等于让「镜头走的路」与「场景画的路」分家。
+   */
+  private get active(): MotionPathSource {
+    return this.pathSource ?? this.sampler;
   }
 
   /**
@@ -622,7 +645,7 @@ export class CameraMotion {
     if (this.leg === null || this.railU === null || this.leg.kind !== 'rail') {
       return null;
     }
-    this.sampler.tangentAt(this.railU, out);
+    this.active.tangentAt(this.railU, out);
     return this.leg.backward ? out.negate() : out;
   }
 
@@ -653,7 +676,7 @@ export class CameraMotion {
    * 供上层用**实际渲染的**摄像机位置复算贴轨距离。
    */
   railPoint(out: Vector3): Vector3 | null {
-    return this.railU === null ? null : this.sampler.railPointAt(this.railU, out);
+    return this.railU === null ? null : this.active.railPointAt(this.railU, out);
   }
 
   getProgress(): number {
@@ -685,7 +708,7 @@ export class CameraMotion {
     this.speed = 0;
     this.progress = 1;
     this.railU = railU;
-    this.railOffset = this.sampler.distanceToRail(railU, this.position);
+    this.railOffset = this.active.distanceToRail(railU, this.position);
     this.deviation.set(0, 0, 0);
     this.orientation.reset(quaternion);
     forwardOf(quaternion, this.scratchForward);
@@ -730,7 +753,17 @@ export class CameraMotion {
    * 沿轨道飞一段。
    * 返回本段实际时长（秒），即时模式返回 0。
    */
-  travelOrbit(leg: OrbitLeg, endLookAt: Vector3): number {
+  travelOrbit(
+    leg: OrbitLeg,
+    endLookAt: Vector3,
+    override?: { pathSource?: MotionPathSource | null; lookField?: LookField | null },
+  ): number {
+    // 隔离实验（Camera Lab）可以给这一段换一条镜头路径 / 一条前视方向场。
+    // 生产调用方不传第三个参数，`active` 就退回构造时那份采样器——
+    // **G2 的行为一个字都不变**。
+    this.pathSource = override?.pathSource ?? null;
+    this.lookField = override?.lookField ?? null;
+
     // —— C00-1a：先拍快照，再用本段私有的还原对象求值 ——
     //
     // 外部（舞台 / Camera Lab / 测试）持有的 `leg` 是一个可变对象。旧实现整段
@@ -753,7 +786,7 @@ export class CameraMotion {
     // 终点与朝向都必须与这一段**自己的**终点同源：
     // - rail 段：抵达机位（反向时是镜像位，由 `arrivalFrame` 给出）；
     // - entry 段：这一段的 `to`。
-    const arrival = this.sampler.arrivalFrame(plannedLeg, this.plannedTuning);
+    const arrival = this.active.arrivalFrame(plannedLeg, this.plannedTuning);
     // 终点构图的视线落点：`endQuaternion` 就是由「finalPosition → endLookAt」这
     // 一个方向构造的。段尾前视必须收敛到**同一个点**，否则前视、构图与最终姿态
     // 会各差一点点（C04 的退化链正是从这里开始）。
@@ -763,7 +796,7 @@ export class CameraMotion {
     const legEnd =
       plannedLeg.kind === 'entry'
         ? plannedLeg.to
-        : this.sampler.sample(plannedLeg, 1, this.plannedTuning).position;
+        : this.active.sample(plannedLeg, 1, this.plannedTuning).position;
     this.finalPosition.copy(arrival ? arrival.position : legEnd);
 
     this.scratchDirection.subVectors(endLookAt, this.finalPosition);
@@ -782,7 +815,7 @@ export class CameraMotion {
     sameHemisphere(this.startQuaternion, this.endQuaternion);
 
     // 起点偏差：正常情况下为 0（摄像机就停在上一个节点的停靠位）。
-    const startSample = this.sampler.sample(plannedLeg, 0, this.plannedTuning);
+    const startSample = this.active.sample(plannedLeg, 0, this.plannedTuning);
     this.deviation.copy(this.position).sub(startSample.position);
 
     // —— 唯一权威规划入口（R1-02）——
@@ -805,6 +838,7 @@ export class CameraMotion {
       speedShaping: this.speedShaping,
       revision: this.plannedRevision,
       experiment: this.motionExperiment,
+      lookField: this.lookField,
     });
 
     this.plannedMotion = motionPlan;
@@ -840,7 +874,7 @@ export class CameraMotion {
       this.duration = 0;
       this.elapsed = 0;
       this.railU = plannedLeg.kind === 'entry' ? plannedLeg.arrivalU : plannedLeg.uTo;
-      this.railOffset = this.sampler.distanceToRail(this.railU, this.position);
+      this.railOffset = this.active.distanceToRail(this.railU, this.position);
       this.deviation.set(0, 0, 0);
       return 0;
     }
@@ -871,7 +905,7 @@ export class CameraMotion {
       },
       deviation: this.deviation,
       tuning: this.plannedTuning,
-      plan: this.sampler.orbitPlan,
+      plan: this.active.orbitPlan,
       sampler: this.sampler,
       windows: {
         introEnd: this.introEnd,
@@ -919,6 +953,9 @@ export class CameraMotion {
     this.paused = false;
     this.leg = null;
     this.speed = 0;
+    // 覆盖只对「这一段」有效：停下之后再 `setPose` / `railPoint` 必须回到
+    // 构造时那份采样器，否则候选路径会在段外继续影响读数。
+    this.pathSource = null;
   }
 
   /**
@@ -989,17 +1026,30 @@ export class CameraMotion {
     this.lookAheadSettle.from = this.outroStart;
     this.lookAheadSettle.to = this.outroSettleEnd;
     this.lookAheadSettle.progress = raw;
-    const look = resolveLookAhead(
-      this.sampler,
-      leg,
-      this.position,
-      this.railU,
-      this.speed,
-      this.plannedTuning,
-      this.lookAhead,
-      this.lookAheadSettle,
-    );
-    this.lookTarget.copy(look.target);
+    if (this.lookField) {
+      // 方向场：方向来自候选，距离仍按本帧速度给，段尾仍混向构图点。
+      resolveLookFieldTarget(
+        this.lookField,
+        eased,
+        this.position,
+        this.speed,
+        this.plannedTuning,
+        this.lookTarget,
+        this.lookAheadSettle,
+      );
+    } else {
+      const look = resolveLookAhead(
+        this.active,
+        leg,
+        this.position,
+        this.railU,
+        this.speed,
+        this.plannedTuning,
+        this.lookAhead,
+        this.lookAheadSettle,
+      );
+      this.lookTarget.copy(look.target);
+    }
 
     this.orientation.solve(
       {
@@ -1074,7 +1124,7 @@ export class CameraMotion {
       this.speed = 0;
       this.railU = leg.kind === 'entry' ? leg.arrivalU : leg.uTo;
       // 抵达时镜头停在停靠位，离金轨仍是 arrivalDistance 量级——如实报出来。
-      this.railOffset = this.sampler.distanceToRail(this.railU, this.finalPosition);
+      this.railOffset = this.active.distanceToRail(this.railU, this.finalPosition);
       if (this.arrivalStatus !== 'settling') this.deviation.set(0, 0, 0);
     }
 

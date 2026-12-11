@@ -2,9 +2,9 @@ import { Vector3 } from 'three';
 
 import { clamp, easeInOutCubic } from '../math/easing';
 import type { OrbitLeg } from '../orbit/OrbitPlan';
-import type { OrbitSampler } from '../orbit/OrbitSampler';
+import type { LookField, MotionPathSource } from './MotionPathSource';
 import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
-import { resolveLookAhead } from './CameraLookAhead';
+import { resolveLookAhead, resolveLookFieldTarget } from './CameraLookAhead';
 import { createPathState, evaluatePathInto } from './CameraPathEvaluation';
 
 /**
@@ -76,10 +76,11 @@ const DIRECTION_STEP = 0.002;
  * @param gain 需求超限倍数的额外放大系数。1 = 纯物理口径；<1 更保守，>1 更激进。
  */
 export function buildSpeedProfile(
-  sampler: OrbitSampler,
+  sampler: MotionPathSource,
   leg: OrbitLeg,
   gain: number,
   tuning: CameraTuning = CAMERA_TUNING,
+  lookField: LookField | null = null,
 ): SpeedProfile | null {
   if (!(gain > 0) || leg.kind !== 'rail') {
     return null;
@@ -110,7 +111,11 @@ export function buildSpeedProfile(
   const directionAt = (progress: number, out: Vector3): boolean => {
     const u = leg.uFrom + (leg.uTo - leg.uFrom) * clamp(progress, 0, 1);
     const position = sampler.sample(leg, clamp(progress, 0, 1)).position;
-    resolveLookAhead(sampler, leg, position, u, tuning.cruiseSpeed, tuning, look);
+    if (lookField) {
+      resolveLookFieldTarget(lookField, clamp(progress, 0, 1), position, tuning.cruiseSpeed, tuning, look.target, null);
+    } else {
+      resolveLookAhead(sampler, leg, position, u, tuning.cruiseSpeed, tuning, look);
+    }
     out.subVectors(look.target, position);
     if (out.lengthSq() < 1e-12) return false;
     out.normalize();
@@ -239,7 +244,7 @@ export function warpProgress(profile: SpeedProfile, eased: number): number {
  * `capSpeed` / `demandAtCap` 一并返回，让报告能直接说清「要授权多少」。
  */
 export function buildCappedProfile(
-  sampler: OrbitSampler,
+  sampler: MotionPathSource,
   leg: OrbitLeg,
   tuning: CameraTuning = CAMERA_TUNING,
   options: { vMax?: number; safety?: number } = {},
@@ -350,7 +355,7 @@ export function positionProgress(
  * 按 B00-1 的要求隔离在候选接口后面，不在这里擅自接线。
  */
 export function peakSpeedOf(
-  sampler: OrbitSampler,
+  sampler: MotionPathSource,
   leg: OrbitLeg,
   profile: SpeedProfile | null,
   duration: number,

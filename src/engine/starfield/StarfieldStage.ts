@@ -1,6 +1,13 @@
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 
+import {
+  createPathCandidate,
+  type CameraPathCandidate,
+  type PathCandidateId,
+} from '../camera/CameraPathCandidates';
 import { CameraRig } from '../camera/CameraRig';
+import { CandidatePathSource, candidateLookField } from '../camera/MotionPathSource';
+import type { MotionFeasibility } from '../camera/CameraMotionPlan';
 import { CameraMotion, type SolverFlags } from '../camera/CameraMotion';
 import { CAMERA_TUNING, type CameraTuning } from '../camera/CameraConfig';
 import {
@@ -8,7 +15,7 @@ import {
   type TuningSnapshot,
   type TuningState,
 } from '../camera/CameraTuningState';
-import { lookRotation } from '../math/vector';
+import { forwardOf, lookRotation } from '../math/vector';
 import { IGNITION_SECONDS, type StarNodeSpec } from '../nodes/StarNodeConfig';
 import { projectNodes, type ProjectedNode } from '../nodes/StarNodeInteraction';
 import {
@@ -16,6 +23,7 @@ import {
   resolveArrivalFrame,
   segmentsCovering,
   type ArrivalFrame,
+  type OrbitLeg,
   type OrbitPlan,
 } from '../orbit/OrbitPlan';
 import { isAtNodeArrival, resolveTravelDecision } from '../orbit/leg-resolution';
@@ -244,6 +252,31 @@ export class StarfieldStage {
   private lastTravel: { fromId: string; toId: string } | null = null;
   /** 测试台的循环设置；null 表示不循环。 */
   private labLoop: { fromId: string; toId: string } | null = null;
+  /**
+   * 隔离实验：镜头路径候选（`G2` = 生产路径，`null` 等价于 `G2`）。
+   *
+   * 它**只**在 Camera Lab 里被设置，生产代码从不调用 `setPathCandidate`；
+   * 设了 `G4` / `G5` 之后，下一段航段的 `travelOrbit` 会拿到一个
+   * `CandidatePathSource`，于是**真控制器**走候选曲线，而不是只画一条线。
+   */
+  private pathCandidate: PathCandidateId | null = null;
+  /** 本段建出来的候选（只读引用：俯视轨迹图与读数用）。 */
+  private lastCandidate: CameraPathCandidate | null = null;
+  /**
+   * 本段的峰值读数（每段归零）：峰值速度与峰值角速度。
+   *
+   * `firstFrameSpeed` 单独留一份：`replayTravel` 先用 `snapTo` **传送**到起点，
+   * 首帧的 `speed` 里可能含这次传送的位移（不是飞行速度）。把它记下来而不是
+   * 悄悄丢掉——读数要能解释自己，不能靠「看不见」来好看。
+   */
+  private readonly labPeak = {
+    maxSpeed: 0,
+    maxSpeedSteady: 0,
+    firstFrameSpeed: 0,
+    maxAngular: 0,
+    frames: 0,
+    seconds: 0,
+  };
   /** 防止「零时长航段」在循环里立刻自我重入。 */
   private labLoopGuard = false;
   /** 朝向快照用的临时量：每帧最多读一次，复用不分配。 */
@@ -541,6 +574,144 @@ export class StarfieldStage {
     return this.labLoop ? { ...this.labLoop } : null;
   }
 
+  /**
+   * 隔离实验：切换镜头路径候选（`G2` / `G4` / `G5` / `null`）。
+   *
+   * 只影响**下一段**航段，不重建场景、不动当前位置——它换的是
+   * 「这一段镜头自己走哪条线」，可见星轨一个点都不动。
+   */
+  setPathCandidate(id: PathCandidateId | null): void {
+    this.pathCandidate = id;
+    if (id === null || id === 'G2') this.lastCandidate = null;
+  }
+
+  getPathCandidate(): PathCandidateId | null {
+    return this.pathCandidate;
+  }
+
+  /**
+   * 本段候选的路径覆盖（`undefined` = 走生产路径）。
+   *
+   * 只有 rail 段才换：入场 / 收尾是直线段，它本来就没有「另一条曲线」可言，
+   * 换过去只会让 G4/G5 在改道段失去产品自己的入场几何。
+   */
+  private labPathOverride(
+    leg: OrbitLeg,
+    startPosition: Vector3,
+  ): { pathSource: CandidatePathSource; lookField: ReturnType<typeof candidateLookField> } | undefined {
+    this.lastCandidate = null;
+    const id = this.pathCandidate;
+    if (!id || id === 'G2' || leg.kind !== 'rail') {
+      return undefined;
+    }
+    const candidate = createPathCandidate(id, {
+      plan: this.plan,
+      leg,
+      tuning: this.tuning,
+      startPosition: startPosition.clone(),
+    });
+    this.lastCandidate = candidate;
+    return {
+      pathSource: new CandidatePathSource(candidate, this.sampler),
+      lookField: candidateLookField(candidate),
+    };
+  }
+
+  /**
+   * 本段真实执行读数（Camera Lab 用）：全部来自 `CameraMotion` 的实测量，
+   * 不是从计划反推。
+   */
+  getLabMetrics(): {
+    pathId: PathCandidateId | 'G2';
+    candidate: {
+      arcLength: number;
+      maxRailDeviation: number;
+      pathLength: number;
+      forwardPolicy: string;
+    } | null;
+    planSeconds: number;
+    remainingSeconds: number;
+    progress: number;
+    speed: number;
+    maxSpeed: number;
+    maxSpeedSteady: number;
+    firstFrameSpeed: number;
+    maxAngularRate: number;
+    frames: number;
+    seconds: number;
+    arrivalStatus: string;
+    feasibility: MotionFeasibility | null;
+    vMax: number | null;
+  } {
+    const plan = this.motion.motionPlan;
+    return {
+      pathId: this.pathCandidate ?? 'G2',
+      candidate: this.lastCandidate
+        ? {
+            arcLength: this.lastCandidate.arcLength,
+            maxRailDeviation: this.lastCandidate.maxRailDeviation,
+            pathLength: this.lastCandidate.arcLength,
+            forwardPolicy: this.lastCandidate.meta.forwardPolicy,
+          }
+        : null,
+      planSeconds: plan ? plan.duration.planned : this.motion.durationSeconds,
+      remainingSeconds: this.motion.remainingSeconds,
+      progress: this.motion.getProgress(),
+      speed: this.motion.currentSpeed,
+      maxSpeed: this.labPeak.maxSpeed,
+      maxSpeedSteady: this.labPeak.maxSpeedSteady,
+      firstFrameSpeed: this.labPeak.firstFrameSpeed,
+      maxAngularRate: this.labPeak.maxAngular,
+      frames: this.labPeak.frames,
+      seconds: this.labPeak.seconds,
+      arrivalStatus: this.motion.currentArrivalStatus,
+      feasibility: plan ? plan.feasibility : null,
+      vMax: plan ? plan.speed.vMax : null,
+    };
+  }
+
+  /**
+   * 俯视轨迹图（Camera Lab 的内嵌小图）：XZ 平面上的可见星轨、候选路径、
+   * 星辰与镜头。
+   *
+   * 它是**补充**，不是替代：主画布本来就是真实场景里的摄像机视角。
+   * 两者并排看，才能回答「镜头在这条线上的哪里、朝哪看」。
+   */
+  getPlanView(): {
+    rail: Array<[number, number]>;
+    path: Array<[number, number]> | null;
+    stars: Array<{ id: string; x: number; y: number }>;
+    camera: { x: number; y: number; fx: number; fy: number };
+  } {
+    const rail: Array<[number, number]> = [];
+    const point = new Vector3();
+    const steps = 160;
+    for (let index = 0; index <= steps; index += 1) {
+      this.plan.curve.getPointAt(index / steps, point);
+      rail.push([point.x, point.z]);
+    }
+
+    const candidate = this.lastCandidate;
+    const path: Array<[number, number]> | null = candidate
+      ? Array.from({ length: steps + 1 }, (_, index) => {
+          const at = candidate.positionAt(index / steps, new Vector3());
+          return [at.x, at.z] as [number, number];
+        })
+      : null;
+
+    const stars = this.options.nodes.map((node) => ({ id: node.id, x: node.position[0], y: node.position[2] }));
+
+    const position = this.motion.getPosition();
+    const forward = forwardOf(this.motion.getQuaternion(), new Vector3());
+
+    return {
+      rail,
+      path,
+      stars,
+      camera: { x: position.x, y: position.z, fx: forward.x, fy: forward.z },
+    };
+  }
+
   /** 停止测试台的播放：停表 + 取消循环，位姿留在当前帧（不瞬移）。 */
   stopLabPlayback(): void {
     this.labLoop = null;
@@ -725,7 +896,14 @@ export class StarfieldStage {
     // `setPlannedRevision`，于是每一段的 `plan.revision` 恒为 0——
     // 「这一段是第几版配置」这个问题在证据里根本答不出来。
     this.motion.setPlannedRevision(this.tuningTracker.desiredRevision);
-    const duration = this.motion.travelOrbit(leg, endLookAt);
+    // 峰值读数每段归零：它回答的是「这一段真实跑到多少」。
+    this.labPeak.maxSpeed = 0;
+    this.labPeak.maxSpeedSteady = 0;
+    this.labPeak.firstFrameSpeed = 0;
+    this.labPeak.maxAngular = 0;
+    this.labPeak.frames = 0;
+    this.labPeak.seconds = 0;
+    const duration = this.motion.travelOrbit(leg, endLookAt, this.labPathOverride(leg, pose.position));
 
     if (duration === 0) {
       this.completeArrival(nodeId);
@@ -1124,6 +1302,19 @@ export class StarfieldStage {
     const announce = this.arrivalWindow.advance(delta, frozen);
 
     const frame = this.motion.update(delta);
+
+    if (frame.traveling && step > 0) {
+      if (frame.speed > this.labPeak.maxSpeed) this.labPeak.maxSpeed = frame.speed;
+      if (this.labPeak.frames === 0) {
+        this.labPeak.firstFrameSpeed = frame.speed;
+      } else if (frame.speed > this.labPeak.maxSpeedSteady) {
+        this.labPeak.maxSpeedSteady = frame.speed;
+      }
+      const rate = this.motion.lastFrameTurnAngle / step;
+      if (Number.isFinite(rate) && rate > this.labPeak.maxAngular) this.labPeak.maxAngular = rate;
+      this.labPeak.frames += 1;
+      this.labPeak.seconds += step;
+    }
 
     this.rig.apply(frame, {
       delta: step,

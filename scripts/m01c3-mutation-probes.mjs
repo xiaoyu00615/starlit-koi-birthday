@@ -78,6 +78,8 @@ const POSE_FRAMES = 'tests/engine/camera-pose-frames.test.ts';
 const REAL_POSES = 'tests/node/camera-pose-real-samples.test.ts';
 // C-R2 新增：四项工程缺陷 E01–E04 的行为断言（F39–F42 的判据面）
 const R2_DEFECTS = 'tests/engine/camera-c-r2-defects.test.ts';
+// C-R2-REVIEW-FIX：E04 的八条缝隙 + G4/G5 真实控制器链路
+const E04_GUARDS = 'tests/engine/camera-c-r2-e04-guards.test.ts';
 
 const ANSI = /\u001b\[[0-9;]*m/gu;
 const DATA_TAG = /^\[(M01C3(?:-[A-Za-z0-9]+)?)\](.*)$/u;
@@ -752,6 +754,67 @@ const PROBES = [
     suites: [R2_DEFECTS],
     expect: '`E04` 的「几何确认最多给 ESTIMATED」变红',
   },
+
+  // —— C-R2-REVIEW-FIX §2：E04 八条缝隙的独立负对照 ——
+  //
+  // 每一条都注入**真实生产代码**、只改一处、跑一次、原样还原并校验哈希。
+  // 判据是「目标套件里出现了**新的**失败」，不是「套件里有失败」——
+  // 既有 44 条红会被基线扣掉，不会被算成这枚探针的功劳。
+  {
+    id: 'E4-A',
+    title: '负对照（§2-1）：不再把实测 maxSpeed 与计划 vMax 比（预算永不超）',
+    file: 'src/engine/camera/CameraMotionExecution.ts',
+    from: '  const speedOverBudget = !(maxSpeed <= vMax * (1 + BUDGET_TOLERANCE));',
+    to: '  const speedOverBudget = false;',
+    suites: [E04_GUARDS],
+    expect: '「压到 2 s ⇒ 实测速度必然超预算」变红（把超预算说成没超）',
+  },
+  {
+    id: 'E4-B',
+    title: '负对照（§2-2）：控制器层的相对速度复核恒判 `NOT_APPLICABLE`',
+    file: 'src/engine/camera/CameraMotionExecution.ts',
+    from: "    relative.verdict = samples === 0 ? 'NOT_APPLICABLE' : peak <= 1 + BUDGET_TOLERANCE ? 'PASS' : 'FAIL';",
+    to: "    relative.verdict = 'NOT_APPLICABLE';",
+    suites: [E04_GUARDS],
+    expect: '「参考×0.5 ⇒ 实测相对速度 ≈2 ⇒ FAIL」变红（把超限说成不适用）',
+  },
+  {
+    id: 'E4-C',
+    title: '负对照（§2-4）：计划层面永不因 `capped` 自报不可行',
+    file: 'src/engine/camera/CameraMotionPlan.ts',
+    from: '  } else if (capped || constraints.some((item) => item.applicable !== false && !item.satisfied)) {',
+    to: '  } else if (false) {',
+    suites: [E04_GUARDS],
+    expect: '「压到 2 s ⇒ 计划自己必须自报 INFEASIBLE」变红（时长装不下却报可行）',
+  },
+  {
+    id: 'E4-D',
+    title: '负对照（§2-5）：汇总取「控制器层」而丢掉几何层的坏结论',
+    file: 'src/engine/camera/CameraMotionExecution.ts',
+    from: '  const overall = combineFeasibility([geometry.feasibility, controller.feasibility]);',
+    to: '  const overall = controller.feasibility;',
+    suites: [E04_GUARDS],
+    expect: '「几何 INFEASIBLE 不得被控制器 VERIFIED_FEASIBLE 覆盖」变红',
+  },
+  {
+    id: 'E4-E',
+    title: '负对照（§2-6）：末姿态残差取 NaN（有限性检查被绕过）',
+    file: 'src/engine/camera/CameraMotionExecution.ts',
+    from: '  const finalQuaternionErrorRad = quaternionAngleStable(finalQuaternion, plan.end.quaternion);',
+    to: '  const finalQuaternionErrorRad = Number.NaN;',
+    suites: [E04_GUARDS],
+    expect: '「关键输出有限且不判 UNRESOLVED_NUMERICS」变红（NaN 被当成 0 报绿）',
+  },
+  {
+    id: 'E4-F',
+    title: '负对照（§2-7）：计划签名不再覆盖时长（篡改计划也能「复现」）',
+    file: 'src/engine/camera/CameraMotionPlan.ts',
+    from: '    plan.duration.planned.toFixed(6),',
+    to: "    'duration-untracked',",
+    suites: [E04_GUARDS],
+    expect: '「计划签名覆盖时长：只差时长也必须是不同签名」变红',
+  },
+
 
 ];
 

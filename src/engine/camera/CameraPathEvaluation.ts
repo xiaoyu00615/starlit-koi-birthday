@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 
 import { smoothstep } from '../math/easing';
 import type { OrbitLeg } from '../orbit/OrbitPlan';
-import type { OrbitSampler } from '../orbit/OrbitSampler';
+import type { MotionPathSource } from './MotionPathSource';
 import type { CameraTuning } from './CameraConfig';
 
 /**
@@ -144,7 +144,7 @@ export function clonePathState(state: PathState): PathState {
  */
 export function evaluatePathInto(
   out: PathState,
-  sampler: OrbitSampler,
+  sampler: MotionPathSource,
   leg: OrbitLeg,
   q: number,
   deviation: Vector3 | null,
@@ -213,7 +213,7 @@ export type PathRole = 'reference' | 'planned';
 /** 理想参考路径 `R + O`（不含起点偏离补偿）：几何要求用它。 */
 export function referencePathInto(
   out: PathState,
-  sampler: OrbitSampler,
+  sampler: MotionPathSource,
   leg: OrbitLeg,
   q: number,
   joinWindow: number = 0,
@@ -230,7 +230,7 @@ export function referencePathInto(
  */
 export function plannedPathInto(
   out: PathState,
-  sampler: OrbitSampler,
+  sampler: MotionPathSource,
   leg: OrbitLeg,
   q: number,
   deviation: Vector3 | null,
@@ -246,7 +246,7 @@ export function plannedPathInto(
  * 逐帧路径**不要**用它：每次都会新建一组 `Vector3`，60 fps 下是每秒数百个临时对象。
  */
 export function evaluatePath(
-  sampler: OrbitSampler,
+  sampler: MotionPathSource,
   leg: OrbitLeg,
   q: number,
   deviation: Vector3 | null,
@@ -293,7 +293,7 @@ export function progressAtU(leg: OrbitLeg, u: number | null): number {
  * 这些恰好就是「同一份路径配置」的全部自由度（A02 的契约第 1 条）。
  */
 export function pathFingerprint(
-  sampler: OrbitSampler,
+  sampler: MotionPathSource,
   leg: OrbitLeg,
   companion: {
     edge: number;

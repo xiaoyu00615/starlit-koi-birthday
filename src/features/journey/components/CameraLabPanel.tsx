@@ -21,6 +21,7 @@ import {
   resetLabTuning,
   serializeLabTuning,
 } from '../../../engine/camera/CameraLab';
+import type { PathCandidateId } from '../../../engine/camera/CameraPathCandidates';
 import type { CameraSnapshot, StarfieldStage } from '../../../engine/starfield/StarfieldStage';
 import { useJourney } from '../state/useJourney';
 
@@ -41,7 +42,16 @@ import styles from './CameraLabPanel.module.css';
  * 3. 本地参数只存在 `memoria.camera-lab.tuning.v1`，不进用户旅程存档。
  */
 
-type Tone = 'overlay' | 'path' | 'travel' | 'look';
+type Tone = 'overlay' | 'path' | 'travel' | 'look' | 'plan';
+
+type LabMetrics = ReturnType<StarfieldStage['getLabMetrics']>;
+type PlanView = ReturnType<StarfieldStage['getPlanView']>;
+
+const PATH_CHOICES: Array<{ id: PathCandidateId; label: string }> = [
+  { id: 'G2', label: 'G2 生产路径' },
+  { id: 'G4', label: 'G4 等弧长样条' },
+  { id: 'G5', label: 'G5 样条+前视弦' },
+];
 
 const GROUPS: { title: string; keys: string[] }[] = [
   { title: '镜头', keys: ['fov'] },
@@ -90,6 +100,116 @@ const TONE_COLORS: Record<string, string> = {
   look: '#ff8fd0',
 };
 
+/**
+ * 俯视轨迹图（内嵌小图）。
+ *
+ * 主画布本来就是**真实场景里的摄像机视角**，这一块补的是「镜头在轨道上的
+ * 哪个位置、朝哪看」。两张图并排，才不会被一次俯视图骗过去——俯视图看不出
+ * 姿态迟滞，真实视角看不出全局位置。
+ */
+function drawPlanInset(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  view: PlanView,
+  pathId: PathCandidateId,
+): void {
+  const size = Math.min(260, Math.max(180, Math.round(Math.min(width, height) * 0.3)));
+  const pad = 16;
+  // 放**左下角**：右侧 280px 是面板本体，放右下会被它整块盖住
+  // （第一版就是这样，截图里只剩一条边）。
+  const left = pad;
+  const top = height - size - pad;
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(6, 10, 22, 0.86)';
+  ctx.fillRect(left, top, size, size);
+  ctx.strokeStyle = 'rgba(140, 170, 255, 0.35)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(left + 0.5, top + 0.5, size - 1, size - 1);
+
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const [x, y] of view.rail) {
+    xs.push(x);
+    ys.push(y);
+  }
+  if (view.path) {
+    for (const [x, y] of view.path) {
+      xs.push(x);
+      ys.push(y);
+    }
+  }
+  for (const star of view.stars) {
+    xs.push(star.x);
+    ys.push(star.y);
+  }
+  xs.push(view.camera.x);
+  ys.push(view.camera.y);
+
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const scale = Math.min((size - 26) / Math.max(1e-3, maxX - minX), (size - 26) / Math.max(1e-3, maxY - minY));
+  const cx = left + size / 2;
+  const cy = top + size / 2;
+  const worldCx = (minX + maxX) / 2;
+  const worldCy = (minY + maxY) / 2;
+  const project = (x: number, y: number): [number, number] => [cx + (x - worldCx) * scale, cy + (y - worldCy) * scale];
+
+  const stroke = (points: Array<[number, number]>, color: string, lineWidth: number): void => {
+    if (points.length < 2) return;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.beginPath();
+    const first = project(points[0]![0], points[0]![1]);
+    ctx.moveTo(first[0], first[1]);
+    for (let index = 1; index < points.length; index += 1) {
+      const point = project(points[index]![0], points[index]![1]);
+      ctx.lineTo(point[0], point[1]);
+    }
+    ctx.stroke();
+  };
+
+  stroke(view.rail, 'rgba(120, 160, 255, 0.45)', 1);
+  if (view.path) stroke(view.path, pathId === 'G5' ? '#ffd166' : '#7ff0ff', 1.6);
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  for (const star of view.stars) {
+    const projected = project(star.x, star.y);
+    ctx.beginPath();
+    ctx.arc(projected[0], projected[1], 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const [cameraX, cameraY] = project(view.camera.x, view.camera.y);
+  const heading = Math.atan2(view.camera.fy, view.camera.fx);
+  ctx.save();
+  ctx.translate(cameraX, cameraY);
+  ctx.rotate(-heading);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(6, 0);
+  ctx.lineTo(-4, 3.4);
+  ctx.lineTo(-4, -3.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = '#ff8fd0';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cameraX, cameraY);
+  ctx.lineTo(cameraX + Math.cos(heading) * 16, cameraY + Math.sin(heading) * 16);
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(180, 200, 255, 0.85)';
+  ctx.font = '10px ui-monospace, monospace';
+  ctx.fillText(`TOP VIEW · ${pathId}`, left + 8, top + 14);
+  ctx.restore();
+}
+
 export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
   const [tuning, setTuning] = useState<CameraTuning>(readStoredTuning);
   // 默认折叠。它盖在所有界面元素之上（见下方传送门的注释），
@@ -100,8 +220,11 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
     path: true,
     travel: true,
     look: true,
+    plan: true,
   });
   const [snapshot, setSnapshot] = useState<CameraSnapshot | null>(null);
+  const [metrics, setMetrics] = useState<LabMetrics | null>(null);
+  const [pathId, setPathId] = useState<PathCandidateId>('G2');
   const [fps, setFps] = useState(0);
   const [json, setJson] = useState(() => serializeLabTuning(readStoredTuning()));
   const [report, setReport] = useState<{ ok: boolean; text: string } | null>(null);
@@ -160,6 +283,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
       }
       last = now;
       setSnapshot(stage.getCameraSnapshot());
+      setMetrics(stage.getLabMetrics());
       setFps(stage.getFps());
     };
 
@@ -232,7 +356,19 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
       ctx.fillStyle = TONE_COLORS[label.tone] ?? '#ffffff';
       ctx.fillText(label.text, label.at[0] + 6, label.at[1] - 6);
     }
-  }, [flags, snapshot, stage, open]);
+
+    if (flags.plan) {
+      drawPlanInset(ctx, width, height, stage.getPlanView(), pathId);
+    }
+  }, [flags, snapshot, stage, open, pathId]);
+
+  const applyPath = useCallback(
+    (id: PathCandidateId) => {
+      setPathId(id);
+      stage.setPathCandidate(id);
+    },
+    [stage],
+  );
 
   const applyValue = useCallback((key: string, value: number) => {
     setTuning((current) => withTuningNumber(current, key, value));
@@ -307,6 +443,73 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
 
         {open ? (
           <div className={styles.body}>
+            <div className={styles.group} data-testid="camera-lab-path">
+              <span className={styles.groupTitle}>镜头路径（隔离实验）</span>
+              <div className={styles.buttons}>
+                {PATH_CHOICES.map((choice) => (
+                  <button
+                    key={choice.id}
+                    type="button"
+                    className={styles.button}
+                    data-lab-path={choice.id}
+                    data-active={pathId === choice.id ? '1' : '0'}
+                    onClick={() => applyPath(choice.id)}
+                  >
+                    {choice.label}
+                  </button>
+                ))}
+              </div>
+              <p className={styles.note}>
+                切换只影响**下一段**航段；可见星轨、星辰坐标与访问顺序一个点都不改。G2 就是生产路径。
+                主画布是真实场景里的摄像机视角，右下角是俯视轨迹（只作补充）。
+              </p>
+              {metrics ? (
+                <>
+                  <div className={styles.readout} data-testid="camera-lab-metrics">
+                    <span className={styles.rowLabel}>当前路径</span>
+                    <span className={styles.rowValue} data-lab-metric="path">
+                      {metrics.pathId}
+                    </span>
+                    <span className={styles.rowLabel}>候选弧长</span>
+                    <span className={styles.rowValue} data-lab-metric="arc">
+                      {metrics.candidate
+                        ? `${metrics.candidate.arcLength.toFixed(1)}u · 轨偏 ${metrics.candidate.maxRailDeviation.toFixed(1)}u`
+                        : '—'}
+                    </span>
+                    <span className={styles.rowLabel}>计划 / 剩余</span>
+                    <span className={styles.rowValue} data-lab-metric="time">
+                      {metrics.planSeconds.toFixed(2)}s / {metrics.remainingSeconds.toFixed(2)}s
+                    </span>
+                    <span className={styles.rowLabel}>飞行峰值</span>
+                    <span className={styles.rowValue} data-lab-metric="peak">
+                      {metrics.maxSpeedSteady.toFixed(1)} u/s ·{' '}
+                      {((metrics.maxAngularRate * 180) / Math.PI).toFixed(0)}°/s
+                    </span>
+                    <span className={styles.rowLabel}>速度上限</span>
+                    <span className={styles.rowValue}>{metrics.vMax === null ? '—' : `${metrics.vMax.toFixed(0)} u/s`}</span>
+                    <span className={styles.rowLabel}>抵达状态</span>
+                    <span className={styles.rowValue} data-lab-metric="arrival">
+                      {metrics.arrivalStatus}
+                    </span>
+                    <span className={styles.rowLabel}>可行性</span>
+                    <span className={styles.rowValue} data-lab-metric="feasibility">
+                      {metrics.feasibility ?? '—'}
+                    </span>
+                    <span className={styles.rowLabel}>进度</span>
+                    <span className={styles.rowValue} data-lab-metric="progress">
+                      {(metrics.progress * 100).toFixed(1)}%
+                    </span>
+                  </div>
+                  {metrics.firstFrameSpeed > Math.max(1, metrics.maxSpeedSteady * 2) ? (
+                    <p className={styles.note} data-testid="camera-lab-teleport">
+                      首帧 {metrics.firstFrameSpeed.toFixed(0)} u/s 是 `snapTo` 传送到起点的位移，
+                      不是飞行速度，已排除在「飞行峰值」之外。
+                    </p>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
+
             <div className={styles.readout} data-testid="camera-lab-readout">
               {rows.map((row) => (
                 <Fragment key={row.label}>
@@ -345,7 +548,15 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                       setFlags((current) => ({ ...current, [key]: event.target.checked }))
                     }
                   />
-                  {key === 'overlay' ? '调试叠加' : key === 'path' ? '路径标向' : key === 'travel' ? '前进方向' : '前视连线'}
+                  {key === 'overlay'
+                    ? '调试叠加'
+                    : key === 'path'
+                      ? '路径标向'
+                      : key === 'travel'
+                        ? '前进方向'
+                        : key === 'look'
+                          ? '前视连线'
+                          : '俯视轨迹'}
                 </label>
               ))}
             </div>

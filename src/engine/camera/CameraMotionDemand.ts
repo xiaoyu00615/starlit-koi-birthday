@@ -2,9 +2,9 @@ import { Quaternion, Vector3 } from 'three';
 
 import { smoothstep } from '../math/easing';
 import type { OrbitLeg } from '../orbit/OrbitPlan';
-import type { OrbitSampler } from '../orbit/OrbitSampler';
+import type { LookField, MotionPathSource } from './MotionPathSource';
 import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
-import { resolveLookAhead, type LookAheadSettle } from './CameraLookAhead';
+import { resolveLookAhead, resolveLookFieldTarget, type LookAheadSettle } from './CameraLookAhead';
 import { createPathState, evaluatePathInto, JOIN_WINDOW } from './CameraPathEvaluation';
 import {
   basisQuaternion,
@@ -127,7 +127,7 @@ export const MIN_CAMERA_ARC = 1e-6;
 
 /** 构造采样帧的入参（生产路径）。 */
 export type LegFramesInput = {
-  sampler: OrbitSampler;
+  sampler: MotionPathSource;
   leg: OrbitLeg;
   tuning?: CameraTuning;
   /** 起点偏离补偿（满额值，未按 q 衰减）。 */
@@ -146,6 +146,13 @@ export type LegFramesInput = {
   settleTarget?: Vector3 | null;
   /** 采样点数（`buildLegFrames` 用；`analyzeLegDemand` 自己覆盖它）。 */
   count?: number;
+  /**
+   * 前视**方向场**（G4 / G5 等候选专用）。
+   *
+   * 省略时走「沿金轨的前视」——也就是 G2 / 生产路径。给了它，需求积分
+   * 与控制器就必须用同一条方向场，否则时长预算按旧前视定、执行按新前视走。
+   */
+  lookField?: LookField | null;
 };
 
 /**
@@ -190,16 +197,32 @@ export function buildLegFrames(input: LegFramesInput): DemandFrame[] {
     const path = evaluatePathInto(state, input.sampler, input.leg, q, input.deviation ?? null, JOIN_WINDOW, tuning);
 
     if (settle) settle.progress = q;
-    resolveLookAhead(
-      input.sampler,
-      input.leg,
-      path.position,
-      path.u,
-      tuning.cruiseSpeed,
-      tuning,
-      look,
-      settle,
-    );
+    if (input.lookField) {
+      // 方向场：方向来自候选，距离仍按速度给，段尾仍混向构图点。
+      resolveLookFieldTarget(
+        input.lookField,
+        q,
+        path.position,
+        tuning.cruiseSpeed,
+        tuning,
+        look.target,
+        settle,
+      );
+      look.u = path.u;
+      look.distance = look.target.distanceTo(path.position);
+      look.requested = look.distance;
+    } else {
+      resolveLookAhead(
+        input.sampler,
+        input.leg,
+        path.position,
+        path.u,
+        tuning.cruiseSpeed,
+        tuning,
+        look,
+        settle,
+      );
+    }
 
     direction.subVectors(look.target, path.position);
     const directionValid = direction.lengthSq() > 1e-18;
