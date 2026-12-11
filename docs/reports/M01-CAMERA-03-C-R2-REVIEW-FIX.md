@@ -281,7 +281,21 @@ e2e 用例跑在 Node 里（要用 `node:fs` 写证据），但页面回调里�
 所以单开一套。`npm run typecheck` 因此是**三套 program**（app / node / e2e），
 一条命令仍然全跑。
 
-### 9.2 证据哈希（`docs/evidence/m01-camera-03/c-r2/hashes.json`）
+### 9.2 真实 CI（GitHub Actions · Run #53，提交 `ad8c45c`）
+
+| 步骤 | 结论 |
+| --- | --- |
+| 类型检查（app + node + e2e） | **success** |
+| ESLint | **success** |
+| 证据安全检查 | **success** |
+| Vitest | **failure**（44 条既有红，见 §7；不是本轮引入） |
+| 生产构建 / Playwright | 因前一步失败被 skipped（本地分别跑过：build 通过、e2e 102 passed） |
+
+`gates/ci-run-53.json` 存了 API 原文（步骤名 + 结论）。本环境没有 GitHub token，
+`actions/jobs/{id}/logs` 需要认证，所以 CI 侧**失败条数**拿不到；本地复现数是
+44 / 998，两份全量日志与逐条对照都在 `gates/`。
+
+### 9.3 证据哈希（`docs/evidence/m01-camera-03/c-r2/hashes.json`）
 
 | 文件 | 字节 | SHA-256（前 16） |
 | --- | --- | --- |

@@ -1,0 +1,60 @@
+{
+  "stage": "M01-CAMERA-03-C-R2-REVIEW-FIX",
+  "generatedAt": "2026-12-11T00:00:00.000Z",
+  "sourceSha": "ad8c45c93eb65b698052f1175495bbd17807bd5d",
+  "runNumber": 53,
+  "runId": 48818431154,
+  "job": "类型 / 规范 / 单测 / 构建",
+  "conclusion": "failure",
+  "steps": [
+    {
+      "name": "Set up job",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/checkout@v4",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/setup-node@v4",
+      "conclusion": "success"
+    },
+    {
+      "name": "安装依赖",
+      "conclusion": "success"
+    },
+    {
+      "name": "类型检查",
+      "conclusion": "success"
+    },
+    {
+      "name": "ESLint",
+      "conclusion": "success"
+    },
+    {
+      "name": "证据安全检查",
+      "conclusion": "success"
+    },
+    {
+      "name": "Vitest",
+      "conclusion": "failure"
+    },
+    {
+      "name": "生产构建",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Post Run actions/setup-node@v4",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Post Run actions/checkout@v4",
+      "conclusion": "success"
+    },
+    {
+      "name": "Complete job",
+      "conclusion": "success"
+    }
+  ],
+  "note": "Vitest 在 C-R1 的 Run #48 与 C-R2 的 Run #50 上就是红的（44 条既有失败）。本轮不把它变绿：改判据口径 / 加预期红白名单两条路都被任务书禁止。生产构建与 Playwright 因前一步失败被跳过；本地已分别跑过（build 通过；e2e 102 passed / 27 skipped / 0 failed）。"
+}
