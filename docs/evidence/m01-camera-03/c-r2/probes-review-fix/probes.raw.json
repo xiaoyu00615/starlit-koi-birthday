@@ -1,0 +1,91 @@
+{
+  "stage": "M01-CAMERA-03-RED",
+  "generatedAt": "2026-12-11T15:23:35.301Z",
+  "baseline": {
+    "camera-c-r2-e04-guards": {
+      "exitCode": 0,
+      "passed": 11,
+      "failed": 0,
+      "failures": [],
+      "tally": null
+    }
+  },
+  "probesThisRun": [
+    "E4-A",
+    "E4-B",
+    "E4-C",
+    "E4-D",
+    "E4-E",
+    "E4-F"
+  ],
+  "probes": [
+    {
+      "id": "E4-A",
+      "title": "负对照（§2-1）：不再把实测 maxSpeed 与计划 vMax 比（预算永不超）",
+      "status": "KILLED",
+      "reason": "「压到 2 s ⇒ 实测速度必然超预算」变红（把超预算说成没超）",
+      "bit": true,
+      "newFailures": 1,
+      "tallyChanges": [],
+      "restored": true
+    },
+    {
+      "id": "E4-B",
+      "title": "负对照（§2-2）：控制器层的相对速度复核恒判 `NOT_APPLICABLE`",
+      "status": "KILLED",
+      "reason": "「参考×0.5 ⇒ 实测相对速度 ≈2 ⇒ FAIL」变红（把超限说成不适用）",
+      "bit": true,
+      "newFailures": 2,
+      "tallyChanges": [],
+      "restored": true
+    },
+    {
+      "id": "E4-C",
+      "title": "负对照（§2-4）：计划层面永不因 `capped` 自报不可行",
+      "status": "KILLED",
+      "reason": "「压到 2 s ⇒ 计划自己必须自报 INFEASIBLE」变红（时长装不下却报可行）",
+      "bit": true,
+      "newFailures": 1,
+      "tallyChanges": [],
+      "restored": true
+    },
+    {
+      "id": "E4-D",
+      "title": "负对照（§2-5）：汇总取「控制器层」而丢掉几何层的坏结论",
+      "status": "KILLED",
+      "reason": "「几何 INFEASIBLE 不得被控制器 VERIFIED_FEASIBLE 覆盖」变红",
+      "bit": true,
+      "newFailures": 1,
+      "tallyChanges": [],
+      "restored": true
+    },
+    {
+      "id": "E4-E",
+      "title": "负对照（§2-6）：末姿态残差取 NaN（有限性检查被绕过）",
+      "status": "KILLED",
+      "reason": "「关键输出有限且不判 UNRESOLVED_NUMERICS」变红（NaN 被当成 0 报绿）",
+      "bit": true,
+      "newFailures": 2,
+      "tallyChanges": [],
+      "restored": true
+    },
+    {
+      "id": "E4-F",
+      "title": "负对照（§2-7）：计划签名不再覆盖时长（篡改计划也能「复现」）",
+      "status": "KILLED",
+      "reason": "「计划签名覆盖时长：只差时长也必须是不同签名」变红",
+      "bit": true,
+      "newFailures": 1,
+      "tallyChanges": [],
+      "restored": true
+    }
+  ],
+  "statusCounts": {
+    "KILLED": 6
+  },
+  "productionMutants": {
+    "total": 6,
+    "killed": 6,
+    "survived": 0
+  }
+}

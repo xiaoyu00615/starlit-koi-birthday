@@ -1,0 +1,70 @@
+{
+  "stage": "M01-CAMERA-03-C-R2-REVIEW-FIX",
+  "sourceSha": "57f61e506570ee33be1f6c20e6e02f1dc1c53029",
+  "generatedAt": "2026-12-11T00:00:00.000Z",
+  "segment": "guardian→wish",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "shots": [
+    {
+      "path": "G2",
+      "midflight": {
+        "progress": 0.112,
+        "speed": 1.27,
+        "arrivalStatus": "none",
+        "feasibility": "INFEASIBLE"
+      },
+      "arrival": {
+        "progress": 1,
+        "arrivalStatus": "reached",
+        "feasibility": "INFEASIBLE",
+        "planSeconds": 8,
+        "maxSpeed": 29.31,
+        "maxSpeedSteady": 29.31,
+        "firstFrameSpeed": 0.01,
+        "maxAngularDeg": 95.1
+      }
+    },
+    {
+      "path": "G4",
+      "midflight": {
+        "progress": 0.137,
+        "speed": 2.08,
+        "arrivalStatus": "none",
+        "feasibility": "INFEASIBLE"
+      },
+      "arrival": {
+        "progress": 1,
+        "arrivalStatus": "reached",
+        "feasibility": "INFEASIBLE",
+        "planSeconds": 8,
+        "maxSpeed": 143.94,
+        "maxSpeedSteady": 29.63,
+        "firstFrameSpeed": 143.94,
+        "maxAngularDeg": 95.1
+      }
+    },
+    {
+      "path": "G5",
+      "midflight": {
+        "progress": 0.112,
+        "speed": 1.3,
+        "arrivalStatus": "none",
+        "feasibility": "INFEASIBLE"
+      },
+      "arrival": {
+        "progress": 1,
+        "arrivalStatus": "reached",
+        "feasibility": "INFEASIBLE",
+        "planSeconds": 8,
+        "maxSpeed": 143.94,
+        "maxSpeedSteady": 29.63,
+        "firstFrameSpeed": 143.94,
+        "maxAngularDeg": 95.1
+      }
+    }
+  ],
+  "errors": []
+}

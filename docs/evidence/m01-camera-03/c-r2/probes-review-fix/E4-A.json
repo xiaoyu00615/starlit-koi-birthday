@@ -1,0 +1,43 @@
+{
+  "id": "E4-A",
+  "title": "负对照（§2-1）：不再把实测 maxSpeed 与计划 vMax 比（预算永不超）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionExecution.ts",
+      "from": "  const speedOverBudget = !(maxSpeed <= vMax * (1 + BUDGET_TOLERANCE));",
+      "to": "  const speedOverBudget = false;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionExecution.ts",
+        "ok": true,
+        "sha256": "0c876fdf2b2818f4b16f285fb0e3ce9e278ecd181c5297fc3cd4ea50278e30ea"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r2-e04-guards.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r2-e04-guards.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes-review-fix/E4-A.camera-c-r2-e04-guards.report.json",
+      "exitCode": 1,
+      "passed": 10,
+      "failed": 1,
+      "baselinePassed": 11,
+      "baselineFailed": 0,
+      "newFailures": [
+        "§2-1 实测速度必须与计划 vMax 比（不是只量计划里的数） 负对照：把时长压到 2 s ⇒ 实测速度必然超预算，且被报告标出来"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "E4-A.camera-c-r2-e04-guards.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

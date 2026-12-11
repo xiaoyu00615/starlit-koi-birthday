@@ -1,0 +1,32 @@
+{
+  "stage": "M01-CAMERA-03-C-R2-REVIEW-FIX",
+  "generatedAt": "2026-12-11T00:00:00.000Z",
+  "note": "本轮（REVIEW-FIX）与上一轮（C-R2，同一父提交 eb90023 的产物）全量 vitest 的逐条对照。只比对失败消息，不比对通过数量。",
+  "totals": {
+    "review_fix": {
+      "files_failed": 4,
+      "tests_failed": 44,
+      "tests_passed": 954,
+      "tests_total": 998
+    },
+    "previous_c_r2": {
+      "files_failed": 4,
+      "tests_failed": 44,
+      "tests_passed": 935,
+      "tests_total": 979
+    }
+  },
+  "failed_tests_per_file": {
+    "tests/engine/camera-leg-matrix.test.ts": 41,
+    "tests/engine/camera-lookahead-continuity.test.ts": 1,
+    "src/engine/camera/CameraComparison.test.ts": 1,
+    "src/engine/camera/CameraOrientation.test.ts": 1
+  },
+  "identical_message_count": 44,
+  "differing_message_count": 0,
+  "differing": [],
+  "raw_log_sha256": {
+    "full-vitest-review-fix.log": "6c3f0554a4557d3b005613f4b9478deea408cc6ae6768a0cb945100321c4e1d9",
+    "full-vitest-current.log": "c39481a7c80f392a88d256874a2e2ab13cb3024a92a23c446f814b9a0dc33e48"
+  }
+}

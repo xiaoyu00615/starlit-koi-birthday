@@ -1,0 +1,43 @@
+{
+  "id": "E4-D",
+  "title": "负对照（§2-5）：汇总取「控制器层」而丢掉几何层的坏结论",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionExecution.ts",
+      "from": "  const overall = combineFeasibility([geometry.feasibility, controller.feasibility]);",
+      "to": "  const overall = controller.feasibility;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionExecution.ts",
+        "ok": true,
+        "sha256": "0c876fdf2b2818f4b16f285fb0e3ce9e278ecd181c5297fc3cd4ea50278e30ea"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r2-e04-guards.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r2-e04-guards.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes-review-fix/E4-D.camera-c-r2-e04-guards.report.json",
+      "exitCode": 1,
+      "passed": 10,
+      "failed": 1,
+      "baselinePassed": 11,
+      "baselineFailed": 0,
+      "newFailures": [
+        "§2-4 / §2-5 / §2-8 汇总：取最坏层，浏览器不升级 几何 INFEASIBLE 不得被控制器 VERIFIED_FEASIBLE 覆盖"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "E4-D.camera-c-r2-e04-guards.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

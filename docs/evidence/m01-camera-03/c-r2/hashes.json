@@ -1,0 +1,98 @@
+{
+  "stage": "M01-CAMERA-03-C-R2-REVIEW-FIX",
+  "sourceSha": "57f61e506570ee33be1f6c20e6e02f1dc1c53029",
+  "generatedAt": "2026-12-11T00:00:00.000Z",
+  "note": "本表是复核入口：任何一份证据被改动，这里就会对不上。截图是二进制，按原样哈希。",
+  "files": [
+    {
+      "path": "paths.json",
+      "bytes": 1273796,
+      "sha256": "412ac74cb75106b9b9fe3fe56fee1dbd9cecbf4dc33136e315c065fda3681dfe"
+    },
+    {
+      "path": "camera-path-lab.html",
+      "bytes": 598787,
+      "sha256": "a4223f957f7320fb7a8c90f77f28abf7a045aacdcec0ff874559d5e6a76b755a"
+    },
+    {
+      "path": "lab-template.html",
+      "bytes": 16399,
+      "sha256": "52ef7d592e0e31f2812c708fa43c323157402b7b0c89311ca493e3df80f44bb0"
+    },
+    {
+      "path": "lab/controller-runs.json",
+      "bytes": 387009,
+      "sha256": "8b7d647eb8989c5bf7cebf1e9d2bc57c6169243c3198be36b55eec812246a22c"
+    },
+    {
+      "path": "lab/screenshots.json",
+      "bytes": 1641,
+      "sha256": "0dda58ba968f59028504eca5d767e8712ba97558fdf112adeced993f9d260a8d"
+    },
+    {
+      "path": "lab/g2-01-midflight.png",
+      "bytes": 70028,
+      "sha256": "b720af520472518450a318aa18d2e43232612efba59b5325c125e565e0f09fd8"
+    },
+    {
+      "path": "lab/g2-02-arrival.png",
+      "bytes": 93416,
+      "sha256": "3cd8196e118966de4714468eb38b5fb96275da2da8022066a99f53faf9e7bf67"
+    },
+    {
+      "path": "lab/g4-01-midflight.png",
+      "bytes": 103115,
+      "sha256": "f2ae5826ab8ba921a36e4ae450d15564732090a5838140e49137b8b956bd2411"
+    },
+    {
+      "path": "lab/g4-02-arrival.png",
+      "bytes": 99230,
+      "sha256": "687e2de236417d0b6d67e43872c158a470e9ecedf0f52685f8b9ba182580c158"
+    },
+    {
+      "path": "lab/g5-01-midflight.png",
+      "bytes": 103258,
+      "sha256": "62655471838556eab119a90bb93bd80741276a2144423817cffae81de49a84d6"
+    },
+    {
+      "path": "lab/g5-02-arrival.png",
+      "bytes": 99737,
+      "sha256": "890650f071495ab04a68116b6b1300c4660dc0ad98ec01c0af945399a5fe2847"
+    },
+    {
+      "path": "gates/full-vitest-current.log",
+      "bytes": 398008,
+      "sha256": "c39481a7c80f392a88d256874a2e2ab13cb3024a92a23c446f814b9a0dc33e48"
+    },
+    {
+      "path": "gates/full-vitest-review-fix.log",
+      "bytes": 400103,
+      "sha256": "6c3f0554a4557d3b005613f4b9478deea408cc6ae6768a0cb945100321c4e1d9"
+    },
+    {
+      "path": "gates/full-vitest-compare.json",
+      "bytes": 1659,
+      "sha256": "a788d4cb2285f919f9e2111f9ef12adee8f210b078eb8105a155832eff2c65a6"
+    },
+    {
+      "path": "gates/full-vitest-compare-review-fix.json",
+      "bytes": 1139,
+      "sha256": "3796b0d09a7e86350121d2aa699c262dd2a56e2e2e15e3015a81e00ee2f1630f"
+    },
+    {
+      "path": "gates/parent-4suites.log",
+      "bytes": 191827,
+      "sha256": "6c46de608b7f310f122aa55035fec7375314bad58b94db2c00bd7d69ab0104d1"
+    },
+    {
+      "path": "probes/summary.json",
+      "bytes": 31888,
+      "sha256": "6adfdede3da867e37602e280aea4074be2084fa4bbf03ea9a1ae3f28e91b3f4b"
+    },
+    {
+      "path": "probes-review-fix/summary.json",
+      "bytes": 2601,
+      "sha256": "e33a1d6539d300958454c1ceaed8ce2de436348816ba1e6f53d54f9e10800717"
+    }
+  ]
+}

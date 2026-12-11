@@ -1,0 +1,44 @@
+{
+  "id": "E4-B",
+  "title": "负对照（§2-2）：控制器层的相对速度复核恒判 `NOT_APPLICABLE`",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionExecution.ts",
+      "from": "    relative.verdict = samples === 0 ? 'NOT_APPLICABLE' : peak <= 1 + BUDGET_TOLERANCE ? 'PASS' : 'FAIL';",
+      "to": "    relative.verdict = 'NOT_APPLICABLE';"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionExecution.ts",
+        "ok": true,
+        "sha256": "0c876fdf2b2818f4b16f285fb0e3ce9e278ecd181c5297fc3cd4ea50278e30ea"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r2-e04-guards.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r2-e04-guards.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes-review-fix/E4-B.camera-c-r2-e04-guards.report.json",
+      "exitCode": 1,
+      "passed": 9,
+      "failed": 2,
+      "baselinePassed": 11,
+      "baselineFailed": 0,
+      "newFailures": [
+        "§2-2 / §2-3 相对速度：有参考必须复核，没参考必须 NOT_APPLICABLE 参考×0.5（更慢）⇒ 实测相对速度 ≈2 ⇒ FAIL；参考×2 ⇒ PASS",
+        "§2-2 / §2-3 相对速度：有参考必须复核，没参考必须 NOT_APPLICABLE 角速度合格而相对速度超限：控制器层的两条判据给出不同结论"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "E4-B.camera-c-r2-e04-guards.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

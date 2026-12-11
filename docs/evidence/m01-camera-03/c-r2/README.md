@@ -127,3 +127,29 @@ M01C3_PROBE_OUT=docs/evidence/m01-camera-03/c-r2/probes M01C3_PROBE_ONLY=F39,F40
 
 `Vitest` 这一步在 C-R1 的收尾运行（`Run #48`）上就是红的，原因是 §7.2 的 44 条既没修、
 也没加白名单。本轮不把它变绿——两条能让它变绿的路（改判据口径 / 加预期红）都被任务书禁止。
+
+---
+
+## 6 REVIEW-FIX 追加（`M01-CAMERA-03-C-R2-REVIEW-FIX`）
+
+本轮**不改**上面任何一份历史证据；新增内容全部在独立路径下：
+
+| 路径 | 内容 |
+| --- | --- |
+| `lab/controller-runs.json` | 18 条代表航线 + 378 行（42 腿 × 3 种子 × 3 候选）+ 60 行参数实验，全部由**真控制器**逐帧跑出 |
+| `lab/screenshots.json` | 真实浏览器运镜预览的清单：`sourceSha` / `generatedAt` / 每张的中段与抵达读数 |
+| `lab/g{2,4,5}-0{1,2}-*.png` | 6 张重采截图：主画布 = 真实摄像机视角，左下角 = 俯视轨迹补充 |
+| `gates/full-vitest-review-fix.log` | 本轮全量 `npx vitest run` 原始输出（4 文件 / 44 条 / 954 通过） |
+| `gates/full-vitest-compare-review-fix.json` | 与上一轮逐条对照：`identical=44`、`differing=0` |
+| `probes-review-fix/` | 本轮 6 枚 E04 负对照（`E4-A`…`E4-F`，全部 KILLED）；**`probes/` 的 47 枚一个文件没动** |
+| `hashes.json` | 复核入口：本目录关键文件的 SHA-256 |
+
+复算：
+
+```bash
+npx vitest run tests/node/camera-c-r2-review-fix-runs.test.ts   # 重出 controller-runs.json
+npx playwright test tests/e2e/camera-lab-paths.spec.ts          # 重采 6 张截图
+```
+
+两份生成器都用**固定** `sourceSha` / `generatedAt`（`M01C3_PROTOTYPE_SHA` / `M01C3_PROTOTYPE_AT`
+可覆盖），所以重跑产物逐字节一致。

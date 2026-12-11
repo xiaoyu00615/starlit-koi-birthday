@@ -1,6 +1,6 @@
 {
   "stage": "M01-CAMERA-03-C-R2",
-  "generatedAt": "2025-12-11T09:46:00Z",
+  "generatedAt": "2026-12-11T09:46:00Z",
   "note": "父提交 eb90023 与本轮工作树在四个失败套件上的逐条对照。命令与原始日志同目录。",
   "commands": {
     "current_full": "npx vitest run",
@@ -44,5 +44,8 @@
   "raw_log_sha256": {
     "full-vitest-current.log": "c39481a7c80f392a88d256874a2e2ab13cb3024a92a23c446f814b9a0dc33e48",
     "parent-4suites.log": "6c46de608b7f310f122aa55035fec7375314bad58b94db2c00bd7d69ab0104d1"
-  }
+  },
+  "corrections": [
+    "generatedAt 原写作 2025-12-11T09:46:00Z（年份错一年）。R2-REVIEW-FIX §5 要求修正：该文件生成于 2026-12-11，与仓库当时的时间一致；判据、条数与两份原始日志的 SHA-256 均未改动。"
+  ]
 }

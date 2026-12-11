@@ -1,0 +1,48 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+ ❯ tests/engine/camera-c-r2-e04-guards.test.ts (11 tests | 1 failed) 302ms
+   ❯ §2-1 实测速度必须与计划 vMax 比（不是只量计划里的数） (2)
+     ✓ 正常航段：实测峰值在 vMax 之内，且报告如实给出比值 61ms
+     × 负对照：把时长压到 2 s ⇒ 实测速度必然超预算，且被报告标出来 37ms
+   ✓ §2-2 / §2-3 相对速度：有参考必须复核，没参考必须 NOT_APPLICABLE (3)
+     ✓ 没有参考曲线 ⇒ verdict 是 NOT_APPLICABLE，且不参与裁决 19ms
+     ✓ 参考×0.5（更慢）⇒ 实测相对速度 ≈2 ⇒ FAIL；参考×2 ⇒ PASS 47ms
+     ✓ 角速度合格而相对速度超限：控制器层的两条判据给出不同结论 23ms
+   ✓ §2-4 / §2-5 / §2-8 汇总：取最坏层，浏览器不升级 (4)
+     ✓ 几何 INFEASIBLE 不得被控制器 VERIFIED_FEASIBLE 覆盖 11ms
+     ✓ UNRESOLVED_NUMERICS 在汇总里保留（且压得住 VERIFIED） 11ms
+     ✓ 浏览器层 PASS 不能把 ESTIMATED 抬成 VERIFIED 12ms
+     ✓ 整个正常航段上，控制器层的结论没有被非有限量拖累 22ms
+   ✓ §2-6 / §2-7 计划复现与签名 (2)
+     ✓ 候选计划（带方向场）在缺方向场复现时判 INFEASIBLE，绝不 VERIFIED 49ms
+     ✓ 计划签名覆盖时长与方向场身份：任一被篡改都会改变签名 7ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  23:23:22
+   Duration  1.84s (environment 52%, tests 19%, setup 12%, transform 11%, import 5%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r2/probes-review-fix/E4-C.camera-c-r2-e04-guards.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-c-r2-e04-guards.test.ts > §2-1 实测速度必须与计划 vMax 比（不是只量计划里的数） > 负对照：把时长压到 2 s ⇒ 实测速度必然超预算，且被报告标出来
+AssertionError: expected 'ESTIMATED' to be 'INFEASIBLE' // Object.is equality
+
+Expected: "INFEASIBLE"
+Received: "ESTIMATED"
+
+ ❯ tests/engine/camera-c-r2-e04-guards.test.ts:142:34
+    140|     expect(report.reasons.some((item) => item.includes('超计划 vMax'))).t…
+    141|     // 不可行的计划在其自身层面也必须自报不可行（不是只有控制器知道）。
+    142|     expect(squeezed.feasibility).toBe('INFEASIBLE');
+       |                                  ^
+    143|   });
+    144| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

@@ -1,0 +1,44 @@
+{
+  "id": "E4-E",
+  "title": "负对照（§2-6）：末姿态残差取 NaN（有限性检查被绕过）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionExecution.ts",
+      "from": "  const finalQuaternionErrorRad = quaternionAngleStable(finalQuaternion, plan.end.quaternion);",
+      "to": "  const finalQuaternionErrorRad = Number.NaN;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionExecution.ts",
+        "ok": true,
+        "sha256": "0c876fdf2b2818f4b16f285fb0e3ce9e278ecd181c5297fc3cd4ea50278e30ea"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r2-e04-guards.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r2-e04-guards.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes-review-fix/E4-E.camera-c-r2-e04-guards.report.json",
+      "exitCode": 1,
+      "passed": 9,
+      "failed": 2,
+      "baselinePassed": 11,
+      "baselineFailed": 0,
+      "newFailures": [
+        "§2-4 / §2-5 / §2-8 汇总：取最坏层，浏览器不升级 整个正常航段上，控制器层的结论没有被非有限量拖累",
+        "§2-6 / §2-7 计划复现与签名 候选计划（带方向场）在缺方向场复现时判 INFEASIBLE，绝不 VERIFIED"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "E4-E.camera-c-r2-e04-guards.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}
