@@ -9,8 +9,8 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `camera-path-lab.html` | 自包含实验台，598,779 B，JSON 已内联，`file://` 双击即开，不依赖网络与服务 |
-| `paths.json` | 同一份数据的机器可读版，1,273,788 B：8 段 × 3 候选 × 241 采样点（全精度） |
+| `camera-path-lab.html` | 自包含实验台，598,787 B，JSON 已内联，`file://` 双击即开，不依赖网络与服务 |
+| `paths.json` | 同一份数据的机器可读版，1,273,796 B：8 段 × 3 候选 × 241 采样点（全精度） |
 | `lab-template.html` | 模板（生成器把 `__PAYLOAD__` 换成数据） |
 | `01-lab-default.png` | 真实浏览器截图：G4 · departure→encounter |
 | `02-lab-g5-l20.png` | G5 · wish→encounter（反向） |

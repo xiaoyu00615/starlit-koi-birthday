@@ -257,6 +257,7 @@ docs/evidence/m01-camera-03/c-r2/lab-template.html      ← 模板（生成器�
 | `scripts/m01c3-mutation-probes.mjs`（47 枚，含 F39–F42） | 生产变异 37 枚咬住 36 / 未咬住 1（§7.3） |
 | `npm run build`（= `typecheck` + `vite build`） | **通过**（163 模块，`dist` 产出正常） |
 | `npm run lint`（eslint .） | **通过，0 告警** |
+| `npm run evidence:check`（证据安全检查，CI 同款） | **通过**（扫描 1573 个文本文件，跳过 87 个二进制/超大文件） |
 | `npm run test:e2e`（Playwright chromium） | **101 passed / 27 skipped / 0 failed**（5.2 min） |
 | 真实浏览器位姿（`camera-poses.spec.ts` → `m01c3-browser-poses.mjs`） | `verdict = PASS`：6 张样本全部采到、`samplingSync` 全覆盖、`behaviorStatus.failures = []`、`findings = []` |
 | Playwright 真实浏览器打开实验台 | 无 JS 错误，3 张截图 |
@@ -356,8 +357,8 @@ E03 末帧预算、E04 可行性分层。**若外部清单里 F39–F42 指的�
 
 ```text
 docs/evidence/m01-camera-03/c-r2/
-  paths.json                 1,273,788 B，8 段 × 3 候选 × 241 采样点（全精度）
-  camera-path-lab.html       598,779 B，自包含实验台（内联同一份数据的紧凑版）
+  paths.json                 1,273,796 B，8 段 × 3 候选 × 241 采样点（全精度）
+  camera-path-lab.html       598,787 B，自包含实验台（内联同一份数据的紧凑版）
   lab-template.html          模板
   01-lab-default.png         G4 · departure→encounter
   02-lab-g5-l20.png          G5 · wish→encounter（反向）
@@ -368,6 +369,7 @@ docs/evidence/m01-camera-03/c-r2/
   browser/playwright-results.json   真实浏览器位姿采样的 Playwright JSON 报告（482,559 B）
   browser/poses/*.json              展开后的逐帧原始位姿（6 张样本）
   browser/browser-pose-report.json  位姿判据结论（verdict = PASS）
+  04-lab-regenerated.png    重生成原型后的真实浏览器截图（key→slug 之后）
   probes/summary.json               47 枚探针总表（含 `statusCounts` / `productionMutants`）
   probes/table.md                   人读对照表
   probes/<ID>.json                  单枚完整记录（补丁 / 退出码 / 失败用例 / 还原哈希）
@@ -376,12 +378,30 @@ docs/evidence/m01-camera-03/c-r2/
   README.md                  目录说明与复算命令
 ```
 
-### 7.6 原始哈希（SHA-256）
+### 7.7 CI（GitHub Actions）的真实记录
+
+第一次推送（`e2424349`）**CI 就是红的**，失败在 `证据安全检查`（`npm run evidence:check`）：
+
+```text
+证据安全检查失败：8 处命中（只列位置，不显示原文）
+  docs/evidence/m01-camera-03/c-r2/paths.json#$.legs[0].key:-  credential-field
+  ...（8 条腿各一处）
+```
+
+根因是**字段名**，不是内容：原型载荷里每条腿有一个字段就叫 `key`（值是 `"-"` 之类的短标识），
+扫描器按「凭据字段」拦下。处理：字段改名 `key` → `slug`（生成器与载荷同改，模板不读这个字段），
+重新生成原型后本地复扫通过。**没有把这条规则加白名单、也没有用脱敏版顶替原文件**——
+扫描器是对的，命名该改。
+
+复验：重生成后 Playwright 打开 `file://` 仍是 8 条航段、三条候选全部渲染、`pageerror` / `console.error`
+均为空（截图 `04-lab-regenerated.png`）。修复后的推送见仓库 Actions（本轮第二次推送）。
+
+### 7.8 原始哈希（SHA-256）
 
 | 文件 | 字节 | SHA-256 |
 | --- | --- | --- |
-| `paths.json` | 1,273,788 | `29f5b8ea1e07f13b843e1d8764850bef7bd425b2ee49e0e93f5e2b9fdc571b50` |
-| `camera-path-lab.html` | 598,779 | `1f61b1227ffbb802dd83d3c51b49f58a221d226355cc31b039186269b12810cd` |
+| `paths.json` | 1,273,796 | `10f73e04887f62bfd112458e7e17a84b6c24e523d64cc8db56d1ae1ffeb821a6` |
+| `camera-path-lab.html` | 598,787 | `a48a3ef3085b08906db6903228cc1ad2f85163f2978a8c4eeb5fa4f8a41b78d2` |
 | `gates/full-vitest-current.log` | 398,008 | `c39481a7c80f392a88d256874a2e2ab13cb3024a92a23c446f814b9a0dc33e48` |
 | `gates/parent-4suites.log` | 191,827 | `6c46de608b7f310f122aa55035fec7375314bad58b94db2c00bd7d69ab0104d1` |
 | `gates/full-vitest-compare.json` | 1,398 | `dfeb16521382eb4a60620bee502c818678cd9fe6f8bdb1581196a442f6339c0a` |

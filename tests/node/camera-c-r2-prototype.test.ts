@@ -189,7 +189,7 @@ describe('C-R2 原型数据生成器', () => {
 
       return {
         id: spec.id,
-        key: entry.key,
+        slug: entry.key,
         label: entry.label,
         pair: spec.pair,
         backward: spec.backward,
