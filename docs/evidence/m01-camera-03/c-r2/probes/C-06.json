@@ -1,0 +1,41 @@
+{
+  "id": "C-06",
+  "title": "【C04 必测】恢复预算外强制补转（抵达融合在 raw=1 才结束）",
+  "status": "SURVIVED",
+  "noBiteReason": "「末帧残差 ≤ 1e-6 rad」必须变红（残差重新变成补转量）；C-R2 判 `SURVIVED`，原因见上方注释",
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraOrientation.ts",
+      "from": "    const outroEnd = Math.min(1, Math.max(input.outroStart + 1e-6, input.outroEnd ?? 1));",
+      "to": "    const outroEnd = 1;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraOrientation.ts",
+        "ok": true,
+        "sha256": "4c8e5f236163d04164297f5a8ec3c864b8528009b10f1de8a1a365bc02891b81"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-arrival-settle.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-arrival-settle.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/C-06.camera-arrival-settle.report.json",
+      "exitCode": 0,
+      "passed": 4,
+      "failed": 0,
+      "baselinePassed": 4,
+      "baselineFailed": 0,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "C-06.camera-arrival-settle.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": false
+}

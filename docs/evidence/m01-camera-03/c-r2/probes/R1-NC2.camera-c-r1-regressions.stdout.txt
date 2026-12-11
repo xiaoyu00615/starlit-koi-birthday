@@ -1,0 +1,120 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-c-r1-regressions.test.ts > R1-05 回归隔离归因 > 关闭弦角上限时判据分布与 C 报告逐项一致（重构行为等价）；打开上限后 #3/#4 各改善 1 条
+[R105-EQ]{"capOff":{"#3":15,"#4":18,"#5":0,"#8":15,"#14":42,"#7":4,"#15":0,"#6":0},"capOn":{"#3":15,"#4":18,"#5":0,"#8":15,"#14":42,"#7":5,"#15":0,"#6":0},"tally":{"#1:pass":42,"#2:pass":42,"#3:pass":27,"#4:pass":24,"#5:pass":42,"#6:pass":42,"#7:pass":37,"#8:pass":27,"#9:record":42,"#10:pass":42,"#11:record":42,"#12:pending":42,"#13:deferred":42,"#14:fail":42,"#15:pass":42,"#7:fail":5,"#3:fail":15,"#4:fail":18,"#8:fail":15}}
+
+stdout | tests/engine/camera-c-r1-regressions.test.ts > R1-05 回归隔离归因 > 两处回归的根因是弦角限幅：关闭上限精确复现 79.76° / 72.68°，修好后 38.46° / 8.75°
+[R105-CAP]{"l09":{"capOff":0.5713,"capOn":0.5713,"capped":false},"l20":{"capOff":3.15,"capOn":24.3712,"capped":false}}
+
+stdout | tests/engine/camera-c-r1-regressions.test.ts > R1-05 回归隔离归因 > 出发预算退回方向角口径会让两处回归更差（C 的滚转预算不是回归来源）
+[R105-INTROBUDGET][{"id":"L09","cIntro8":0.484,"bIntro8":0.484,"cIntroEnd":0.1003,"bIntroEnd":0.1003},{"id":"L20","cIntro8":24.371,"bIntro8":112.202,"cIntroEnd":0.6,"bIntroEnd":0.1176},{"id":"L40","cIntro8":68.55,"bIntro8":136.604,"cIntroEnd":0.3415,"bIntroEnd":0.1003},{"id":"L42","cIntro8":126.407,"bIntro8":146.819,"cIntroEnd":0.315,"bIntroEnd":0.1463}]
+
+stdout | tests/engine/camera-c-r1-regressions.test.ts > R1-05 回归隔离归因 > 关掉出发收尾窗口挪不动 introEnd 到 B 的 0.17–0.22（C 报告的归因不成立）
+[R105-INTROSETTLE][{"id":"L09","cIntroEnd":0.1003,"offIntroEnd":0.0824,"delta":-0.0179},{"id":"L19","cIntroEnd":0.5896,"offIntroEnd":0.5896,"delta":0},{"id":"L20","cIntroEnd":0.6,"offIntroEnd":0.6,"delta":0},{"id":"L31","cIntroEnd":0.3415,"offIntroEnd":0.3415,"delta":0},{"id":"L32","cIntroEnd":0.3415,"offIntroEnd":0.3415,"delta":0},{"id":"L37","cIntroEnd":0.4789,"offIntroEnd":0.4789,"delta":0},{"id":"L38","cIntroEnd":0.3415,"offIntroEnd":0.3415,"delta":0},{"id":"L39","cIntroEnd":0.3415,"offIntroEnd":0.3415,"delta":0},{"id":"L40","cIntroEnd":0.3415,"offIntroEnd":0.3415,"delta":0},{"id":"L42","cIntroEnd":0.315,"offIntroEnd":0.315,"delta":0}]
+[R105-INTROSETTLE-REACH]{"reachable":[]}
+
+stdout | tests/engine/camera-c-r1-regressions.test.ts > R1-05 回归隔离归因 > 抵达预算取样起点退回 0.5 不改变任何一条腿的巡航量测（开关在 to ≥ 0.5 时退化）
+[R105-OUTROSAMPLE]{"windowDiffs":[{"id":"L21","delta":0.0032389694920747503},{"id":"L22","delta":0.0014173962259100836},{"id":"L28","delta":0.0007235743583220988},{"id":"L30","delta":0.20970281259039655},{"id":"L38","delta":0.026103177716289172},{"id":"L39","delta":0.04124065903336138},{"id":"L40","delta":0.04366255735510449}],"measureDiffs":[{"id":"L21","lookDelta":0.020518255299222687},{"id":"L28","lookDelta":0.018839301417319376},{"id":"L30","lookDelta":8.750547524884627},{"id":"L38","lookDelta":5.073891985484536},{"id":"L39","lookDelta":38.66239468225078},{"id":"L40","lookDelta":23.56624818297648}],"legs":42}
+
+stdout | tests/engine/camera-c-r1-regressions.test.ts > R1-05 回归隔离归因 > 放开时长上限只对「缺时间」那部分有效：至少 6 条改善，`L09` 反而变差（几何冲突）
+[R105-CEILING][{"id":"L09","cLook3":0.57,"xLook3":0.57,"cIntro8":0.48,"xIntro8":0.48,"xDuration":3.4},{"id":"L19","cLook3":11.48,"xLook3":11.48,"cIntro8":8.73,"xIntro8":8.73,"xDuration":3.4},{"id":"L20","cLook3":24.37,"xLook3":24.37,"cIntro8":24.37,"xIntro8":24.37,"xDuration":3.4},{"id":"L31","cLook3":122.36,"xLook3":122.36,"cIntro8":122.36,"xIntro8":122.36,"xDuration":3.4},{"id":"L32","cLook3":126.52,"xLook3":126.52,"cIntro8":126.52,"xIntro8":126.52,"xDuration":3.4},{"id":"L37","cLook3":88.78,"xLook3":88.78,"cIntro8":88.78,"xIntro8":88.78,"xDuration":3.55},{"id":"L38","cLook3":108.69,"xLook3":108.69,"cIntro8":108.69,"xIntro8":108.69,"xDuration":3.4},{"id":"L39","cLook3":74.11,"xLook3":74.11,"cIntro8":73.86,"xIntro8":73.86,"xDuration":3.4},{"id":"L40","cLook3":68.55,"xLook3":68.55,"cIntro8":68.55,"xIntro8":68.55,"xDuration":3.4},{"id":"L42","cLook3":126.41,"xLook3":126.41,"cIntro8":126.41,"xIntro8":126.41,"xDuration":2.03}]
+[R105-CEILING-DIR]{"improved":0,"worsened":[],"watched":10}
+
+ ❯ tests/engine/camera-c-r1-regressions.test.ts (6 tests | 4 failed) 9237ms
+   ❯ R1-05 回归隔离归因 (6)
+     × 关闭弦角上限时判据分布与 C 报告逐项一致（重构行为等价）；打开上限后 #3/#4 各改善 1 条 3138ms
+     × 两处回归的根因是弦角限幅：关闭上限精确复现 79.76° / 72.68°，修好后 38.46° / 8.75° 354ms
+     ✓ 出发预算退回方向角口径会让两处回归更差（C 的滚转预算不是回归来源） 322ms
+     ✓ 关掉出发收尾窗口挪不动 introEnd 到 B 的 0.17–0.22（C 报告的归因不成立） 989ms
+     × 抵达预算取样起点退回 0.5 不改变任何一条腿的巡航量测（开关在 to ≥ 0.5 时退化） 3448ms
+     × 放开时长上限只对「缺时间」那部分有效：至少 6 条改善，`L09` 反而变差（几何冲突） 984ms
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 2 passed (6)
+   Start at  10:09:13
+   Duration  17.44s (tests 54%, import 39%, environment 5%, setup 1%, transform 1%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r2/probes/R1-NC2.camera-c-r1-regressions.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-c-r1-regressions.test.ts > R1-05 回归隔离归因 > 关闭弦角上限时判据分布与 C 报告逐项一致（重构行为等价）；打开上限后 #3/#4 各改善 1 条
+AssertionError: expected { '#3': 15, '#4': 18, '#5': +0, …(5) } to deeply equal { '#3': 25, '#4': 21, '#5': 23, …(5) }
+
+- Expected
++ Received
+
+  {
+-   "#14": 41,
++   "#14": 42,
+    "#15": 0,
+-   "#3": 25,
+-   "#4": 21,
+-   "#5": 23,
++   "#3": 15,
++   "#4": 18,
++   "#5": 0,
+    "#6": 0,
+-   "#7": 0,
+-   "#8": 9,
++   "#7": 4,
++   "#8": 15,
+  }
+
+ ❯ tests/engine/camera-c-r1-regressions.test.ts:154:20
+    152|
+    153|     // ① 重构本身等价：把上限这个**新修的东西**中和掉之后，分布必须与 C 逐项相同。
+    154|     expect(capOff).toEqual(C_BASELINE_FAILURES);
+       |                    ^
+    155|     // ② 修好上限之后的真实分布：`#3` 25→26、`#4` 21→22（各差 1 条），
+    156|     //    `#5` 不变、`#8` 9→8（好 1 条）。逐项写死而不是写「差不多」。
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/engine/camera-c-r1-regressions.test.ts > R1-05 回归隔离归因 > 两处回归的根因是弦角限幅：关闭上限精确复现 79.76° / 72.68°，修好后 38.46° / 8.75°
+AssertionError: expected 0.5712969723789101 to be close to 79.76, received difference is 79.1887030276211, but expected 0.005
+ ❯ tests/engine/camera-c-r1-regressions.test.ts:189:26
+    187|
+    188|     // ① 旧行为的**精确**复现：这两个数就是 C 报告里的 79.76 / 72.68。
+    189|     expect(l09off.look3).toBeCloseTo(79.76, 2);
+       |                          ^
+    190|     expect(l20off.intro8).toBeCloseTo(72.68, 2);
+    191|     // ② 修好之后：两条都回到 C 之前（B 阶段）的量级甚至更好。
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/engine/camera-c-r1-regressions.test.ts > R1-05 回归隔离归因 > 抵达预算取样起点退回 0.5 不改变任何一条腿的巡航量测（开关在 to ≥ 0.5 时退化）
+AssertionError: expected 6 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 6
+
+ ❯ tests/engine/camera-c-r1-regressions.test.ts:279:33
+    277|     // 实测 41 条腿完全不变；`L29` 的窗口差 0.0231，但巡航量测差 0 —— 说明该窗口
+    278|     // 差异落在收尾段，不进巡航统计。**这一项不是回归来源。**
+    279|     expect(measureDiffs.length).toBe(0);
+       |                                 ^
+    280|     expect(windowDiffs.length).toBeLessThanOrEqual(1);
+    281|   }, 1_800_000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/engine/camera-c-r1-regressions.test.ts > R1-05 回归隔离归因 > 放开时长上限只对「缺时间」那部分有效：至少 6 条改善，`L09` 反而变差（几何冲突）
+AssertionError: expected 0 to be greater than or equal to 6
+ ❯ tests/engine/camera-c-r1-regressions.test.ts:314:29
+    312|         JSON.stringify({ improved: improved.length, worsened, watched:…
+    313|     );
+    314|     expect(improved.length).toBeGreaterThanOrEqual(6);
+       |                             ^
+    315|     // 超 40° 的**持续时长**：40 s 下只有 1 条归零，其余 9 条仍在 0.60–0.90 s。
+    316|     //
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+

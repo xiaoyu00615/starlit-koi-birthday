@@ -1,0 +1,47 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-c-r1-arrival-guard.test.ts > R1-04 末帧条件守卫 > 负对照：故意不可行的短时长不制造抵达，残差如实留下
+[R104-INFEASIBLE]{"leg":"L37","base":0.1,"planned":0.25,"ceiling":0.25,"capped":true,"limiting":"duration-ceiling","feasibility":"INFEASIBLE","failed":["ABSOLUTE_SPEED_CAP","ANGULAR_RATE_CAP","ARRIVAL_CONSTRAINT"],"preSnapDeg":19.756,"refusedFrames":1,"reachedFrames":0,"snapFrames":0,"lastReached":false,"lastRefused":true}
+
+stdout | tests/engine/camera-c-r1-arrival-guard.test.ts > R1-04 末帧条件守卫 > 负对照不是「没飞到」：时间轴走完之后仍然拒绝（不许伪造收敛）
+[R104-ENCORE]{"lastRaw":1,"endAngleDeg":19.756,"budgetDeg":1.5852}
+
+stdout | tests/engine/camera-c-r1-arrival-guard.test.ts > R1-04 末帧条件守卫 > 正对照：可行时长下精确抵达且不再有强制修正（C04 的 42/42 保持）
+[R104-FEASIBLE]{"planned":8,"capped":true,"lastReached":true,"lastRefused":false,"endAngleDeg":0,"preSnapDeg":0}
+
+stdout | tests/engine/camera-c-r1-arrival-guard.test.ts > R1-04 末帧条件守卫 > 42 条腿在正式参数下全部抵达，且没有任何一条触发拒绝（保留 C04 的 42/42）
+[R104-ALL]{"rejected":[],"missed":[],"legs":42}
+
+ ❯ tests/engine/camera-c-r1-arrival-guard.test.ts (5 tests | 1 failed) 1191ms
+   ❯ R1-04 末帧条件守卫 (5)
+     ✓ `canSnapToEnd` 只在合法预算内放行（含 `EPS_SNAP_RAD` 内的浮点余量） 4ms
+     × 负对照：故意不可行的短时长不制造抵达，残差如实留下 74ms
+     ✓ 负对照不是「没飞到」：时间轴走完之后仍然拒绝（不许伪造收敛） 40ms
+     ✓ 正对照：可行时长下精确抵达且不再有强制修正（C04 的 42/42 保持） 47ms
+     ✓ 42 条腿在正式参数下全部抵达，且没有任何一条触发拒绝（保留 C04 的 42/42） 1023ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  10:10:46
+   Duration  2.71s (tests 49%, environment 36%, setup 8%, transform 4%, import 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r2/probes/F41.camera-c-r1-arrival-guard.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-c-r1-arrival-guard.test.ts > R1-04 末帧条件守卫 > 负对照：故意不可行的短时长不制造抵达，残差如实留下
+AssertionError: expected +0 to be close to 1.58518323319528, received difference is 1.58518323319528, but expected 5e-7
+ ❯ tests/engine/camera-c-r1-arrival-guard.test.ts:142:77
+    140|     //    而且这一帧真的只走了一个限速步。
+    141|     expect(short.summary.arrivalSnapDeg).toBeGreaterThan(1);
+    142|     expect(short.summary.arrivalSnapDeg - short.summary.preSnapResidua…
+       |                                                                             ^
+    143|       last.limitedStepDeg,
+    144|       6,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

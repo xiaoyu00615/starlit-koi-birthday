@@ -1,0 +1,22 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-arrival-settle.test.ts > C04 抵达收尾 > 42 条航段：没有任何一帧的视线落点与镜头重合
+[M01C3]{"kind":"arrival-degeneracy","degenerate":0,"worstDistance":0.0962,"worstId":"L36@203"}
+
+ ✓ tests/engine/camera-arrival-settle.test.ts (4 tests) 3637ms
+   ✓ C04 抵达收尾 (4)
+     ✓ 42 条航段：没有任何一帧的视线落点与镜头重合 1347ms
+     ✓ 抵达融合在末帧之前就完成（outroSettleEnd < 1，且有非零收尾时长） 964ms
+     ✓ 末帧残差 ≤ 1e-6 rad，且末帧整步转角不超过一帧的限速步长 1005ms
+     ✓ 收尾段的目标方向 = 终点构图方向（前视与构图同源） 320ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  10:08:35
+   Duration  5.17s (tests 74%, environment 18%, setup 4%, transform 2%, import 2%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r2/probes/C-06.camera-arrival-settle.report.json
+
+---STDERR---
+

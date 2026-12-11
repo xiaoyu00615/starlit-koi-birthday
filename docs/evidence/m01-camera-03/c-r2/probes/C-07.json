@@ -1,0 +1,63 @@
+{
+  "id": "C-07",
+  "title": "【C04 必测 / R1-08 重定位】浏览器位姿分析器过滤抵达帧",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "scripts/m01c3-pose-frames.mjs",
+      "from": "  if (pair.role === 'rest') return false;\n  return true;",
+      "to": "  if (pair.role === 'rest') return false;\n  return pair.nextTraveling === true;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "scripts/m01c3-pose-frames.mjs",
+        "ok": true,
+        "sha256": "36796ea8a4b244a7cd357db5142a11d14a57691cf74a5585e8b014167642f051"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-pose-frames.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-pose-frames.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/C-07.camera-pose-frames.report.json",
+      "exitCode": 1,
+      "passed": 3,
+      "failed": 4,
+      "baselinePassed": 7,
+      "baselineFailed": 0,
+      "newFailures": [
+        "C00-4a 边界帧分类 抵达帧对**必须**进统计：`traveling` 只用于分类，不许用于过滤",
+        "C00-4a 边界帧分类 只排除暂停段与停靠位静止；两者的 `traveling` 一律为 false 也一样排除",
+        "C00-4a 边界帧分类 抵达真超预算时报得出来，预算内不误报（分析器不是恒报也不是不报）",
+        "C00-4a 边界帧分类 旧写法（按 `traveling` 过滤）到底丢掉了多少转角——缺口必须可量化"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "C-07.camera-pose-frames.stdout.txt"
+    },
+    {
+      "suite": "tests/node/camera-pose-real-samples.test.ts",
+      "command": "npx.cmd vitest run tests/node/camera-pose-real-samples.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/C-07.camera-pose-real-samples.report.json",
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 2,
+      "baselinePassed": 4,
+      "baselineFailed": 0,
+      "newFailures": [
+        "C00-4a 真实浏览器样本 真实会话里五种边界全部出现，抵达帧确认是 `traveling === false`",
+        "C00-4a 真实浏览器样本 旧写法（按 traveling 过滤）在真实数据上丢掉了什么——逐份量化"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "C-07.camera-pose-real-samples.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

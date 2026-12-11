@@ -1,0 +1,57 @@
+{
+  "id": "F41",
+  "title": "负对照（E03）：抵达守卫改回量 ⑤ 之后的姿态（一帧预算花两次）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotion.ts",
+      "from": "      const snap = canSnapToEnd(\n        this.frameStartQuaternion,",
+      "to": "      const snap = canSnapToEnd(\n        this.quaternion,"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotion.ts",
+        "ok": true,
+        "sha256": "9f090bcd63790c4b679bf00731cb34fbacbe7a9411009402d0b998681446e191"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r2-defects.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r2-defects.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/F41.camera-c-r2-defects.report.json",
+      "exitCode": 0,
+      "passed": 18,
+      "failed": 0,
+      "baselinePassed": 18,
+      "baselineFailed": 0,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "F41.camera-c-r2-defects.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-c-r1-arrival-guard.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r1-arrival-guard.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/F41.camera-c-r1-arrival-guard.report.json",
+      "exitCode": 1,
+      "passed": 4,
+      "failed": 1,
+      "baselinePassed": 5,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R1-04 末帧条件守卫 负对照：故意不可行的短时长不制造抵达，残差如实留下"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "F41.camera-c-r1-arrival-guard.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

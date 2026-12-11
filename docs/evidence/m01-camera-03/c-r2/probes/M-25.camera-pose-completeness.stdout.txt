@@ -1,0 +1,19 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-pose-completeness.test.ts > B00-3 完整姿态基线（父提交 af279bb 实测） > 锚点数值：对照组精确、变更组在包络内（指纹之外的人读对照）
+[M01C3B-POSE]{"case":"P-01","baselineSha":"af279bb","legs":42,"anchorsPerLeg":8,"mismatched":0,"neutralPairs":12,"maxShift":0.166,"envelope":6.5}
+
+ ✓ tests/engine/camera-pose-completeness.test.ts (86 tests) 3009ms
+   ✓ B00-3 完整姿态基线（父提交 af279bb 实测） (86)
+     ✓ 锚点数值：对照组精确、变更组在包络内（指纹之外的人读对照） 969ms
+
+ Test Files  1 passed (1)
+      Tests  86 passed (86)
+   Start at  10:07:17
+   Duration  4.56s (tests 70%, environment 21%, setup 5%, transform 2%, import 2%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r2/probes/M-25.camera-pose-completeness.report.json
+
+---STDERR---
+

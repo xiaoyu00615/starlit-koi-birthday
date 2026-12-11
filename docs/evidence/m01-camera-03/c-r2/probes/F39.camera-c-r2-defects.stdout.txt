@@ -1,0 +1,63 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+ ❯ tests/engine/camera-c-r2-defects.test.ts (18 tests | 2 failed) 1512ms
+   ❯ E01 实际映射量纲：时间摊给路，不摊给 q (3)
+     × 非均匀弧长参数化下，半程时间落在弧长中点而不是 q 中点 17ms
+     × 映射的总时长与需求积分**同源**（同一批帧、同一个循环） 35ms
+     ✓ 表是单调的：`progressAt` 不得回退 78ms
+   ✓ E02 相对速度：与角速度判据必须给出不同结论 (4)
+     ✓ 没有参考时判据标记为「未执行」，且不参与可行性裁决 4ms
+     ✓ 参考曲线×2（更快）⇒ 比值 0.5；×0.5（更慢）⇒ 比值 2 且判据变红 28ms
+     ✓ 负对照：同一份计划，角速度合格而相对速度超限（两判据不重复） 19ms
+     ✓ 参考曲线本身满足比值 1（同一条路径自比） 6ms
+   ✓ E03 末帧预算：一帧只花一份 (6)
+     ✓ 42 条腿：逐帧交付转角从不越过一帧预算 1072ms
+     ✓ 同向重复消耗：短时长下 ⑤ 与 ⑥ 不得各花一份预算 19ms
+     ✓ 非共轴旋转：两轴同时转也不得越过预算 18ms
+     ✓ 极短剩余时间与不规则时间步：每帧都守预算，且不产生 NaN 11ms
+     ✓ 退化前视（目标与镜头重合）：早退帧不花预算，也不报执行了限速 9ms
+     ✓ 拒绝抵达后状态可恢复：不触发抵达事件，`completeArrival()` 能收尾 15ms
+   ✓ E04 三层确认：几何层不得自称已验证 (5)
+     ✓ 几何确认最多给 ESTIMATED 29ms
+     ✓ 控制器确认：可复现、抵达、逐帧守预算 ⇒ VERIFIED_FEASIBLE 9ms
+     ✓ 负对照：计划被篡改 ⇒ 不可复现 ⇒ 不得报已验证 12ms
+     ✓ 负对照：不可行短时长在控制器层也不得报已验证 115ms
+     ✓ 签名包含映射种类与降速身份（换策略必须换签名） 14ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 16 passed (18)
+   Start at  10:10:31
+   Duration  3.05s (tests 54%, environment 32%, setup 7%, transform 3%, import 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r2/probes/F39.camera-c-r2-defects.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-c-r2-defects.test.ts > E01 实际映射量纲：时间摊给路，不摊给 q > 非均匀弧长参数化下，半程时间落在弧长中点而不是 q 中点
+AssertionError: expected 0.5 to be close to 0.7071067811865476, received difference is 0.20710678118654757, but expected 0.005
+ ❯ tests/engine/camera-c-r2-defects.test.ts:117:18
+    115|
+    116|     const half = mapping.progressAt(0.5);
+    117|     expect(half).toBeCloseTo(Math.SQRT1_2, 2);
+       |                  ^
+    118|     // 旧口径（等 q 权重）会给出 0.5；明确断言它不成立。
+    119|     expect(Math.abs(half - 0.5)).toBeGreaterThan(0.15);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/engine/camera-c-r2-defects.test.ts > E01 实际映射量纲：时间摊给路，不摊给 q > 映射的总时长与需求积分**同源**（同一批帧、同一个循环）
+AssertionError: expected 1 to be close to 0.7426585298586121, received difference is 0.25734147014138786, but expected 5e-10
+ ❯ tests/engine/camera-c-r2-defects.test.ts:130:46
+    128|       const motionPlan = planOf(spec, 'V4');
+    129|       expect(motionPlan.mapping.kind).toBe('table');
+    130|       expect(motionPlan.mapping.meanDensity).toBeCloseTo(motionPlan.de…
+       |                                              ^
+    131|     }
+    132|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+

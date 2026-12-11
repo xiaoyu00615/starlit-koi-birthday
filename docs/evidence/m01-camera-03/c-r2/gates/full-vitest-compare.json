@@ -1,0 +1,48 @@
+{
+  "stage": "M01-CAMERA-03-C-R2",
+  "generatedAt": "2025-12-11T09:46:00Z",
+  "note": "父提交 eb90023 与本轮工作树在四个失败套件上的逐条对照。命令与原始日志同目录。",
+  "commands": {
+    "current_full": "npx vitest run",
+    "parent_subset": "npx vitest run <4 failing suites>  # worktree @ eb90023"
+  },
+  "totals": {
+    "current": {
+      "files_failed": 4,
+      "tests_failed": 44,
+      "tests_passed": 935,
+      "tests_total": 979
+    },
+    "parent_four_suites": {
+      "files_failed": 4,
+      "tests_failed": 44,
+      "tests_passed": 22,
+      "tests_total": 66
+    }
+  },
+  "failed_tests_per_file": {
+    "tests/engine/camera-leg-matrix.test.ts": {
+      "current": 41,
+      "parent": 41
+    },
+    "tests/engine/camera-lookahead-continuity.test.ts": {
+      "current": 1,
+      "parent": 1
+    },
+    "src/engine/camera/CameraComparison.test.ts": {
+      "current": 1,
+      "parent": 1
+    },
+    "src/engine/camera/CameraOrientation.test.ts": {
+      "current": 1,
+      "parent": 1
+    }
+  },
+  "identical_message_count": 44,
+  "differing_message_count": 0,
+  "differing": [],
+  "raw_log_sha256": {
+    "full-vitest-current.log": "c39481a7c80f392a88d256874a2e2ab13cb3024a92a23c446f814b9a0dc33e48",
+    "parent-4suites.log": "6c46de608b7f310f122aa55035fec7375314bad58b94db2c00bd7d69ab0104d1"
+  }
+}

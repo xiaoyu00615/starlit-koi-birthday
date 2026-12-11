@@ -1,0 +1,60 @@
+{
+  "id": "M-22",
+  "title": "positionProgress 忽略 profile（时间映射存在但从不参与求值）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraSpeedProfile.ts",
+      "from": "  return profile ? warpProgress(profile, eased) : eased;",
+      "to": "  return eased;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraSpeedProfile.ts",
+        "ok": true,
+        "sha256": "975812547cf36187a15985f45c895a390dab35fd237898ae546b1efc6f5210b8"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-speed-shaping.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-speed-shaping.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/M-22.camera-speed-shaping.report.json",
+      "exitCode": 1,
+      "passed": 3,
+      "failed": 4,
+      "baselinePassed": 7,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R-10 曲率自适应速度映射（speedShaping > 0） T-02 映射必须被运行时使用：eased 不等于纯缓动",
+        "R-10 曲率自适应速度映射（speedShaping > 0） T-03 启用与禁用产生可观察差异；效果是**混合的**（B03 之后不再宣称全面变好）",
+        "R-10 曲率自适应速度映射（speedShaping > 0） T-03c 单段对照：`guardian→wish` 上映射改变时间分配（路径不同），方向不预设",
+        "R-10 曲率自适应速度映射（speedShaping > 0） T-04 删掉映射会被识别：shaped 标志与 eased 偏离同时失效"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-22.camera-speed-shaping.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-math-contract.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-math-contract.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/M-22.camera-math-contract.report.json",
+      "exitCode": 0,
+      "passed": 10,
+      "failed": 0,
+      "baselinePassed": 10,
+      "baselineFailed": 0,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-22.camera-math-contract.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

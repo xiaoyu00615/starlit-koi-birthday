@@ -1,0 +1,44 @@
+{
+  "id": "F39",
+  "title": "负对照（E01）：把每步都算作同一份时间（映射口径退回「等 q 分配」）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionPlan.ts",
+      "from": "    acc += intervals.seconds[index]!;\n    times[index + 1] = acc;",
+      "to": "    acc += 1 / count;\n    times[index + 1] = acc;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionPlan.ts",
+        "ok": true,
+        "sha256": "08f3a3450b71ee0caa5303dbbb05f23e5087b6d75005c1d15dd5acbc540144b7"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r2-defects.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r2-defects.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/F39.camera-c-r2-defects.report.json",
+      "exitCode": 1,
+      "passed": 16,
+      "failed": 2,
+      "baselinePassed": 18,
+      "baselineFailed": 0,
+      "newFailures": [
+        "E01 实际映射量纲：时间摊给路，不摊给 q 非均匀弧长参数化下，半程时间落在弧长中点而不是 q 中点",
+        "E01 实际映射量纲：时间摊给路，不摊给 q 映射的总时长与需求积分**同源**（同一批帧、同一个循环）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "F39.camera-c-r2-defects.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

@@ -1,0 +1,131 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > 判据分布（红 / 绿 / 记录 / 待授权 / 未实现）
+[M01C3-TALLY]{}
+
+ ❯ tests/engine/camera-leg-matrix.test.ts (44 tests | 43 failed) 1241ms
+   ❯ R-01 42 条有向航段 × 判据矩阵 (44)
+     ✓ 枚举覆盖 42 条有向航段，且正向 / 反向都出现 2ms
+     × L01 departure→encounter 50ms
+     × L02 departure→eternity 41ms
+     × L03 departure→wish 45ms
+     × L04 departure→fortune 32ms
+     × L05 departure→courage 60ms
+     × L06 departure→guardian 78ms
+     × L07 encounter→departure（反向） 20ms
+     × L08 encounter→eternity 29ms
+     × L09 encounter→wish 32ms
+     × L10 encounter→fortune 21ms
+     × L11 encounter→courage 23ms
+     × L12 encounter→guardian 49ms
+     × L13 eternity→departure（反向） 21ms
+     × L14 eternity→encounter（反向） 19ms
+     × L15 eternity→wish 11ms
+     × L16 eternity→fortune 18ms
+     × L17 eternity→courage 24ms
+     × L18 eternity→guardian 25ms
+     × L19 wish→departure（反向） 22ms
+     × L20 wish→encounter（反向） 29ms
+     × L21 wish→eternity（反向） 8ms
+     × L22 wish→fortune 14ms
+     × L23 wish→courage 39ms
+     × L24 wish→guardian 20ms
+     × L25 fortune→departure（反向） 18ms
+     × L26 fortune→encounter（反向） 27ms
+     × L27 fortune→eternity（反向） 31ms
+     × L28 fortune→wish（反向） 14ms
+     × L29 fortune→courage 12ms
+     × L30 fortune→guardian 18ms
+     × L31 courage→departure（反向） 32ms
+     × L32 courage→encounter（反向） 85ms
+     × L33 courage→eternity（反向） 34ms
+     × L34 courage→wish（反向） 23ms
+     × L35 courage→fortune（反向） 13ms
+     × L36 courage→guardian 14ms
+     × L37 guardian→departure（反向） 33ms
+     × L38 guardian→encounter（反向） 70ms
+     × L39 guardian→eternity（反向） 33ms
+     × L40 guardian→wish（反向） 23ms
+     × L41 guardian→fortune（反向） 16ms
+     × L42 guardian→courage（反向） 10ms
+     × 判据分布（红 / 绿 / 记录 / 待授权 / 未实现） 2ms
+
+ Test Files  1 failed (1)
+      Tests  43 failed | 1 passed (44)
+   Start at  10:06:41
+   Duration  3.11s (tests 44%, environment 40%, setup 10%, import 3%, transform 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r2/probes/M-19.camera-leg-matrix.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 43 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L01 departure→encounter
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L02 departure→eternity
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L03 departure→wish
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L04 departure→fortune
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L05 departure→courage
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L06 departure→guardian
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L07 encounter→departure（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L08 encounter→eternity
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L09 encounter→wish
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L10 encounter→fortune
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L11 encounter→courage
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L12 encounter→guardian
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L13 eternity→departure（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L14 eternity→encounter（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L15 eternity→wish
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L16 eternity→fortune
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L17 eternity→courage
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L18 eternity→guardian
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L19 wish→departure（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L20 wish→encounter（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L21 wish→eternity（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L22 wish→fortune
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L23 wish→courage
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L24 wish→guardian
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L25 fortune→departure（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L26 fortune→encounter（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L27 fortune→eternity（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L28 fortune→wish（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L29 fortune→courage
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L30 fortune→guardian
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L31 courage→departure（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L32 courage→encounter（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L33 courage→eternity（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L34 courage→wish（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L35 courage→fortune（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L36 courage→guardian
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L37 guardian→departure（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L38 guardian→encounter（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L39 guardian→eternity（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L40 guardian→wish（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L41 guardian→fortune（反向）
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > L42 guardian→courage（反向）
+ReferenceError: Cannot access 'cruiseMedian' before initialization
+ ❯ evaluateLeg tests/engine/leg-checks.ts:175:79
+    173|     threshold: '≤ 30°',
+    174|     outcome:
+    175|       Number.isFinite(summary.introResidualDeg) && summary.introResidu…
+       |                                                                               ^
+    176|         ? 'pass'
+    177|         : 'fail',
+ ❯ tests/engine/camera-leg-matrix.test.ts:45:31
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/engine/camera-leg-matrix.test.ts > R-01 42 条有向航段 × 判据矩阵 > 判据分布（红 / 绿 / 记录 / 待授权 / 未实现）
+AssertionError: expected 0 to be greater than 0
+ ❯ tests/engine/camera-leg-matrix.test.ts:94:39
+     92|     // 单行输出：多行 JSON 只有第一行带标签，抽取器会把后几行丢掉（实测过）。
+     93|     console.log('[M01C3-TALLY]' + JSON.stringify(tally));
+     94|     expect(Object.keys(tally).length).toBeGreaterThan(0);
+       |                                       ^
+     95|   });
+     96| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+

@@ -1,0 +1,215 @@
+{
+  "id": "M-01",
+  "title": "丢掉时间—位置映射（执行层退化为等速缓动）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotion.ts",
+      "from": "    const eased = this.timeMapping ? this.timeMapping.progressAt(raw) : clamp(raw, 0, 1);",
+      "to": "    const eased = clamp(raw, 0, 1);\n    void this.timeMapping;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotion.ts",
+        "ok": true,
+        "sha256": "9f090bcd63790c4b679bf00731cb34fbacbe7a9411009402d0b998681446e191"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-speed-shaping.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-speed-shaping.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/M-01.camera-speed-shaping.report.json",
+      "exitCode": 1,
+      "passed": 5,
+      "failed": 2,
+      "baselinePassed": 7,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R-10 曲率自适应速度映射（speedShaping > 0） T-03 启用与禁用产生可观察差异；效果是**混合的**（B03 之后不再宣称全面变好）",
+        "R-10 曲率自适应速度映射（speedShaping > 0） T-03c 单段对照：`guardian→wish` 上映射改变时间分配（路径不同），方向不预设"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-01.camera-speed-shaping.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-c-r1-strategies.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r1-strategies.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/M-01.camera-c-r1-strategies.report.json",
+      "exitCode": 1,
+      "passed": 4,
+      "failed": 1,
+      "baselinePassed": 5,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R1-07 五种策略的真实身份 控制器实际执行所选策略：`trace.plan.strategy` 就是传进去的那个"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "M-01.camera-c-r1-strategies.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-leg-matrix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-leg-matrix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/M-01.camera-leg-matrix.report.json",
+      "exitCode": 1,
+      "passed": 7,
+      "failed": 37,
+      "baselinePassed": 3,
+      "baselineFailed": 41,
+      "newFailures": [
+        "R-01 42 条有向航段 × 判据矩阵 L22 wish→fortune"
+      ],
+      "fixedTests": [
+        "R-01 42 条有向航段 × 判据矩阵 L01 departure→encounter",
+        "R-01 42 条有向航段 × 判据矩阵 L07 encounter→departure（反向）",
+        "R-01 42 条有向航段 × 判据矩阵 L15 eternity→wish",
+        "R-01 42 条有向航段 × 判据矩阵 L29 fortune→courage",
+        "R-01 42 条有向航段 × 判据矩阵 L35 courage→fortune（反向）"
+      ],
+      "tally": {
+        "#1:pass": 42,
+        "#2:pass": 42,
+        "#3:pass": 22,
+        "#4:pass": 26,
+        "#5:pass": 25,
+        "#6:pass": 42,
+        "#7:pass": 42,
+        "#8:pass": 37,
+        "#9:record": 42,
+        "#10:pass": 42,
+        "#11:record": 42,
+        "#12:pending": 42,
+        "#13:deferred": 42,
+        "#14:pass": 6,
+        "#15:pass": 42,
+        "#14:fail": 36,
+        "#3:fail": 20,
+        "#5:fail": 17,
+        "#4:fail": 16,
+        "#8:fail": 5
+      },
+      "tallyDiff": [
+        {
+          "checkId": "#14:fail",
+          "from": 41,
+          "to": 36
+        },
+        {
+          "checkId": "#14:pass",
+          "from": 1,
+          "to": 6
+        },
+        {
+          "checkId": "#3:fail",
+          "from": 26,
+          "to": 20
+        },
+        {
+          "checkId": "#3:pass",
+          "from": 16,
+          "to": 22
+        },
+        {
+          "checkId": "#4:fail",
+          "from": 22,
+          "to": 16
+        },
+        {
+          "checkId": "#4:pass",
+          "from": 20,
+          "to": 26
+        },
+        {
+          "checkId": "#5:fail",
+          "from": 23,
+          "to": 17
+        },
+        {
+          "checkId": "#5:pass",
+          "from": 19,
+          "to": 25
+        },
+        {
+          "checkId": "#8:fail",
+          "from": 8,
+          "to": 5
+        },
+        {
+          "checkId": "#8:pass",
+          "from": 34,
+          "to": 37
+        }
+      ],
+      "stdoutFile": "M-01.camera-leg-matrix.stdout.txt"
+    }
+  ],
+  "tallyChanges": [
+    {
+      "checkId": "#14:fail",
+      "from": 41,
+      "to": 36,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#14:pass",
+      "from": 1,
+      "to": 6,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#3:fail",
+      "from": 26,
+      "to": 20,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#3:pass",
+      "from": 16,
+      "to": 22,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#4:fail",
+      "from": 22,
+      "to": 16,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#4:pass",
+      "from": 20,
+      "to": 26,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#5:fail",
+      "from": 23,
+      "to": 17,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#5:pass",
+      "from": 19,
+      "to": 25,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#8:fail",
+      "from": 8,
+      "to": 5,
+      "suite": "camera-leg-matrix"
+    },
+    {
+      "checkId": "#8:pass",
+      "from": 34,
+      "to": 37,
+      "suite": "camera-leg-matrix"
+    }
+  ],
+  "bit": true
+}

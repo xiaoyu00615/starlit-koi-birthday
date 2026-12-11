@@ -1,0 +1,44 @@
+{
+  "id": "C-03",
+  "title": "【C02 必测】删除最终可行性确认（永远报 ESTIMATED）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionPlan.ts",
+      "from": "  } else if (capped || constraints.some((item) => item.applicable !== false && !item.satisfied)) {",
+      "to": "  } else if (false) {"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionPlan.ts",
+        "ok": true,
+        "sha256": "08f3a3450b71ee0caa5303dbbb05f23e5087b6d75005c1d15dd5acbc540144b7"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-motion-plan.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-motion-plan.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/C-03.camera-motion-plan.report.json",
+      "exitCode": 1,
+      "passed": 10,
+      "failed": 2,
+      "baselinePassed": 12,
+      "baselineFailed": 0,
+      "newFailures": [
+        "C02 可行性裁决 被天花板截断的航段必须给出非「可行」结论，且计划时长不越过天花板",
+        "C02 可行性裁决 报 ESTIMATED 的航段必须真的装得下（五类限制全部满足）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "C-03.camera-motion-plan.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

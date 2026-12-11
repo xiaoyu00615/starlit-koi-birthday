@@ -1,0 +1,70 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+ ❯ tests/engine/camera-c-r2-defects.test.ts (18 tests | 2 failed) 2227ms
+   ✓ E01 实际映射量纲：时间摊给路，不摊给 q (3)
+     ✓ 非均匀弧长参数化下，半程时间落在弧长中点而不是 q 中点 14ms
+     ✓ 映射的总时长与需求积分**同源**（同一批帧、同一个循环） 329ms
+     ✓ 表是单调的：`progressAt` 不得回退 47ms
+   ❯ E02 相对速度：与角速度判据必须给出不同结论 (4)
+     ✓ 没有参考时判据标记为「未执行」，且不参与可行性裁决 4ms
+     × 参考曲线×2（更快）⇒ 比值 0.5；×0.5（更慢）⇒ 比值 2 且判据变红 47ms
+     × 负对照：同一份计划，角速度合格而相对速度超限（两判据不重复） 32ms
+     ✓ 参考曲线本身满足比值 1（同一条路径自比） 6ms
+   ✓ E03 末帧预算：一帧只花一份 (6)
+     ✓ 42 条腿：逐帧交付转角从不越过一帧预算 1488ms
+     ✓ 同向重复消耗：短时长下 ⑤ 与 ⑥ 不得各花一份预算 21ms
+     ✓ 非共轴旋转：两轴同时转也不得越过预算 20ms
+     ✓ 极短剩余时间与不规则时间步：每帧都守预算，且不产生 NaN 9ms
+     ✓ 退化前视（目标与镜头重合）：早退帧不花预算，也不报执行了限速 11ms
+     ✓ 拒绝抵达后状态可恢复：不触发抵达事件，`completeArrival()` 能收尾 15ms
+   ✓ E04 三层确认：几何层不得自称已验证 (5)
+     ✓ 几何确认最多给 ESTIMATED 28ms
+     ✓ 控制器确认：可复现、抵达、逐帧守预算 ⇒ VERIFIED_FEASIBLE 10ms
+     ✓ 负对照：计划被篡改 ⇒ 不可复现 ⇒ 不得报已验证 11ms
+     ✓ 负对照：不可行短时长在控制器层也不得报已验证 119ms
+     ✓ 签名包含映射种类与降速身份（换策略必须换签名） 14ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 16 passed (18)
+   Start at  10:10:36
+   Duration  3.92s (tests 63%, environment 25%, setup 6%, transform 3%, import 2%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r2/probes/F40.camera-c-r2-defects.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-c-r2-defects.test.ts > E02 相对速度：与角速度判据必须给出不同结论 > 参考曲线×2（更快）⇒ 比值 0.5；×0.5（更慢）⇒ 比值 2 且判据变红
+AssertionError: expected 0.8421578000202664 to be close to 0.5, received difference is 0.3421578000202664, but expected 0.05
+ ❯ tests/engine/camera-c-r2-defects.test.ts:211:27
+    209|     const slowRow = withSlow.constraints.find((item) => item.kind === …
+    210|     expect(fastRow.applicable).toBe(true);
+    211|     expect(fastRow.worst).toBeCloseTo(0.5, 1);
+       |                           ^
+    212|     expect(fastRow.satisfied).toBe(true);
+    213|     expect(slowRow.worst).toBeCloseTo(2, 1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/engine/camera-c-r2-defects.test.ts > E02 相对速度：与角速度判据必须给出不同结论 > 负对照：同一份计划，角速度合格而相对速度超限（两判据不重复）
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/engine/camera-c-r2-defects.test.ts:239:32
+    237|     // 角速度在限额内，相对速度超限：如果两条判据相同，这两个断言会互相矛盾。
+    238|     expect(angular.satisfied).toBe(true);
+    239|     expect(relative.satisfied).toBe(false);
+       |                                ^
+    240|     expect(Math.abs(relative.worst - angular.worst / angular.limit)).t…
+    241|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+

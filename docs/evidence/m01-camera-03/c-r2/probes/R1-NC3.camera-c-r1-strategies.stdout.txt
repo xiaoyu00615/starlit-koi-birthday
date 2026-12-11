@@ -1,0 +1,50 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-c-r1-strategies.test.ts > R1-07 五种策略的真实身份 > 五种策略都能在同一份输入上产出计划（V4 可调用）
+[R107-CALLABLE][{"id":"L01","pair":"departure→encounter","V0":{"planned":1.5,"required":1.5,"mapping":"legacy-ease","introEnd":0.18,"outroStart":0.72,"feasibility":"INFEASIBLE","signature":"V0|1130672665|0|1.500000|0.180000|0.720000|1.000000|legacy-ease|flat|1.047437"},"V1":{"planned":2.9226,"required":2.9226,"mapping":"legacy-ease","introEnd":0.16304,"outroStart":0.77096,"feasibility":"INFEASIBLE","signature":"V1|1130672665|0|2.922639|0.163039|0.770958|0.954192|legacy-ease|shaped:1.000000|1.071906"},"V2":{"planned":2.9226,"required":2.9226,"mapping":"legacy-ease","introEnd":0.16304,"outroStart":0.77096,"feasibility":"INFEASIBLE","signature":"V2|1130672665|0|2.922639|0.163039|0.770958|0.954192|legacy-ease|flat|1.071906"},"V3":{"planned":1.5,"required":1.293,"mapping":"table","introEnd":0.18667,"outroStart":0.72,"feasibility":"INFEASIBLE","signature":"V3|1130672665|0|1.500000|0.186667|0.720000|0.933333|table|shaped:0.026061|1.076492"},"V4":{"planned":1.5,"required":1.1765,"mapping":"table","introEnd":0.18667,"outroStart":0.72,"feasibility":"INFEASIBLE","signature":"V4|1130672665|0|1.500000|0.186667|0.720000|0.933333|table|shaped:0.026061|1.076492"}},{"id":"L04","pair":"departure→fortune","V0":{"planned":3.4,"required":3.4,"mapping":"legacy-ease","introEnd":0.18,"outroStart":0.72,"feasibility":"INFEASIBLE","signature":"V0|3831839590|0|3.400000|0.180000|0.720000|1.000000|legacy-ease|flat|6.482283"},"V1":{"planned":8,"required":141.4826,"mapping":"legacy-ease","introEnd":0.05956,"outroStart":0.61875,"feasibility":"INFEASIBLE","signature":"V1|3831839590|0|8.000000|0.059563|0.618750|0.943750|legacy-ease|shaped:1.148323|6.380596"},"V2":{"planned":8,"required":141.4826,"mapping":"legacy-ease","introEnd":0.05956,"outroStart":0.61875,"feasibility":"INFEASIBLE","signature":"V2|3831839590|0|8.000000|0.059563|0.618750|0.943750|legacy-ease|flat|6.380596"},"V3":{"planned":6.5886,"required":6.5886,"mapping":"table","introEnd":0.11483,"outroStart":0.78469,"feasibility":"INFEASIBLE","signature":"V3|3831839590|0|6.588551|0.114833|0.784689|0.956938|table|shaped:0.050095|6.824468"},"V4":{"planned":7.1316,"required":7.1316,"mapping":"table","introEnd":0.11483,"outroStart":0.78469,"feasibility":"INFEASIBLE","signature":"V4|3831839590|0|7.131569|0.114833|0.784689|0.956938|table|shaped:0.050095|6.824468"}},{"id":"L37","pair":"guardian→departure","V0":{"planned":3.5457,"required":3.5457,"mapping":"legacy-ease","introEnd":0.18,"outroStart":0.72,"feasibility":"INFEASIBLE","signature":"V0|1794337159|0|3.545732|0.180000|0.720000|1.000000|legacy-ease|flat|10.335782"},"V1":{"planned":8,"required":144.4452,"mapping":"legacy-ease","introEnd":0.39747,"outroStart":0.7242,"feasibility":"INFEASIBLE","signature":"V1|1794337159|0|8.000000|0.397467|0.724199|0.944840|legacy-ease|shaped:1.212837|7.513734"},"V2":{"planned":8,"required":144.4452,"mapping":"legacy-ease","introEnd":0.39747,"outroStart":0.7242,"feasibility":"INFEASIBLE","signature":"V2|1794337159|0|8.000000|0.397467|0.724199|0.944840|legacy-ease|flat|7.513734"},"V3":{"planned":8,"required":8.6124,"mapping":"table","introEnd":0.12362,"outroStart":0.7715,"feasibility":"INFEASIBLE","signature":"V3|1794337159|0|8.000000|0.123624|0.771502|0.956938|table|shaped:0.059995|9.913574"},"V4":{"planned":8,"required":10.5944,"mapping":"table","introEnd":0.15217,"outroStart":0.72928,"feasibility":"INFEASIBLE","signature":"V4|1794337159|0|8.000000|0.152166|0.729276|0.957525|table|shaped:0.059995|10.144401"}}]
+
+stdout | tests/engine/camera-c-r1-strategies.test.ts > R1-07 五种策略的真实身份 > 五条签名两两不同（不是同一份计划换五个名字）
+[R107-SIG]{"V0":"3.545732|0.180000|0.720000|1.000000|legacy-ease|flat|10.467775","V1":"8.000000|0.397467|0.724199|0.944840|legacy-ease|shaped:1.212837|7.511873","V2":"8.000000|0.397467|0.724199|0.944840|legacy-ease|flat|7.511873","V3":"8.000000|0.124684|0.769912|0.956938|table|shaped:0.059995|9.997294","V4":"8.000000|0.153888|0.727148|0.957980|table|shaped:0.059995|10.259228"}
+
+stdout | tests/engine/camera-c-r1-strategies.test.ts > R1-07 五种策略的真实身份 > V0 与 V2 在执行上真的不同：V0 无曲率降速剖面，V2 有
+[R107-V0V2]{"v0":{"shaped":false,"meanWeight":1,"planned":3.4},"v2":{"shaped":true,"meanWeight":1.1483,"planned":8}}
+
+stdout | tests/engine/camera-c-r1-strategies.test.ts > R1-07 五种策略的真实身份 > V3 / V4 的时长来自需求积分，且 V4 ≥ V3（四元数需求包含方向角需求）
+[R107-DEMAND][{"id":"L01","v3Required":0.9391,"v4Required":0.8427,"v3Direction":0.8391,"v4Quaternion":0.7427,"v3Mapping":"table","v4Mapping":"table"},{"id":"L04","v3Required":5.8633,"v4Required":6.3966,"v3Direction":5.6108,"v4Quaternion":6.1211,"v3Mapping":"table","v4Mapping":"table"},{"id":"L37","v3Required":8.6863,"v4Required":10.7092,"v3Direction":8.3122,"v4Quaternion":10.2592,"v3Mapping":"table","v4Mapping":"table"}]
+
+stdout | tests/engine/camera-c-r1-strategies.test.ts > R1-07 五种策略的真实身份 > 控制器实际执行所选策略：`trace.plan.strategy` 就是传进去的那个
+[R107-EXEC][{"strategy":"V0","planned":3.5457,"mapping":"legacy-ease","midEased":0.502952,"midRaw":0.502952,"look3":151.81},{"strategy":"V1","planned":8,"mapping":"legacy-ease","midEased":0.5,"midRaw":0.5,"look3":124.22},{"strategy":"V2","planned":8,"mapping":"legacy-ease","midEased":0.5,"midRaw":0.5,"look3":124.22},{"strategy":"V3","planned":8,"mapping":"table","midEased":0.5,"midRaw":0.5,"look3":178.34},{"strategy":"V4","planned":8,"mapping":"table","midEased":0.5,"midRaw":0.5,"look3":177.29}]
+
+ ❯ tests/engine/camera-c-r1-strategies.test.ts (5 tests | 1 failed) 2152ms
+   ❯ R1-07 五种策略的真实身份 (5)
+     ✓ 五种策略都能在同一份输入上产出计划（V4 可调用） 702ms
+     ✓ 五条签名两两不同（不是同一份计划换五个名字） 443ms
+     ✓ V0 与 V2 在执行上真的不同：V0 无曲率降速剖面，V2 有 47ms
+     ✓ V3 / V4 的时长来自需求积分，且 V4 ≥ V3（四元数需求包含方向角需求） 453ms
+     × 控制器实际执行所选策略：`trace.plan.strategy` 就是传进去的那个 504ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  10:09:32
+   Duration  3.65s (tests 64%, environment 26%, setup 6%, import 2%, transform 2%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r2/probes/R1-NC3.camera-c-r1-strategies.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-c-r1-strategies.test.ts > R1-07 五种策略的真实身份 > 控制器实际执行所选策略：`trace.plan.strategy` 就是传进去的那个
+AssertionError: expected 0.5 not to be 0.5 // Object.is equality
+ ❯ tests/engine/camera-c-r1-strategies.test.ts:229:29
+    227|     const v2 = rows.find((row) => row.strategy === 'V2')!;
+    228|     const v4 = rows.find((row) => row.strategy === 'V4')!;
+    229|     expect(v4.midEased).not.toBe(v2.midEased);
+       |                             ^
+    230|     expect(v4.mapping).not.toBe(v2.mapping);
+    231|   }, 300_000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

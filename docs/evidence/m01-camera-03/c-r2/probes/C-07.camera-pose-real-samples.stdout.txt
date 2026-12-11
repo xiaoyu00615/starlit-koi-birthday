@@ -1,0 +1,62 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/node/camera-pose-real-samples.test.ts > C00-4a 真实浏览器样本 > 六份样本都在，且每份都能分类出帧对
+[C004A-REAL-FILES][["P-01-reverse-08",136],["P-02-pause-redirect-09",162],["P-03-lifecycle",46],["P-04a-straight",42],["P-04b-redirect",152],["P-05-adjacent",64]]
+
+stdout | tests/node/camera-pose-real-samples.test.ts > C00-4a 真实浏览器样本 > 旧写法（按 traveling 过滤）在真实数据上丢掉了什么——逐份量化
+[C004A-REAL-GAP][{"shot":"P-01-reverse-08","legacyCounted":105,"currentCounted":106,"newlyCounted":1,"nowExcluded":0,"newlyMaxDeg":0.3038,"newlyRoles":["takeoff"]},{"shot":"P-02-pause-redirect-09","legacyCounted":136,"currentCounted":118,"newlyCounted":1,"nowExcluded":19,"newlyMaxDeg":1.837,"newlyRoles":["takeoff"]},{"shot":"P-03-lifecycle","legacyCounted":32,"currentCounted":32,"newlyCounted":0,"nowExcluded":0,"newlyMaxDeg":0,"newlyRoles":[]},{"shot":"P-04a-straight","legacyCounted":19,"currentCounted":20,"newlyCounted":1,"nowExcluded":0,"newlyMaxDeg":1.8363,"newlyRoles":["takeoff"]},{"shot":"P-04b-redirect","legacyCounted":126,"currentCounted":119,"newlyCounted":1,"nowExcluded":8,"newlyMaxDeg":1.1089,"newlyRoles":["takeoff"]},{"shot":"P-05-adjacent","legacyCounted":43,"currentCounted":44,"newlyCounted":1,"nowExcluded":0,"newlyMaxDeg":1.1856,"newlyRoles":["takeoff"]}]
+
+stdout | tests/node/camera-pose-real-samples.test.ts > C00-4a 真实浏览器样本 > 抵达帧的时间步长不许退化成 0 预算（真实数据里 `motionDelta` 还没清零）
+[C004A-REAL-BUDGET][{"shot":"P-01-reverse-08","motionDelta":0.0667,"frameDelta":0.0667,"deltaSeconds":0.0667,"budgetDeg":6.343903},{"shot":"P-02-pause-redirect-09","motionDelta":0.1,"frameDelta":0.1,"deltaSeconds":0.1,"budgetDeg":9.511099},{"shot":"P-03-lifecycle","motionDelta":0.0666,"frameDelta":0.0666,"deltaSeconds":0.0666,"budgetDeg":6.334392},{"shot":"P-04a-straight","motionDelta":0.0667,"frameDelta":0.0667,"deltaSeconds":0.0667,"budgetDeg":6.343903},{"shot":"P-04b-redirect","motionDelta":0.0833,"frameDelta":0.0833,"deltaSeconds":0.0833,"budgetDeg":7.922746},{"shot":"P-05-adjacent","motionDelta":0.0667,"frameDelta":0.0667,"deltaSeconds":0.0667,"budgetDeg":6.343903}]
+
+ ❯ tests/node/camera-pose-real-samples.test.ts (4 tests | 2 failed) 22ms
+   ❯ C00-4a 真实浏览器样本 (4)
+     ✓ 六份样本都在，且每份都能分类出帧对 6ms
+     × 真实会话里五种边界全部出现，抵达帧确认是 `traveling === false` 7ms
+     × 旧写法（按 traveling 过滤）在真实数据上丢掉了什么——逐份量化 4ms
+     ✓ 抵达帧的时间步长不许退化成 0 预算（真实数据里 `motionDelta` 还没清零） 2ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+   Start at  10:08:47
+   Duration  2.36s (environment 81%, setup 15%, transform 2%, tests 1%, import 1%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r2/probes/C-07.camera-pose-real-samples.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/node/camera-pose-real-samples.test.ts > C00-4a 真实浏览器样本 > 真实会话里五种边界全部出现，抵达帧确认是 `traveling === false`
+AssertionError: P-01-reverse-08 抵达帧被过滤: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/node/camera-pose-real-samples.test.ts:82:69
+     80|         expect(pair.nextTraveling, `${shot.shot} 抵达帧仍在飞`).toBe(false);
+     81|         // 契约：它仍然进统计。
+     82|         expect(shouldMeasureFramePair(pair), `${shot.shot} 抵达帧被过滤`).to…
+       |                                                                     ^
+     83|       }
+     84|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/node/camera-pose-real-samples.test.ts > C00-4a 真实浏览器样本 > 旧写法（按 traveling 过滤）在真实数据上丢掉了什么——逐份量化
+AssertionError: P-03-lifecycle: expected 0 to be greater than or equal to 1
+ ❯ tests/node/camera-pose-real-samples.test.ts:133:42
+    131|     // 每一份都必须至少补回一对（否则「过滤」在真实数据上等于没发生，这条用例没内容）。
+    132|     for (const row of rows) {
+    133|       expect(row.newlyCounted, row.shot).toBeGreaterThanOrEqual(1);
+       |                                          ^
+    134|       // 补回来的不是「零度帧」：真实转角最大 1.84°（P-02），远超浮点噪声。
+    135|       expect(row.newlyMaxDeg, row.shot).toBeGreaterThan(0.1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+

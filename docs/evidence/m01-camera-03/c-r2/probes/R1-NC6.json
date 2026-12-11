@@ -1,0 +1,44 @@
+{
+  "id": "R1-NC6",
+  "title": "负对照⑥：无条件末帧复制（恢复 R1 之前那次一帧硬转）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotion.ts",
+      "from": "      if (snap.allowed) {\n        this.quaternion.copy(this.endQuaternion);",
+      "to": "      if (true) {\n        this.quaternion.copy(this.endQuaternion);"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotion.ts",
+        "ok": true,
+        "sha256": "9f090bcd63790c4b679bf00731cb34fbacbe7a9411009402d0b998681446e191"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r1-arrival-guard.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r1-arrival-guard.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/R1-NC6.camera-c-r1-arrival-guard.report.json",
+      "exitCode": 1,
+      "passed": 3,
+      "failed": 2,
+      "baselinePassed": 5,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R1-04 末帧条件守卫 负对照：故意不可行的短时长不制造抵达，残差如实留下",
+        "R1-04 末帧条件守卫 负对照不是「没飞到」：时间轴走完之后仍然拒绝（不许伪造收敛）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "R1-NC6.camera-c-r1-arrival-guard.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

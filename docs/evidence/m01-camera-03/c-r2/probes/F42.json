@@ -1,0 +1,43 @@
+{
+  "id": "F42",
+  "title": "负对照（E04）：几何层直接自称 `VERIFIED_FEASIBLE`（回到 R1 的口径）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionPlan.ts",
+      "from": "    feasibility = 'ESTIMATED';",
+      "to": "    feasibility = 'VERIFIED_FEASIBLE';"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionPlan.ts",
+        "ok": true,
+        "sha256": "08f3a3450b71ee0caa5303dbbb05f23e5087b6d75005c1d15dd5acbc540144b7"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r2-defects.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r2-defects.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/F42.camera-c-r2-defects.report.json",
+      "exitCode": 1,
+      "passed": 17,
+      "failed": 1,
+      "baselinePassed": 18,
+      "baselineFailed": 0,
+      "newFailures": [
+        "E04 三层确认：几何层不得自称已验证 几何确认最多给 ESTIMATED"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "F42.camera-c-r2-defects.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

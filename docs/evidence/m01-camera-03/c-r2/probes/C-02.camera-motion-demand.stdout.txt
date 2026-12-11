@@ -1,0 +1,139 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-motion-demand.test.ts > R1-01 生产航段 > 自适应加密：收敛的是积分，且收敛时必须如实给出相对变化
+[M01C3R1]{"kind":"demand-integral","id":"L05","pair":"departure→courage","samples":8192,"converged":false,"change":0.4887543597163947,"cameraLength":148.7856,"railLength":131.405,"requiredSeconds":0.0203,"requiredSecondsDirection":7.0707}
+
+stdout | tests/engine/camera-motion-demand.test.ts > R1-01 生产航段 > 未收敛必须**如实标记**：压低采样上限后 `converged = false` 且如实报相对变化
+[M01C3R1]{"kind":"demand-starved","legs":42,"unconverged":42,"worst":null,"samples":[64]}
+
+ ❯ tests/engine/camera-motion-demand.test.ts (11 tests | 8 failed) 270ms
+   ❯ R1-01 解析夹具 (8)
+     × 直线：镜头路径长度 = L，方向不变，需求时长 = L / V_max 20ms
+     × 恒定半径圆弧：dθ/ds = 1/R（解析），需求时长 = L / (maxTurnRate·R) 13ms
+     × 非均匀伴轨：镜头路径长度 = ∫‖dP/dq‖dq（≠ 轨道弧长），按同一条弧长积分 14ms
+     × 已知起点偏差：D 在 JOIN 窗口内衰减，路径长度与解析积一致 8ms
+     ✓ 不同路径长度：长度 ×4 ⇒ 需求时长 ×4（线性） 4ms
+     × 已知完整四元数旋转：纯滚转 ⇒ 方向需求 0、四元数需求为正 8ms
+     × 局部高曲率：总变差 = π/2（解析），积分在折角处只差 O(1/n) 3ms
+     ✓ 退化前视方向：掉点不会被当成零需求，而是 complete = false 1ms
+   ❯ R1-01 生产航段 (3)
+     × 真实航段：首尾区间都进积分，路径长度 ≥ 轨道弧长 21ms
+     × 自适应加密：收敛的是积分，且收敛时必须如实给出相对变化 146ms
+     ✓ 未收敛必须**如实标记**：压低采样上限后 `converged = false` 且如实报相对变化 31ms
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 3 passed (11)
+   Start at  10:08:13
+   Duration  1.91s (environment 61%, tests 16%, setup 12%, transform 5%, import 5%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r2/probes/C-02.camera-motion-demand.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-motion-demand.test.ts > R1-01 解析夹具 > 直线：镜头路径长度 = L，方向不变，需求时长 = L / V_max
+AssertionError: expected 0.000732421875 to be close to 0.75, received difference is 0.749267578125, but expected 0.0005
+ ❯ tests/engine/camera-motion-demand.test.ts:51:36
+     49|     expect(result.complete).toBe(true);
+     50|     expect(result.cameraLength).toBeCloseTo(L, 2);
+     51|     expect(result.requiredSeconds).toBeCloseTo(L / V_MAX, 3);
+       |                                    ^
+     52|     expect(result.requiredSecondsDirection).toBeCloseTo(L / V_MAX, 3);
+     53|     expect(result.peakQuaternionPerCamera).toBeLessThan(1e-6);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  tests/engine/camera-motion-demand.test.ts > R1-01 解析夹具 > 恒定半径圆弧：dθ/ds = 1/R（解析），需求时长 = L / (maxTurnRate·R)
+AssertionError: expected 0.0004882812500001838 to be close to 1, received difference is 0.9995117187499998, but expected 0.005
+ ❯ tests/engine/camera-motion-demand.test.ts:80:51
+     78|     expect(result.peakQuaternionPerCamera).toBeCloseTo(1 / R, 4);
+     79|     expect(result.requiredSecondsDirection / expectedTurn).toBeCloseTo…
+     80|     expect(result.requiredSeconds / expectedTurn).toBeCloseTo(1, 2);
+       |                                                   ^
+     81|   });
+     82|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  tests/engine/camera-motion-demand.test.ts > R1-01 解析夹具 > 非均匀伴轨：镜头路径长度 = ∫‖dP/dq‖dq（≠ 轨道弧长），按同一条弧长积分
+AssertionError: expected 0.00013494517900096702 to be close to 0.5266980130845751, received difference is 0.5265630679055742, but expected 0.005
+ ❯ tests/engine/camera-motion-demand.test.ts:105:36
+    103|     expect(result.cameraLength / expected).toBeCloseTo(1, 2);
+    104|     // 积分用的是**镜头弧长**，不是轨道弧长：需求时长必须按前者算。
+    105|     expect(result.requiredSeconds).toBeCloseTo(expected / V_MAX, 2);
+       |                                    ^
+    106|   });
+    107|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  tests/engine/camera-motion-demand.test.ts > R1-01 解析夹具 > 已知起点偏差：D 在 JOIN 窗口内衰减，路径长度与解析积一致
+AssertionError: expected 0.00012867340598219368 to be close to 0.5065317758824889, received difference is 0.5064031024765067, but expected 0.005
+ ❯ tests/engine/camera-motion-demand.test.ts:134:36
+    132|
+    133|     expect(result.cameraLength / expected).toBeCloseTo(1, 2);
+    134|     expect(result.requiredSeconds).toBeCloseTo(expected / V_MAX, 2);
+       |                                    ^
+    135|   });
+    136|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  tests/engine/camera-motion-demand.test.ts > R1-01 解析夹具 > 已知完整四元数旋转：纯滚转 ⇒ 方向需求 0、四元数需求为正
+AssertionError: expected 0.0007353633283134687 to be close to 3.0120481927710845, received difference is 3.011312829442771, but expected 0.005
+ ❯ tests/engine/camera-motion-demand.test.ts:176:36
+    174|     expect(result.peakDirectionPerCamera).toBeLessThan(1e-6);
+    175|     expect(result.peakQuaternionPerCamera).toBeCloseTo(rollPerUnit, 3);
+    176|     expect(result.requiredSeconds).toBeCloseTo((rollPerUnit * L) / MAX…
+       |                                    ^
+    177|     expect(result.requiredSeconds).toBeGreaterThan(result.requiredSeco…
+    178|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  tests/engine/camera-motion-demand.test.ts > R1-01 解析夹具 > 局部高曲率：总变差 = π/2（解析），积分在折角处只差 O(1/n)
+AssertionError: expected 0.007806333962557197 to be close to 1, received difference is 0.9921936660374429, but expected 0.0005
+ ❯ tests/engine/camera-motion-demand.test.ts:202:47
+    200|     // 「总转角 ÷ 角速度」，也不能把平移时间省掉（区间是顺序的）。
+    201|     const expected = (L - 0.5) / V_MAX + (Math.PI / 2) / MAX_TURN;
+    202|     expect(result.requiredSeconds / expected).toBeCloseTo(1, 3);
+       |                                               ^
+    203|     expect(result.requiredSeconds).toBeGreaterThan(L / V_MAX);
+    204|     // 峰值按**镜头弧长**报，按 q 的采样密度给出（2048 点跨 10 u ⇒ 0.0049 u 一步）。
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  tests/engine/camera-motion-demand.test.ts > R1-01 生产航段 > 真实航段：首尾区间都进积分，路径长度 ≥ 轨道弧长
+AssertionError: expected 0.2969824324167616 to be greater than 3.7192679996422484
+ ❯ tests/engine/camera-motion-demand.test.ts:267:36
+    265|     expect(result.cameraLength).toBeGreaterThan(spec.arcLength * 0.9);
+    266|     // 任何映射的时长都不可能小于「逐区间速度下限」之和。
+    267|     expect(result.requiredSeconds).toBeGreaterThan(result.cameraLength…
+       |                                    ^
+    268|   }, 240_000);
+    269|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  tests/engine/camera-motion-demand.test.ts > R1-01 生产航段 > 自适应加密：收敛的是积分，且收敛时必须如实给出相对变化
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/engine/camera-motion-demand.test.ts:314:29
+    312|       expect(demand.samples).toBe(8192);
+    313|     }
+    314|     expect(demand.complete).toBe(true);
+       |                             ^
+    315|     expect(demand.requiredSeconds).toBeGreaterThan(0);
+    316|   }, 240_000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+

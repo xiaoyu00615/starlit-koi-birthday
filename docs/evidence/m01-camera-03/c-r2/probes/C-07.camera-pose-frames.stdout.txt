@@ -1,0 +1,96 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+stdout | tests/engine/camera-pose-frames.test.ts > C00-4a 边界帧分类 > 五种边界都被分类出来（起飞 / 暂停 / 恢复 / 改道 / 抵达）
+[C004A-ROLES]{"roles":{"rest":1,"takeoff":1,"cruise":7,"pause":3,"resume":1,"redirect":1,"arrival":1},"frames":15}
+
+stdout | tests/engine/camera-pose-frames.test.ts > C00-4a 边界帧分类 > 抵达帧对**必须**进统计：`traveling` 只用于分类，不许用于过滤
+[C004A-ARRIVAL]{"role":"arrival","nextTraveling":false,"measured":false,"angleDeg":0.5,"deltaSeconds":0.016667,"budgetDeg":1.585183}
+
+stdout | tests/engine/camera-pose-frames.test.ts > C00-4a 边界帧分类 > 旧写法（按 `traveling` 过滤）到底丢掉了多少转角——缺口必须可量化
+[C004A-GAP]{"legacyCounted":8,"currentCounted":10,"legacyMaxDeg":2,"currentMaxDeg":6}
+
+ ❯ tests/engine/camera-pose-frames.test.ts (7 tests | 4 failed) 19ms
+   ❯ C00-4a 边界帧分类 (7)
+     ✓ 五种边界都被分类出来（起飞 / 暂停 / 恢复 / 改道 / 抵达） 4ms
+     × 抵达帧对**必须**进统计：`traveling` 只用于分类，不许用于过滤 10ms
+     × 只排除暂停段与停靠位静止；两者的 `traveling` 一律为 false 也一样排除 1ms
+     ✓ 抵达帧的时间步长退回 `frameDelta`（`motionDelta` 已清零），预算不退化成 0 1ms
+     × 抵达真超预算时报得出来，预算内不误报（分析器不是恒报也不是不报） 1ms
+     × 旧写法（按 `traveling` 过滤）到底丢掉了多少转角——缺口必须可量化 1ms
+     ✓ 分类不看航段缺失：`leg === null` 不会被误判成改道 0ms
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 3 passed (7)
+   Start at  10:08:42
+   Duration  2.14s (environment 83%, setup 14%, transform 2%, tests 1%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r2/probes/C-07.camera-pose-frames.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-pose-frames.test.ts > C00-4a 边界帧分类 > 抵达帧对**必须**进统计：`traveling` 只用于分类，不许用于过滤
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/engine/camera-pose-frames.test.ts:184:45
+    182|
+    183|     // 契约：分类成 `arrival` 之后，它照样进连续性统计。
+    184|     expect(shouldMeasureFramePair(arrival)).toBe(true);
+       |                                             ^
+    185|     expect(scan.measured.some((pair) => pair.role === 'arrival')).toBe…
+    186|     // 抵达帧的转角与它前一帧的差就是 `arrivalDeg`——统计里不许被抹成 0。
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/engine/camera-pose-frames.test.ts > C00-4a 边界帧分类 > 只排除暂停段与停靠位静止；两者的 `traveling` 一律为 false 也一样排除
+AssertionError: role=arrival: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/engine/camera-pose-frames.test.ts:194:65
+    192|     for (const pair of scan.pairs) {
+    193|       const expected = pair.role !== 'pause' && pair.role !== 'rest';
+    194|       expect(shouldMeasureFramePair(pair), `role=${pair.role}`).toBe(e…
+       |                                                                 ^
+    195|     }
+    196|     // 暂停段真的被排除了（否则「排除暂停」只是空话）。
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/engine/camera-pose-frames.test.ts > C00-4a 边界帧分类 > 抵达真超预算时报得出来，预算内不误报（分析器不是恒报也不是不报）
+TypeError: Cannot read properties of undefined (reading 'angleDeg')
+ ❯ tests/engine/camera-pose-frames.test.ts:229:48
+    227|       '[C004A-CAPABILITY]' +
+    228|         JSON.stringify({
+    229|           withinBudget: { deg: Number(goodPair.angleDeg.toFixed(4)), r…
+       |                                                ^
+    230|           overBudget: { deg: Number(badPair.angleDeg.toFixed(4)), rati…
+    231|         }),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/engine/camera-pose-frames.test.ts > C00-4a 边界帧分类 > 旧写法（按 `traveling` 过滤）到底丢掉了多少转角——缺口必须可量化
+AssertionError: expected 6.00000000000009 to be greater than 11
+ ❯ tests/engine/camera-pose-frames.test.ts:260:24
+    258|     // 旧写法连 12° 的抵达转角都看不到：它眼里的最大转角是巡航的 2°。
+    259|     expect(maxLegacy).toBeLessThan(3);
+    260|     expect(maxCurrent).toBeGreaterThan(11);
+       |                        ^
+    261|   });
+    262|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+

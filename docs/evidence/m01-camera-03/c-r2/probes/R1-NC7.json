@@ -1,0 +1,44 @@
+{
+  "id": "R1-NC7",
+  "title": "负对照⑦：相同标签对应相同候选算法（V0 退回 V2）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionPlan.ts",
+      "from": "  const legacyV0 = strategy === 'V0';",
+      "to": "  const legacyV0 = false;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionPlan.ts",
+        "ok": true,
+        "sha256": "08f3a3450b71ee0caa5303dbbb05f23e5087b6d75005c1d15dd5acbc540144b7"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r1-strategies.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r1-strategies.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/R1-NC7.camera-c-r1-strategies.report.json",
+      "exitCode": 1,
+      "passed": 3,
+      "failed": 2,
+      "baselinePassed": 5,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R1-07 五种策略的真实身份 五条签名两两不同（不是同一份计划换五个名字）",
+        "R1-07 五种策略的真实身份 V0 与 V2 在执行上真的不同：V0 无曲率降速剖面，V2 有"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "R1-NC7.camera-c-r1-strategies.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

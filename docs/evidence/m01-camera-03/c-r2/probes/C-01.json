@@ -1,0 +1,72 @@
+{
+  "id": "C-01",
+  "title": "【C02 必测】遗漏 deviation（P = R + O，接轨补偿从不施加）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraPathEvaluation.ts",
+      "from": "      out.position.add(out.deviation);",
+      "to": "      void out.deviation;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraPathEvaluation.ts",
+        "ok": true,
+        "sha256": "807b328f97493bbe936c9677ed2a87ddb708b727ae02fee5fb893bdbad7f1296"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-path-roles.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-path-roles.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/C-01.camera-path-roles.report.json",
+      "exitCode": 1,
+      "passed": 4,
+      "failed": 2,
+      "baselinePassed": 6,
+      "baselineFailed": 0,
+      "newFailures": [
+        "B00-1 路径角色：reference / planned 必须显式分开 V-02 起点偏离轨道时，两条路只在接轨窗口内有差，之后重合",
+        "B00-1 路径角色：reference / planned 必须显式分开 V-03 规划路径比参考路径更长，且估峰不低于不带 deviation"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "C-01.camera-path-roles.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-lookahead-continuity.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-lookahead-continuity.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/C-01.camera-lookahead-continuity.report.json",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 1,
+      "baselinePassed": 0,
+      "baselineFailed": 1,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "C-01.camera-lookahead-continuity.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-motion-plan.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-motion-plan.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/C-01.camera-motion-plan.report.json",
+      "exitCode": 0,
+      "passed": 12,
+      "failed": 0,
+      "baselinePassed": 12,
+      "baselineFailed": 0,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "C-01.camera-motion-plan.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

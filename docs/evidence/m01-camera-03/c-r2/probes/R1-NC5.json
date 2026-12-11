@@ -1,0 +1,57 @@
+{
+  "id": "R1-NC5",
+  "title": "负对照⑤：删除最终可行性判定（计划一律自报 VERIFIED_FEASIBLE）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionPlan.ts",
+      "from": "    feasibility,\n    reference: relativeReference,\n    notes: Object.freeze(notes),",
+      "to": "    feasibility: 'VERIFIED_FEASIBLE',\n    reference: relativeReference,\n    notes: Object.freeze(notes),"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionPlan.ts",
+        "ok": true,
+        "sha256": "08f3a3450b71ee0caa5303dbbb05f23e5087b6d75005c1d15dd5acbc540144b7"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r1-arrival-guard.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r1-arrival-guard.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/R1-NC5.camera-c-r1-arrival-guard.report.json",
+      "exitCode": 1,
+      "passed": 4,
+      "failed": 1,
+      "baselinePassed": 5,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R1-04 末帧条件守卫 负对照：故意不可行的短时长不制造抵达，残差如实留下"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "R1-NC5.camera-c-r1-arrival-guard.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-c-r1-regressions.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r1-regressions.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/R1-NC5.camera-c-r1-regressions.report.json",
+      "exitCode": 0,
+      "passed": 6,
+      "failed": 0,
+      "baselinePassed": 6,
+      "baselineFailed": 0,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "R1-NC5.camera-c-r1-regressions.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

@@ -1,0 +1,50 @@
+[probe] M-01 KILLED 新增失败=4 判据变化=10 还原=true
+[probe] M-01b CONFIG_EXPERIMENT
+[probe] M-01c CONFIG_EXPERIMENT
+[probe] M-02 NOT_APPLICABLE
+[probe] M-03 KILLED 新增失败=2 判据变化=0 还原=true
+[probe] M-04 KILLED 新增失败=2 判据变化=4 还原=true
+[probe] M-05 KILLED 新增失败=2 判据变化=0 还原=true
+[probe] M-06 NOT_APPLICABLE
+[probe] M-07 KILLED 新增失败=0 判据变化=2 还原=true
+[probe] M-08 KILLED 新增失败=1 判据变化=0 还原=true
+[probe] M-09 KILLED 新增失败=4 判据变化=0 还原=true
+[probe] M-09b KILLED 新增失败=1 判据变化=0 还原=true
+[probe] M-10 NO_OP
+[probe] M-11 KILLED 新增失败=1 判据变化=0 还原=true
+[probe] M-12 NOT_APPLICABLE
+[probe] M-13 DEFERRED_TO_GREEN
+[probe] M-14 KILLED 新增失败=1 判据变化=0 还原=true
+[probe] M-15 NO_OP
+[probe] M-16 POLICY_PENDING
+[probe] M-17 EQUIVALENT_MUTANT
+[probe] M-18 KILLED 新增失败=1 判据变化=2 还原=true
+[probe] M-19 KILLED 新增失败=2 判据变化=20 还原=true
+[probe] M-20 KILLED 新增失败=2 判据变化=4 还原=true
+[probe] M-24 KILLED 新增失败=1 判据变化=0 还原=true
+[probe] M-25 KILLED 新增失败=5 判据变化=0 还原=true
+[probe] M-22 KILLED 新增失败=4 判据变化=0 还原=true
+[probe] M-23 KILLED 新增失败=2 判据变化=0 还原=true
+[probe] M-21 KILLED 新增失败=1 判据变化=0 还原=true
+[probe] C-01 KILLED 新增失败=2 判据变化=0 还原=true
+[probe] C-02 KILLED 新增失败=10 判据变化=0 还原=true
+[probe] C-03 KILLED 新增失败=2 判据变化=0 还原=true
+[probe] C-04 KILLED 新增失败=3 判据变化=0 还原=true
+[probe] C-05 KILLED 新增失败=2 判据变化=0 还原=true
+[probe] C-06 SURVIVED 新增失败=0 判据变化=0 还原=true
+[probe] C-07 KILLED 新增失败=6 判据变化=0 还原=true
+[probe] C-08 KILLED 新增失败=1 判据变化=0 还原=true
+[probe] R1-NC1 KILLED 新增失败=2 判据变化=0 还原=true
+[probe] R1-NC2 KILLED 新增失败=4 判据变化=0 还原=true
+[probe] R1-NC3 KILLED 新增失败=1 判据变化=0 还原=true
+[probe] R1-NC4 KILLED 新增失败=1 判据变化=0 还原=true
+[probe] R1-NC5 KILLED 新增失败=1 判据变化=0 还原=true
+[probe] R1-NC6 KILLED 新增失败=2 判据变化=0 还原=true
+[probe] R1-NC7 KILLED 新增失败=2 判据变化=0 还原=true
+[probe] F39 KILLED 新增失败=2 判据变化=0 还原=true
+[probe] F40 KILLED 新增失败=2 判据变化=0 还原=true
+[probe] F41 KILLED 新增失败=1 判据变化=0 还原=true
+[probe] F42 KILLED 新增失败=1 判据变化=0 还原=true
+[probe] 本批 47 枚：KILLED=36 CONFIG_EXPERIMENT=2 NOT_APPLICABLE=3 NO_OP=2 DEFERRED_TO_GREEN=1 POLICY_PENDING=1 EQUIVALENT_MUTANT=1 SURVIVED=1
+[probe] 台账合计 47 枚：KILLED=36 CONFIG_EXPERIMENT=2 NOT_APPLICABLE=3 NO_OP=2 DEFERRED_TO_GREEN=1 POLICY_PENDING=1 EQUIVALENT_MUTANT=1 SURVIVED=1
+[probe] 生产变异 37 枚（咬住 36 / 未咬住 1）；配置实验 2 枚不计入

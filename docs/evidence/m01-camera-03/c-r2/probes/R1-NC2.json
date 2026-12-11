@@ -1,0 +1,60 @@
+{
+  "id": "R1-NC2",
+  "title": "负对照②：把积分时长强行压回基础时长（未重新验证就压缩）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionPlan.ts",
+      "from": "      planned = Math.max(base, Math.min(required, ceiling));",
+      "to": "      planned = base;"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionPlan.ts",
+        "ok": true,
+        "sha256": "08f3a3450b71ee0caa5303dbbb05f23e5087b6d75005c1d15dd5acbc540144b7"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r1-strategies.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r1-strategies.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/R1-NC2.camera-c-r1-strategies.report.json",
+      "exitCode": 0,
+      "passed": 5,
+      "failed": 0,
+      "baselinePassed": 5,
+      "baselineFailed": 0,
+      "newFailures": [],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "R1-NC2.camera-c-r1-strategies.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-c-r1-regressions.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r1-regressions.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/R1-NC2.camera-c-r1-regressions.report.json",
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 4,
+      "baselinePassed": 6,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R1-05 回归隔离归因 关闭弦角上限时判据分布与 C 报告逐项一致（重构行为等价）；打开上限后 #3/#4 各改善 1 条",
+        "R1-05 回归隔离归因 两处回归的根因是弦角限幅：关闭上限精确复现 79.76° / 72.68°，修好后 38.46° / 8.75°",
+        "R1-05 回归隔离归因 抵达预算取样起点退回 0.5 不改变任何一条腿的巡航量测（开关在 to ≥ 0.5 时退化）",
+        "R1-05 回归隔离归因 放开时长上限只对「缺时间」那部分有效：至少 6 条改善，`L09` 反而变差（几何冲突）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "R1-NC2.camera-c-r1-regressions.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

@@ -1,0 +1,67 @@
+{
+  "id": "C-02",
+  "title": "【C02 必测】用「一个最坏区间」代替空间的逐点积分",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionDemand.ts",
+      "from": "      requiredSeconds += seconds[slot]!;",
+      "to": "      requiredSeconds = Math.max(requiredSeconds, seconds[slot]!);"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionDemand.ts",
+        "ok": true,
+        "sha256": "d7ed6e4f400a6112e06481d884e91e4383bcd7db5ea103701f5370afc680ac31"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-motion-plan.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-motion-plan.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/C-02.camera-motion-plan.report.json",
+      "exitCode": 1,
+      "passed": 10,
+      "failed": 2,
+      "baselinePassed": 12,
+      "baselineFailed": 0,
+      "newFailures": [
+        "C02 速度预算必须是空间逐点的 积分时长 ≥ 「整段按 V_max 走」的下界",
+        "C02 可行性裁决 报 ESTIMATED 的航段必须真的装得下（五类限制全部满足）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "C-02.camera-motion-plan.stdout.txt"
+    },
+    {
+      "suite": "tests/engine/camera-motion-demand.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-motion-demand.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/C-02.camera-motion-demand.report.json",
+      "exitCode": 1,
+      "passed": 3,
+      "failed": 8,
+      "baselinePassed": 11,
+      "baselineFailed": 0,
+      "newFailures": [
+        "R1-01 解析夹具 直线：镜头路径长度 = L，方向不变，需求时长 = L / V_max",
+        "R1-01 解析夹具 恒定半径圆弧：dθ/ds = 1/R（解析），需求时长 = L / (maxTurnRate·R)",
+        "R1-01 解析夹具 非均匀伴轨：镜头路径长度 = ∫‖dP/dq‖dq（≠ 轨道弧长），按同一条弧长积分",
+        "R1-01 解析夹具 已知起点偏差：D 在 JOIN 窗口内衰减，路径长度与解析积一致",
+        "R1-01 解析夹具 已知完整四元数旋转：纯滚转 ⇒ 方向需求 0、四元数需求为正",
+        "R1-01 解析夹具 局部高曲率：总变差 = π/2（解析），积分在折角处只差 O(1/n)",
+        "R1-01 生产航段 真实航段：首尾区间都进积分，路径长度 ≥ 轨道弧长",
+        "R1-01 生产航段 自适应加密：收敛的是积分，且收敛时必须如实给出相对变化"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "C-02.camera-motion-demand.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

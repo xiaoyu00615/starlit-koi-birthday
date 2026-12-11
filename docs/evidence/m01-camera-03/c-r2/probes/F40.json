@@ -1,0 +1,44 @@
+{
+  "id": "F40",
+  "title": "负对照（E02）：相对速度判据退回 `v·(dθ/ds)/ω`（与角速度判据同结论）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotionPlan.ts",
+      "from": "      worst: measurement.peakRelative,\n      at: measurement.peakRelativeAt,\n      satisfied: measurement.peakRelative <= 1 + CONFIRM_TOLERANCE,",
+      "to": "      worst: measurement.peakAngularRate / limits.maxTurnRate,\n      at: measurement.peakRelativeAt,\n      satisfied: measurement.peakAngularRate <= limits.maxTurnRate * (1 + CONFIRM_TOLERANCE),"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotionPlan.ts",
+        "ok": true,
+        "sha256": "08f3a3450b71ee0caa5303dbbb05f23e5087b6d75005c1d15dd5acbc540144b7"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r2-defects.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r2-defects.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/probes/F40.camera-c-r2-defects.report.json",
+      "exitCode": 1,
+      "passed": 16,
+      "failed": 2,
+      "baselinePassed": 18,
+      "baselineFailed": 0,
+      "newFailures": [
+        "E02 相对速度：与角速度判据必须给出不同结论 参考曲线×2（更快）⇒ 比值 0.5；×0.5（更慢）⇒ 比值 2 且判据变红",
+        "E02 相对速度：与角速度判据必须给出不同结论 负对照：同一份计划，角速度合格而相对速度超限（两判据不重复）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "F40.camera-c-r2-defects.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

@@ -1,0 +1,16 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+ ✓ tests/engine/camera-c-r2-defects.test.ts (18 tests) 1746ms
+   ✓ E03 末帧预算：一帧只花一份 (6)
+     ✓ 42 条腿：逐帧交付转角从不越过一帧预算 1071ms
+
+ Test Files  1 passed (1)
+      Tests  18 passed (18)
+   Start at  10:10:41
+   Duration  3.25s (tests 58%, environment 29%, setup 7%, transform 3%, import 3%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r2/probes/F41.camera-c-r2-defects.report.json
+
+---STDERR---
+

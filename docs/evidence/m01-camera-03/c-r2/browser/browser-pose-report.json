@@ -1,0 +1,701 @@
+{
+  "generatedAt": "2026-12-11T02:24:06.046Z",
+  "source": "docs/evidence/m01-camera-03/c-r2/browser/playwright-results.json",
+  "samples": "docs/evidence/m01-camera-03/c-r2/browser/poses",
+  "constants": {
+    "omegaDegPerSec": 95.110993992,
+    "epsSnapRad": 0.000001,
+    "epsSnapDeg": 0.00005729578,
+    "stepRatioLimit": 8
+  },
+  "rows": [
+    {
+      "shot": "P-01-reverse-08",
+      "legs": [
+        {
+          "leg": "u:1.0000→wish→rail",
+          "from": 0.010425,
+          "frames": 130
+        }
+      ],
+      "continuity": {
+        "counted": 113,
+        "medianDelta": 0.0667,
+        "medianStep": 0.400851,
+        "maxStep": 2.628002,
+        "maxAngleDeg": 9.5111,
+        "maxAngleRole": "cruise",
+        "worstBudgetDeg": 9.5111,
+        "maxBudgetRatio": 1,
+        "roles": {
+          "rest": 21,
+          "takeoff": 1,
+          "cruise": 111,
+          "arrival": 1
+        },
+        "legacyFiltered": {
+          "count": 2,
+          "maxAngleDeg": 0.2914,
+          "roles": [
+            "arrival",
+            "takeoff"
+          ]
+        }
+      },
+      "movingFrames": 112,
+      "progressViolations": 0,
+      "config": {
+        "revision": 0,
+        "values": {
+          "fov": 55,
+          "cruiseSpeed": 11.5,
+          "minDuration": 1.5,
+          "maxDuration": 3.4,
+          "arrivalDistance": 7.2,
+          "arrivalRise": 0.85,
+          "speedShaping": 0,
+          "lookAhead.base": 6.5,
+          "lookAhead.speedGain": 0.32,
+          "lookAhead.min": 3.5,
+          "lookAhead.max": 16,
+          "lookAhead.maxChord": 0.384,
+          "orientation.maxTurnRate": 1.66,
+          "orientation.damping": 7,
+          "companion.midPullBack": 2.2,
+          "companion.midRise": 0.5,
+          "companion.midLateral": 2.6,
+          "companion.edge": 0.18
+        },
+        "orbit": {
+          "totalLength": 148.920751953103,
+          "segments": [
+            {
+              "id": "departure->encounter",
+              "uStart": 0,
+              "uEnd": 0.09515009520468826,
+              "length": 14.169823726291515
+            },
+            {
+              "id": "encounter->eternity",
+              "uStart": 0.09515009520468826,
+              "uEnd": 0.4475059259861479,
+              "length": 52.47309527503529
+            },
+            {
+              "id": "eternity->wish",
+              "uStart": 0.4475059259861479,
+              "uEnd": 0.5436971300602134,
+              "length": 14.324866441984213
+            },
+            {
+              "id": "wish->fortune",
+              "uStart": 0.5436971300602134,
+              "uEnd": 0.7698643317672788,
+              "length": 33.6809897453453
+            },
+            {
+              "id": "fortune->courage",
+              "uStart": 0.7698643317672788,
+              "uEnd": 0.8823821351541723,
+              "length": 16.756235888487595
+            },
+            {
+              "id": "courage->guardian",
+              "uStart": 0.8823821351541723,
+              "uEnd": 1,
+              "length": 17.515740875959096
+            }
+          ],
+          "maxOffset": 8.05,
+          "entry": {
+            "from": [
+              -14.902114868164062,
+              2.5259156227111816,
+              22.53631019592285
+            ],
+            "to": [
+              -3.9216091632843018,
+              -0.2852853834629059,
+              5.930607795715332
+            ],
+            "length": 20.105315437372997
+          },
+          "entryDefault": {
+            "from": [
+              -14.902114518676571,
+              2.525915589719564,
+              22.536309781621842
+            ],
+            "to": [
+              -3.921609083862256,
+              -0.2852853711264304,
+              5.930607837268906
+            ],
+            "length": 20.105314907032295
+          },
+          "tuning": {
+            "cruiseSpeed": 11.5,
+            "maxMeanSpeed": 42,
+            "minDuration": 1.5,
+            "maxDuration": 3.4,
+            "arrivalDistance": 7.2,
+            "arrivalRise": 0.85
+          }
+        }
+      }
+    },
+    {
+      "shot": "P-02-pause-redirect-09",
+      "legs": [
+        {
+          "leg": "u:0.8824→guardian→rail",
+          "from": 0.017516815,
+          "frames": 34
+        },
+        {
+          "leg": "u:0.8913→eternity→rail",
+          "from": 0.0104125,
+          "frames": 118
+        }
+      ],
+      "frozen": [
+        {
+          "frames": 20,
+          "positionDrift": 0,
+          "quaternionDriftDeg": 0,
+          "frameDeltaMax": 0,
+          "motionDeltaMax": 0
+        }
+      ],
+      "resume": {
+        "index": 41,
+        "jump": 0.000304,
+        "angleDeg": 0.1915,
+        "budgetDeg": 7.9227,
+        "referenceStep": 0.2436,
+        "jumpRatio": 0.0012,
+        "legBefore": "u:0.8824→guardian→rail",
+        "legAfter": "u:0.8913→eternity→rail"
+      },
+      "continuity": {
+        "counted": 118,
+        "medianDelta": 0.0667,
+        "medianStep": 0.515609,
+        "maxStep": 2.867137,
+        "maxAngleDeg": 9.5111,
+        "maxAngleRole": "cruise",
+        "worstBudgetDeg": 9.5111,
+        "maxBudgetRatio": 1,
+        "roles": {
+          "rest": 20,
+          "takeoff": 1,
+          "cruise": 115,
+          "pause": 20,
+          "redirect": 1,
+          "arrival": 1
+        },
+        "legacyFiltered": {
+          "count": 2,
+          "maxAngleDeg": 0.5616,
+          "roles": [
+            "arrival",
+            "takeoff"
+          ]
+        }
+      },
+      "final": {
+        "angularSpeedDeg": 0.041,
+        "arrivalSnapDeg": 0,
+        "flags": {
+          "degenerate": false,
+          "limiter": true,
+          "solverSnap": false,
+          "motionSnap": false
+        },
+        "phase": "settled",
+        "target": "eternity"
+      },
+      "config": {
+        "revision": 0,
+        "values": {
+          "fov": 55,
+          "cruiseSpeed": 11.5,
+          "minDuration": 1.5,
+          "maxDuration": 3.4,
+          "arrivalDistance": 7.2,
+          "arrivalRise": 0.85,
+          "speedShaping": 0,
+          "lookAhead.base": 6.5,
+          "lookAhead.speedGain": 0.32,
+          "lookAhead.min": 3.5,
+          "lookAhead.max": 16,
+          "lookAhead.maxChord": 0.384,
+          "orientation.maxTurnRate": 1.66,
+          "orientation.damping": 7,
+          "companion.midPullBack": 2.2,
+          "companion.midRise": 0.5,
+          "companion.midLateral": 2.6,
+          "companion.edge": 0.18
+        },
+        "orbit": {
+          "totalLength": 148.920751953103,
+          "segments": [
+            {
+              "id": "departure->encounter",
+              "uStart": 0,
+              "uEnd": 0.09515009520468826,
+              "length": 14.169823726291515
+            },
+            {
+              "id": "encounter->eternity",
+              "uStart": 0.09515009520468826,
+              "uEnd": 0.4475059259861479,
+              "length": 52.47309527503529
+            },
+            {
+              "id": "eternity->wish",
+              "uStart": 0.4475059259861479,
+              "uEnd": 0.5436971300602134,
+              "length": 14.324866441984213
+            },
+            {
+              "id": "wish->fortune",
+              "uStart": 0.5436971300602134,
+              "uEnd": 0.7698643317672788,
+              "length": 33.6809897453453
+            },
+            {
+              "id": "fortune->courage",
+              "uStart": 0.7698643317672788,
+              "uEnd": 0.8823821351541723,
+              "length": 16.756235888487595
+            },
+            {
+              "id": "courage->guardian",
+              "uStart": 0.8823821351541723,
+              "uEnd": 1,
+              "length": 17.515740875959096
+            }
+          ],
+          "maxOffset": 8.05,
+          "entry": {
+            "from": [
+              -14.902114868164062,
+              2.5259156227111816,
+              22.53631019592285
+            ],
+            "to": [
+              -3.9216091632843018,
+              -0.2852853834629059,
+              5.930607795715332
+            ],
+            "length": 20.105315437372997
+          },
+          "entryDefault": {
+            "from": [
+              -14.902114518676571,
+              2.525915589719564,
+              22.536309781621842
+            ],
+            "to": [
+              -3.921609083862256,
+              -0.2852853711264304,
+              5.930607837268906
+            ],
+            "length": 20.105314907032295
+          },
+          "tuning": {
+            "cruiseSpeed": 11.5,
+            "maxMeanSpeed": 42,
+            "minDuration": 1.5,
+            "maxDuration": 3.4,
+            "arrivalDistance": 7.2,
+            "arrivalRise": 0.85
+          }
+        }
+      }
+    },
+    {
+      "shot": "P-03-lifecycle",
+      "afterStop": {
+        "atStop": 17,
+        "later": 17
+      },
+      "restarted": 1
+    },
+    {
+      "shot": "P-04",
+      "straight": {
+        "legs": [
+          "u:0.8824→guardian→rail"
+        ],
+        "continuity": {
+          "counted": 52,
+          "medianDelta": 0.0667,
+          "medianStep": 0.447515,
+          "maxStep": 1.267473,
+          "maxAngleDeg": 6.2085,
+          "maxAngleRole": "cruise",
+          "worstBudgetDeg": 7.9227,
+          "maxBudgetRatio": 0.8375,
+          "roles": {
+            "rest": 23,
+            "takeoff": 1,
+            "cruise": 50,
+            "arrival": 1
+          },
+          "legacyFiltered": {
+            "count": 2,
+            "maxAngleDeg": 1.0953,
+            "roles": [
+              "arrival",
+              "takeoff"
+            ]
+          }
+        },
+        "arrivalSnapDeg": 0
+      },
+      "redirect": {
+        "legs": [
+          "u:0.8824→guardian→rail",
+          "u:0.8959→eternity→rail"
+        ],
+        "continuity": {
+          "counted": 104,
+          "medianDelta": 0.0834,
+          "medianStep": 0.668974,
+          "maxStep": 2.536572,
+          "maxAngleDeg": 9.5111,
+          "maxAngleRole": "cruise",
+          "worstBudgetDeg": 9.5111,
+          "maxBudgetRatio": 1,
+          "roles": {
+            "rest": 19,
+            "takeoff": 1,
+            "cruise": 101,
+            "pause": 7,
+            "redirect": 1,
+            "arrival": 1
+          },
+          "legacyFiltered": {
+            "count": 2,
+            "maxAngleDeg": 1.7976,
+            "roles": [
+              "arrival",
+              "takeoff"
+            ]
+          }
+        },
+        "arrivalSnapDeg": 0
+      },
+      "startGap": {
+        "position": 0.00056558834,
+        "angleDeg": 0.001434883
+      },
+      "fairness": {
+        "sameOriginId": true,
+        "sameFirstTarget": true,
+        "samePauseProgress": true,
+        "sameOriginPosition": true,
+        "sameOriginQuaternion": true,
+        "sameTuningValues": true,
+        "sameRevision": true,
+        "originPositionGap": 0.00056558834,
+        "originAngleGapDeg": 0.001434883,
+        "pauseAtProgress": [
+          0.253875644,
+          0.253875644
+        ],
+        "revision": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "shot": "P-04b-pause",
+      "legs": [
+        {
+          "leg": "u:0.8824→guardian→rail",
+          "from": 0.026262092,
+          "frames": 19
+        },
+        {
+          "leg": "u:0.8959→eternity→rail",
+          "from": 0.0125,
+          "frames": 105
+        }
+      ],
+      "frozen": [
+        {
+          "frames": 7,
+          "positionDrift": 0,
+          "quaternionDriftDeg": 0,
+          "frameDeltaMax": 0,
+          "motionDeltaMax": 0
+        }
+      ],
+      "resume": {
+        "index": 26,
+        "jump": 0.00055,
+        "angleDeg": 0.3091,
+        "budgetDeg": 9.5111,
+        "referenceStep": 0.615206,
+        "jumpRatio": 0.0009,
+        "legBefore": "u:0.8824→guardian→rail",
+        "legAfter": "u:0.8959→eternity→rail"
+      },
+      "continuity": {
+        "counted": 104,
+        "medianDelta": 0.0834,
+        "medianStep": 0.668974,
+        "maxStep": 2.536572,
+        "maxAngleDeg": 9.5111,
+        "maxAngleRole": "cruise",
+        "worstBudgetDeg": 9.5111,
+        "maxBudgetRatio": 1,
+        "roles": {
+          "rest": 19,
+          "takeoff": 1,
+          "cruise": 101,
+          "pause": 7,
+          "redirect": 1,
+          "arrival": 1
+        },
+        "legacyFiltered": {
+          "count": 2,
+          "maxAngleDeg": 1.7976,
+          "roles": [
+            "arrival",
+            "takeoff"
+          ]
+        }
+      },
+      "final": {
+        "angularSpeedDeg": 0.0414,
+        "arrivalSnapDeg": 0,
+        "flags": {
+          "degenerate": false,
+          "limiter": true,
+          "solverSnap": false,
+          "motionSnap": false
+        },
+        "phase": "settled",
+        "target": "eternity"
+      },
+      "config": {
+        "revision": 0,
+        "values": {
+          "fov": 55,
+          "cruiseSpeed": 11.5,
+          "minDuration": 1.5,
+          "maxDuration": 3.4,
+          "arrivalDistance": 7.2,
+          "arrivalRise": 0.85,
+          "speedShaping": 0,
+          "lookAhead.base": 6.5,
+          "lookAhead.speedGain": 0.32,
+          "lookAhead.min": 3.5,
+          "lookAhead.max": 16,
+          "lookAhead.maxChord": 0.384,
+          "orientation.maxTurnRate": 1.66,
+          "orientation.damping": 7,
+          "companion.midPullBack": 2.2,
+          "companion.midRise": 0.5,
+          "companion.midLateral": 2.6,
+          "companion.edge": 0.18
+        },
+        "orbit": {
+          "totalLength": 148.920751953103,
+          "segments": [
+            {
+              "id": "departure->encounter",
+              "uStart": 0,
+              "uEnd": 0.09515009520468826,
+              "length": 14.169823726291515
+            },
+            {
+              "id": "encounter->eternity",
+              "uStart": 0.09515009520468826,
+              "uEnd": 0.4475059259861479,
+              "length": 52.47309527503529
+            },
+            {
+              "id": "eternity->wish",
+              "uStart": 0.4475059259861479,
+              "uEnd": 0.5436971300602134,
+              "length": 14.324866441984213
+            },
+            {
+              "id": "wish->fortune",
+              "uStart": 0.5436971300602134,
+              "uEnd": 0.7698643317672788,
+              "length": 33.6809897453453
+            },
+            {
+              "id": "fortune->courage",
+              "uStart": 0.7698643317672788,
+              "uEnd": 0.8823821351541723,
+              "length": 16.756235888487595
+            },
+            {
+              "id": "courage->guardian",
+              "uStart": 0.8823821351541723,
+              "uEnd": 1,
+              "length": 17.515740875959096
+            }
+          ],
+          "maxOffset": 8.05,
+          "entry": {
+            "from": [
+              -14.902114868164062,
+              2.5259156227111816,
+              22.53631019592285
+            ],
+            "to": [
+              -3.9216091632843018,
+              -0.2852853834629059,
+              5.930607795715332
+            ],
+            "length": 20.105315437372997
+          },
+          "entryDefault": {
+            "from": [
+              -14.902114518676571,
+              2.525915589719564,
+              22.536309781621842
+            ],
+            "to": [
+              -3.921609083862256,
+              -0.2852853711264304,
+              5.930607837268906
+            ],
+            "length": 20.105314907032295
+          },
+          "tuning": {
+            "cruiseSpeed": 11.5,
+            "maxMeanSpeed": 42,
+            "minDuration": 1.5,
+            "maxDuration": 3.4,
+            "arrivalDistance": 7.2,
+            "arrivalRise": 0.85
+          }
+        }
+      }
+    },
+    {
+      "shot": "P-05-adjacent",
+      "legs": [
+        "u:0.7699→courage→rail"
+      ],
+      "continuity": {
+        "counted": 45,
+        "medianDelta": 0.0833,
+        "medianStep": 0.660897,
+        "maxStep": 1.849488,
+        "maxAngleDeg": 9.5111,
+        "maxAngleRole": "cruise",
+        "worstBudgetDeg": 9.5111,
+        "maxBudgetRatio": 1,
+        "roles": {
+          "rest": 18,
+          "takeoff": 1,
+          "cruise": 43,
+          "arrival": 1
+        },
+        "legacyFiltered": {
+          "count": 2,
+          "maxAngleDeg": 0.4088,
+          "roles": [
+            "arrival",
+            "takeoff"
+          ]
+        }
+      }
+    }
+  ],
+  "collectionStatus": {
+    "ok": true,
+    "expected": [
+      "P-01-reverse-08",
+      "P-02-pause-redirect-09",
+      "P-03-lifecycle",
+      "P-04a-straight",
+      "P-04b-redirect",
+      "P-05-adjacent"
+    ],
+    "collected": [
+      "P-01-reverse-08",
+      "P-02-pause-redirect-09",
+      "P-03-lifecycle",
+      "P-04a-straight",
+      "P-04b-redirect",
+      "P-05-adjacent"
+    ],
+    "missing": [],
+    "unanalyzed": [],
+    "samplingSync": {
+      "P-01-reverse-08": {
+        "ok": true,
+        "samples": 135,
+        "engineFrames": 135,
+        "coverage": 1,
+        "duplicates": 0,
+        "gaps": 0,
+        "maxGap": 0
+      },
+      "P-02-pause-redirect-09": {
+        "ok": true,
+        "samples": 159,
+        "engineFrames": 159,
+        "coverage": 1,
+        "duplicates": 0,
+        "gaps": 0,
+        "maxGap": 0
+      },
+      "P-03-lifecycle": {
+        "ok": true,
+        "samples": 46,
+        "engineFrames": 46,
+        "coverage": 1,
+        "duplicates": 0,
+        "gaps": 0,
+        "maxGap": 0
+      },
+      "P-04a-straight": {
+        "ok": true,
+        "samples": 76,
+        "engineFrames": 76,
+        "coverage": 1,
+        "duplicates": 0,
+        "gaps": 0,
+        "maxGap": 0
+      },
+      "P-04b-redirect": {
+        "ok": true,
+        "samples": 131,
+        "engineFrames": 131,
+        "coverage": 1,
+        "duplicates": 0,
+        "gaps": 0,
+        "maxGap": 0
+      },
+      "P-05-adjacent": {
+        "ok": true,
+        "samples": 64,
+        "engineFrames": 64,
+        "coverage": 1,
+        "duplicates": 0,
+        "gaps": 0,
+        "maxGap": 0
+      }
+    },
+    "samplingBroken": []
+  },
+  "behaviorStatus": {
+    "ok": true,
+    "failures": [],
+    "findings": []
+  },
+  "verdict": "PASS"
+}
