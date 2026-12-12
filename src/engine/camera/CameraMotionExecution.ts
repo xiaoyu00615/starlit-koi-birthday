@@ -97,8 +97,22 @@ export type ControllerExecutionReport = {
   /** 逐帧最大交付转角（rad）与预算（rad）。 */
   maxFrameTurnRad: number;
   frameBudgetRad: number;
-  /** 实测最大速度（世界单位/秒）。 */
+  /** 实测最大速度（世界单位/秒）：控制器自报的 `currentSpeed`。 */
   maxSpeed: number;
+  /**
+   * **独立量测**（IF04）：只用「相邻交付位置 / 姿态」与真实步长算出来的一套读数。
+   *
+   * `maxSpeed` 与它并列而不是替代：`currentSpeed` 在暂停、收尾、抵达对齐时会归零，
+   * 用它取峰值会漏计；两个数不一致本身就是一条线索。
+   */
+  delivery: {
+    /** 第一帧的速度（**计入**预算，不排除）。`NaN` = 没有跑到任何一帧。 */
+    firstFrameSpeed: number;
+    /** 第一帧真实推进的秒数。 */
+    firstFrameStep: number;
+    maxSpeed: number;
+    maxAngularRate: number;
+  };
   /** 实测最大速度 ÷ 计划 vMax（>1 即超绝对速度预算）。 */
   speedRatio: number;
   /** 实际执行是否在绝对速度预算内。 */
@@ -143,6 +157,14 @@ export function confirmControllerExecution(
   plan: MotionPlan,
   context: {
     sampler: MotionPathSource;
+    /**
+     * **舞台构造控制器时用的那份采样器**（IF02）。
+     *
+     * 场景里 `CameraMotion` 永远是用原始 `OrbitSampler` 建的，候选只通过
+     * `travelOrbit` 的第三个参数覆盖进来。省略它就等于「把候选当构造参数」——
+     * 那是**测试夹具**的接法，与真实页面不同，也正是 143.94 u/s 藏身的地方。
+     */
+    baseSampler?: MotionPathSource;
     tuning?: CameraTuning;
     fps?: number;
     /** 候选路径的前视方向场（计划里带 `lookFieldId !== 'rail'` 时必须给）。 */
@@ -158,7 +180,8 @@ export function confirmControllerExecution(
   const leg = materializeLeg(plan.leg);
 
   const motion = new CameraMotion({
-    sampler: context.sampler,
+    // 给了 `baseSampler` 就照舞台来：控制器拿金轨建，候选从 `travelOrbit` 覆盖。
+    sampler: context.baseSampler ?? context.sampler,
     tuning,
     motionStrategy: plan.strategy,
     capSpeed: plan.speed.vMax,
@@ -190,6 +213,13 @@ export function confirmControllerExecution(
   let maxBudgetOverrunRad = -Infinity;
   let maxFrameTurnRad = 0;
   let maxSpeed = 0;
+  // 交付量测（IF04）：与 `currentSpeed` 无关的第二套读数。
+  let deliveryMaxSpeed = 0;
+  let deliveryMaxAngular = 0;
+  let firstFrameSpeed = Number.NaN;
+  let firstFrameStep = 0;
+  const deliveryAnchor = motion.getPosition().clone();
+  const deliveryAnchorQuaternion = motion.getQuaternion().clone();
   let previousProgress = 0;
   let progressRegressions = 0;
 
@@ -220,6 +250,22 @@ export function confirmControllerExecution(
       maxAngularFrame = frames;
     }
     if (motion.currentSpeed > maxSpeed) maxSpeed = motion.currentSpeed;
+
+    // IF04：**独立**量测。位置与姿态都在 `update` 改写完之后读，
+    // 速度 = 相邻交付位置之差 ÷ 这一帧真实推进的秒数（不用 `currentSpeed`）。
+    const delivered = motion.getPosition();
+    const deliveredQuaternion = motion.getQuaternion();
+    if (frames === 1) {
+      firstFrameSpeed = delivered.distanceTo(deliveryAnchor) / Math.max(step, 1e-9);
+      firstFrameStep = step;
+    } else {
+      const moved = delivered.distanceTo(deliveryAnchor);
+      if (step > 1e-9 && moved / step > deliveryMaxSpeed) deliveryMaxSpeed = moved / step;
+      const turnedDeg = deliveryAnchorQuaternion.angleTo(deliveredQuaternion);
+      if (step > 1e-9 && turnedDeg / step > deliveryMaxAngular) deliveryMaxAngular = turnedDeg / step;
+    }
+    deliveryAnchor.copy(delivered);
+    deliveryAnchorQuaternion.copy(deliveredQuaternion);
     travelled += motion.lastDelta > 0 ? motion.currentSpeed * motion.lastDelta : 0;
     frameArc.push(travelled);
     frameSpeed.push(motion.currentSpeed);
@@ -358,6 +404,18 @@ export function confirmControllerExecution(
     maxFrameTurnRad,
     frameBudgetRad: budget,
     maxSpeed,
+    /**
+     * 独立量测（IF04）：相邻**交付**位置之差 ÷ 真实步长。
+     *
+     * 与 `maxSpeed` 并列而不是取代它：`maxSpeed` 是控制器自报的 `currentSpeed`，
+     * 会在暂停 / 收尾 / 抵达对齐时归零，用它取峰值会漏计。两个数不一样就是线索。
+     */
+    delivery: {
+      firstFrameSpeed,
+      firstFrameStep,
+      maxSpeed: deliveryMaxSpeed,
+      maxAngularRate: deliveryMaxAngular,
+    },
     speedRatio,
     speedOverBudget,
     relative,

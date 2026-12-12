@@ -292,6 +292,15 @@ export function progressAtU(leg: OrbitLeg, u: number | null): number {
  * 组成：轨道总弧长、本段 `uFrom/uTo`、伴轨偏移的五个参数、抵达构图的两个距离。
  * 这些恰好就是「同一份路径配置」的全部自由度（A02 的契约第 1 条）。
  */
+/** 把路径身份串折成一个数（只用于 `pathFingerprint` 的组成项）。 */
+function pathSourceHash(id: string): number {
+  let hash = 0;
+  for (let index = 0; index < id.length; index += 1) {
+    hash = (Math.imul(hash, 31) + id.charCodeAt(index)) >>> 0;
+  }
+  return hash % 1_000_003;
+}
+
 export function pathFingerprint(
   sampler: MotionPathSource,
   leg: OrbitLeg,
@@ -304,6 +313,9 @@ export function pathFingerprint(
   arrival: { distance: number; rise: number },
 ): number {
   const parts = [
+    // 路径身份（IF04）：G4 / G5 的轨道、`u` 区间、伴轨参数与 G2 完全相同，
+    // 只有镜头自己那条线不同。少了这一项，两份不同的计划会撞成同一个指纹。
+    pathSourceHash(sampler.pathSourceId),
     sampler.totalLength,
     leg.arcLength,
     leg.kind === 'rail' ? leg.uFrom : 0,

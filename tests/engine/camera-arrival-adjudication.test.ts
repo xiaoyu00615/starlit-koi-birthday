@@ -152,7 +152,9 @@ describe('R-07 抵达判据裁决', () => {
             motionSnap !== historical.motionSnapFinalFrames,
         }),
     );
-  });
+    // 这一段要跑完 42 条航段的**全程**。全量并行时默认 5 s 会被挤爆（实测 5.2 s），
+    // 与判据无关；显式给一个上限，免得把「机器忙」记成「判据挂了」。
+  }, 60_000);
 
   it('A-02 42 条失败分三类：数值残差 / 预算内可吸收 / 硬转', () => {
     const numericBudgetDeg = EPS_SNAP_RAD * DEG_PER_RAD;

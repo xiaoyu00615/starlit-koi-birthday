@@ -482,7 +482,8 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                     </span>
                     <span className={styles.rowLabel}>飞行峰值</span>
                     <span className={styles.rowValue} data-lab-metric="peak">
-                      {metrics.maxSpeedSteady.toFixed(1)} u/s ·{' '}
+                      {/* 独立量测：相邻交付位姿 ÷ 真实步长，不读 `currentSpeed`。 */}
+                      {metrics.maxSpeed.toFixed(1)} u/s ·{' '}
                       {((metrics.maxAngularRate * 180) / Math.PI).toFixed(0)}°/s
                     </span>
                     <span className={styles.rowLabel}>速度上限</span>
@@ -500,10 +501,33 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                       {(metrics.progress * 100).toFixed(1)}%
                     </span>
                   </div>
-                  {metrics.firstFrameSpeed > Math.max(1, metrics.maxSpeedSteady * 2) ? (
-                    <p className={styles.note} data-testid="camera-lab-teleport">
-                      首帧 {metrics.firstFrameSpeed.toFixed(0)} u/s 是 `snapTo` 传送到起点的位移，
-                      不是飞行速度，已排除在「飞行峰值」之外。
+                  <span className={styles.rowLabel}>首帧</span>
+                  <span className={styles.rowValue} data-lab-metric="first">
+                    {metrics.firstFlight
+                      ? `${metrics.firstFlight.speed.toFixed(2)} u/s（步长 ${(metrics.firstFlight.step * 1000).toFixed(0)}ms）`
+                      : '—'}
+                  </span>
+                  <span className={styles.rowLabel}>计划指纹</span>
+                  <span className={styles.rowValue} data-lab-metric="fingerprint">
+                    {metrics.identity
+                      ? `${metrics.identity.planFingerprint.toString(16)} · 映射 ${metrics.identity.mappingFingerprint
+                          .toString(16)
+                          .slice(0, 8)} · ${metrics.identity.lookFieldId}`
+                      : '—'}
+                  </span>
+                  {metrics.landing && metrics.landing.distance > 0.05 ? (
+                    <p className={styles.note} data-testid="camera-lab-landing">
+                      重播落位 {metrics.landing.distance.toFixed(2)}u（授权传送，单独记录，不计入飞行峰值；
+                      落位之后的每一帧都计入）。
+                    </p>
+                  ) : null}
+                  {metrics.flightTeleports.length > 0 ? (
+                    <p className={styles.note} data-testid="camera-lab-anomaly">
+                      飞行中出现 {metrics.flightTeleports.length} 次异常位移：
+                      {metrics.flightTeleports
+                        .slice(0, 3)
+                        .map((item) => ` ${item.distance.toFixed(2)}u/${(item.step * 1000).toFixed(0)}ms@${(item.progress * 100).toFixed(0)}%`)
+                        .join('；')}
                     </p>
                   ) : null}
                 </>
@@ -518,7 +542,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                 </Fragment>
               ))}
               <span className={styles.rowLabel}>FPS</span>
-              <span className={styles.rowValue}>{fps}</span>
+              <span className={styles.rowValue}>{fps.toFixed(1)}</span>
               {snapshot ? (
                 <Fragment>
                   <span className={styles.rowLabel}>本段时长</span>

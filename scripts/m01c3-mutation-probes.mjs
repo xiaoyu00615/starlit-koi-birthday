@@ -80,6 +80,8 @@ const REAL_POSES = 'tests/node/camera-pose-real-samples.test.ts';
 const R2_DEFECTS = 'tests/engine/camera-c-r2-defects.test.ts';
 // C-R2-REVIEW-FIX：E04 的八条缝隙 + G4/G5 真实控制器链路
 const E04_GUARDS = 'tests/engine/camera-c-r2-e04-guards.test.ts';
+// C-R2-INTEGRATION-FIX：真实接线的判据面（IF01–IF03）
+const INTEGRATION = 'tests/engine/camera-c-r2-integration-fix.test.ts';
 
 const ANSI = /\u001b\[[0-9;]*m/gu;
 const DATA_TAG = /^\[(M01C3(?:-[A-Za-z0-9]+)?)\](.*)$/u;
@@ -755,6 +757,47 @@ const PROBES = [
     expect: '`E04` 的「几何确认最多给 ESTIMATED」变红',
   },
 
+  // —— C-R2-INTEGRATION-FIX §2/§3：把三处 `this.active` 逐一退回 `this.sampler` ——
+  //
+  // 这三枚是「接线」的负对照：只要任何一处退回旧写法，真实接线的套件就必须变红。
+  // 它们是**生产变异**（改的是产品代码，不是测试），与 E4-* 同一口径。
+  {
+    id: 'IF-A',
+    title: '负对照（IF01）：逐帧求值退回原始采样器（`update` 里的 `evaluatePathInto`）',
+    file: 'src/engine/camera/CameraMotion.ts',
+    from: '    const path = evaluatePathInto(\n      this.path,\n      this.active,',
+    to: '    const path = evaluatePathInto(\n      this.path,\n      this.sampler,',
+    suites: [INTEGRATION],
+    expect: '「逐帧交付位置就是候选曲线的点」变红（位置回到金轨）',
+  },
+  {
+    id: 'IF-B',
+    title: '负对照（IF01）：计划退回原始采样器（`planLegMotion` 的入参）',
+    file: 'src/engine/camera/CameraMotion.ts',
+    from: '    const motionPlan = planLegMotion({\n      // IF01：本段**有效**路径源（候选覆盖优先）。这里若还写 `this.sampler`，\n      // 计划（时长 / 映射 / 指纹 / 需求积分）就是按金轨算的，而控制器\n      // 执行的是候选——「计划说 A、执行 B」，正是复审要关的那条缝。\n      sampler: this.active,',
+    to: '    const motionPlan = planLegMotion({\n      sampler: this.sampler,',
+    suites: [INTEGRATION],
+    expect: '「舞台接法与夹具接法的计划逐字段一致」变红（时长 / 指纹 / 需求积分回到金轨）',
+  },
+  {
+    id: 'IF-C',
+    title: '负对照（IF01）：路径计划账本退回原始采样器（`createPathPlan` 的入参）',
+    file: 'src/engine/camera/CameraMotion.ts',
+    from: '      plan: this.active.orbitPlan,\n      sampler: this.active,',
+    to: '      plan: this.active.orbitPlan,\n      sampler: this.sampler,',
+    suites: [INTEGRATION],
+    expect: '路径计划的指纹与节点几何回到金轨（计划身份对不上）',
+  },
+  {
+    id: 'IF-D',
+    title: '负对照（IF04）：路径身份恒为 `rail`（G4/G5 与 G2 撞成同一份计划）',
+    file: 'src/engine/camera/MotionPathSource.ts',
+    from: '    return `candidate:${this.candidate.curveFingerprint.toString(16)}`;',
+    to: "    return 'rail';",
+    suites: [INTEGRATION],
+    expect: '「路径身份进指纹」这条变红：候选与金轨的计划指纹相同',
+  },
+
   // —— C-R2-REVIEW-FIX §2：E04 八条缝隙的独立负对照 ——
   //
   // 每一条都注入**真实生产代码**、只改一处、跑一次、原样还原并校验哈希。
@@ -857,6 +900,8 @@ async function main() {
     POSE_FRAMES, REAL_POSES,
     // C-R2：F39–F42 的判据面（E01–E04 的行为断言）
     R2_DEFECTS,
+    // C-R2-INTEGRATION-FIX：真实接线（IF01–IF03）
+    INTEGRATION,
   ];
   // `M01C3_PROBE_ONLY=C-02,C-04` 时只跑被选中的探针，基线也只跑它们用到的套件。
   const chosen = ONLY.length > 0 ? PROBES.filter((probe) => ONLY.includes(probe.id)) : PROBES;

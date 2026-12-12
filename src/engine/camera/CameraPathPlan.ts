@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import type { Quaternion } from 'three';
 
 import type { OrbitLeg, OrbitPlan } from '../orbit/OrbitPlan';
+import { pathFingerprint } from './CameraPathEvaluation';
 import type { MotionPathSource } from './MotionPathSource';
 import { COMPANION_NODE_ANCHOR_WINDOW } from '../orbit/OrbitSampler';
 import type { CameraTuning } from './CameraConfig';
@@ -81,6 +82,14 @@ export type PathPlan = {
     uFrom: number | null;
     uTo: number | null;
     arcLength: number;
+    /**
+     * **这条账本描述的是哪条路**（IF04）。
+     *
+     * 与 `MotionPlan.identity` 同源同值：计划说的路与账本说的路必须是同一条，
+     * 否则「节点几何按 A 算、位置按 B 走」在证据里看不出来。
+     */
+    pathSourceId: string;
+    fingerprint: number;
   };
   readonly start: {
     /** 起飞那一刻摄像机的真实位置（不是轨道点）。 */
@@ -165,6 +174,11 @@ export function createPathPlan(input: {
       fromId: input.leg.fromId,
       toId: input.leg.toId,
       kind: input.leg.kind,
+      pathSourceId: input.sampler.pathSourceId,
+      fingerprint: pathFingerprint(input.sampler, input.leg, companion, {
+        distance: input.tuning.arrivalDistance,
+        rise: input.tuning.arrivalRise,
+      }),
       backward: input.leg.kind === 'rail' ? input.leg.backward : false,
       uFrom: input.leg.kind === 'rail' ? input.leg.uFrom : null,
       uTo: input.leg.kind === 'rail' ? input.leg.uTo : null,

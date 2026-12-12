@@ -110,6 +110,9 @@ export type OrbitCameraSample = {
  * 缓动与时间推进属于 `CameraMotion`，两者职责分开才好分别测试。
  */
 export class OrbitSampler {
+  /** 路径身份：这个采样器给出的就是可见星轨本身（生产路径）。 */
+  readonly pathSourceId = 'rail';
+
   private readonly plan: OrbitPlan;
   private tuning: CameraTuning;
 

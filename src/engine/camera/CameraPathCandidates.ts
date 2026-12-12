@@ -84,6 +84,16 @@ export type CameraPathCandidate = {
   readonly maxRailDeviation: number;
   /** 端点契约（见 `CandidateEndpoints`）：测试拿它跟独立算出的位姿对账。 */
   readonly endpoints: CandidateEndpoints;
+  /**
+   * **曲线指纹**（IF04）：16 个等分点位置的定点折叠。
+   *
+   * 它进 `MotionPathSource.pathSourceId` → 进 `pathFingerprint` → 进
+   * `planSignature`。没有它，G4/G5 与 G2 的路径配置完全相同（同轨道、同 `u` 区间、
+   * 同伴轨参数），会被审计成「同一份计划」。
+   *
+   * 同一条曲线同值：G4 与 G5 的路径本来就是同一条，指纹必须相同。
+   */
+  readonly curveFingerprint: number;
   readonly positionAt: (q: number, out?: Vector3) => Vector3;
   readonly forwardAt: (q: number, out?: Vector3) => Vector3;
   readonly railAt: (q: number, out?: Vector3) => Vector3;
@@ -299,6 +309,8 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
       orientationSource: 'controller-fusion',
     };
 
+    const positionAt = (q: number, out = new Vector3()): Vector3 =>
+      out.copy(sampler.sample(leg, clamp01(q)).position);
     return {
       meta: {
         id,
@@ -311,7 +323,8 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
       arcLength,
       maxRailDeviation: railDeviation,
       endpoints,
-      positionAt: (q, out = new Vector3()) => out.copy(sampler.sample(leg, clamp01(q)).position),
+      curveFingerprint: fingerprintPath(positionAt),
+      positionAt,
       forwardAt: (q, out = new Vector3()) => {
         const sample = sampler.sample(leg, clamp01(q));
         return out.copy(sample.tangent).multiplyScalar(leg.kind === 'rail' && leg.backward ? -1 : 1).normalize();
@@ -439,10 +452,25 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
     arcLength: path.curveLength * (path.qEnd - path.qStart),
     maxRailDeviation: railDeviation,
     endpoints,
+    curveFingerprint: fingerprintPath(positionAtQ),
     positionAt: positionAtQ,
     forwardAt,
     railAt: (q, out = new Vector3()) => out.copy(sampler.sample(leg, clamp01(q)).rail),
   } satisfies CameraPathCandidate;
+}
+
+/** 曲线指纹：位置函数的 16 点定点折叠（同一曲线同值，换线必变）。 */
+function fingerprintPath(positionAt: (q: number, out?: Vector3) => Vector3): number {
+  let hash = 2166136261;
+  const probe = new Vector3();
+  for (let index = 0; index <= 16; index += 1) {
+    positionAt(index / 16, probe);
+    for (const value of [probe.x, probe.y, probe.z]) {
+      const scaled = Math.round(value * 1e4);
+      hash = (Math.imul(hash, 16777619) ^ (scaled & 0x7fffffff)) >>> 0;
+    }
+  }
+  return hash;
 }
 
 /** 把「候选自己的 q ∈ [0,1]」映射到「曲线弧长比例」。 */

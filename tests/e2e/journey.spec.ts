@@ -243,7 +243,11 @@ test.describe('自由探索：星图与重复访问', () => {
 test.describe('走完七颗星', () => {
   test('七颗全部点亮后出现完成界面，并可进入银河入口', async ({ page }) => {
     // 七段行程串行执行，每段 1.5–3.4s，默认 30s 不够。
-    test.setTimeout(90_000);
+    //
+    // 实测：单跑 49–52 s；同一 worker 里连跑整份 spec 时 78 s；全量并行
+    // （4–6 个 headless WebGL 同时渲染，帧率掉到 ~9 fps）会顶到 90 s。
+    // 只放宽超时，不动任何断言——飞行时长本身由控制器决定，不受这里影响。
+    test.setTimeout(180_000);
 
     await startJourney(page);
 

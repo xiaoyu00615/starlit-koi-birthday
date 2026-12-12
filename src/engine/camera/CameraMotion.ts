@@ -823,7 +823,10 @@ export class CameraMotion {
     // 时长、窗口、时间映射、速度剖面、可行性、约束账本全部由这里给出。
     // 控制器**不再**自己算任何一份时长或窗口：这就是「不许两套口径」的可执行定义。
     const motionPlan = planLegMotion({
-      sampler: this.sampler,
+      // IF01：本段**有效**路径源（候选覆盖优先）。这里若还写 `this.sampler`，
+      // 计划（时长 / 映射 / 指纹 / 需求积分）就是按金轨算的，而控制器
+      // 执行的是候选——「计划说 A、执行 B」，正是复审要关的那条缝。
+      sampler: this.active,
       leg: plannedLeg,
       tuning: this.plannedTuning,
       startQuaternion: this.startQuaternion,
@@ -906,7 +909,7 @@ export class CameraMotion {
       deviation: this.deviation,
       tuning: this.plannedTuning,
       plan: this.active.orbitPlan,
-      sampler: this.sampler,
+      sampler: this.active,
       windows: {
         introEnd: this.introEnd,
         outroStart: this.outroStart,
@@ -1005,7 +1008,7 @@ export class CameraMotion {
     // 本类不再自己拼偏移与偏离补偿——那样量测就会各拼一遍，迟早分叉。
     const path = evaluatePathInto(
       this.path,
-      this.sampler,
+      this.active,
       leg,
       eased,
       this.deviation,

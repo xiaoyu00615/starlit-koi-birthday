@@ -44,6 +44,17 @@ export type MotionPathSource = {
   readonly orbitPlan: OrbitPlan;
   /** 伴轨偏移的验收上界。 */
   readonly maxOffset: number;
+  /**
+   * **路径身份**（IF04）：`rail` 或 `candidate:<曲线指纹>`。
+   *
+   * 为什么不能只靠 `totalLength` + `u` 区间：G4 / G5 换的是镜头自己那条线，
+   * 轨道、`u` 区间、伴轨参数全都不变。缺了它，「计划用的哪条路」在审计里
+   * 就答不出来——`pathFingerprint` 会把两个不同的计划压成同一个数。
+   *
+   * 同一条曲线必须得到同一个身份：所以 G4 与 G5（同路径、不同前视）在这里
+   * 相同，差别在 `LookField.id` 上。
+   */
+  readonly pathSourceId: string;
 };
 
 /**
@@ -113,6 +124,10 @@ export class CandidatePathSource implements MotionPathSource {
 
   get maxOffset(): number {
     return this.base.maxOffset;
+  }
+
+  get pathSourceId(): string {
+    return `candidate:${this.candidate.curveFingerprint.toString(16)}`;
   }
 
   sample(leg: OrbitLeg, q: number, override?: CameraTuning): OrbitCameraSample {

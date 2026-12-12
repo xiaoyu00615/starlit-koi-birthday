@@ -22,7 +22,21 @@ import { buildCandidateRun, summarizeRows, toRow, type RunRow } from '../engine/
  */
 
 const REPO_ROOT = join(__dirname, '..', '..');
-const OUT_DIR = join(REPO_ROOT, 'docs', 'evidence', 'm01-camera-03', 'c-r2', 'lab');
+/**
+ * 本轮证据目录（INTEGRATION-FIX）。**不覆盖**上一轮的 `lab/controller-runs.json`：
+ * 那份是旧接线的结果，任务书要求它原样保留。
+ */
+const OUT_DIR =
+  process.env.M01C3_EVIDENCE_DIR ??
+  join(REPO_ROOT, 'docs', 'evidence', 'm01-camera-03', 'c-r2', 'integration-fix');
+/**
+ * 只有显式要求时才落盘。
+ *
+ * 为什么不是「一跑测试就写」：证据里带 `sourceSha` 与 `generatedAt`，每跑一次
+ * `npx vitest run` 就改写已入库的文件、报告里的哈希随即失效（上一轮踩过）。
+ * 现在默认只算不写，断言照跑；要出证据就显式给环境变量，命令写在证据 README 里。
+ */
+const WRITE = process.env.M01C3_EVIDENCE_WRITE === '1';
 
 /**
  * 证据的**固定来源坐标**（REVIEW-FIX §5：全库统一，产物可复现）。
@@ -30,8 +44,11 @@ const OUT_DIR = join(REPO_ROOT, 'docs', 'evidence', 'm01-camera-03', 'c-r2', 'la
  * 用常量而不是 `git rev-parse HEAD` + `new Date()`：上一轮就是因为取了运行期值，
  * 每跑一次测试都改写已入库的证据、报告里的 SHA-256 随即失效。
  */
-const SOURCE_SHA = process.env.M01C3_PROTOTYPE_SHA ?? '57f61e506570ee33be1f6c20e6e02f1dc1c53029';
-const GENERATED_AT = process.env.M01C3_PROTOTYPE_AT ?? '2026-12-11T00:00:00.000Z';
+// 源码坐标与生成时间由**生成者**传入，代码里不写死任何 SHA——
+// 硬编码父提交会让人以为证据出自那里，而这轮改的正是父提交的行为。
+const SOURCE_SHA = process.env.M01C3_PROTOTYPE_SHA ?? 'not-recorded';
+const GENERATED_AT = process.env.M01C3_PROTOTYPE_AT ?? 'not-recorded';
+const ENVIRONMENT = process.env.M01C3_EVIDENCE_ENV ?? 'not-recorded';
 
 const SEEDS = [BASELINE_SEED, 20260422, 20260423] as const;
 
@@ -46,8 +63,6 @@ const REPRESENTATIVE_PAIRS = [
 
 describe('C-R2-REVIEW-FIX §6 有限回归（真实控制器）', () => {
   it('导出 8 代表航线 / 42 航段 × 3 种子 / 三组参数实验', () => {
-    mkdirSync(OUT_DIR, { recursive: true });
-
     // —— ① 8 条代表航线（含最长段）——
     const basePlan = planForSeed(SEEDS[0]);
     const baseLegs = buildLegs(basePlan, SEEDS[0]);
@@ -130,9 +145,12 @@ describe('C-R2-REVIEW-FIX §6 有限回归（真实控制器）', () => {
 
     const payload = {
       meta: {
-        stage: 'M01-CAMERA-03-C-R2-REVIEW-FIX',
+        stage: 'M01-CAMERA-03-C-R2-INTEGRATION-FIX',
         sourceSha: SOURCE_SHA,
         generatedAt: GENERATED_AT,
+        environment: ENVIRONMENT,
+        wiring: 'stage-pattern: new CameraMotion({ sampler: OrbitSampler }) + travelOrbit(leg, lookAt, { pathSource, lookField })',
+        wrote: WRITE,
         seeds: [...SEEDS],
         fps: 60,
         candidateIds: ['G2', 'G4', 'G5'] as PathCandidateId[],
@@ -150,7 +168,10 @@ describe('C-R2-REVIEW-FIX §6 有限回归（真实控制器）', () => {
 
     const path = join(OUT_DIR, 'controller-runs.json');
     const text = `${JSON.stringify(payload, null, 2)}\n`;
-    writeFileSync(path, text, 'utf8');
+    if (WRITE) {
+      mkdirSync(OUT_DIR, { recursive: true });
+      writeFileSync(path, text, 'utf8');
+    }
 
     console.log(
       '[CR2-RF-RUNS]' +
@@ -202,6 +223,9 @@ function representativeSummaryRows(rows: readonly RunRow[]): RunRow[] {
     finalPositionError: row.finalPositionError,
     residualDeg: row.residualDeg,
     maxSpeed: row.maxSpeed,
+    firstFrameSpeed: row.firstFrameSpeed,
+    deliveryMaxSpeed: row.deliveryMaxSpeed,
+    deliveryMaxAngularDeg: row.deliveryMaxAngularDeg,
     vMax: row.vMax,
     speedOverBudget: row.speedOverBudget,
     maxAngularDeg: row.maxAngularDeg,

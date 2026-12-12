@@ -7,7 +7,12 @@ import {
 } from '../camera/CameraPathCandidates';
 import { CameraRig } from '../camera/CameraRig';
 import { CandidatePathSource, candidateLookField } from '../camera/MotionPathSource';
-import type { MotionFeasibility } from '../camera/CameraMotionPlan';
+import {
+  failedConstraints,
+  mappingFingerprint,
+  planSignature,
+  type MotionFeasibility,
+} from '../camera/CameraMotionPlan';
 import { CameraMotion, type SolverFlags } from '../camera/CameraMotion';
 import { CAMERA_TUNING, type CameraTuning } from '../camera/CameraConfig';
 import {
@@ -263,19 +268,43 @@ export class StarfieldStage {
   /** 本段建出来的候选（只读引用：俯视轨迹图与读数用）。 */
   private lastCandidate: CameraPathCandidate | null = null;
   /**
-   * 本段的峰值读数（每段归零）：峰值速度与峰值角速度。
+   * 本段的**交付量测**（每段归零）。
    *
-   * `firstFrameSpeed` 单独留一份：`replayTravel` 先用 `snapTo` **传送**到起点，
-   * 首帧的 `speed` 里可能含这次传送的位移（不是飞行速度）。把它记下来而不是
-   * 悄悄丢掉——读数要能解释自己，不能靠「看不见」来好看。
+   * IF03 / IF04 把它从「控制器自报的 `currentSpeed`」改成「相邻**交付位姿**之差
+   * ÷ 真实步长」：
+   *
+   * - 位置与姿态都在 `motion.update()` 与 `completeArrival()` **全部改写完之后**
+   *   才记录，所以量的是屏幕上真正交付的那一帧；
+   * - 速度不由 `currentSpeed` 给出：`currentSpeed` 会在暂停 / 收尾 / 抵达对齐时
+   *   被归零，用它取峰值会漏计（复审 §4 点名的那条缝）；
+   * - 授权传送（`snapTo` / 重播落位）单独记成 `landing`，并把基线重置——
+   *   传送**本身**不计入飞行速度，但**传送之后的每一帧**都计入，包括首帧。
    */
-  private readonly labPeak = {
-    maxSpeed: 0,
-    maxSpeedSteady: 0,
-    firstFrameSpeed: 0,
-    maxAngular: 0,
+  private readonly labTrace = {
     frames: 0,
     seconds: 0,
+    previous: new Vector3(),
+    previousQuaternion: new Quaternion(),
+    hasPrevious: false,
+    maxSpeed: 0,
+    maxAngular: 0,
+    firstFlight: null as null | {
+      speed: number;
+      step: number;
+      /** 第一个真正推进的帧**交付**的位置（IF03 要求单独捕获的那一个点）。 */
+      position: [number, number, number];
+    },
+    /** 授权落位：`snapTo` 前后各一个位置（`frame` 用来说明它属于哪一段）。 */
+    landing: null as null | {
+      from: [number, number, number];
+      to: [number, number, number];
+      distance: number;
+      frame: number;
+    },
+    /** 本段起始帧号：落位早于它就不算本段的。 */
+    segmentStart: 0,
+    /** 飞行途中的异常位移（不是授权传送）：距离 / 步长 / 折算速度 / 进度。 */
+    flightTeleports: [] as Array<{ distance: number; step: number; impliedSpeed: number; progress: number }>,
   };
   /** 防止「零时长航段」在循环里立刻自我重入。 */
   private labLoopGuard = false;
@@ -618,6 +647,101 @@ export class StarfieldStage {
   }
 
   /**
+   * 每段起飞前清量测与基线（旧基线会把落位算成首帧速度）。
+   *
+   * **不动** `landing`：`replayTravel` 是先 `snapTo`（记录落位）再 `travelTo`
+   * （这里归零），如果这里把落位也清掉，证据里就永远读不到「落位了多少」。
+   * 落位是否属于本段，由 `landing.frame >= segmentStart` 判定。
+   */
+  private resetLabBaseline(): void {
+    const trace = this.labTrace;
+    trace.frames = 0;
+    trace.seconds = 0;
+    trace.hasPrevious = false;
+    trace.maxSpeed = 0;
+    trace.maxAngular = 0;
+    trace.firstFlight = null;
+    trace.flightTeleports.length = 0;
+    trace.segmentStart = this.frameIndex;
+    trace.previous.set(0, 0, 0);
+    trace.previousQuaternion.identity();
+  }
+
+  /** 全部清空（含落位）：换段 / 重新开始时用。 */
+  private resetLabTrace(): void {
+    this.resetLabBaseline();
+    this.labTrace.landing = null;
+  }
+
+  /**
+   * 记录一次**授权落位**（重播 `snapTo` / 回到全景）。
+   *
+   * 落位本身不是飞行：把「落位前 → 落位后」的位移单独记一条，然后把基线作废。
+   * 这样「传送」与「飞行」在读数里是两件事，谁都没有被悄悄抹掉。
+   */
+  private markLanding(from: Vector3): void {
+    const to = this.motion.getPosition();
+    this.labTrace.landing = {
+      from: from.toArray() as [number, number, number],
+      to: to.toArray() as [number, number, number],
+      distance: from.distanceTo(to),
+      frame: this.frameIndex,
+    };
+    this.labTrace.hasPrevious = false;
+  }
+
+  /**
+   * IF04：交付量测。**不读** `currentSpeed`——它会在暂停 / 收尾 / 抵达对齐时归零，
+   * 用它取峰值会漏计。这里只用「相邻两帧真正交付的位姿」与「这一帧真的走了多久」。
+   */
+  private recordDelivery(step: number): void {
+    const trace = this.labTrace;
+    const position = this.motion.getPosition();
+    const quaternion = this.motion.getQuaternion();
+
+    if (step <= 0) {
+      // 冻结帧：位置与朝向都没动，既不算帧也不动基线。
+      return;
+    }
+
+    if (!trace.hasPrevious) {
+      trace.previous.copy(position);
+      trace.previousQuaternion.copy(quaternion);
+      trace.hasPrevious = true;
+      return;
+    }
+
+    const distance = position.distanceTo(trace.previous);
+    const turned = trace.previousQuaternion.angleTo(quaternion);
+    const speed = distance / step;
+    const angular = turned / step;
+
+    if (Number.isFinite(speed)) {
+      if (trace.firstFlight === null) {
+        trace.firstFlight = { speed, step, position: position.toArray() as [number, number, number] };
+      }
+      if (speed > trace.maxSpeed) trace.maxSpeed = speed;
+      const vMax = this.motion.motionPlan?.speed.vMax ?? null;
+      // 飞行途中的「大跳」：折算速度超过计划上限 1.5 倍，且还没到收尾段。
+      // 这不是判据、不参与任何决策，只是一条**证据**：有就记下来。
+      if (vMax !== null && speed > vMax * 1.5 && this.motion.getProgress() < 0.999) {
+        trace.flightTeleports.push({
+          distance,
+          step,
+          impliedSpeed: speed,
+          progress: this.motion.getProgress(),
+        });
+      }
+    }
+    if (Number.isFinite(angular) && angular > trace.maxAngular) trace.maxAngular = angular;
+
+    trace.frames += 1;
+    trace.seconds += step;
+    trace.previous.copy(position);
+    trace.previousQuaternion.copy(quaternion);
+  }
+
+  /**
    * 本段真实执行读数（Camera Lab 用）：全部来自 `CameraMotion` 的实测量，
    * 不是从计划反推。
    */
@@ -632,41 +756,92 @@ export class StarfieldStage {
     planSeconds: number;
     remainingSeconds: number;
     progress: number;
+    /** 控制器自报速度（诊断用）。峰值看 `maxSpeed`，不要用这个取峰值。 */
     speed: number;
+    /** **独立量测**的峰值速度：相邻交付位置之差 ÷ 真实步长。 */
     maxSpeed: number;
-    maxSpeedSteady: number;
-    firstFrameSpeed: number;
+    /** **独立量测**的峰值角速度：相邻交付姿态夹角 ÷ 真实步长。 */
     maxAngularRate: number;
     frames: number;
     seconds: number;
     arrivalStatus: string;
     feasibility: MotionFeasibility | null;
     vMax: number | null;
+    speedRatio: number | null;
+    delivered: {
+      position: [number, number, number];
+      quaternion: [number, number, number, number];
+    };
+    firstFlight: { speed: number; step: number; position: [number, number, number] } | null;
+    landing: {
+      from: [number, number, number];
+      to: [number, number, number];
+      distance: number;
+      frame: number;
+    } | null;
+    flightTeleports: Array<{ distance: number; step: number; impliedSpeed: number; progress: number }>;
+    identity: {
+      planSignature: string;
+      planFingerprint: number;
+      mappingFingerprint: number;
+      lookFieldId: string;
+      revision: number;
+      strategy: string;
+      candidateArcLength: number | null;
+      railArcLength: number | null;
+    } | null;
+    failedConstraints: string[];
   } {
     const plan = this.motion.motionPlan;
+    const position = this.motion.getPosition();
+    const quaternion = this.motion.getQuaternion();
+    const candidate = this.lastCandidate;
+
     return {
       pathId: this.pathCandidate ?? 'G2',
-      candidate: this.lastCandidate
+      candidate: candidate
         ? {
-            arcLength: this.lastCandidate.arcLength,
-            maxRailDeviation: this.lastCandidate.maxRailDeviation,
-            pathLength: this.lastCandidate.arcLength,
-            forwardPolicy: this.lastCandidate.meta.forwardPolicy,
+            arcLength: candidate.arcLength,
+            maxRailDeviation: candidate.maxRailDeviation,
+            pathLength: candidate.arcLength,
+            forwardPolicy: candidate.meta.forwardPolicy,
           }
         : null,
       planSeconds: plan ? plan.duration.planned : this.motion.durationSeconds,
       remainingSeconds: this.motion.remainingSeconds,
       progress: this.motion.getProgress(),
       speed: this.motion.currentSpeed,
-      maxSpeed: this.labPeak.maxSpeed,
-      maxSpeedSteady: this.labPeak.maxSpeedSteady,
-      firstFrameSpeed: this.labPeak.firstFrameSpeed,
-      maxAngularRate: this.labPeak.maxAngular,
-      frames: this.labPeak.frames,
-      seconds: this.labPeak.seconds,
+      maxSpeed: this.labTrace.maxSpeed,
+      maxAngularRate: this.labTrace.maxAngular,
+      frames: this.labTrace.frames,
+      seconds: this.labTrace.seconds,
       arrivalStatus: this.motion.currentArrivalStatus,
       feasibility: plan ? plan.feasibility : null,
       vMax: plan ? plan.speed.vMax : null,
+      speedRatio: plan && plan.speed.vMax > 0 ? this.labTrace.maxSpeed / plan.speed.vMax : null,
+      delivered: {
+        position: [position.x, position.y, position.z],
+        quaternion: [quaternion.x, quaternion.y, quaternion.z, quaternion.w],
+      },
+      firstFlight: this.labTrace.firstFlight,
+      landing:
+        this.labTrace.landing && this.labTrace.landing.frame >= this.labTrace.segmentStart
+          ? this.labTrace.landing
+          : null,
+      flightTeleports: this.labTrace.flightTeleports.slice(0, 8),
+      identity: plan
+        ? {
+            planSignature: planSignature(plan),
+            planFingerprint: plan.identity.fingerprint,
+            mappingFingerprint: mappingFingerprint(plan.mapping),
+            lookFieldId: plan.lookFieldId,
+            revision: plan.identity.revision,
+            strategy: plan.strategy,
+            candidateArcLength: candidate ? candidate.arcLength : null,
+            railArcLength: this.motion.currentLeg ? plan.identity.arcLength : null,
+          }
+        : null,
+      failedConstraints: plan ? failedConstraints(plan.constraints) : [],
     };
   }
 
@@ -718,6 +893,8 @@ export class StarfieldStage {
     this.motion.stop();
     this.arrivalWindow.reset();
     this.pendingArrival = null;
+    // 停表 = 这一段结束了：读数（含落位）全部清空，免得面板继续展示上一段的数。
+    this.resetLabTrace();
   }
 
   /**
@@ -777,7 +954,9 @@ export class StarfieldStage {
   showOverview(): void {
     // 全景机位不在主轨道上（它在轨道起点之外），所以 railU 置空：
     // 下一次出发必须走「入场引导线」，而不是零长度轨段。
+    const beforeLanding = this.motion.getPosition().clone();
     this.motion.setPose(this.overviewPose(), this.overviewQuaternion(), null);
+    this.markLanding(beforeLanding);
     this.scene.nodeRenderer.setFocus(null);
     this.scene.setTrailIntensity(0.24, 0.86);
     this.scene.clearActiveOrbit();
@@ -896,13 +1075,10 @@ export class StarfieldStage {
     // `setPlannedRevision`，于是每一段的 `plan.revision` 恒为 0——
     // 「这一段是第几版配置」这个问题在证据里根本答不出来。
     this.motion.setPlannedRevision(this.tuningTracker.desiredRevision);
-    // 峰值读数每段归零：它回答的是「这一段真实跑到多少」。
-    this.labPeak.maxSpeed = 0;
-    this.labPeak.maxSpeedSteady = 0;
-    this.labPeak.firstFrameSpeed = 0;
-    this.labPeak.maxAngular = 0;
-    this.labPeak.frames = 0;
-    this.labPeak.seconds = 0;
+    // 交付量测每段归零：它回答的是「这一段真实跑到多少」。
+    // 基线（`hasPrevious`）也归零：起飞第一帧必须重新建立基线，
+    // 否则会把「落位到起点」的位移算成飞行速度（旧实现就是这么读出 144 u/s 的）。
+    this.resetLabBaseline();
     const duration = this.motion.travelOrbit(leg, endLookAt, this.labPathOverride(leg, pose.position));
 
     if (duration === 0) {
@@ -987,7 +1163,10 @@ export class StarfieldStage {
       return;
     }
 
+    const beforeLanding = this.motion.getPosition().clone();
     this.applyArrivalFrame(frame);
+    // 落位与飞行分开记：距离单独一条，飞行基线作废（首帧不会把传送算成速度）。
+    this.markLanding(beforeLanding);
     this.scene.nodeRenderer.setFocus(nodeId);
     this.scene.nodeRenderer.ignite(nodeId, this.arrivalWindow.now);
     this.scene.setTrailIntensity(0.24, 0.86);
@@ -1303,18 +1482,6 @@ export class StarfieldStage {
 
     const frame = this.motion.update(delta);
 
-    if (frame.traveling && step > 0) {
-      if (frame.speed > this.labPeak.maxSpeed) this.labPeak.maxSpeed = frame.speed;
-      if (this.labPeak.frames === 0) {
-        this.labPeak.firstFrameSpeed = frame.speed;
-      } else if (frame.speed > this.labPeak.maxSpeedSteady) {
-        this.labPeak.maxSpeedSteady = frame.speed;
-      }
-      const rate = this.motion.lastFrameTurnAngle / step;
-      if (Number.isFinite(rate) && rate > this.labPeak.maxAngular) this.labPeak.maxAngular = rate;
-      this.labPeak.frames += 1;
-      this.labPeak.seconds += step;
-    }
 
     this.rig.apply(frame, {
       delta: step,
@@ -1338,6 +1505,10 @@ export class StarfieldStage {
     if (frame.arrived && this.pendingArrival) {
       this.completeArrival(this.pendingArrival);
     }
+
+    // IF04：**所有**位置与姿态改写都完成之后才记录（`update` 的推进、
+    // 抵达对齐 `completeArrival` 的落位都算改写）。
+    this.recordDelivery(step);
 
     if (announce !== null) {
       this.options.onArrive?.(announce);

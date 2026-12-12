@@ -101,6 +101,9 @@ export function buildCandidateRun(input: RunInput): CandidateRun {
 
   const report = confirmControllerExecution(plan, {
     sampler: sampling,
+    // IF02：**照舞台的接法**——控制器用金轨建，候选从 `travelOrbit` 覆盖进来。
+    // 上一轮这里是「把候选当构造参数」，与真实页面不同，接线错了也测不出来。
+    baseSampler: base,
     tuning,
     fps: input.fps,
     lookField,
@@ -127,6 +130,12 @@ export type RunRow = {
   finalPositionError: number;
   residualDeg: number;
   maxSpeed: number;
+  /** 独立量测：首帧速度（计入预算，不排除）。 */
+  firstFrameSpeed: number;
+  /** 独立量测：逐帧「交付位置差 ÷ 真实步长」的峰值。 */
+  deliveryMaxSpeed: number;
+  /** 独立量测：逐帧「交付姿态差 ÷ 真实步长」的峰值（°/s）。 */
+  deliveryMaxAngularDeg: number;
   vMax: number;
   speedOverBudget: boolean;
   maxAngularDeg: number;
@@ -157,6 +166,11 @@ export function toRow(seed: number, legId: string, pair: string, backward: boole
     finalPositionError: Number(r.finalPositionError.toExponential(3)),
     residualDeg: Number(((r.arrivalResidualRad * 180) / Math.PI).toFixed(4)),
     maxSpeed: Number(r.maxSpeed.toFixed(3)),
+    firstFrameSpeed: Number.isFinite(r.delivery.firstFrameSpeed)
+      ? Number(r.delivery.firstFrameSpeed.toFixed(3))
+      : -1,
+    deliveryMaxSpeed: Number(r.delivery.maxSpeed.toFixed(3)),
+    deliveryMaxAngularDeg: Number(((r.delivery.maxAngularRate * 180) / Math.PI).toFixed(3)),
     vMax: Number(run.plan.speed.vMax.toFixed(3)),
     speedOverBudget: r.speedOverBudget,
     maxAngularDeg: Number(((r.maxAngularRate * 180) / Math.PI).toFixed(3)),

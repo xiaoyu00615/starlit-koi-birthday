@@ -1397,6 +1397,32 @@ export function failedConstraints(constraints: readonly MotionConstraint[]): Mot
   return constraints.filter((item) => !item.satisfied).map((item) => item.kind);
 }
 
+/**
+ * 时间映射指纹（IF04）：把 `progressAt` 在固定网格上的取值折成一个 32 位整数。
+ *
+ * 为什么需要它：`planSignature` 记的是「时长 / 窗口 / 剖面身份」，但**没有**记
+ * 「时间→空间的这条曲线」。两个时长相同的计划可以有完全不同的映射（比如剖面
+ * 换了增益），执行起来位置节奏完全不同，签名却一样。量测要能回答「我量的是
+ * 哪一条映射」，就必须能对映射本身取指纹。
+ *
+ * 实现是纯函数：同一份映射恒得同一个数，跨进程一致（不依赖 `Math.random`、
+ * 不依赖时间）。网格取 16 个等分点足够——映射是单调分段插值，任何真实差异都会
+ * 在若干个点上露出 1e-6 以上的差。
+ */
+export function mappingFingerprint(mapping: TimeMapping | null): number {
+  if (!mapping) return 0;
+  let hash = 2166136261;
+  const push = (value: number): void => {
+    const scaled = Math.round(value * 1e9);
+    hash = (Math.imul(hash, 16777619) ^ (scaled & 0x7fffffff)) >>> 0;
+  };
+  for (let index = 0; index <= 16; index += 1) {
+    push(mapping.progressAt(index / 16));
+  }
+  push(mapping.meanDensity);
+  return hash;
+}
+
 /** 把一个计划折成可比较的指纹串（证明执行的是同一份计划）。 */
 export function planSignature(plan: MotionPlan): string {
   return [
