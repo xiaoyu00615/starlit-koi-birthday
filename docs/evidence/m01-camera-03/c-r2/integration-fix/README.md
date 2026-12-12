@@ -54,6 +54,9 @@ M01C3_PROBE_ONLY=IF-A,IF-B,IF-C,IF-D \
   node scripts/m01c3-mutation-probes.mjs
 ```
 
+证据里的 `sourceSha` 是 `320f4c96e2c08251a3756d76c3db9d66d703a4ed`——**生成那一刻**的代码提交。
+其后 `31fe681` 只改了本文件所在目录的默认值（生成器的输出路径），不涉及被测代码与任何数字。
+
 **为什么默认不落盘**：`sourceSha` / `generatedAt` 一旦在每次 `vitest run` 时重写，
 已入库的证据就会自己过期（上一轮踩过）。现在只有显式给 `M01C3_EVIDENCE_WRITE=1` 才写，
 且 SHA 由生成者传入——代码里**不写死任何提交号**。
