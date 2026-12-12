@@ -1,0 +1,42 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+ ❯ tests/engine/camera-c-r2-integration-fix.test.ts (10 tests | 1 failed) 624ms
+   ❯ IF01 路径源统一：舞台的第三参数覆盖必须与构造期注入得到同一份计划 (4)
+     ✓ 同一段同一候选：舞台接法与夹具接法的计划逐字段一致（时长 / 指纹 / 方向场身份） 259ms
+     × 路径身份进指纹：G4/G5 与 G2 不同，G4 与 G5 相同（同一条曲线、不同前视） 50ms
+     ✓ 舞台接法下，逐帧交付位置就是候选曲线的点（不是金轨的点） 99ms
+     ✓ G2 行为不变：不传覆盖参数时，计划与逐帧位置仍就是金轨那一条 14ms
+   ✓ IF02 真实路径一致性：正/反、暂停、恢复、改道，含接线负对照 (5)
+     ✓ 负对照：去掉覆盖参数（回到原始采样器）这条断言必须能发现它 39ms
+     ✓ 反向起飞：起点是真实位姿，q=0 与终点契约都对得上 19ms
+     ✓ 暂停冻结的是候选上的位置，恢复后继续沿候选飞到抵达 28ms
+     ✓ 中途改道：新的一段也从候选 q=0 起笔，旧段覆盖不残留 45ms
+     ✓ G4 与 G5 同一空间进度上路径逐点相同、前视策略不同 23ms
+   ✓ IF03 首帧：授权落位与飞行分开，首帧不得把落位差算成速度 (1)
+     ✓ 镜像落位（差 14.4u）下首帧仍连续：join 窗口吸收它，而不是把它算成速度 45ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 passed (10)
+   Start at  14:47:08
+   Duration  3.04s (environment 56%, tests 25%, setup 10%, transform 4%, import 4%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r2/integration-fix/probes/IF-D.camera-c-r2-integration-fix.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-c-r2-integration-fix.test.ts > IF01 路径源统一：舞台的第三参数覆盖必须与构造期注入得到同一份计划 > 路径身份进指纹：G4/G5 与 G2 不同，G4 与 G5 相同（同一条曲线、不同前视）
+AssertionError: G4 与 G2 撞成同一份路径配置: expected 1516362747 not to be 1516362747 // Object.is equality
+ ❯ tests/engine/camera-c-r2-integration-fix.test.ts:171:62
+    169|     const p5 = stageMotion(g5, spec.leg).motionPlan!;
+    170|
+    171|     expect(p4.identity.fingerprint, 'G4 与 G2 撞成同一份路径配置').not.toBe(p2.i…
+       |                                                              ^
+    172|     expect(p5.identity.fingerprint).not.toBe(p2.identity.fingerprint);
+    173|     // G5 与 G4 走的是同一条曲线：路径身份必须相同，差别只能在 `lookFieldId` 上。
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

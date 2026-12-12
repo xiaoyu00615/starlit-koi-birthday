@@ -1,0 +1,48 @@
+{
+  "id": "IF-A",
+  "title": "负对照（IF01）：逐帧求值退回原始采样器（`update` 里的 `evaluatePathInto`）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotion.ts",
+      "from": "    const path = evaluatePathInto(\n      this.path,\n      this.active,",
+      "to": "    const path = evaluatePathInto(\n      this.path,\n      this.sampler,"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotion.ts",
+        "ok": true,
+        "sha256": "9b6263ae50a11a36fc8efb46db8f7b8b51699fccb9082e3eb3b45aeec709311a"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r2-integration-fix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r2-integration-fix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/integration-fix/probes/IF-A.camera-c-r2-integration-fix.report.json",
+      "exitCode": 1,
+      "passed": 4,
+      "failed": 6,
+      "baselinePassed": 10,
+      "baselineFailed": 0,
+      "newFailures": [
+        "IF01 路径源统一：舞台的第三参数覆盖必须与构造期注入得到同一份计划 舞台接法下，逐帧交付位置就是候选曲线的点（不是金轨的点）",
+        "IF02 真实路径一致性：正/反、暂停、恢复、改道，含接线负对照 负对照：去掉覆盖参数（回到原始采样器）这条断言必须能发现它",
+        "IF02 真实路径一致性：正/反、暂停、恢复、改道，含接线负对照 反向起飞：起点是真实位姿，q=0 与终点契约都对得上",
+        "IF02 真实路径一致性：正/反、暂停、恢复、改道，含接线负对照 暂停冻结的是候选上的位置，恢复后继续沿候选飞到抵达",
+        "IF02 真实路径一致性：正/反、暂停、恢复、改道，含接线负对照 中途改道：新的一段也从候选 q=0 起笔，旧段覆盖不残留",
+        "IF03 首帧：授权落位与飞行分开，首帧不得把落位差算成速度 镜像落位（差 14.4u）下首帧仍连续：join 窗口吸收它，而不是把它算成速度"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "IF-A.camera-c-r2-integration-fix.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

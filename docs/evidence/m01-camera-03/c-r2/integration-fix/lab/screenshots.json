@@ -1,0 +1,194 @@
+{
+  "stage": "M01-CAMERA-03-C-R2-INTEGRATION-FIX",
+  "sourceSha": "320f4c96e2c08251a3756d76c3db9d66d703a4ed",
+  "generatedAt": "2026-12-12T07:20:48.000Z",
+  "segment": "guardian→wish",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "metricSource": "delivered-pose delta / real step（独立量测；不等于 currentSpeed）",
+  "shots": [
+    {
+      "path": "G2",
+      "if03": {
+        "beforeReplay": [
+          -10.832865189040422,
+          1.4841167678615514,
+          16.382427166077328
+        ],
+        "afterLanding": [
+          -3.1721441341739487,
+          0.35364710556747603,
+          -37.302513157861696
+        ],
+        "beforeTravelOrbit": [
+          -3.1721441341739487,
+          0.35364710556747603,
+          -37.302513157861696
+        ],
+        "candidateQ0": null,
+        "firstFrame": [
+          -3.1690918278625073,
+          0.3529009005522452,
+          -37.29950741028824
+        ],
+        "landingDistance": 54.241
+      },
+      "midflight": {
+        "progress": 0.221,
+        "speed": 6.39,
+        "arrivalStatus": "none",
+        "feasibility": "INFEASIBLE"
+      },
+      "arrival": {
+        "progress": 1,
+        "arrivalStatus": "reached",
+        "feasibility": "INFEASIBLE",
+        "planSeconds": 8,
+        "maxSpeed": 29.24,
+        "maxAngularDeg": 95.1,
+        "firstFlightSpeed": 0.038,
+        "firstFlightStep": 0.1,
+        "speedRatio": 0.731,
+        "vMax": 40,
+        "frames": 89,
+        "flightTeleports": []
+      },
+      "identity": {
+        "lookFieldId": "rail",
+        "planFingerprint": 3324287739,
+        "mappingFingerprint": 3561836597,
+        "candidateArcLength": null,
+        "railArcLength": 67.95296650979199
+      },
+      "failedConstraints": [
+        "ANGULAR_RATE_CAP",
+        "ARRIVAL_CONSTRAINT"
+      ]
+    },
+    {
+      "path": "G4",
+      "if03": {
+        "beforeReplay": [
+          6.83126821519132,
+          6.495450234277683,
+          -44.96834442034817
+        ],
+        "afterLanding": [
+          -3.1721441341739487,
+          0.35364710556747603,
+          -37.302513157861696
+        ],
+        "beforeTravelOrbit": [
+          -3.1721441341739487,
+          0.35364710556747603,
+          -37.302513157861696
+        ],
+        "candidateQ0": [
+          -3.1721441341739487,
+          -37.302513157861696
+        ],
+        "firstFrame": [
+          -3.1756955484370857,
+          0.3545985623260395,
+          -37.30588416772717
+        ],
+        "landingDistance": 14.02
+      },
+      "midflight": {
+        "progress": 0.225,
+        "speed": 5.75,
+        "arrivalStatus": "none",
+        "feasibility": "INFEASIBLE"
+      },
+      "arrival": {
+        "progress": 1,
+        "arrivalStatus": "reached",
+        "feasibility": "INFEASIBLE",
+        "planSeconds": 8,
+        "maxSpeed": 29.56,
+        "maxAngularDeg": 95.1,
+        "firstFlightSpeed": 0.044,
+        "firstFlightStep": 0.1,
+        "speedRatio": 0.739,
+        "vMax": 40,
+        "frames": 90,
+        "flightTeleports": []
+      },
+      "identity": {
+        "lookFieldId": "G4:path-tangent",
+        "planFingerprint": 2403348283,
+        "mappingFingerprint": 3561836597,
+        "candidateArcLength": 80.02046424191452,
+        "railArcLength": 67.95296650979199
+      },
+      "failedConstraints": [
+        "ANGULAR_RATE_CAP",
+        "ARRIVAL_CONSTRAINT"
+      ]
+    },
+    {
+      "path": "G5",
+      "if03": {
+        "beforeReplay": [
+          6.83126821519132,
+          6.495450234277683,
+          -44.96834442034817
+        ],
+        "afterLanding": [
+          -3.1721441341739487,
+          0.35364710556747603,
+          -37.302513157861696
+        ],
+        "beforeTravelOrbit": [
+          -3.1721441341739487,
+          0.35364710556747603,
+          -37.302513157861696
+        ],
+        "candidateQ0": [
+          -3.1721441341739487,
+          -37.302513157861696
+        ],
+        "firstFrame": [
+          -3.1748777450118837,
+          0.3543794465162888,
+          -37.30510806464078
+        ],
+        "landingDistance": 14.02
+      },
+      "midflight": {
+        "progress": 0.227,
+        "speed": 5.85,
+        "arrivalStatus": "none",
+        "feasibility": "INFEASIBLE"
+      },
+      "arrival": {
+        "progress": 1,
+        "arrivalStatus": "reached",
+        "feasibility": "INFEASIBLE",
+        "planSeconds": 8,
+        "maxSpeed": 29.56,
+        "maxAngularDeg": 95.1,
+        "firstFlightSpeed": 0.039,
+        "firstFlightStep": 0.0833,
+        "speedRatio": 0.739,
+        "vMax": 40,
+        "frames": 91,
+        "flightTeleports": []
+      },
+      "identity": {
+        "lookFieldId": "G5:look-field",
+        "planFingerprint": 2403348283,
+        "mappingFingerprint": 3561836597,
+        "candidateArcLength": 80.02046424191452,
+        "railArcLength": 67.95296650979199
+      },
+      "failedConstraints": [
+        "ANGULAR_RATE_CAP",
+        "ARRIVAL_CONSTRAINT"
+      ]
+    }
+  ],
+  "errors": []
+}

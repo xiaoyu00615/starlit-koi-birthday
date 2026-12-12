@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CAMERA LAB · 本机启动与操作</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #e8ecff;
+        --dim: #98a2c8;
+        --line: #2a3355;
+        --bg: #070b16;
+        --panel: #0e1426;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 32px 20px 64px;
+        background: radial-gradient(1200px 600px at 50% -10%, #14203f 0%, var(--bg) 60%);
+        color: var(--ink);
+        font: 15px/1.7 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      }
+      main { max-width: 880px; margin: 0 auto; }
+      h1 { font-size: 22px; letter-spacing: 0.08em; margin: 0 0 6px; }
+      .sub { color: var(--dim); margin: 0 0 28px; font-size: 13px; }
+      section { border-top: 1px solid var(--line); padding: 18px 0; }
+      h2 { font-size: 15px; margin: 0 0 10px; color: #b9c6ff; letter-spacing: 0.06em; }
+      code, pre {
+        font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+        font-size: 13px;
+      }
+      pre {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+        overflow: auto;
+      }
+      ol, ul { padding-left: 22px; }
+      li { margin: 6px 0; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+      figure { margin: 0; }
+      figcaption { color: var(--dim); font-size: 12px; margin-top: 6px; }
+      img { width: 100%; border: 1px solid var(--line); border-radius: 10px; display: block; }
+      kbd {
+        background: #1a2340; border: 1px solid var(--line); border-radius: 5px;
+        padding: 1px 6px; font-size: 12px;
+      }
+      .note { color: var(--dim); font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>CAMERA LAB · 本机启动与操作</h1>
+      <p class="sub">
+        M01-CAMERA-03-C-R2-INTEGRATION-FIX · 给人工视觉体验用的最短路径。这一步不判定任何指标。
+      </p>
+
+      <section>
+        <h2>1 启动</h2>
+        <pre>npm install
+npm run dev -- --host 127.0.0.1 --port 4173</pre>
+        <p>浏览器打开 <code>http://127.0.0.1:4173/journey</code>。</p>
+      </section>
+
+      <section>
+        <h2>2 操作</h2>
+        <ol>
+          <li>右侧 <strong>CAMERA LAB</strong> 面板点「展开」。</li>
+          <li>选 <code>起点</code> / <code>终点</code>：建议 <code>guardian → wish</code>（长段 + 发夹弯）。</li>
+          <li>点 <strong>G2 生产路径</strong> / <strong>G4 等弧长样条</strong> / <strong>G5 样条+前视弦</strong>。
+            切换只影响<strong>下一段</strong>；可见星轨与星辰坐标一个点都不动。</li>
+          <li>点 <strong>播放</strong>。主画布就是真实场景里的摄像机视角；左下角小图是俯视轨迹（补充，不是替代）。</li>
+          <li>想看纯运镜：取消勾选 <kbd>调试叠加</kbd> <kbd>路径标向</kbd> <kbd>前进方向</kbd>
+            <kbd>前视连线</kbd> <kbd>俯视轨迹</kbd>。</li>
+        </ol>
+        <p class="note">
+          读数里的「飞行峰值」是独立量测（相邻交付位姿 ÷ 真实步长）。「重播落位」是授权传送，
+          不算飞行速度；落位之后的每一帧（含首帧）都算。
+        </p>
+      </section>
+
+      <section>
+        <h2>3 三张对照（同一段、同一时刻）</h2>
+        <div class="grid">
+          <figure>
+            <img src="../lab/g2-01-midflight.png" alt="G2 中段" />
+            <figcaption>G2 · 生产路径（连续伴轨）</figcaption>
+          </figure>
+          <figure>
+            <img src="../lab/g4-01-midflight.png" alt="G4 中段" />
+            <figcaption>G4 · 等弧长样条（星轨不变）</figcaption>
+          </figure>
+          <figure>
+            <img src="../lab/g5-01-midflight.png" alt="G5 中段" />
+            <figcaption>G5 · 同路径 + 前视弦</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section>
+        <h2>4 纯净画面</h2>
+        <div class="grid">
+          <figure>
+            <img src="../lab/g4-03-clean.png" alt="G4 纯净画面" />
+            <figcaption>关掉全部叠加之后，只剩星空与运镜</figcaption>
+          </figure>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

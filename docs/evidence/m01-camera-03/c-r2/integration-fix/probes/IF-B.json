@@ -1,0 +1,44 @@
+{
+  "id": "IF-B",
+  "title": "负对照（IF01）：计划退回原始采样器（`planLegMotion` 的入参）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotion.ts",
+      "from": "    const motionPlan = planLegMotion({\n      // IF01：本段**有效**路径源（候选覆盖优先）。这里若还写 `this.sampler`，\n      // 计划（时长 / 映射 / 指纹 / 需求积分）就是按金轨算的，而控制器\n      // 执行的是候选——「计划说 A、执行 B」，正是复审要关的那条缝。\n      sampler: this.active,",
+      "to": "    const motionPlan = planLegMotion({\n      sampler: this.sampler,"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotion.ts",
+        "ok": true,
+        "sha256": "9b6263ae50a11a36fc8efb46db8f7b8b51699fccb9082e3eb3b45aeec709311a"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r2-integration-fix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r2-integration-fix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/integration-fix/probes/IF-B.camera-c-r2-integration-fix.report.json",
+      "exitCode": 1,
+      "passed": 8,
+      "failed": 2,
+      "baselinePassed": 10,
+      "baselineFailed": 0,
+      "newFailures": [
+        "IF01 路径源统一：舞台的第三参数覆盖必须与构造期注入得到同一份计划 同一段同一候选：舞台接法与夹具接法的计划逐字段一致（时长 / 指纹 / 方向场身份）",
+        "IF01 路径源统一：舞台的第三参数覆盖必须与构造期注入得到同一份计划 路径身份进指纹：G4/G5 与 G2 不同，G4 与 G5 相同（同一条曲线、不同前视）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "IF-B.camera-c-r2-integration-fix.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

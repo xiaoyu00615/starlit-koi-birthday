@@ -1,0 +1,102 @@
+
+ RUN  v5.1.2 D:/Workspace/projects/memoria-web
+
+ ❯ tests/engine/camera-c-r2-integration-fix.test.ts (10 tests | 6 failed) 668ms
+   ❯ IF01 路径源统一：舞台的第三参数覆盖必须与构造期注入得到同一份计划 (4)
+     ✓ 同一段同一候选：舞台接法与夹具接法的计划逐字段一致（时长 / 指纹 / 方向场身份） 327ms
+     ✓ 路径身份进指纹：G4/G5 与 G2 不同，G4 与 G5 相同（同一条曲线、不同前视） 49ms
+     × 舞台接法下，逐帧交付位置就是候选曲线的点（不是金轨的点） 34ms
+     ✓ G2 行为不变：不传覆盖参数时，计划与逐帧位置仍就是金轨那一条 24ms
+   ❯ IF02 真实路径一致性：正/反、暂停、恢复、改道，含接线负对照 (5)
+     × 负对照：去掉覆盖参数（回到原始采样器）这条断言必须能发现它 32ms
+     × 反向起飞：起点是真实位姿，q=0 与终点契约都对得上 19ms
+     × 暂停冻结的是候选上的位置，恢复后继续沿候选飞到抵达 30ms
+     × 中途改道：新的一段也从候选 q=0 起笔，旧段覆盖不残留 61ms
+     ✓ G4 与 G5 同一空间进度上路径逐点相同、前视策略不同 28ms
+   ❯ IF03 首帧：授权落位与飞行分开，首帧不得把落位差算成速度 (1)
+     × 镜像落位（差 14.4u）下首帧仍连续：join 窗口吸收它，而不是把它算成速度 61ms
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 4 passed (10)
+   Start at  14:46:51
+   Duration  3.56s (environment 57%, tests 21%, setup 13%, transform 4%, import 4%)
+
+JSON report written to D:/Workspace/projects/memoria-web/docs/evidence/m01-camera-03/c-r2/integration-fix/probes/IF-A.camera-c-r2-integration-fix.report.json
+
+---STDERR---
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/engine/camera-c-r2-integration-fix.test.ts > IF01 路径源统一：舞台的第三参数覆盖必须与构造期注入得到同一份计划 > 舞台接法下，逐帧交付位置就是候选曲线的点（不是金轨的点）
+AssertionError: departure→encounter/G4 交付位置偏离候选曲线: expected 4.64145239797813 to be less than 0.000001
+ ❯ tests/engine/camera-c-r2-integration-fix.test.ts:205:51
+    203|
+    204|         expect(motion.currentArrivalStatus, `${pair}/${id} 未抵达`).toBe(…
+    205|         expect(worst, `${pair}/${id} 交付位置偏离候选曲线`).toBeLessThan(1e-6);
+       |                                                   ^
+    206|         // 反向证据：中段确实没贴着金轨（否则「走了候选」这句话没被验证）。
+    207|         expect(midRail, `${pair}/${id} 中段仍贴着金轨`).toBeGreaterThan(0.5);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  tests/engine/camera-c-r2-integration-fix.test.ts > IF02 真实路径一致性：正/反、暂停、恢复、改道，含接线负对照 > 负对照：去掉覆盖参数（回到原始采样器）这条断言必须能发现它
+AssertionError: expected 4.1446181093476735 to be less than 0.000001
+ ❯ tests/engine/camera-c-r2-integration-fix.test.ts:250:24
+    248|       wiredWorst = Math.max(wiredWorst, wired.getPosition().distanceTo…
+    249|     });
+    250|     expect(wiredWorst).toBeLessThan(1e-6);
+       |                        ^
+    251|
+    252|     // 断开接线：同一条航段、同一份候选，但**不传**第三参数。
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  tests/engine/camera-c-r2-integration-fix.test.ts > IF02 真实路径一致性：正/反、暂停、恢复、改道，含接线负对照 > 反向起飞：起点是真实位姿，q=0 与终点契约都对得上
+AssertionError: expected 4.439381552782467 to be less than 0.000001
+ ❯ tests/engine/camera-c-r2-integration-fix.test.ts:284:19
+    282|     });
+    283|     expect(motion.currentArrivalStatus).toBe('reached');
+    284|     expect(worst).toBeLessThan(1e-6);
+       |                   ^
+    285|   }, 120_000);
+    286|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  tests/engine/camera-c-r2-integration-fix.test.ts > IF02 真实路径一致性：正/反、暂停、恢复、改道，含接线负对照 > 暂停冻结的是候选上的位置，恢复后继续沿候选飞到抵达
+AssertionError: expected 3.064061880564848 to be less than 0.000001
+ ❯ tests/engine/camera-c-r2-integration-fix.test.ts:317:19
+    315|     }
+    316|     expect(motion.currentArrivalStatus).toBe('reached');
+    317|     expect(worst).toBeLessThan(1e-6);
+       |                   ^
+    318|   }, 120_000);
+    319|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  tests/engine/camera-c-r2-integration-fix.test.ts > IF02 真实路径一致性：正/反、暂停、恢复、改道，含接线负对照 > 中途改道：新的一段也从候选 q=0 起笔，旧段覆盖不残留
+AssertionError: expected 26.068479695919976 to be less than 0.000001
+ ❯ tests/engine/camera-c-r2-integration-fix.test.ts:366:19
+    364|     }
+    365|     expect(motion.currentArrivalStatus).toBe('reached');
+    366|     expect(worst).toBeLessThan(1e-6);
+       |                   ^
+    367|     expect(motion.getPosition().distanceTo(arrival.position)).toBeLess…
+    368|   }, 120_000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  tests/engine/camera-c-r2-integration-fix.test.ts > IF03 首帧：授权落位与飞行分开，首帧不得把落位差算成速度 > 镜像落位（差 14.4u）下首帧仍连续：join 窗口吸收它，而不是把它算成速度
+AssertionError: G4 首帧位移超一帧预算: expected 14.399999999998252 to be less than 4.2010000000000005
+ ❯ tests/engine/camera-c-r2-integration-fix.test.ts:442:45
+    440|       motion.update(dt);
+    441|       const firstDelta = motion.getPosition().distanceTo(afterTravel);
+    442|       expect(firstDelta, `${id} 首帧位移超一帧预算`).toBeLessThan(MAX_MOTION_ST…
+       |                                             ^
+    443|       expect(firstDelta / dt, `${id} 首帧速度超上限`).toBeLessThan(40 * 1.05);
+    444|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+

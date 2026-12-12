@@ -1,0 +1,188 @@
+{
+  "stage": "M01-CAMERA-03-C-R2-INTEGRATION-FIX",
+  "sourceSha": "320f4c96e2c08251a3756d76c3db9d66d703a4ed",
+  "generatedAt": "2026-12-12T07:20:23.000Z",
+  "note": "复核入口：任何一份证据被改动，这里就对不上。截图是二进制，按原样哈希。",
+  "files": [
+    {
+      "path": "gates/full-vitest-compare.json",
+      "bytes": 1055,
+      "sha256": "f524395b6ab83634cff89ef08852de217580db2dcd4c28f762644d44cb8f8312"
+    },
+    {
+      "path": "gates/full-vitest-integration-fix.log",
+      "bytes": 403879,
+      "sha256": "af8369d9f628322d60895873c488f1a244b7d8dfb070c98f5c0998221a53f6df"
+    },
+    {
+      "path": "lab/controller-runs.json",
+      "bytes": 438227,
+      "sha256": "78a129028dae7d28315d217e3056034b3fb555253276989737763f3db5783588"
+    },
+    {
+      "path": "lab/g2-01-midflight.png",
+      "bytes": 146390,
+      "sha256": "40906e1daeb94eaf9d8f7d5133ee5f2339a30c4d3851dbbfc3adae91404fa421"
+    },
+    {
+      "path": "lab/g2-02-arrival.png",
+      "bytes": 156105,
+      "sha256": "64f2d6b25fbcf62c6f0d51fc19271e8fc92898f2ca8894492206e944abcbf8de"
+    },
+    {
+      "path": "lab/g2-03-clean.png",
+      "bytes": 164283,
+      "sha256": "a0cf70f243eacfe506f89b5bdc826d6ed396631bf2321dfa3719ec0ecd490df0"
+    },
+    {
+      "path": "lab/g4-01-midflight.png",
+      "bytes": 174342,
+      "sha256": "5e18c9de0f3680c4eb63e7bae283b5ec3ec6f1f42cede64197658f17fe80c4c4"
+    },
+    {
+      "path": "lab/g4-02-arrival.png",
+      "bytes": 158751,
+      "sha256": "69dbe3342b4064585ad2635f6c8dcd9da235aa8fad5bb5cec1acb7276885aff4"
+    },
+    {
+      "path": "lab/g4-03-clean.png",
+      "bytes": 163167,
+      "sha256": "1fe6266f6f4f8640e13049f58223e67d517ded9a3999cfadbc5e5c9ecd9cc3fb"
+    },
+    {
+      "path": "lab/g5-01-midflight.png",
+      "bytes": 176632,
+      "sha256": "8849649b7668b69030f1f7ab40fe252720de963a4ce966070c303bc9a894a115"
+    },
+    {
+      "path": "lab/g5-02-arrival.png",
+      "bytes": 158727,
+      "sha256": "8d91c6efe721d1132ab45a2a1aac5da322d46be433882369d897f8be7624ddbc"
+    },
+    {
+      "path": "lab/g5-03-clean.png",
+      "bytes": 164431,
+      "sha256": "64e7eb6673fc1cffec74a36447b1af588c552bb1aae59399bfe3d53c5e651130"
+    },
+    {
+      "path": "lab/screenshots.json",
+      "bytes": 4976,
+      "sha256": "b038c8f4e7fa3d1f8efb7e6de98eb4cc73cd3867a78d017e4bde7973d5508d8d"
+    },
+    {
+      "path": "probes/_baseline.camera-c-r2-integration-fix.report.json",
+      "bytes": 5703,
+      "sha256": "ba1dc198fb59187d15ec4f6caede361a8d45658893f883d967c2618e5ad2fc55"
+    },
+    {
+      "path": "probes/_baseline.json",
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "probes/IF-A.camera-c-r2-integration-fix.data.json",
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "probes/IF-A.camera-c-r2-integration-fix.report.json",
+      "bytes": 11863,
+      "sha256": "af53f75e88d8fd1746d73e3ff31d56f68f79efb20660d35f06bcc7e16520876b"
+    },
+    {
+      "path": "probes/IF-A.camera-c-r2-integration-fix.stdout.txt",
+      "bytes": 6358,
+      "sha256": "a3ec5984ef12aa4dfb546c40a89adbd311e7b04b9f1bee970bf29818493710eb"
+    },
+    {
+      "path": "probes/IF-A.json",
+      "bytes": 2407,
+      "sha256": "a51d2d414ab2d3dded1ae2706cf2652fe04539d327f887a298f730cd743c8f2f"
+    },
+    {
+      "path": "probes/IF-B.camera-c-r2-integration-fix.data.json",
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "probes/IF-B.camera-c-r2-integration-fix.report.json",
+      "bytes": 7899,
+      "sha256": "3c1eeacca4dfa3c99ef2c14b8afdd03c8f28278c12ef41a8f8d179e7ab99b9af"
+    },
+    {
+      "path": "probes/IF-B.camera-c-r2-integration-fix.stdout.txt",
+      "bytes": 3887,
+      "sha256": "d745059ab24e978ae638391ac11905f9215b5c298b41e1bbba73d4ca8d826861"
+    },
+    {
+      "path": "probes/IF-B.json",
+      "bytes": 2033,
+      "sha256": "4e9ac3f10095523520ba38d0a288e5d6a01a7c9796ae10d208bb81333044b29d"
+    },
+    {
+      "path": "probes/IF-C.camera-c-r2-integration-fix.data.json",
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "probes/IF-C.camera-c-r2-integration-fix.report.json",
+      "bytes": 6767,
+      "sha256": "2810e5e9c2eda24e3665e0e3c3469d37a33da0c8b8f62ec66fc10829360448a9"
+    },
+    {
+      "path": "probes/IF-C.camera-c-r2-integration-fix.stdout.txt",
+      "bytes": 2923,
+      "sha256": "c1f320d58f893f37f6ca383f34c392e3acd4b9a848ec93d2ff97503951ab7b49"
+    },
+    {
+      "path": "probes/IF-C.json",
+      "bytes": 1532,
+      "sha256": "6a28f683338ec38d33f8b6a4e5688632e142ac0f729c1b74b583abed9d9660b6"
+    },
+    {
+      "path": "probes/IF-D.camera-c-r2-integration-fix.data.json",
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "probes/IF-D.camera-c-r2-integration-fix.report.json",
+      "bytes": 6763,
+      "sha256": "78dffc74eb406d631fbbbfb795ebf21d2aaeae0e3eba0b91f2b41171b7beacdf"
+    },
+    {
+      "path": "probes/IF-D.camera-c-r2-integration-fix.stdout.txt",
+      "bytes": 2800,
+      "sha256": "04ea88dcc3979bcd2589a743dc483c6b4712b0e576749fbfd689ab5c96afc4f3"
+    },
+    {
+      "path": "probes/IF-D.json",
+      "bytes": 1480,
+      "sha256": "55d935c88e86d8b6ef2718f7f005af0480cbc8c5857a44798998590bb8c33092"
+    },
+    {
+      "path": "probes/probes.raw.json",
+      "bytes": 1916,
+      "sha256": "437f4a4ec758de465637b4cd3e5d5c426c13b59c7c133c1e22b755751f542e2c"
+    },
+    {
+      "path": "probes/summary.json",
+      "bytes": 1916,
+      "sha256": "437f4a4ec758de465637b4cd3e5d5c426c13b59c7c133c1e22b755751f542e2c"
+    },
+    {
+      "path": "probes/table.md",
+      "bytes": 601,
+      "sha256": "8b83bcecf90ef0c3fb5e201aeb66c9ea51eb9fbdf5edceeea4e8941b2fb30a2e"
+    },
+    {
+      "path": "qualitative/CAMERA-浏览.html",
+      "bytes": 4522,
+      "sha256": "81bd226d48f589ba37f72aecfabdf4b8b8916849b10f89fb9d607a8bd290f104"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4581,
+      "sha256": "32cbdfea26cc33f58270624c822f1533798c8320bfe2fc538d1de47c12975c85"
+    }
+  ]
+}

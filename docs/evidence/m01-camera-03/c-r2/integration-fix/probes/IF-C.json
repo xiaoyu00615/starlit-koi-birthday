@@ -1,0 +1,43 @@
+{
+  "id": "IF-C",
+  "title": "负对照（IF01）：路径计划账本退回原始采样器（`createPathPlan` 的入参）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/CameraMotion.ts",
+      "from": "      plan: this.active.orbitPlan,\n      sampler: this.active,",
+      "to": "      plan: this.active.orbitPlan,\n      sampler: this.sampler,"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/CameraMotion.ts",
+        "ok": true,
+        "sha256": "9b6263ae50a11a36fc8efb46db8f7b8b51699fccb9082e3eb3b45aeec709311a"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r2-integration-fix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r2-integration-fix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/integration-fix/probes/IF-C.camera-c-r2-integration-fix.report.json",
+      "exitCode": 1,
+      "passed": 9,
+      "failed": 1,
+      "baselinePassed": 10,
+      "baselineFailed": 0,
+      "newFailures": [
+        "IF01 路径源统一：舞台的第三参数覆盖必须与构造期注入得到同一份计划 同一段同一候选：舞台接法与夹具接法的计划逐字段一致（时长 / 指纹 / 方向场身份）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "IF-C.camera-c-r2-integration-fix.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}

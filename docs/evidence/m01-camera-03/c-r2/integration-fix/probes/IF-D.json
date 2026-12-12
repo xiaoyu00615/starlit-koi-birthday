@@ -1,0 +1,43 @@
+{
+  "id": "IF-D",
+  "title": "负对照（IF04）：路径身份恒为 `rail`（G4/G5 与 G2 撞成同一份计划）",
+  "status": "KILLED",
+  "noBiteReason": null,
+  "patches": [
+    {
+      "file": "src/engine/camera/MotionPathSource.ts",
+      "from": "    return `candidate:${this.candidate.curveFingerprint.toString(16)}`;",
+      "to": "    return 'rail';"
+    }
+  ],
+  "restored": {
+    "ok": true,
+    "files": [
+      {
+        "file": "src/engine/camera/MotionPathSource.ts",
+        "ok": true,
+        "sha256": "0a3b59d9edd546fb90073287b64bab5f709b0f2ddac7f32f1ad9eb55124a277d"
+      }
+    ]
+  },
+  "suiteResults": [
+    {
+      "suite": "tests/engine/camera-c-r2-integration-fix.test.ts",
+      "command": "npx.cmd vitest run tests/engine/camera-c-r2-integration-fix.test.ts --reporter=default --reporter=json --outputFile.json=docs/evidence/m01-camera-03/c-r2/integration-fix/probes/IF-D.camera-c-r2-integration-fix.report.json",
+      "exitCode": 1,
+      "passed": 9,
+      "failed": 1,
+      "baselinePassed": 10,
+      "baselineFailed": 0,
+      "newFailures": [
+        "IF01 路径源统一：舞台的第三参数覆盖必须与构造期注入得到同一份计划 路径身份进指纹：G4/G5 与 G2 不同，G4 与 G5 相同（同一条曲线、不同前视）"
+      ],
+      "fixedTests": [],
+      "tally": null,
+      "tallyDiff": [],
+      "stdoutFile": "IF-D.camera-c-r2-integration-fix.stdout.txt"
+    }
+  ],
+  "tallyChanges": [],
+  "bit": true
+}
