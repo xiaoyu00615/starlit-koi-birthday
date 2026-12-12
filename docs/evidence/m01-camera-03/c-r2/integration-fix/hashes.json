@@ -5,6 +5,11 @@
   "note": "复核入口：任何一份证据被改动，这里就对不上。截图是二进制，按原样哈希。",
   "files": [
     {
+      "path": "gates/ci-run-55.json",
+      "bytes": 1614,
+      "sha256": "d5e6fe00d5b687cc2b9e0a8b556c987ac69d72fb3faaa23ba56051abe8800de9"
+    },
+    {
       "path": "gates/full-vitest-compare.json",
       "bytes": 1055,
       "sha256": "f524395b6ab83634cff89ef08852de217580db2dcd4c28f762644d44cb8f8312"
@@ -181,8 +186,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 4581,
-      "sha256": "32cbdfea26cc33f58270624c822f1533798c8320bfe2fc538d1de47c12975c85"
+      "bytes": 4912,
+      "sha256": "81d5e23b9870d5b1066db8f2f9d63fe194b438739a0761eaa0d37506441a2c5a"
     }
   ]
 }

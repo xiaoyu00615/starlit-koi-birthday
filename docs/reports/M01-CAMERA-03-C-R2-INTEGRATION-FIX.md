@@ -259,8 +259,8 @@ npm run dev -- --host 127.0.0.1 --port 4173
 | `npm run lint` | 通过，0 告警 |
 | `npm run build` | 通过 |
 | `npx vitest run` | **4 文件 / 44 条红 / 964 通过（1008）** |
-| `npm run test:e2e` | 见 §8.3 |
-| `npm run evidence:check` | 见 §8.3 |
+| `npm run test:e2e` | **102 passed / 27 skipped / 0 failed** |
+| `npm run evidence:check` | 通过（扫描 1638 个文本文件，跳过 103 个二进制/超大文件） |
 
 **44 条红与上一轮逐字节相同**（`identical=44`、`differing=0`）：既没修好、也没变坏。
 本轮新增 10 条测试，全部绿。
@@ -272,6 +272,18 @@ npm run dev -- --host 127.0.0.1 --port 4173
 | `probes/`（C-R1 + C-R2，历史） | 47 | **一个文件没动**，其中 `C-06` 仍是 `SURVIVED` |
 | `probes-review-fix/`（E04 八条缝隙） | 6 | 未动 |
 | `probes/`（本轮 `integration-fix/probes/`） | 4（`IF-A`…`IF-D`） | **4/4 KILLED**，还原哈希全部一致 |
+
+### 8.2b 真实 CI（GitHub Actions · Run #55，提交 `8d6d0d9`）
+
+| 步骤 | 结论 |
+| --- | --- |
+| 安装依赖 / 类型检查 / ESLint / 证据安全检查 | **success** |
+| Vitest | **failure** —— 44 条既有红（§8.1），不是本轮引入 |
+| 生产构建 / Playwright | 因前一步失败被 skipped（本地分别跑过：`build` 通过，`test:e2e` 102/27/0） |
+
+`gates/ci-run-55.json` 存了 API 原文（步骤名 + 结论）。本环境没有 GitHub token，
+`actions/jobs/{id}/logs` 需要认证，所以 CI 侧的失败条数拿不到；本地复现数是 44 / 1008，
+两份全量日志与逐条对照都在 `gates/`。
 
 ### 8.3 证据清单（`docs/evidence/m01-camera-03/c-r2/integration-fix/`）
 
