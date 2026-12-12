@@ -28,7 +28,7 @@ const REPO_ROOT = join(__dirname, '..', '..');
  */
 const OUT_DIR =
   process.env.M01C3_EVIDENCE_DIR ??
-  join(REPO_ROOT, 'docs', 'evidence', 'm01-camera-03', 'c-r2', 'integration-fix');
+  join(REPO_ROOT, 'docs', 'evidence', 'm01-camera-03', 'c-r2', 'integration-fix', 'lab');
 /**
  * 只有显式要求时才落盘。
  *
