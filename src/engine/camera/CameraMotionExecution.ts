@@ -39,7 +39,7 @@ import { quaternionAngleStable } from './CameraRotation';
  * ## 复审（R2-REVIEW-FIX）关掉的那几个「错误报绿」
  *
  * 1. 只量了「计划说 vMax 是多少」，没量「控制器实际跑到多少」——现在实测
- *    `maxSpeed` 必须 ≤ 计划 `vMax`；
+ *    `delivery.maxSpeed` 必须 ≤ 计划 `vMax`；
  * 2. 计划带 `reference` 时，几何层按**计划映射**算比值，控制器层却从未复核
  *    ——现在用**实际逐帧速度**按弧长比例与参考曲线比；
  * 3. 没参考时旧代码把这一项「跳过」了——现在显式 `NOT_APPLICABLE`，
@@ -255,20 +255,20 @@ export function confirmControllerExecution(
     // 速度 = 相邻交付位置之差 ÷ 这一帧真实推进的秒数（不用 `currentSpeed`）。
     const delivered = motion.getPosition();
     const deliveredQuaternion = motion.getQuaternion();
+    const moved = delivered.distanceTo(deliveryAnchor);
+    const actualSpeed = step > 0 ? moved / step : 0;
+    const actualTurn = quaternionAngleStable(deliveryAnchorQuaternion, deliveredQuaternion);
     if (frames === 1) {
-      firstFrameSpeed = delivered.distanceTo(deliveryAnchor) / Math.max(step, 1e-9);
+      firstFrameSpeed = actualSpeed;
       firstFrameStep = step;
-    } else {
-      const moved = delivered.distanceTo(deliveryAnchor);
-      if (step > 1e-9 && moved / step > deliveryMaxSpeed) deliveryMaxSpeed = moved / step;
-      const turnedDeg = deliveryAnchorQuaternion.angleTo(deliveredQuaternion);
-      if (step > 1e-9 && turnedDeg / step > deliveryMaxAngular) deliveryMaxAngular = turnedDeg / step;
     }
+    deliveryMaxSpeed = Math.max(deliveryMaxSpeed, actualSpeed);
+    deliveryMaxAngular = Math.max(deliveryMaxAngular, step > 0 ? actualTurn / step : 0);
     deliveryAnchor.copy(delivered);
     deliveryAnchorQuaternion.copy(deliveredQuaternion);
-    travelled += motion.lastDelta > 0 ? motion.currentSpeed * motion.lastDelta : 0;
+    travelled += moved;
     frameArc.push(travelled);
-    frameSpeed.push(motion.currentSpeed);
+    frameSpeed.push(actualSpeed);
 
     const progress = motion.getProgress();
     if (progress + 1e-9 < previousProgress) progressRegressions += 1;
@@ -288,8 +288,8 @@ export function confirmControllerExecution(
 
   // —— 绝对速度预算：量**实际执行**，不是量计划里的那个数 ——
   const vMax = plan.speed.vMax;
-  const speedRatio = vMax > 1e-9 ? maxSpeed / vMax : Number.POSITIVE_INFINITY;
-  const speedOverBudget = !(maxSpeed <= vMax * (1 + BUDGET_TOLERANCE));
+  const speedRatio = vMax > 1e-9 ? deliveryMaxSpeed / vMax : Number.POSITIVE_INFINITY;
+  const speedOverBudget = !(deliveryMaxSpeed <= vMax * (1 + BUDGET_TOLERANCE));
 
   // —— 相对速度复核：实际逐帧速度 ÷ 同一弧长比例站位的参考速度 ——
   const reference = plan.reference;
@@ -337,12 +337,12 @@ export function confirmControllerExecution(
       }°，预算 ${(budget * 180) / Math.PI}°）。`,
     );
   }
-  if (maxAngularRate > maxTurnRate * (1 + BUDGET_TOLERANCE)) {
-    reasons.push(`角速度峰值 ${maxAngularRate.toFixed(4)} rad/s 超上限 ${maxTurnRate}。`);
+  if (Math.max(maxAngularRate, deliveryMaxAngular) > maxTurnRate * (1 + BUDGET_TOLERANCE)) {
+    reasons.push(`角速度峰值 ${Math.max(maxAngularRate, deliveryMaxAngular).toFixed(4)} rad/s 超上限 ${maxTurnRate}。`);
   }
   if (speedOverBudget) {
     reasons.push(
-      `实测最大速度 ${maxSpeed.toFixed(4)} 超计划 vMax ${vMax.toFixed(4)}（×${speedRatio.toFixed(3)}）。`,
+      `实测最大速度 ${deliveryMaxSpeed.toFixed(4)} 超计划 vMax ${vMax.toFixed(4)}（×${speedRatio.toFixed(3)}）。`,
     );
   }
   if (relative.verdict === 'FAIL') {
@@ -364,6 +364,8 @@ export function confirmControllerExecution(
   const checkFinite = (name: string, value: number): void => {
     if (!Number.isFinite(value)) nonFinite.push(name);
   };
+  checkFinite('deliveryMaxSpeed', deliveryMaxSpeed);
+  checkFinite('deliveryMaxAngular', deliveryMaxAngular);
   checkFinite('maxSpeed', maxSpeed);
   checkFinite('maxAngularRate', maxAngularRate);
   checkFinite('maxFrameTurnRad', maxFrameTurnRad);

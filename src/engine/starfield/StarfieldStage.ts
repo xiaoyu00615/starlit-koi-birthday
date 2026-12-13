@@ -5,6 +5,7 @@ import {
   type CameraPathCandidate,
   type PathCandidateId,
 } from '../camera/CameraPathCandidates';
+import { quaternionAngleStable } from '../camera/CameraRotation';
 import { CameraRig } from '../camera/CameraRig';
 import { CandidatePathSource, candidateLookField } from '../camera/MotionPathSource';
 import {
@@ -36,6 +37,7 @@ import {
   angularSpeed,
   angleToTarget,
   headingError,
+  velocityFollowError,
   readOrientation,
 } from '../camera/CameraTelemetry';
 import { OrbitSampler } from '../orbit/OrbitSampler';
@@ -93,6 +95,8 @@ export type CameraSnapshot = {
   travelDirection: [number, number, number] | null;
   lookErrorDeg: number;
   headingErrorDeg: number | null;
+  /** 渲染视线与相邻渲染帧位移的夹角。静止或重播落位时不定义。 */
+  velocityErrorDeg: number | null;
   angularSpeedDeg: number | null;
   speed: number;
   progress: number;
@@ -273,8 +277,7 @@ export class StarfieldStage {
    * IF03 / IF04 把它从「控制器自报的 `currentSpeed`」改成「相邻**交付位姿**之差
    * ÷ 真实步长」：
    *
-   * - 位置与姿态都在 `motion.update()` 与 `completeArrival()` **全部改写完之后**
-   *   才记录，所以量的是屏幕上真正交付的那一帧；
+   * - 量测控制器求解完成的位姿，渲染后的视线与位移夹角单独统计。
    * - 速度不由 `currentSpeed` 给出：`currentSpeed` 会在暂停 / 收尾 / 抵达对齐时
    *   被归零，用它取峰值会漏计（复审 §4 点名的那条缝）；
    * - 授权传送（`snapTo` / 重播落位）单独记成 `landing`，并把基线重置——
@@ -312,6 +315,8 @@ export class StarfieldStage {
   private readonly travelProbe = new Vector3();
   private readonly projectProbe = new Vector3();
   private readonly previousQuaternion = new Quaternion();
+  private readonly renderedPrevious = new Vector3();
+  private velocityErrorDeg: number | null = null;
   /**
    * 本帧的角速度（弧度 / 秒），由渲染循环算好，快照只读不写。
    *
@@ -547,6 +552,8 @@ export class StarfieldStage {
     this.arrivalWindow.reset();
     this.arrivedNode = null;
     this.travelTo(toId);
+    // travelTo 从 u 构段。重播保留原节点名，不能将 u:0.1234 传给 snapTo。
+    this.lastTravel = { fromId, toId };
   }
 
   /**
@@ -657,14 +664,21 @@ export class StarfieldStage {
     const trace = this.labTrace;
     trace.frames = 0;
     trace.seconds = 0;
-    trace.hasPrevious = false;
+    trace.hasPrevious = true;
     trace.maxSpeed = 0;
     trace.maxAngular = 0;
     trace.firstFlight = null;
     trace.flightTeleports.length = 0;
     trace.segmentStart = this.frameIndex;
-    trace.previous.set(0, 0, 0);
-    trace.previousQuaternion.identity();
+    trace.previous.copy(this.motion.getPosition());
+    trace.previousQuaternion.copy(this.motion.getQuaternion());
+    this.velocityErrorDeg = null;
+    if (trace.landing?.frame === this.frameIndex) {
+      this.renderedPrevious.copy(trace.previous);
+      this.previousQuaternion.copy(trace.previousQuaternion);
+    } else {
+      this.renderedPrevious.copy(this.camera.position);
+    }
   }
 
   /** 全部清空（含落位）：换段 / 重新开始时用。 */
@@ -712,7 +726,7 @@ export class StarfieldStage {
     }
 
     const distance = position.distanceTo(trace.previous);
-    const turned = trace.previousQuaternion.angleTo(quaternion);
+    const turned = quaternionAngleStable(trace.previousQuaternion, quaternion);
     const speed = distance / step;
     const angular = turned / step;
 
@@ -1076,8 +1090,7 @@ export class StarfieldStage {
     // 「这一段是第几版配置」这个问题在证据里根本答不出来。
     this.motion.setPlannedRevision(this.tuningTracker.desiredRevision);
     // 交付量测每段归零：它回答的是「这一段真实跑到多少」。
-    // 基线（`hasPrevious`）也归零：起飞第一帧必须重新建立基线，
-    // 否则会把「落位到起点」的位移算成飞行速度（旧实现就是这么读出 144 u/s 的）。
+    // 先记落位后的真实位姿，第一步就有可供差分的起点。
     this.resetLabBaseline();
     const duration = this.motion.travelOrbit(leg, endLookAt, this.labPathOverride(leg, pose.position));
 
@@ -1266,6 +1279,7 @@ export class StarfieldStage {
       ],
       travelDirection: travel ? [travel.x, travel.y, travel.z] : null,
       lookErrorDeg: (lookError * 180) / Math.PI,
+      velocityErrorDeg: this.velocityErrorDeg,
       headingErrorDeg:
         travel === null ? null : (headingError(reading.forward, travel) * 180) / Math.PI,
       angularSpeedDeg: angular === null ? null : (angular * 180) / Math.PI,
@@ -1502,13 +1516,21 @@ export class StarfieldStage {
     );
     this.previousQuaternion.copy(this.camera.quaternion);
 
+    // 完成位姿求解后立即量测。循环重播会同步重置基线，必须在此之后触发。
+    const advanced = this.motion.lastDelta;
+    this.recordDelivery(advanced);
+    if (advanced > 0) {
+      const angle = velocityFollowError(
+        forwardOf(this.camera.quaternion, this.travelProbe), this.renderedPrevious, this.camera.position,
+      );
+      this.velocityErrorDeg = angle === null ? null : angle * 180 / Math.PI;
+      this.renderedPrevious.copy(this.camera.position);
+    } else if (!frozen) {
+      this.velocityErrorDeg = null;
+    }
     if (frame.arrived && this.pendingArrival) {
       this.completeArrival(this.pendingArrival);
     }
-
-    // IF04：**所有**位置与姿态改写都完成之后才记录（`update` 的推进、
-    // 抵达对齐 `completeArrival` 的落位都算改写）。
-    this.recordDelivery(step);
 
     if (announce !== null) {
       this.options.onArrive?.(announce);
