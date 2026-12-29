@@ -634,7 +634,14 @@ export class StarfieldStage {
   private labPathOverride(
     leg: OrbitLeg,
     startPosition: Vector3,
-  ): { pathSource: CandidatePathSource; lookField: ReturnType<typeof candidateLookField> } | undefined {
+  ):
+    | {
+        pathSource: CandidatePathSource;
+        lookField: ReturnType<typeof candidateLookField>;
+        suggestedDuration?: number;
+        speedShapingGain?: number;
+      }
+    | undefined {
     this.lastCandidate = null;
     const id = this.pathCandidate;
     if (!id || id === 'G2' || leg.kind !== 'rail') {
@@ -645,11 +652,15 @@ export class StarfieldStage {
       leg,
       tuning: this.tuning,
       startPosition: startPosition.clone(),
+      // G7 起飞方向取镜头此刻的真实朝向（改道时同样成立）。
+      startForward: forwardOf(this.motion.getQuaternion(), new Vector3()),
     });
     this.lastCandidate = candidate;
     return {
       pathSource: new CandidatePathSource(candidate, this.sampler),
       lookField: candidateLookField(candidate),
+      suggestedDuration: candidate.suggestedDuration,
+      speedShapingGain: candidate.speedShapingGain,
     };
   }
 
@@ -1092,7 +1103,22 @@ export class StarfieldStage {
     // 交付量测每段归零：它回答的是「这一段真实跑到多少」。
     // 先记落位后的真实位姿，第一步就有可供差分的起点。
     this.resetLabBaseline();
-    const duration = this.motion.travelOrbit(leg, endLookAt, this.labPathOverride(leg, pose.position));
+    const override = this.labPathOverride(leg, pose.position);
+    // G7 组装：时长按候选自身弧长、曲率降速随候选启用；切回旧候选 /
+    // 生产路径时恢复生产口径（实验参数清空、增益回 tuning 值）。
+    if (override?.suggestedDuration) {
+      this.motion.setMotionExperiment({
+        baseDuration: override.suggestedDuration,
+        // 绝对上限封住历史 steepest 估计器的虚高延长（实测能把 2.6s
+        // 的航段顶到 10s+）；转身需求由曲率降速 + 融合窗口吸收。
+        maxDurationSeconds: Math.min(12, Math.max(4.5, override.suggestedDuration * 1.9)),
+      });
+      this.motion.setSpeedShaping(override.speedShapingGain ?? this.tuning.speedShaping);
+    } else {
+      this.motion.setMotionExperiment(undefined);
+      this.motion.setSpeedShaping(this.tuning.speedShaping);
+    }
+    const duration = this.motion.travelOrbit(leg, endLookAt, override);
 
     if (duration === 0) {
       this.completeArrival(nodeId);

@@ -175,11 +175,11 @@ function representative() {
 }
 
 describe('C-R2 §4 候选契约：可见星轨不变、端点精确、节点不停靠', () => {
-  it('三个候选的身份清单与实现一一对应（没有只改名字的候选）', () => {
-    expect(PATH_CANDIDATES.map((item) => item.id)).toEqual(['G2', 'G4', 'G5']);
+  it('四个候选的身份清单与实现一一对应（没有只改名字的候选）', () => {
+    expect(PATH_CANDIDATES.map((item) => item.id)).toEqual(['G2', 'G4', 'G5', 'G7']);
     const policies = new Set(PATH_CANDIDATES.map((item) => `${item.pathPolicy}/${item.forwardPolicy}`));
-    // 三条身份必须互不相同，否则只是同一份几何换三个标签。
-    expect(policies.size).toBe(3);
+    // 四条身份必须互不相同，否则只是同一份几何换标签。
+    expect(policies.size).toBe(4);
     // G4 与 G5 共用同一条路径间距：G5 的第二个自由度在前视方向场，不靠「把路径拉直」。
     expect(PATH_CANDIDATES.find((item) => item.id === 'G5')!.controlSpacing).toBe(
       PATH_CANDIDATES.find((item) => item.id === 'G4')!.controlSpacing,
@@ -194,7 +194,7 @@ describe('C-R2 §4 候选契约：可见星轨不变、端点精确、节点不�
       curve: target.curve,
     };
     const candidates = buildAll(legs[0]!);
-    expect(candidates.length).toBe(3);
+    expect(candidates.length).toBe(4);
     expect(target.totalLength).toBe(before.totalLength);
     expect([...target.stances.keys()].join(',')).toBe(before.stances);
     expect(target.segments.length).toBe(before.segments);

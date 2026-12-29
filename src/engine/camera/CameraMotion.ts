@@ -729,6 +729,14 @@ export class CameraMotion {
     this.speedShaping = Number.isFinite(gain) ? Math.max(0, gain) : 0;
   }
 
+  /**
+   * 换下一段的计划实验参数（Camera Lab 候选组装用，如 G7 按自身弧长
+   * 给 `baseDuration`）。只对下一段生效；传 `undefined` 恢复生产口径。
+   */
+  setMotionExperiment(experiment: MotionPlanExperiment | undefined): void {
+    this.motionExperiment = experiment;
+  }
+
   get currentSpeedShaping(): number {
     return this.speedShaping;
   }

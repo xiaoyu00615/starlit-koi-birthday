@@ -51,6 +51,7 @@ const PATH_CHOICES: Array<{ id: PathCandidateId; label: string }> = [
   { id: 'G2', label: 'G2 生产路径' },
   { id: 'G4', label: 'G4 等弧长样条' },
   { id: 'G5', label: 'G5 样条+前视弦' },
+  { id: 'G7', label: 'G7 电影式独立路径' },
 ];
 
 const GROUPS: { title: string; keys: string[] }[] = [

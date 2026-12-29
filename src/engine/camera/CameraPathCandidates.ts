@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Vector3 } from 'three';
+import { CatmullRomCurve3, CubicBezierCurve3, Vector3 } from 'three';
 
 import type { OrbitLeg, OrbitPlan } from '../orbit/OrbitPlan';
 import { OrbitSampler } from '../orbit/OrbitSampler';
@@ -39,7 +39,7 @@ import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
  * 时间映射仍由 `CameraMotionPlan` 决定（B01 的分离不能破坏）。
  */
 
-export type PathCandidateId = 'G2' | 'G4' | 'G5';
+export type PathCandidateId = 'G2' | 'G4' | 'G5' | 'G7';
 
 export type PathCandidateMeta = {
   readonly id: PathCandidateId;
@@ -97,6 +97,15 @@ export type CameraPathCandidate = {
   readonly positionAt: (q: number, out?: Vector3) => Vector3;
   readonly forwardAt: (q: number, out?: Vector3) => Vector3;
   readonly railAt: (q: number, out?: Vector3) => Vector3;
+  /**
+   * 候选建议的本段基础时长（秒）。只有 G7 给：它的路径长度与金轨弧长
+   * 无关，时长必须按**自己**的弧长定，否则长航段会按金轨的 100+u
+   * 定时、却只飞 50u，短航段反之。调用方把它喂给计划层
+   * `experiment.baseDuration`；省略 = 沿用 `leg.duration`（G2/G4/G5）。
+   */
+  readonly suggestedDuration?: number;
+  /** 候选建议的曲率降速增益（G7 组装 CAMERA-02 方案 A）；省略 = 沿用 tuning。 */
+  readonly speedShapingGain?: number;
 };
 
 export type CandidateInput = {
@@ -111,6 +120,11 @@ export type CandidateInput = {
    * 停靠偏移（7 u+）——那会让「q=0 等于出发位姿」变成一句自证的话。
    */
   startPosition: Vector3;
+  /**
+   * 出发真实朝向（单位向量，可选）。G7 用它决定起飞方向：路径从镜头
+   * 正在看的方向自然出发，而不是一上来就横切。省略时退回「朝向终点」。
+   */
+  startForward?: Vector3;
 };
 
 /** `easeInOutCubic` 的导数峰值：峰值速度 = 平均速度 × 这个数。 */
@@ -333,6 +347,11 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
     } satisfies CameraPathCandidate;
   }
 
+  // —— G7：独立电影式路径（不采样金轨）——
+  if (id === 'G7') {
+    return createG7Candidate(input, sampler, leg, startPosition, arrival);
+  }
+
   // 控制点间距是**空间尺度**，不是路径长度的比例：短航段上也要能看见「圆过去」，
   // 否则一条 22 u 的段会被 11 u 间距压成直线（那就是「取消伴轨」，不是平滑）。
   const baseSpacing = id === 'G4' ? G4_CONTROL_SPACING : G5_CONTROL_SPACING;
@@ -459,6 +478,256 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
   } satisfies CameraPathCandidate;
 }
 
+/**
+ * G7 · 独立电影式摄影机路径（M01 摄影机穿越独立重构候选）。
+ *
+ * ## 与 G2/G4/G5 的根本区别
+ *
+ * G4/G5 的控制点是从 G2（金轨 + 伴轨偏移）上按弧长抽的，所以它们只是
+ * 把金轨的折返低通了一遍，形状仍由洗牌访问顺序决定，时长仍按金轨弧长。
+ * G7 **不采样金轨**：它只用三个真实量设计一条新弧线——
+ *
+ * 1. 出发真实位姿与朝向（起飞连续，不横切、不瞬移）；
+ * 2. 目标星的抵达构图（`arrivalFrame`，端点契约与旧候选一致）；
+ * 3. 金轨中点只用来决定「往哪一侧弯」，让弧线与可见星轨保持视觉呼应，
+ *    但不被它的折角绑架。中间星辰不强制停靠、不强制经过。
+ *
+ * ## 三个系统在 G7 里的分工
+ *
+ * - A 可见星轨：完全不动，`railAt` 仍逐点读金轨（偏离可量测）；
+ * - B 路径：一条 centripetal Catmull-Rom，控制点 = 出发点、起飞点
+ *   （沿出发朝向）、两个带横移+抬升的弧中点、进近点（沿抵达方向）、
+ *   抵达点。横移/抬升随航程缩放并封顶，总转向被几何本身压小，
+ *   不需要靠限速器硬扛；
+ * - C 观察方向：前视弦（看前方约 6u）随进度平滑让位给「看向目标星」，
+ *   转弯前已经在看拐过去的方向，接近时视觉重心自然落到星上。
+ *
+ * ## 时间组装（G7 与旧候选的第二处区别）
+ *
+ * 路径变短之后若仍按金轨弧长定时，速度会被压得忽快忽慢。所以 G7
+ * 同时给出 `suggestedDuration`（按自身弧长、目标均速随航程缓增，
+ * 峰值速度 ≈ 3×均速仍在舒适区）与 `speedShapingGain`（组装
+ * CAMERA-02 已证明有效但一直默认关闭的曲率降速）。调用方把两者
+ * 喂给计划层；生产默认（G2）一个字不变。
+ */
+function createG7Candidate(
+  input: CandidateInput,
+  sampler: OrbitSampler,
+  leg: OrbitLeg,
+  startPosition: Vector3,
+  arrival: ReturnType<OrbitSampler['arrivalFrame']>,
+): CameraPathCandidate {
+  const endPosition = arrival ? arrival.position.clone() : sampler.sample(leg, 1).position.clone();
+  const targetStar = arrival ? arrival.railPoint.clone() : endPosition.clone();
+  const travelDirection = arrival
+    ? arrival.travelDirection.clone().normalize()
+    : endPosition.clone().sub(startPosition).normalize();
+
+  const chord = endPosition.clone().sub(startPosition);
+  const distance = Math.max(1e-6, chord.length());
+  const toEnd = chord.clone().divideScalar(distance);
+  const up = new Vector3(0, 1, 0);
+
+  // 起飞方向：出发朝向与「朝向终点」的加权混合。朝向与终点夹角越大，
+  // 越不信任出发朝向（避免为了顺着旧朝向先绕一个大圈）；夹角小时
+  // 几乎沿当前视线起飞，起飞即连续。
+  const startForward = input.startForward?.clone().normalize() ?? toEnd.clone();
+  const facing = startForward.dot(toEnd);
+  const forwardWeight = Math.min(0.7, Math.max(0, (facing + 0.25) / 1.25) * 0.7);
+  const departDirection = toEnd
+    .clone()
+    .lerp(startForward, forwardWeight)
+    .normalize();
+  // 进近方向：抵达方向与弦方向夹角过大时向弦方向收敛，避免进近点
+  // 落到终点身后造出折返；最终姿态仍由控制器 outro 融合收敛。
+  const approachDirection = toEnd
+    .clone()
+    .lerp(travelDirection, travelDirection.dot(toEnd) > 0.2 ? 0.85 : 0.35)
+    .normalize();
+
+  // 横移方向：垂直于弦、指向金轨中点所在的一侧（与星轨呼应但不贴合）。
+  const railMid = sampler.sample(leg, 0.5).rail.clone();
+  const midPoint = startPosition.clone().lerp(endPosition, 0.5);
+  let side = new Vector3().crossVectors(toEnd, up);
+  if (side.lengthSq() < 1e-6) side = new Vector3(1, 0, 0);
+  side.normalize();
+  if (railMid.clone().sub(midPoint).dot(side) < 0) side.negate();
+
+  // 横移/抬升保持克制：第一版用两个弧中点 + 大横移，实测切向 S 形摆动、
+  // 前视总转角 200°+。单段三次 Bezier 的切向转向单调得多，弧线感靠
+  // 两个手柄的横移/抬升就够了。
+  const bow = Math.min(5, distance * 0.1);
+  const lift = Math.min(3.5, distance * 0.07);
+  // 起飞/进近手柄长度严格按航程缩放：短航段（起终点只差几 u）若还用
+  // 固定下限，手柄会比航程还长，曲线必然绕圈（实测反向相邻段绕出 390°）。
+  const departLength = Math.min(13, distance * 0.32);
+  const approachLength = Math.min(15, distance * 0.34);
+
+  const handleStart = startPosition
+    .clone()
+    .addScaledVector(departDirection, departLength)
+    .addScaledVector(side, bow * 0.4)
+    .addScaledVector(up, lift * 0.55);
+  const handleEnd = endPosition
+    .clone()
+    .addScaledVector(approachDirection, -approachLength)
+    .addScaledVector(side, bow * 0.4)
+    .addScaledVector(up, lift * 0.55 + Math.min(1, distance * 0.02));
+
+  // 抵达侧不一致（直达方向与抵达构图的 travelDirection 近乎相反）时，
+  // 单段 Bezier 会在末段被迫 180° 掉头。改为绕目标星的进近弧：
+  // 先到星侧方一个轨道半径处，再顺抵达方向落位——镜头看着星绕过去，
+  // 转向摊在整段进近弧上，而不是压在最后几帧。
+  const arrivalMismatch = travelDirection.dot(toEnd) < 0.3 && distance >= 14;
+  const orbitRadius = 10.5;
+  const arrivalOffsetDirection = endPosition.clone().sub(targetStar).normalize();
+  const orbitDiagonal = side
+    .clone()
+    .add(arrivalOffsetDirection)
+    .normalize();
+  const curve = arrivalMismatch
+    ? new CatmullRomCurve3(
+        [
+          startPosition.clone(),
+          handleStart,
+          startPosition
+            .clone()
+            .lerp(endPosition, 0.45)
+            .addScaledVector(side, bow * 0.7)
+            .addScaledVector(up, lift),
+          targetStar
+            .clone()
+            .addScaledVector(side, orbitRadius)
+            .addScaledVector(up, 1.8),
+          targetStar
+            .clone()
+            .addScaledVector(orbitDiagonal, orbitRadius)
+            .addScaledVector(up, 1.2),
+          endPosition
+            .clone()
+            .addScaledVector(travelDirection, -Math.min(11, distance * 0.22))
+            .addScaledVector(up, 0.6),
+          endPosition.clone(),
+        ],
+        false,
+        'centripetal',
+        0.5,
+      )
+    : new CubicBezierCurve3(startPosition.clone(), handleStart, handleEnd, endPosition.clone());
+  curve.arcLengthDivisions = 2048;
+  curve.updateArcLengths();
+  const table = buildArcTable(curve, { cells: 4096 });
+  const arcLength = table.total;
+
+  const positionAtQ = (q: number, out = new Vector3()): Vector3 =>
+    pointAtArc(curve, table, clamp01(q), out);
+
+  let railDeviation = 0;
+  const scratch = new Vector3();
+  for (let index = 0; index <= 512; index += 1) {
+    const q = index / 512;
+    positionAtQ(q, scratch);
+    railDeviation = Math.max(railDeviation, scratch.distanceTo(sampler.sample(leg, q).rail));
+  }
+
+  const lookDistance = Math.min(7, Math.max(2.5, arcLength * 0.18));
+  const maxDeviation = (30 * Math.PI) / 180;
+  const forwardAt = (q: number, out = new Vector3()): Vector3 => {
+    const clamped = clamp01(q);
+    const tangent = tangentAtArc(curve, table, clamped, new Vector3());
+    const here = positionAtQ(clamped, new Vector3());
+    const aheadQ = Math.min(1, clamped + lookDistance / Math.max(1e-6, arcLength));
+    const chordAhead = positionAtQ(aheadQ, new Vector3()).sub(here);
+    let base = tangent.clone();
+    if (chordAhead.lengthSq() > 1e-9) {
+      const raw = chordAhead.normalize();
+      const theta = raw.angleTo(tangent);
+      base = theta <= maxDeviation
+        ? raw
+        : tangent.clone().lerp(raw, maxDeviation / Math.max(theta, 1e-9)).normalize();
+    }
+    // 目标吸引：视觉重心从巡航中段起平滑移向目标星，抵达时正好看着它。
+    // 窗口拉宽是为了不把转向压在最后三成路程里（实测会形成角速度尖峰）。
+    const toTarget = targetStar.clone().sub(here);
+    if (toTarget.lengthSq() > 1e-9) {
+      const t = Math.min(1, Math.max(0, (clamped - 0.3) / 0.65));
+      const weight = t * t * (3 - 2 * t) * 0.75;
+      base.lerp(toTarget.normalize(), weight).normalize();
+    }
+    return out.copy(base);
+  };
+
+  // 前视方向场再做一层 q 域低通：原始方向（切向/前视弦/目标吸引三者
+  // 混合）在局部仍可能转得比限速快，需求尖峰会变成航向滞后。预采样
+  // 256 点做三角窗平均，方向场本身先平滑，控制器只负责执行。
+  const fieldSamples: Vector3[] = [];
+  const fieldCount = 256;
+  const rawField: Vector3[] = [];
+  for (let index = 0; index <= fieldCount; index += 1) {
+    rawField.push(forwardAt(index / fieldCount, new Vector3()));
+  }
+  const fieldWindow = 44;
+  for (let index = 0; index <= fieldCount; index += 1) {
+    const sum = new Vector3();
+    for (let offset = -fieldWindow; offset <= fieldWindow; offset += 1) {
+      const at = Math.min(fieldCount, Math.max(0, index + offset));
+      const weight = 1 - Math.abs(offset) / (fieldWindow + 1);
+      sum.addScaledVector(rawField[at]!, weight);
+    }
+    fieldSamples.push(sum.lengthSq() > 1e-12 ? sum.normalize() : rawField[index]!.clone());
+  }
+  const smoothedForwardAt = (q: number, out = new Vector3()): Vector3 => {
+    const scaled = clamp01(q) * fieldCount;
+    const low = Math.floor(scaled);
+    const high = Math.min(fieldCount, low + 1);
+    return out
+      .copy(fieldSamples[low]!)
+      .lerp(fieldSamples[high]!, scaled - low)
+      .normalize();
+  };
+
+  const pathTangentAt = (q: number): Vector3 => {
+    const step = 1e-4;
+    const clamped = clamp01(q);
+    const behind = positionAtQ(Math.max(0, clamped - step), new Vector3());
+    const ahead = positionAtQ(Math.min(1, clamped + step), new Vector3());
+    const tangent = ahead.sub(behind);
+    return tangent.lengthSq() < 1e-18 ? toEnd.clone() : tangent.normalize();
+  };
+
+  // 时长按自身弧长：目标均速随航程缓增（长航段巡航更快但不极端），
+  // easeInOutCubic 峰值 = 3×均速，约 21–31 u/s。
+  const meanSpeed = Math.min(11, Math.max(6.2, 6 + arcLength * 0.05));
+  const suggestedDuration = Math.min(10, Math.max(2.6, arcLength / meanSpeed));
+
+  return {
+    meta: {
+      id: 'G7',
+      label: 'G7 电影式独立路径',
+      pathPolicy: 'cinematic-spline',
+      forwardPolicy: 'look-field',
+      controlSpacing: 0,
+      note: '不采样金轨：起飞顺出发朝向、弧线横移抬升、进近对齐抵达构图；时长按自身弧长并组装曲率降速。',
+    },
+    arcLength,
+    maxRailDeviation: railDeviation,
+    endpoints: {
+      startPosition: startPosition.clone(),
+      endPosition: endPosition.clone(),
+      startSource: 'caller',
+      startTangent: pathTangentAt(0),
+      endTangent: pathTangentAt(1),
+      orientationSource: 'controller-fusion',
+    },
+    curveFingerprint: fingerprintPath(positionAtQ),
+    positionAt: positionAtQ,
+    forwardAt: smoothedForwardAt,
+    railAt: (q, out = new Vector3()) => out.copy(sampler.sample(leg, clamp01(q)).rail),
+    suggestedDuration,
+    speedShapingGain: 4.5,
+  } satisfies CameraPathCandidate;
+}
+
 /** 曲线指纹：位置函数的 16 点定点折叠（同一曲线同值，换线必变）。 */
 function fingerprintPath(positionAt: (q: number, out?: Vector3) => Vector3): number {
   let hash = 2166136261;
@@ -504,6 +773,14 @@ export const PATH_CANDIDATES: readonly PathCandidateMeta[] = [
     controlSpacing: G5_CONTROL_SPACING,
     note: '路径与前视方向同时优化。',
   },
+  {
+    id: 'G7',
+    label: 'G7 电影式独立路径',
+    pathPolicy: 'cinematic-spline',
+    forwardPolicy: 'look-field',
+    controlSpacing: 0,
+    note: '不采样金轨：独立弧线 + 自身弧长定时长 + 曲率降速 + 目标吸引前视。',
+  },
 ];
 
-export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5'];
+export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5', 'G7'];
