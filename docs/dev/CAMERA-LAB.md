@@ -1,6 +1,6 @@
 # CAMERA-LAB · 开发模式摄像机工作台
 
-镜头朝向改成「看向路前方」之后，参数从 8 个变成 17 个，且相互耦合（前视距离会改变弦角、
+镜头朝向改成「看向路前方」之后，参数从 8 个变成 18 个，且相互耦合（前视距离会改变弦角、
 弦角会改变需求角速度、需求角速度会改变航段时长）。**靠改代码 + 刷新来调这些数是不现实的**，
 所以有一个只在开发模式挂载的调参面板。
 
@@ -100,12 +100,12 @@ G2 连续伴轨、G4 等弧长样条、G5 样条+前视弦保留为对照。
 | 导入 | `import` | 校验并应用文本框里的 JSON |
 | 刷新文本 | `refresh-text` | 用当前参数重写文本框 |
 
-### 2.4 17 个滑块（6 组）
+### 2.4 18 个滑块（6 组）
 
 | 组 | 字段 |
 | --- | --- |
 | 镜头 | `fov` |
-| 速度 / 时长 | `cruiseSpeed`、`minDuration`、`maxDuration` |
+| 速度 / 时长 | `cruiseSpeed`、`speedShaping`、`minDuration`、`maxDuration` |
 | 前视 | `lookAhead.base`、`speedGain`、`min`、`max`、`maxChord` |
 | 朝向 | `orientation.maxTurnRate`、`damping` |
 | 伴轨 | `companion.midPullBack`、`midRise`、`midLateral`、`edge` |
@@ -125,8 +125,8 @@ G2 连续伴轨、G4 等弧长样条、G5 样条+前视弦保留为对照。
 
 `CAMERA_TUNING_BOUNDS` 每个字段带 `rebuild: 'live' | 'segment'`：
 
-- `live`：逐帧读取，当帧生效（前视、朝向、伴轨全部是这一类）；
-- `segment`：参与 `plan.stances` 或轨段几何，**只影响下一段**航段。
+- `live`：逐帧读取，当帧生效（现行只有 `fov`）；
+- `segment`：其余 17 项全部是这一类，参与计划/轨段几何，**只影响下一段**航段（前视、朝向、伴轨在 CAMERA-03-B 起由 live 改为 segment）。
 
 面板把 `segment` 类的改动列成「刷新后生效」，并写进本地存储，下次创建舞台时生效——
 **不会假装已经生效**。`reloadRequiredKeys()` 就是这份清单的唯一来源。

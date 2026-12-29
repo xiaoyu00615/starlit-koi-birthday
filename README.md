@@ -50,7 +50,7 @@ src/
 ├── app/          应用装配：路由表、Provider、布局
 ├── pages/        9 个页面，各自独立目录（入口 / 样式 / 子组件 / hooks / 测试）
 ├── components/   跨页面复用：common / navigation / feedback
-├── engine/       渲染引擎层（M00 仅 starfield 静态星层）
+├── engine/       渲染引擎层（camera / orbit / nodes / particles / scene / starfield）
 ├── features/     业务能力域（M00 仅 gift 卡码解析、auth 能力预告）
 ├── shared/       设计变量、hooks、工具函数
 └── main.tsx      挂载入口
@@ -66,6 +66,9 @@ src/
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — M00–M09 阶段计划与进度
 - [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) — 本机环境与命令
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — GitHub / Vercel 部署流程
+- [`docs/engine/CAMERA-MOTION.md`](docs/engine/CAMERA-MOTION.md) — 摄影机运动与 G7 正式默认
+- [`docs/engine/CAMERA-ORIENTATION.md`](docs/engine/CAMERA-ORIENTATION.md) — 摄影机朝向
+- [`docs/dev/CAMERA-LAB.md`](docs/dev/CAMERA-LAB.md) — 开发模式摄影机工作台
 
 ## 分支
 

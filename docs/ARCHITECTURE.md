@@ -92,6 +92,8 @@ src/
 │   │                                / CameraLookAhead（动态前视）/ CameraOrientation（标架 + 融合 + 限速）
 │   │                                / CameraRotation（旋转数学）/ CameraTelemetry（量测口径）/ CameraRig
 │   │                                / CameraLab（参数校验，不进生产包）/ CameraDebugGeometry（调试叠加几何）
+│   │                                / CameraPathCandidates（G2/G4/G5/G7 候选与默认组装）/ CameraMotionPlan（计划）
+│   │                                / CameraMotionDemand（需求积分）/ CameraMotionExecution（执行确认）/ MotionPathSource
 │   ├── orbit/                       OrbitPlan（唯一轨道曲线 + 停靠位）/ OrbitSampler（伴轨偏移）/ OrbitRenderer（可见星轨）
 │   ├── nodes/                       StarNodeConfig（视觉参数）/ StarNodeInteraction（投影+命中）/ StarNodeRenderer
 │   ├── particles/                   近景微粒（ParticleConfig / ParticleField / StarPointMaterial）
@@ -377,7 +379,7 @@ services/
 | 组件 / 路由 | Vitest + jsdom + Testing Library | 全部路由渲染、404、深层参数、前进后退、`document.title` | `tests/*.test.tsx` |
 | 浏览器 | Playwright（Chromium） | 真实直达、刷新、导航历史、4 个断点无横向滚动；M01 追加 30 条旅程用例（含 WebGL 降级、减少动效、无音乐、七颗走完、触摸、**暂停 / 继续 / 跳过、任意顺序探索的进度、无悬停点击、反复进出无泄漏**） | `tests/e2e/` |
 
-规模（M01-CAMERA-01）：**38 个单测文件 / 553 条用例**，**97 条 Playwright 用例**（Chromium，桌面与移动视口模拟；真机未执行）。
+规模（M01 收尾，2026-12-29）：Vitest **970/1016 通过**（46 失败为历史继承红，见收尾报告分类），Playwright 用例见 `tests/e2e/`（Chromium，桌面与移动视口模拟；真机未执行）。
 其中镜头朝向相关 5 个文件 / 73 例；E2E 里 10 颗镜头 × 两种构建形态的证据采集见 `tests/e2e/camera-footage.spec.ts`。
 
 > 引擎层的可测性有一条硬约束：`.tsx` 无法被 `node:test` 风格的纯数学测试 import（无 JSX 变换），
@@ -402,9 +404,9 @@ services/
 - `engine/starfield/StarfieldLayer.tsx`（DOM 星层）与 Three.js 引擎并存：前者是 M00 遗留的静态底，只在 WebGL 不可用时可见。两套星空的观感并不完全一致。
 - 场景包 575 kB（gzip 145 kB）未进一步拆分；three.js 占了绝大部分，见 `docs/engine/PERFORMANCE.md` §2。
 - 帧率数据来自单机 Chrome，不代表低端真机下限。
-- **折角处镜头会饱和滞后**（M01-CAMERA-01）：固定种子路线在 `eternity` / `fortune` / `courage`
-  有 151.5° / 146.4° / 104.8° 三个折角，一段 8.5 秒的反向飞行连续拐过它们需要 652–2152°/s，
-  而角速度上限是 95°/s。结果是最长约 1 秒偏离航线 40° 以上。放宽时长到 50 秒仍有 52° 滞后，
-  因此这不是调参能解决的问题；修法在路线与行程层（减小折角 / 把跨三节点的反向拆成三段）。
-  量化见 `docs/evidence/m01-camera-01/data/reverse-hairpin.txt`。
+- **摄影机残余限制**（M01 收尾）：G7 默认下全量 42 航段几何/运动学乱飞已消除
+  （历史折角饱和滞后是 G2 伴轨问题）；残余为 2 条航段峰值角速度贴 95°/s 上限
+  （fortune→eternity 抵达融合原地旋转约 1.1s）、计划层 steepest 口径使 27/42
+  航段纸面 `INFEASIBLE`（参考标签，非交付超限）、主观舒适度未经真机验证。
+  G7 默认只在本实验分支成立，未合并 `main`、线上未生效。
 - 没有错误上报、没有 i18n、没有 PWA、没有真实认证与数据库。这些都不在 M01 范围内。
