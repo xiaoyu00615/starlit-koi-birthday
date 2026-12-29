@@ -5,6 +5,7 @@ import {
   createPathCandidate,
   DEFAULT_PATH_CANDIDATE_ID,
   type CameraPathCandidate,
+  type CandidateTimeTable,
   type PathCandidateId,
 } from '../camera/CameraPathCandidates';
 import { quaternionAngleStable } from '../camera/CameraRotation';
@@ -266,7 +267,7 @@ export class StarfieldStage {
   /**
    * 镜头路径候选：初始值即正式默认（`DEFAULT_PATH_CANDIDATE_ID`，G7）。
    *
-   * Camera Lab 可经 `setPathCandidate` 切到 G2/G4/G5 对照；切回默认或传
+   * Camera Lab 可经 `setPathCandidate` 切到 G2/G4/G5/G8 对照；切回默认或传
    * `null` 都回到正式默认。下一段航段的 `travelOrbit` 会拿到一个
    * `CandidatePathSource`，于是**真控制器**走候选曲线，而不是只画一条线。
    */
@@ -638,12 +639,15 @@ export class StarfieldStage {
   private candidatePathOverride(
     leg: OrbitLeg,
     startPosition: Vector3,
+    endLookAt?: Vector3,
   ):
     | {
         pathSource: CandidatePathSource;
         lookField: ReturnType<typeof candidateLookField>;
         suggestedDuration?: number;
         speedShapingGain?: number;
+        timeTable?: CandidateTimeTable;
+        fusionWindows?: { readonly introEnd: number; readonly outroStart: number };
       }
     | undefined {
     this.lastCandidate = null;
@@ -656,8 +660,10 @@ export class StarfieldStage {
       leg,
       tuning: this.tuning,
       startPosition: startPosition.clone(),
-      // G7 起飞方向取镜头此刻的真实朝向（改道时同样成立）。
+      // G7/G8 起飞方向取镜头此刻的真实朝向（改道时同样成立）。
       startForward: forwardOf(this.motion.getQuaternion(), new Vector3()),
+      // G8 用抵达视线落点钉方向场端点；G7 忽略。
+      endLookAt: endLookAt?.clone(),
     });
     this.lastCandidate = candidate;
     return {
@@ -665,6 +671,8 @@ export class StarfieldStage {
       lookField: candidateLookField(candidate),
       suggestedDuration: candidate.suggestedDuration,
       speedShapingGain: candidate.speedShapingGain,
+      timeTable: candidate.timeTable,
+      fusionWindows: candidate.fusionWindows,
     };
   }
 
@@ -1107,7 +1115,7 @@ export class StarfieldStage {
     // 交付量测每段归零：它回答的是「这一段真实跑到多少」。
     // 先记落位后的真实位姿，第一步就有可供差分的起点。
     this.resetLabBaseline();
-    const override = this.candidatePathOverride(leg, pose.position);
+    const override = this.candidatePathOverride(leg, pose.position, endLookAt);
     // 候选组装（正式默认 G7 与 Lab 共用同一口径）：时长按候选自身弧长、
     // 曲率降速随候选启用、绝对上限封住 steepest 虚高延长；
     // 无组装（G2/G4/G5 / 入场段）时恢复生产口径。
@@ -1118,6 +1126,8 @@ export class StarfieldStage {
       this.motion.setMotionExperiment({
         baseDuration: assembly.baseDuration,
         maxDurationSeconds: assembly.maxDurationSeconds,
+        candidateTimeTable: assembly.timeTable,
+        candidateWindows: assembly.fusionWindows,
       });
       this.motion.setSpeedShaping(assembly.speedShapingGain);
     } else {

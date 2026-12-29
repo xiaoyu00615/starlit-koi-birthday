@@ -46,6 +46,8 @@ const CameraLabPanel = labEnabled ? lazy(() => import('@/features/journey/compon
 
 面板顶部可切换摄影机路径候选：**G7 电影式独立路径是正式默认**
 （初始值读 `DEFAULT_PATH_CANDIDATE_ID`，与正式路径同一组装口径），
+**G8 外圈变速是实验候选**（外圈大半径转弯 + 距离/曲率变速剖面 +
+方向场端点对齐；只在 Lab 可选，未经批准不替换默认），
 G2 连续伴轨、G4 等弧长样条、G5 样条+前视弦保留为对照。
 切换只影响下一段航段；可见星轨、星辰坐标与访问顺序不变。
 读数中的「可行性 INFEASIBLE」是计划层纸面预算标签（历史 steepest 口径虚高），

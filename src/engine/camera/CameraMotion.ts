@@ -1034,7 +1034,11 @@ export class CameraMotion {
     // 段尾（抵达融合窗口内）混向构图点：否则末帧的前视目标会与镜头位置重合，
     // 求解器早退、姿态被硬拷成终点构图（C04 的退化链）。
     this.lookAheadSettle.target.copy(this.endLookAt);
-    this.lookAheadSettle.from = this.outroStart;
+    // G8 候选：抵达融合提前全程分布滚转修正，但前视 settle 仍只在
+    // 末段混向构图点，两者解耦；生产/G7 仍用 outroStart。
+    this.lookAheadSettle.from = this.motionExperiment?.candidateTimeTable
+      ? Math.max(this.outroStart, this.outroSettleEnd - 0.14)
+      : this.outroStart;
     this.lookAheadSettle.to = this.outroSettleEnd;
     this.lookAheadSettle.progress = raw;
     if (this.lookField) {

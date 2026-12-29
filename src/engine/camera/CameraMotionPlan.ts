@@ -397,6 +397,18 @@ export type MotionPlanExperiment = {
   maxDurationSeconds?: number;
   /** 基础时长候选（秒）：覆盖 `leg.duration`（R1-03 参数实验）。 */
   baseDuration?: number;
+  /**
+   * 候选自带变速时间表（G8 实验）：times[i]（归一化时间）到达
+   * positions[i]（空间进度）。给了它，时长就是 `baseDuration`
+   * （速度剖面积分），转身预算只量测报告、**不再顶时长**，
+   * 时间映射直接用这张表。生产/G7 不传，行为逐位不变。
+   */
+  candidateTimeTable?: {
+    readonly positions: readonly number[];
+    readonly times: readonly number[];
+  };
+  /** 候选融合窗口（raw 比例，G8 小融合收尾）。 */
+  candidateWindows?: { readonly introEnd: number; readonly outroStart: number };
 };
 
 export type MotionPlanInput = {
@@ -820,8 +832,55 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
    * 这样「时长说需要 20 s、表却按 18 s 摊」不会发生。
    */
   let candidateAnalysis: DemandAnalysis | null = null;
+  let candidateMapping: TimeMapping | null = null;
+  const candidateTable =
+    experiment.candidateTimeTable &&
+    experiment.candidateTimeTable.positions.length >= 2 &&
+    experiment.candidateTimeTable.positions.length ===
+      experiment.candidateTimeTable.times.length
+      ? experiment.candidateTimeTable
+      : null;
 
-  if (strategy === 'V3' || strategy === 'V4') {
+  if (candidateTable && strategy === 'V2') {
+    // —— G8 候选变速剖面：时长 = 剖面积分（baseDuration），不被转身预算顶长 ——
+    planned = Math.min(base, ceiling > 0 ? Math.max(ceiling, base) : base);
+    required = planned;
+    capped = false;
+    effectiveProfile = null;
+    const introEnd = clamp(experiment.candidateWindows?.introEnd ?? 0.16, 0.02, 0.45);
+    const outroStart = clamp(
+      experiment.candidateWindows?.outroStart ?? 0.82,
+      introEnd + 0.1,
+      0.97,
+    );
+    const outroSettleEnd = 0.96;
+    windows = {
+      introEnd,
+      introBlendEnd: Math.max(0.005, introEnd * 0.8),
+      outroStart,
+      outroSettleEnd,
+    };
+    arrivalSettleSeconds = (1 - outroSettleEnd) * planned;
+    const budget = measureTurnBudget(
+      input.sampler,
+      leg,
+      tuning,
+      input.startQuaternion,
+      input.endQuaternion,
+      input.endTravelDirection,
+      input.endForward,
+      TURN_BUDGET_SAMPLES,
+      { cruiseFrom: CRUISE_BUDGET_FROM, cruiseTo: CRUISE_BUDGET_TO, outroFrom: 0.5 },
+      input.lookField ?? null,
+    );
+    turn = {
+      introDeg: (budget.intro * 180) / Math.PI,
+      cruiseDeg: (budget.cruise * 180) / Math.PI,
+      outroDeg: (budget.outro * 180) / Math.PI,
+    };
+    candidateMapping = createCandidateTableMapping(candidateTable, planned);
+    notes.push('候选变速时间表（G8）：时长为速度剖面积分，转身预算只报告不顶时长。');
+  } else if (strategy === 'V3' || strategy === 'V4') {
     const demandInput = (w: { introEnd: number; outroStart: number; outroSettleEnd: number }) => ({
       sampler: input.sampler,
       leg,
@@ -1098,7 +1157,11 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
     );
   const demand = analysis.integral;
 
-  const mapping = strategy === 'V3' || strategy === 'V4' ? buildPlannedMapping(analysis) : createLegacyMapping(effectiveProfile);
+  const mapping =
+    candidateMapping ??
+    (strategy === 'V3' || strategy === 'V4'
+      ? buildPlannedMapping(analysis)
+      : createLegacyMapping(effectiveProfile));
 
   const relativeReference = input.relativeReference ?? null;
   const measurement = measureExecutedMapping({
@@ -1203,6 +1266,34 @@ export function planLegMotion(input: MotionPlanInput): MotionPlan {
     reference: relativeReference,
     lookFieldId: input.lookField ? input.lookField.id : 'rail',
     notes: Object.freeze(notes),
+  });
+}
+
+/** 候选变速时间表映射（G8）：raw 时间比例 → 空间进度，表内线性插值。 */
+export function createCandidateTableMapping(
+  table: { readonly positions: readonly number[]; readonly times: readonly number[] },
+  durationSeconds: number,
+): TimeMapping {
+  const positions = Float64Array.from(table.positions);
+  const times = Float64Array.from(table.times);
+  return Object.freeze({
+    kind: 'table' as const,
+    progressAt: (raw: number) => {
+      const target = clamp(raw, 0, 1);
+      let low = 0;
+      let high = times.length - 1;
+      while (low < high - 1) {
+        const mid = (low + high) >> 1;
+        if (times[mid]! < target) low = mid;
+        else high = mid;
+      }
+      const span = times[high]! - times[low]!;
+      const local = span > 1e-12 ? (target - times[low]!) / span : 0;
+      return positions[low]! + (positions[high]! - positions[low]!) * clamp(local, 0, 1);
+    },
+    positions,
+    times,
+    meanDensity: durationSeconds,
   });
 }
 

@@ -55,6 +55,7 @@ const PATH_CHOICES: Array<{ id: PathCandidateId; label: string }> = [
   { id: 'G4', label: 'G4 等弧长样条' },
   { id: 'G5', label: 'G5 样条+前视弦' },
   { id: 'G7', label: 'G7 电影式独立路径（正式默认）' },
+  { id: 'G8', label: 'G8 外圈变速（实验）' },
 ];
 
 const GROUPS: { title: string; keys: string[] }[] = [
@@ -464,7 +465,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                 ))}
               </div>
               <p className={styles.note}>
-                切换只影响**下一段**航段；可见星轨、星辰坐标与访问顺序一个点都不改。G7 是正式默认，G2/G4/G5 为对照。
+                切换只影响**下一段**航段；可见星轨、星辰坐标与访问顺序一个点都不改。G7 是正式默认，G8 为外圈变速实验候选，G2/G4/G5 为对照。
                 主画布是真实场景里的摄像机视角，右下角是俯视轨迹（只作补充）。
               </p>
               {metrics ? (

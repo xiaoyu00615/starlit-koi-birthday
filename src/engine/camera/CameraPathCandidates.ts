@@ -39,7 +39,7 @@ import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
  * 时间映射仍由 `CameraMotionPlan` 决定（B01 的分离不能破坏）。
  */
 
-export type PathCandidateId = 'G2' | 'G4' | 'G5' | 'G7';
+export type PathCandidateId = 'G2' | 'G4' | 'G5' | 'G7' | 'G8';
 
 /**
  * 正式默认摄影机候选（单一事实源）。
@@ -55,6 +55,16 @@ export type CandidateMotionAssembly = {
   readonly baseDuration: number;
   readonly maxDurationSeconds: number;
   readonly speedShapingGain: number;
+  /** G8 变速时间表（raw 时间比例 → 空间进度 q）；有它时计划层不再用转身预算顶时长。 */
+  readonly timeTable?: CandidateTimeTable;
+  /** G8 小融合窗口（方向场端点已对齐出发/抵达朝向，融合只做收尾）。 */
+  readonly fusionWindows?: { readonly introEnd: number; readonly outroStart: number };
+};
+
+/** 候选自带的时间—空间映射表：times[i] 时刻（归一化）到达 positions[i]（空间进度）。 */
+export type CandidateTimeTable = {
+  readonly positions: readonly number[];
+  readonly times: readonly number[];
 };
 
 /**
@@ -67,10 +77,25 @@ export type CandidateMotionAssembly = {
  * 无建议时返回 `undefined`，调用方恢复生产口径（G2/G4/G5）。
  */
 export function candidateMotionAssembly(
-  candidate: Pick<CameraPathCandidate, 'suggestedDuration' | 'speedShapingGain'>,
+  candidate: Pick<
+    CameraPathCandidate,
+    'suggestedDuration' | 'speedShapingGain' | 'timeTable' | 'fusionWindows'
+  >,
   fallbackSpeedShapingGain: number,
 ): CandidateMotionAssembly | undefined {
   if (!candidate.suggestedDuration) return undefined;
+  if (candidate.timeTable) {
+    // G8：时长就是速度剖面的积分结果。组装上限贴住建议值，
+    // 不给历史转身预算（intro/outro/steepest）把时长顶长的空间——
+    // 那正是 G7「近距离像在等、总时长偏长」的来源。
+    return {
+      baseDuration: candidate.suggestedDuration,
+      maxDurationSeconds: candidate.suggestedDuration,
+      speedShapingGain: candidate.speedShapingGain ?? 0,
+      timeTable: candidate.timeTable,
+      fusionWindows: candidate.fusionWindows,
+    };
+  }
   return {
     baseDuration: candidate.suggestedDuration,
     maxDurationSeconds: Math.min(12, Math.max(4.5, candidate.suggestedDuration * 1.9)),
@@ -143,6 +168,12 @@ export type CameraPathCandidate = {
   readonly suggestedDuration?: number;
   /** 候选建议的曲率降速增益（G7 组装 CAMERA-02 方案 A）；省略 = 沿用 tuning。 */
   readonly speedShapingGain?: number;
+  /** G8 变速时间表：速度剖面积分出的 raw→q 映射（见 candidateMotionAssembly）。 */
+  readonly timeTable?: CandidateTimeTable;
+  /** G8 融合窗口建议（raw 比例）。 */
+  readonly fusionWindows?: { readonly introEnd: number; readonly outroStart: number };
+  /** G8 剖面峰值速度（u/s，量测/测试用）。 */
+  readonly peakSpeed?: number;
 };
 
 export type CandidateInput = {
@@ -162,6 +193,11 @@ export type CandidateInput = {
    * 正在看的方向自然出发，而不是一上来就横切。省略时退回「朝向终点」。
    */
   startForward?: Vector3;
+  /**
+   * 抵达构图的视线落点（可选）。G8 用它算抵达朝向并把方向场端点
+   * 钉在出发/抵达朝向上，融合窗口不再集中拧头；省略时退回目标星方向。
+   */
+  endLookAt?: Vector3;
 };
 
 /** `easeInOutCubic` 的导数峰值：峰值速度 = 平均速度 × 这个数。 */
@@ -387,6 +423,11 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
   // —— G7：独立电影式路径（不采样金轨）——
   if (id === 'G7') {
     return createG7Candidate(input, sampler, leg, startPosition, arrival);
+  }
+
+  // —— G8：外圈转弯 + 变速剖面（Lab 实验候选，默认仍 G7）——
+  if (id === 'G8') {
+    return createG8Candidate(input, sampler, leg, startPosition, arrival);
   }
 
   // 控制点间距是**空间尺度**，不是路径长度的比例：短航段上也要能看见「圆过去」，
@@ -812,6 +853,393 @@ function createG7Candidate(
   } satisfies CameraPathCandidate;
 }
 
+
+/**
+ * G8 · 外圈转弯 + 变速运动（Lab 实验候选，正式默认仍 G7）。
+ *
+ * 针对鱼玖真机反馈（距离近时像在等、视角有时突然硬移、总时长偏长、
+ * 整体太慢）与明确要求（变速运动、转弯在外圈拐）：
+ *
+ * 1. **外圈路径**：控制点向弦外侧膨出（bow 随航程与总转角放大），
+ *    短航段也走一条外圈小弧，把转身摊到移动中完成，不原地拧；
+ *    左右两侧 × 两种膨出量打分选优（弧长 + 切向转角 + 端点切向偏离
+ *    + 离星太近惩罚），不固定绕一侧。
+ * 2. **变速剖面**：速度由距离与曲率决定——巡航速度随弧长缓增，
+ *    曲率限速 `v ≤ min(sqrt(aLat/κ), ωTangent/κ)`，加速度受限的
+ *    前后向梯形剖面；`suggestedDuration` 是剖面积分，时间表随候选
+ *    交给计划层，组装上限贴住建议值，绕开转身预算顶时长。
+ * 3. **观察方向**：方向场端点严格钉在出发/抵达朝向，主体按
+ *    **时间**均匀转头（slerp 参数 = 时间比例），中段轻微被路径
+ *    前方/目标星吸引（偏离上限 35°、权重正弦包络、端点为零）。
+ *    融合窗口只做小收尾，旋转不集中在 intro/outro。
+ */
+function createG8Candidate(
+  input: CandidateInput,
+  sampler: OrbitSampler,
+  leg: OrbitLeg,
+  startPosition: Vector3,
+  arrival: ReturnType<OrbitSampler['arrivalFrame']>,
+): CameraPathCandidate {
+  const endPosition = arrival ? arrival.position.clone() : sampler.sample(leg, 1).position.clone();
+  const targetStar = arrival ? arrival.railPoint.clone() : endPosition.clone();
+  const chord = endPosition.clone().sub(startPosition);
+  const distance = Math.max(1e-6, chord.length());
+  const toEnd = chord.clone().divideScalar(distance);
+  const up = new Vector3(0, 1, 0);
+  const startForward = input.startForward?.clone().normalize() ?? toEnd.clone();
+  const endForward = input.endLookAt
+    ? input.endLookAt.clone().sub(endPosition).normalize()
+    : targetStar.clone().sub(endPosition).normalize();
+  const totalTurn = startForward.angleTo(endForward);
+  const fromStar = startPosition.clone().addScaledVector(startForward, 7.2);
+
+  let sideBase = new Vector3().crossVectors(toEnd, up);
+  if (sideBase.lengthSq() < 1e-6) sideBase = new Vector3(1, 0, 0);
+  sideBase.normalize();
+
+  // 膨出量：航程越大外圈越宽；总转角越大（短航段大转身）越需要
+  // 一条真正的外圈小弧把转身摊开，而不是贴着弦原地拧。
+  const bowBase = Math.min(6.5, Math.max(3, distance * 0.085, totalTurn * 1.7));
+  const lift = Math.min(4, Math.max(1.2, distance * 0.06));
+  const departLength = Math.min(15, Math.max(3, distance * 0.34, totalTurn * 1.5));
+  const approachLength = Math.min(15, Math.max(3, distance * 0.34));
+  const facing = startForward.dot(toEnd);
+  const departDirection = toEnd
+    .clone()
+    .lerp(startForward, Math.min(0.6, Math.max(0.2, (facing + 1) / 2.5)))
+    .normalize();
+  const approachDirection = toEnd.clone().lerp(endForward, 0.45).normalize();
+
+  const buildCurve = (sideSign: number, bowScale: number) => {
+    const side = sideBase.clone().multiplyScalar(sideSign);
+    const bow = bowBase * bowScale;
+    const curve = new CatmullRomCurve3(
+      [
+        startPosition.clone(),
+        startPosition
+          .clone()
+          .addScaledVector(departDirection, departLength * 0.6)
+          .addScaledVector(side, bow * 0.15)
+          .addScaledVector(up, lift * 0.4),
+        startPosition
+          .clone()
+          .lerp(endPosition, 0.5)
+          .addScaledVector(side, bow)
+          .addScaledVector(up, lift),
+        endPosition
+          .clone()
+          .addScaledVector(approachDirection, -approachLength * 0.6)
+          .addScaledVector(side, bow * 0.15)
+          .addScaledVector(up, lift * 0.4),
+        endPosition.clone(),
+      ],
+      false,
+      'centripetal',
+      0.5,
+    );
+    curve.arcLengthDivisions = 2048;
+    curve.updateArcLengths();
+    return curve;
+  };
+
+  const scoreCurve = (candidateCurve: CatmullRomCurve3) => {
+    const candidateTable = buildArcTable(candidateCurve, { cells: 1024 });
+    const samples = 360;
+    let previousTangent: Vector3 | null = null;
+    let tangentTurn = 0;
+    let firstTangent: Vector3 | null = null;
+    let lastTangent: Vector3 | null = null;
+    let minStarDistance = Number.POSITIVE_INFINITY;
+    for (let index = 0; index <= samples; index += 1) {
+      const q = index / samples;
+      const tangent = tangentAtArc(candidateCurve, candidateTable, q, new Vector3());
+      if (tangent.lengthSq() > 1e-12) {
+        tangent.normalize();
+        firstTangent ??= tangent.clone();
+        lastTangent = tangent.clone();
+        if (previousTangent) tangentTurn += tangent.angleTo(previousTangent);
+        previousTangent = tangent;
+      }
+      const point = pointAtArc(candidateCurve, candidateTable, q, new Vector3());
+      minStarDistance = Math.min(
+        minStarDistance,
+        point.distanceTo(targetStar),
+        point.distanceTo(fromStar),
+      );
+    }
+    const startPenalty = firstTangent ? firstTangent.angleTo(startForward) : Math.PI;
+    const endPenalty = lastTangent ? lastTangent.angleTo(endForward) : Math.PI;
+    const proximityPenalty = Math.max(0, 5.5 - minStarDistance) * 6;
+    return {
+      curve: candidateCurve,
+      score:
+        candidateTable.total +
+        tangentTurn * 32 +
+        (startPenalty + endPenalty) * 10 +
+        proximityPenalty,
+    };
+  };
+
+  const curve = [1, -1]
+    .flatMap((sign) => [0.55, 0.9].map((scale) => buildCurve(sign, scale)))
+    .map(scoreCurve)
+    .sort((a, b) => a.score - b.score)[0]!.curve;
+  const table = buildArcTable(curve, { cells: 4096 });
+  const arcLength = table.total;
+  const positionAtQ = (q: number, out = new Vector3()): Vector3 =>
+    pointAtArc(curve, table, clamp01(q), out);
+
+  // —— 变速剖面：曲率限速 + 加速度受限梯形，前后向各扫一遍 ——
+  const profileSamples = 512;
+  const ds = arcLength / profileSamples;
+  const tangents: Vector3[] = [];
+  for (let index = 0; index <= profileSamples; index += 1) {
+    tangents.push(tangentAtArc(curve, table, index / profileSamples, new Vector3()).normalize());
+  }
+  const curvature = new Float64Array(profileSamples + 1);
+  for (let index = 0; index <= profileSamples; index += 1) {
+    const low = Math.max(0, index - 4);
+    const high = Math.min(profileSamples, index + 4);
+    curvature[index] =
+      tangents[low]!.angleTo(tangents[high]!) / Math.max(1e-9, (high - low) * ds);
+  }
+  const cruiseSpeed = Math.min(22, Math.max(15, 13 + arcLength * 0.17));
+  const maxAccel = 11;
+  const maxLateralAccel = 16;
+  const maxTangentRate = 0.95;
+  const speedLimit = new Float64Array(profileSamples + 1);
+  for (let index = 0; index <= profileSamples; index += 1) {
+    const kappa = Math.max(curvature[index]!, 1e-6);
+    speedLimit[index] = Math.max(
+      3.5,
+      Math.min(cruiseSpeed, Math.sqrt(maxLateralAccel / kappa), maxTangentRate / kappa),
+    );
+  }
+  // 限速曲线先平滑（±8 采样三角窗 ×2），避免速度剖面出现折角。
+  for (let pass = 0; pass < 2; pass += 1) {
+    const source = Float64Array.from(speedLimit);
+    for (let index = 0; index <= profileSamples; index += 1) {
+      let sum = 0;
+      let weightSum = 0;
+      for (let offset = -8; offset <= 8; offset += 1) {
+        const at = Math.min(profileSamples, Math.max(0, index + offset));
+        const weight = 1 - Math.abs(offset) / 9;
+        sum += source[at]! * weight;
+        weightSum += weight;
+      }
+      speedLimit[index] = sum / weightSum;
+    }
+  }
+  const speeds = Float64Array.from(speedLimit);
+  speeds[0] = 0;
+  speeds[profileSamples] = 0;
+  for (let index = 1; index <= profileSamples; index += 1) {
+    speeds[index] = Math.min(
+      speeds[index]!,
+      Math.sqrt(speeds[index - 1]! ** 2 + 2 * maxAccel * ds),
+    );
+  }
+  for (let index = profileSamples - 1; index >= 0; index -= 1) {
+    speeds[index] = Math.min(
+      speeds[index]!,
+      Math.sqrt(speeds[index + 1]! ** 2 + 2 * maxAccel * ds),
+    );
+  }
+  const cumulativeTime = new Float64Array(profileSamples + 1);
+  for (let index = 1; index <= profileSamples; index += 1) {
+    const meanSpeed = Math.max(0.35, (speeds[index - 1]! + speeds[index]!) / 2);
+    cumulativeTime[index] = cumulativeTime[index - 1]! + ds / meanSpeed;
+  }
+  const profileDuration = cumulativeTime[profileSamples]!;
+  const positions: number[] = [];
+  const times: number[] = [];
+  for (let index = 0; index <= profileSamples; index += 1) {
+    positions.push(index / profileSamples);
+    times.push(cumulativeTime[index]! / profileDuration);
+  }
+  const timeFractionAt = (q: number): number => {
+    const scaled = clamp01(q) * profileSamples;
+    const low = Math.floor(scaled);
+    const high = Math.min(profileSamples, low + 1);
+    return times[low]! + (times[high]! - times[low]!) * (scaled - low);
+  };
+
+  // —— 观察方向：端点钉死、按时间均匀转头、中段轻吸引 ——
+  //
+  // 滚转对齐：交付姿态的 up 由求解器平行传输决定，抵达构图的 up
+  // 是世界 up 投影。方向路径选得不好，两者在抵达时差出上百度的
+  // 滚转，只能在 outro 融合窗口里集中拧回来（G7 fortune 航段
+  // 饱和的根源）。所以在 slerp 主体上加一个正弦包络的侧向绕行，
+  // 网格搜索绕行量，模拟平行传输，选抵达滚转失配最小的一组；
+  // 端点包络为零，出发/抵达方向严格不变。
+  const lookDistance = Math.min(9, Math.max(3, arcLength * 0.15));
+  const maxGuideDeviation = (25 * Math.PI) / 180;
+  const slerpAxis = new Vector3().crossVectors(startForward, endForward);
+  if (slerpAxis.lengthSq() < 1e-9) slerpAxis.crossVectors(startForward, up);
+  if (slerpAxis.lengthSq() < 1e-9) slerpAxis.set(1, 0, 0);
+  slerpAxis.normalize();
+  const midDirection = startForward.clone().lerp(endForward, 0.5);
+  if (midDirection.lengthSq() < 1e-9) midDirection.copy(startForward);
+  midDirection.normalize();
+  const detourAxisB = new Vector3().crossVectors(slerpAxis, midDirection).normalize();
+
+  const baseDirectionAt = (u: number, detourA: number, detourB: number): Vector3 => {
+    let base: Vector3;
+    if (totalTurn < 1e-6) {
+      base = startForward.clone();
+    } else if (totalTurn > Math.PI - 1e-4) {
+      base = startForward.clone().applyAxisAngle(slerpAxis, totalTurn * u);
+    } else {
+      const sinTotal = Math.sin(totalTurn);
+      base = startForward
+        .clone()
+        .multiplyScalar(Math.sin((1 - u) * totalTurn) / sinTotal)
+        .addScaledVector(endForward, Math.sin(u * totalTurn) / sinTotal)
+        .normalize();
+    }
+    const envelope = Math.sin(Math.PI * clamp01(u));
+    if (envelope > 1e-6 && (detourA !== 0 || detourB !== 0)) {
+      base
+        .addScaledVector(slerpAxis, detourA * envelope)
+        .addScaledVector(detourAxisB, detourB * envelope)
+        .normalize();
+    }
+    return base;
+  };
+
+  const fieldAt = (q: number, detourA: number, detourB: number, out = new Vector3()): Vector3 => {
+    const clamped = clamp01(q);
+    const base = baseDirectionAt(Math.pow(timeFractionAt(clamped), 1.2), detourA, detourB);
+    const weight = 0.18 * Math.sin(Math.PI * clamped);
+    if (weight > 1e-6) {
+      const here = positionAtQ(clamped, new Vector3());
+      const ahead = positionAtQ(
+        Math.min(1, clamped + lookDistance / Math.max(1e-6, arcLength)),
+        new Vector3(),
+      );
+      const guide = ahead.sub(here);
+      const toTarget = targetStar.clone().sub(here);
+      if (guide.lengthSq() > 1e-9 && toTarget.lengthSq() > 1e-9) {
+        guide.normalize().multiplyScalar(0.6).addScaledVector(toTarget.normalize(), 0.4).normalize();
+        const theta = guide.angleTo(base);
+        const capped =
+          theta <= maxGuideDeviation
+            ? guide
+            : base.clone().lerp(guide, maxGuideDeviation / Math.max(theta, 1e-9)).normalize();
+        base.lerp(capped, weight).normalize();
+      }
+    }
+    return out.copy(base);
+  };
+
+  const projectedUp = (direction: Vector3): Vector3 => {
+    const projected = up.clone().addScaledVector(direction, -up.dot(direction));
+    return projected.lengthSq() < 1e-9 ? new Vector3(0, 0, 1) : projected.normalize();
+  };
+  const desiredEndUp = projectedUp(endForward);
+  let bestDetour = { a: 0, b: 0, score: Number.POSITIVE_INFINITY, rollMismatch: 0 };
+  for (const a of [-0.7, -0.35, 0, 0.35, 0.7]) {
+    for (const b of [-0.7, -0.35, 0, 0.35, 0.7]) {
+      const steps = 96;
+      let previous = fieldAt(0, a, b, new Vector3());
+      const transportedUp = projectedUp(startForward);
+      let turn = 0;
+      let minY = previous.y;
+      for (let index = 1; index <= steps; index += 1) {
+        const direction = fieldAt(index / steps, a, b, new Vector3());
+        turn += direction.angleTo(previous);
+        minY = Math.min(minY, direction.y);
+        const axis = new Vector3().crossVectors(previous, direction);
+        const angle = previous.angleTo(direction);
+        if (axis.lengthSq() > 1e-14 && angle > 1e-9) {
+          transportedUp.applyAxisAngle(axis.normalize(), angle);
+        }
+        // 正交化（与求解器 orthonormalizeUp 同义）
+        transportedUp.addScaledVector(direction, -transportedUp.dot(direction));
+        if (transportedUp.lengthSq() > 1e-12) transportedUp.normalize();
+        previous = direction;
+      }
+      const rollMismatch = transportedUp.angleTo(desiredEndUp);
+      const verticalPenalty = Math.max(0, -0.82 - minY) * 6;
+      const score = rollMismatch * 2.2 + turn * 0.55 + verticalPenalty;
+      if (score < bestDetour.score) bestDetour = { a, b, score, rollMismatch };
+    }
+  }
+  const forwardAt = (q: number, out = new Vector3()): Vector3 =>
+    fieldAt(q, bestDetour.a, bestDetour.b, out);
+
+  // 时长 = 剖面积分；若方向场总转角按目标平均角速度需要更久，
+  // 整体等比放慢剖面（时间表形状不变），不靠计划层预算顶。
+  let fieldTurn = 0;
+  let previousForward = forwardAt(0, new Vector3());
+  for (let index = 1; index <= 256; index += 1) {
+    const forward = forwardAt(index / 256, new Vector3());
+    fieldTurn += forward.angleTo(previousForward);
+    previousForward = forward;
+  }
+  // 平均角速度预算含滚转修正量：交付总转角 ≈ 方向场转角 + 滚转失配，
+  // 融合全程分布后峰值约为均值的 1.3–1.7 倍，故均值压到 ~46°/s。
+  const targetMeanAngularRate = 0.64;
+  const minDuration = Math.min(2.6, Math.max(2.0, 1.9 + arcLength * 0.01));
+  const suggestedDuration = Math.min(
+    8,
+    Math.max(
+      profileDuration,
+      (fieldTurn + bestDetour.rollMismatch * 0.5) / targetMeanAngularRate,
+      minDuration,
+    ),
+  );
+  const peakSpeed =
+    Math.max(...speeds) * (profileDuration / Math.max(1e-9, suggestedDuration));
+
+  let railDeviation = 0;
+  const scratch = new Vector3();
+  for (let index = 0; index <= 512; index += 1) {
+    const q = index / 512;
+    positionAtQ(q, scratch);
+    railDeviation = Math.max(railDeviation, scratch.distanceTo(sampler.sample(leg, q).rail));
+  }
+
+  const pathTangentAt = (q: number): Vector3 => {
+    const step = 1e-4;
+    const clamped = clamp01(q);
+    const behind = positionAtQ(Math.max(0, clamped - step), new Vector3());
+    const ahead = positionAtQ(Math.min(1, clamped + step), new Vector3());
+    const tangent = ahead.sub(behind);
+    return tangent.lengthSq() < 1e-18 ? toEnd.clone() : tangent.normalize();
+  };
+
+  return {
+    meta: {
+      id: 'G8',
+      label: 'G8 外圈变速（实验）',
+      pathPolicy: 'outer-arc-variable-speed',
+      forwardPolicy: 'look-field',
+      controlSpacing: 0,
+      note: '实验候选（非默认）：外圈大半径转弯 + 距离/曲率变速剖面 + 方向场端点对齐、按时间均匀转头。',
+    },
+    arcLength,
+    maxRailDeviation: railDeviation,
+    endpoints: {
+      startPosition: startPosition.clone(),
+      endPosition: endPosition.clone(),
+      startSource: 'caller',
+      startTangent: pathTangentAt(0),
+      endTangent: pathTangentAt(1),
+      orientationSource: 'controller-fusion',
+    },
+    curveFingerprint: fingerprintPath(positionAtQ),
+    positionAt: positionAtQ,
+    forwardAt,
+    railAt: (q, out = new Vector3()) => out.copy(sampler.sample(leg, clamp01(q)).rail),
+    suggestedDuration,
+    speedShapingGain: 0,
+    timeTable: { positions, times },
+    fusionWindows: { introEnd: 0.25, outroStart: 0.35 },
+    peakSpeed,
+  } satisfies CameraPathCandidate;
+}
+
 /** 曲线指纹：位置函数的 16 点定点折叠（同一曲线同值，换线必变）。 */
 function fingerprintPath(positionAt: (q: number, out?: Vector3) => Vector3): number {
   let hash = 2166136261;
@@ -865,6 +1293,14 @@ export const PATH_CANDIDATES: readonly PathCandidateMeta[] = [
     controlSpacing: 0,
     note: '正式默认。不采样金轨：独立弧线 + 自身弧长定时长 + 曲率降速 + 目标吸引前视。',
   },
+  {
+    id: 'G8',
+    label: 'G8 外圈变速（实验）',
+    pathPolicy: 'outer-arc-variable-speed',
+    forwardPolicy: 'look-field',
+    controlSpacing: 0,
+    note: '实验候选（非默认）：外圈大半径转弯 + 距离/曲率变速剖面 + 方向场端点对齐、按时间均匀转头。',
+  },
 ];
 
-export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5', 'G7'];
+export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5', 'G7', 'G8'];
