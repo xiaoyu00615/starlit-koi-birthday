@@ -10,6 +10,7 @@ import {
   type CameraPathCandidate,
   type PathCandidateId,
 } from '../../src/engine/camera/CameraPathCandidates';
+import { createG11Track } from '../../src/engine/orbit/G11Track';
 import { OrbitSampler } from '../../src/engine/orbit/OrbitSampler';
 import { buildLegs, plan } from './red-harness';
 
@@ -132,6 +133,14 @@ function measure(candidate: CameraPathCandidate, leg: (typeof legs)[number]): Me
   }
 
   const expected = expectedEndpoints(leg);
+  // G11 终点契约是轨道停靠点（双向同一停靠点，arrivalOverride 同源），
+  // 不是产品正/反镜像停靠位——期望值独立取自 G11Track 停靠点定义。
+  if (candidate.meta.id === 'G11') {
+    const station = createG11Track(target, CAMERA_TUNING).stations.find(
+      (item) => item.id === leg.toId,
+    )!;
+    expected.end = station.position.clone();
+  }
   const arrival = candidate.positionAt(1, new Vector3());
   const depature = candidate.positionAt(0, new Vector3());
 
@@ -175,11 +184,11 @@ function representative() {
 }
 
 describe('C-R2 §4 候选契约：可见星轨不变、端点精确、节点不停靠', () => {
-  it('七个候选的身份清单与实现一一对应（没有只改名字的候选）', () => {
-    expect(PATH_CANDIDATES.map((item) => item.id)).toEqual(['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10']);
+  it('八个候选的身份清单与实现一一对应（没有只改名字的候选）', () => {
+    expect(PATH_CANDIDATES.map((item) => item.id)).toEqual(['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10', 'G11']);
     const policies = new Set(PATH_CANDIDATES.map((item) => `${item.pathPolicy}/${item.forwardPolicy}`));
-    // 七条身份必须互不相同，否则只是同一份几何换标签。
-    expect(policies.size).toBe(7);
+    // 八条身份必须互不相同，否则只是同一份几何换标签。
+    expect(policies.size).toBe(8);
     // G4 与 G5 共用同一条路径间距：G5 的第二个自由度在前视方向场，不靠「把路径拉直」。
     expect(PATH_CANDIDATES.find((item) => item.id === 'G5')!.controlSpacing).toBe(
       PATH_CANDIDATES.find((item) => item.id === 'G4')!.controlSpacing,
@@ -194,7 +203,7 @@ describe('C-R2 §4 候选契约：可见星轨不变、端点精确、节点不�
       curve: target.curve,
     };
     const candidates = buildAll(legs[0]!);
-    expect(candidates.length).toBe(7);
+    expect(candidates.length).toBe(8);
     expect(target.totalLength).toBe(before.totalLength);
     expect([...target.stances.keys()].join(',')).toBe(before.stances);
     expect(target.segments.length).toBe(before.segments);

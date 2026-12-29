@@ -4,7 +4,8 @@ import type { OrbitLeg, OrbitPlan } from '../orbit/OrbitPlan';
 import { OrbitSampler } from '../orbit/OrbitSampler';
 import { buildArcTable, pointAtArc, tangentAtArc, type ArcTable } from '../orbit/ArcTable';
 import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
-import { createG10Track, type G10Track } from '../orbit/G10Track';
+import { createG10Track } from '../orbit/G10Track';
+import { createG11Track } from '../orbit/G11Track';
 
 /**
  * 独立镜头路径候选（M01-CAMERA-03-C-R2 §4）。
@@ -40,7 +41,7 @@ import { createG10Track, type G10Track } from '../orbit/G10Track';
  * 时间映射仍由 `CameraMotionPlan` 决定（B01 的分离不能破坏）。
  */
 
-export type PathCandidateId = 'G2' | 'G4' | 'G5' | 'G7' | 'G8' | 'G9' | 'G10';
+export type PathCandidateId = 'G2' | 'G4' | 'G5' | 'G7' | 'G8' | 'G9' | 'G10' | 'G11';
 
 /**
  * 正式默认摄影机候选（单一事实源）。
@@ -175,8 +176,17 @@ export type CameraPathCandidate = {
   readonly fusionWindows?: { readonly introEnd: number; readonly outroStart: number };
   /** G8 剖面峰值速度（u/s，量测/测试用）。 */
   readonly peakSpeed?: number;
-  /** G10 沿轨路线信息（量测/测试/报告用；其它候选无此字段）。 */
+  /** G10/G11 沿轨路线信息（量测/测试/报告用；其它候选无此字段）。 */
   readonly trackRoute?: G10RouteInfo;
+  /**
+   * G11 停靠点覆盖：终点是轨道停靠点（双向同一停靠点），不是产品
+   * 正/反镜像停靠位。舞台把它传给控制器作 finalPosition，否则
+   * 控制器末帧会把镜头对齐回产品停靠位（瞬移）。其它候选无此字段。
+   */
+  readonly arrivalOverride?: {
+    readonly position: Vector3;
+    readonly travelDirection: Vector3;
+  };
 };
 
 /** G10 一次飞行的沿轨路线事实：经过哪些中间站、偏离轨道多少、是否过冲反向。 */
@@ -195,6 +205,12 @@ export type G10RouteInfo = {
   readonly turnaround: boolean;
   /** 轨道总长（u）。 */
   readonly trackLength: number;
+  /** G11 闭环轨道为 true（G10 开放链为 false/缺省）。 */
+  readonly closedLoop?: boolean;
+  /** G11 目标停靠距离（停靠点到目标星，u）。 */
+  readonly dockDistance?: number;
+  /** 沿轨道行进的主弧长（u；G11 为较短弧长）。 */
+  readonly arcDistance?: number;
 };
 
 export type CandidateInput = {
@@ -462,9 +478,9 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
     return createG9Candidate(input, sampler, leg, startPosition, arrival);
   }
 
-  // —— G10：轨道过山车（Lab 实验候选，默认仍 G7）——
-  if (id === 'G10') {
-    return createG10Candidate(input, sampler, leg, startPosition, arrival);
+  // —— G10/G11：轨道候选（Lab 实验候选，默认仍 G7）——
+  if (id === 'G10' || id === 'G11') {
+    return createTrackCandidate(id, input, sampler, leg, startPosition, arrival);
   }
 
   // 控制点间距是**空间尺度**，不是路径长度的比例：短航段上也要能看见「圆过去」，
@@ -1861,7 +1877,25 @@ function createG9Candidate(
  * ωLook/λ)`（λ = 方向场转角率），加速度受限前后向扫掠，弯道减速、
  * 直道加速，全程移动不等待；时长逐段由剖面积分决定，可长可短。
  */
-function createG10Candidate(
+type TrackLike = {
+  readonly stations: readonly {
+    readonly id: string;
+    readonly position: Vector3;
+    readonly star: Vector3;
+    readonly s: number;
+    readonly dockDistance?: number;
+  }[];
+  readonly totalLength: number;
+  readonly seatHeight: number;
+  readonly railHalfGauge: number;
+  readonly pointAt: (s: number, out?: Vector3) => Vector3;
+  readonly tangentAt: (s: number, out?: Vector3) => Vector3;
+  readonly project: (position: Vector3) => { s: number; distance: number; point: Vector3 };
+  readonly shortestDelta?: (fromS: number, toS: number) => number;
+};
+
+function createTrackCandidate(
+  id: 'G10' | 'G11',
   input: CandidateInput,
   sampler: OrbitSampler,
   leg: OrbitLeg,
@@ -1869,11 +1903,20 @@ function createG10Candidate(
   arrival: ReturnType<OrbitSampler['arrivalFrame']>,
 ): CameraPathCandidate {
   const tuning = input.tuning ?? DEFAULT_TUNING;
-  const track: G10Track = createG10Track(input.plan, tuning);
-  const endPosition = arrival ? arrival.position.clone() : sampler.sample(leg, 1).position.clone();
+  const closed = id === 'G11';
+  const track: TrackLike = closed
+    ? createG11Track(input.plan, tuning)
+    : createG10Track(input.plan, tuning);
   const targetStation =
     track.stations.find((station) => station.id === leg.toId) ??
     track.stations[track.stations.length - 1]!;
+  // G11 终点 = 轨道停靠点（双向同一停靠点，无 peel）；
+  // G10 终点 = 产品抵达构图（正向站台 / 反向镜像停靠位）。
+  const endPosition = closed
+    ? targetStation.position.clone()
+    : arrival
+      ? arrival.position.clone()
+      : sampler.sample(leg, 1).position.clone();
   const targetStar = targetStation.star.clone();
   const startForward =
     input.startForward?.clone().normalize() ??
@@ -1893,19 +1936,31 @@ function createG10Candidate(
   const tangent0 = track.tangentAt(s0, new Vector3());
   const vAlong = velocity.dot(tangent0);
 
+  // 方向规则：G10 按开放链弧长顺序；G11 闭环走较短弧
+  // （targetS 为展开坐标，可超出 [0, L)，pointAt 内部折回）。
   let direction: 1 | -1;
-  if (Math.abs(targetStation.s - s0) > 0.05) {
+  let targetS: number;
+  if (closed) {
+    const delta = track.shortestDelta!(s0, targetStation.s);
+    direction = delta >= 0 ? 1 : -1;
+    targetS = s0 + delta;
+  } else if (Math.abs(targetStation.s - s0) > 0.05) {
     direction = targetStation.s > s0 ? 1 : -1;
+    targetS = targetStation.s;
   } else {
     direction = endPosition.distanceTo(targetStation.position) < 0.02 ? 1 : -1;
+    targetS = targetStation.s;
   }
+  const initialArcDistance = Math.abs(targetS - s0);
 
-  // 进站并线起点：终点就是站台（正向抵达）时不并线；否则提前 peel。
+  // 进站并线起点：终点就是站台（正向抵达 / G11 停靠点）时不并线；否则提前 peel。
   const endIsStation = endPosition.distanceTo(targetStation.position) < 0.02;
   const peelLength = endIsStation
     ? 0
     : clampRange(endPosition.distanceTo(targetStation.position) * 0.95, 8, 16);
-  let peelStartS = clampRange(targetStation.s - direction * peelLength, 0, track.totalLength);
+  let peelStartS = closed
+    ? targetS
+    : clampRange(targetStation.s - direction * peelLength, 0, track.totalLength);
 
   type RouteSample = { point: Vector3; sourceS: number | null };
   const samples: RouteSample[] = [];
@@ -1946,28 +2001,48 @@ function createG10Candidate(
   let initialSpeed = 0;
   let mainStartS = s0;
 
+  const brakeDistance = (vAlong * vAlong) / (2 * (closed ? 7.5 : 5.5));
   const needsOvershoot =
-    distToTrack < 0.6 && speed0 > 0.8 && vAlong * direction < 0 && Math.abs(vAlong) > 0.8;
+    distToTrack < 0.6 &&
+    speed0 > 0.8 &&
+    Math.abs(vAlong) > 0.8 &&
+    (vAlong * direction < 0 ||
+      // G11 同向但刹不住：先过冲停靠点减速停车，再沿轨走回（不绕整圈）。
+      (closed && brakeDistance > initialArcDistance + 2));
   if (needsOvershoot) {
     // 反向改道：先沿当前方向减速过冲到停车点，再沿轨返回。
-    const brakeDistance = (vAlong * vAlong) / (2 * 5.5);
-    const sTurn = clampRange(s0 + Math.sign(vAlong) * brakeDistance, 0, track.totalLength);
+    const sTurn = closed
+      ? s0 + Math.sign(vAlong) * brakeDistance
+      : clampRange(s0 + Math.sign(vAlong) * brakeDistance, 0, track.totalLength);
     if (Math.abs(sTurn - s0) > 0.8) {
       turnaround = true;
       initialSpeed = Math.abs(vAlong);
       pushTrackPiece(s0, sTurn);
       turnaroundArc = routeArcLength(samples);
       mainStartS = sTurn;
+      if (closed) {
+        // 停车后速度为零，方向可自由选：从停车点走较短弧到停靠点。
+        const delta = track.shortestDelta!(sTurn, targetStation.s);
+        direction = delta >= 0 ? 1 : -1;
+        targetS = sTurn + delta;
+        peelStartS = targetS;
+      }
     }
   }
 
   if (!turnaround && distToTrack > 0.05) {
     // 并线：从当前位姿（全景 / 镜像停靠位 / 轨道外）平滑汇入轨道。
     const mergeLength = clampRange(distToTrack * 1.4, 7, 20);
-    let sJoin = clampRange(s0 + direction * mergeLength, 0, track.totalLength);
-    // 并线点不越过进站并线起点（短路线时直接汇入进站段）。
-    if (direction > 0) sJoin = Math.min(sJoin, Math.max(s0, peelStartS));
-    else sJoin = Math.max(sJoin, Math.min(s0, peelStartS));
+    let sJoin: number;
+    if (closed) {
+      // 并线点不越过目标停靠点（短弧时直接汇入停靠点）。
+      sJoin = s0 + direction * Math.min(mergeLength, initialArcDistance);
+    } else {
+      sJoin = clampRange(s0 + direction * mergeLength, 0, track.totalLength);
+      // 并线点不越过进站并线起点（短路线时直接汇入进站段）。
+      if (direction > 0) sJoin = Math.min(sJoin, Math.max(s0, peelStartS));
+      else sJoin = Math.max(sJoin, Math.min(s0, peelStartS));
+    }
     const joinPoint = track.pointAt(sJoin, new Vector3());
     const chord = startPosition.distanceTo(joinPoint);
     const departDirection =
@@ -1990,9 +2065,13 @@ function createG10Candidate(
   }
 
   // 主轨段：沿轨道顺序经过中间站台，不抄近道。
-  if (direction > 0) peelStartS = Math.max(peelStartS, Math.min(mainStartS, targetStation.s));
-  else peelStartS = Math.min(peelStartS, Math.max(mainStartS, targetStation.s));
+  if (!closed) {
+    if (direction > 0) peelStartS = Math.max(peelStartS, Math.min(mainStartS, targetStation.s));
+    else peelStartS = Math.min(peelStartS, Math.max(mainStartS, targetStation.s));
+  }
   pushTrackPiece(mainStartS, peelStartS);
+  // 退化路线（已在目标停靠点）：保证采样表至少两点，后续重采样不越界。
+  if (samples.length < 2) pushSample(endPosition, targetS);
 
   if (!endIsStation) {
     const peelPoint = track.pointAt(peelStartS, new Vector3());
@@ -2011,16 +2090,31 @@ function createG10Candidate(
     sourceS: samples[samples.length - 1]?.sourceS ?? null,
   };
 
-  const intermediateIds = track.stations
-    .filter((station) => {
-      if (station.id === targetStation.id) return false;
-      if (startStation && station.id === startStation.id) return false;
-      const low = Math.min(mainStartS, targetStation.s, s0);
-      const high = Math.max(mainStartS, targetStation.s, s0);
-      return station.s > low + 0.05 && station.s < high - 0.05;
-    })
-    .sort((a, b) => (direction > 0 ? a.s - b.s : b.s - a.s))
-    .map((station) => station.id);
+  const intermediateIds = closed
+    ? track.stations
+        .filter((station) => station.id !== targetStation.id)
+        .filter((station) => !startStation || station.id !== startStation.id)
+        .map((station) => ({
+          id: station.id,
+          rep: mainStartS + track.shortestDelta!(mainStartS, station.s),
+        }))
+        .filter(({ rep }) =>
+          direction > 0
+            ? rep > mainStartS + 0.05 && rep < targetS - 0.05
+            : rep < mainStartS - 0.05 && rep > targetS + 0.05,
+        )
+        .sort((a, b) => (direction > 0 ? a.rep - b.rep : b.rep - a.rep))
+        .map((station) => station.id)
+    : track.stations
+        .filter((station) => {
+          if (station.id === targetStation.id) return false;
+          if (startStation && station.id === startStation.id) return false;
+          const low = Math.min(mainStartS, targetStation.s, s0);
+          const high = Math.max(mainStartS, targetStation.s, s0);
+          return station.s > low + 0.05 && station.s < high - 0.05;
+        })
+        .sort((a, b) => (direction > 0 ? a.s - b.s : b.s - a.s))
+        .map((station) => station.id);
 
   // —— 等弧长重采样（ds=0.25）——
   const rawCumulative: number[] = [0];
@@ -2160,12 +2254,16 @@ function createG10Candidate(
       const tau = times[index]! / profileDuration;
       const dt = Math.max(1e-9, (times[index]! - times[index - 1]!) * timeScale);
       // 目标：基方向，末段渐进吸引到抵达构图朝向。
+      // G11 停靠朝向与轨道切向近垂直（看向环内星辰），吸引须更早开始，
+      // 否则末段要把视角从轨道前方大角度拧回环内（峰值角速度来源）。
+      const endWeightStart = closed ? 0.2 : 0.35;
+      const endWeightSpan = closed ? 0.6 : 0.5;
       const endWeight =
-        tau <= 0.35
+        tau <= endWeightStart
           ? 0
-          : tau >= 0.85
+          : tau >= endWeightStart + endWeightSpan
             ? 1
-            : 0.5 * (1 - Math.cos((Math.PI * (tau - 0.35)) / 0.5));
+            : 0.5 * (1 - Math.cos((Math.PI * (tau - endWeightStart)) / endWeightSpan));
       // 目标 = 直达转头（G9 余弦调制 slerp）与轨道前视的混合：
       // 纯跟轨道切向会把每段弯道的总转角全转一遍（实测 280°），
       // 混合后视角仍偏向轨道前方、弯道切内圈，总转角接近直达量级。
@@ -2174,14 +2272,16 @@ function createG10Candidate(
         (0.52 / (2 * Math.PI)) * Math.sin(2 * Math.PI * tau) -
         (0.16 / (4 * Math.PI)) * Math.sin(4 * Math.PI * tau);
       const direct = slerpDirection(startForward, endForward, directU);
-      const blendedGoal = slerpDirection(direct, baseField[index]!, 0.5);
+      // G11 基方向权重更低：停靠朝向看向环内，轨道前视只作偏向参考，
+      // 权重过高会让视角先转到轨道方向再转回星辰，多转一圈冤枉角。
+      const blendedGoal = slerpDirection(direct, baseField[index]!, closed ? (turnaround ? 0.1 : 0.25) : 0.5);
       const goal =
         endWeight > 0
           ? slerpDirection(blendedGoal, endForward, endWeight)
           : blendedGoal;
       const rampIn = Math.min(1, scaledTime / 2.8);
       const rampOut = Math.min(1, Math.max(0, (scaledDuration - scaledTime) / 1.6));
-      let omegaMax = 0.95 * Math.sin((Math.PI / 2) * Math.min(rampIn, Math.max(rampOut, 0.45)));
+      let omegaMax = (closed ? 0.84 : 0.95) * Math.sin((Math.PI / 2) * Math.min(rampIn, Math.max(rampOut, 0.45)));
       // 截止感知：剩余转角必须能在剩余时间内转完，否则末端钉死会跳变。
       const remaining = Math.max(0.15, scaledDuration - scaledTime);
       if (tau > 0.45) {
@@ -2212,7 +2312,7 @@ function createG10Candidate(
       field.push(current.clone());
     }
     const residual = field[count]!.angleTo(endForward);
-    if (residual < 0.1 || timeScale > 3.2) break;
+    if (residual < (closed && turnaround ? 0.22 : 0.1) || timeScale > 3.2) break;
     timeScale *= 1 + Math.min(0.8, residual * 0.55);
   }
   if (timeScale !== 1) {
@@ -2338,7 +2438,7 @@ function createG10Candidate(
     }
   }
   const stretch = clampRange(
-    Math.max(peakOmega / 1.0, Math.sqrt(peakAlpha / 1.3)),
+    Math.max(peakOmega / (closed ? 0.82 : 1.0), Math.sqrt(peakAlpha / (closed ? 1.15 : 1.3))),
     1,
     2.4,
   );
@@ -2407,14 +2507,23 @@ function createG10Candidate(
   }
 
   return {
-    meta: {
-      id: 'G10',
-      label: 'G10 轨道过山车（实验）',
-      pathPolicy: 'global-track-roller-coaster',
-      forwardPolicy: 'look-field',
-      controlSpacing: 0,
-      note: '实验候选（非默认）：平滑外圈轨道常显，沿轨经过中间站、返回沿线走回，弯道减速直道加速。',
-    },
+    meta: closed
+      ? {
+          id: 'G11',
+          label: 'G11 少弯折轨道（实验）',
+          pathPolicy: 'outer-loop-track',
+          forwardPolicy: 'look-field',
+          controlSpacing: 0,
+          note: '实验候选（非默认）：大外圈缓弯闭环包络七星，停靠点双向一致，沿较短弧行进、返回沿线走回。',
+        }
+      : {
+          id: 'G10',
+          label: 'G10 轨道过山车（实验）',
+          pathPolicy: 'global-track-roller-coaster',
+          forwardPolicy: 'look-field',
+          controlSpacing: 0,
+          note: '实验候选（非默认）：平滑外圈轨道常显，沿轨经过中间站、返回沿线走回，弯道减速直道加速。',
+        },
     arcLength: routeLength,
     maxRailDeviation: railDeviation,
     endpoints: {
@@ -2446,7 +2555,19 @@ function createG10Candidate(
       direction,
       turnaround,
       trackLength: track.totalLength,
+      closedLoop: closed,
+      dockDistance: targetStation.dockDistance,
+      arcDistance: initialArcDistance,
     },
+    arrivalOverride: closed
+      ? {
+          position: endPosition.clone(),
+          travelDirection: track
+            .tangentAt(targetS, new Vector3())
+            .multiplyScalar(direction)
+            .normalize(),
+        }
+      : undefined,
   } satisfies CameraPathCandidate;
 }
 
@@ -2555,6 +2676,14 @@ export const PATH_CANDIDATES: readonly PathCandidateMeta[] = [
     controlSpacing: 0,
     note: '实验候选（非默认）：平滑外圈轨道常显，沿轨经过中间站、返回沿线走回，弯道减速直道加速。',
   },
+  {
+    id: 'G11',
+    label: 'G11 少弯折轨道（实验）',
+    pathPolicy: 'outer-loop-track',
+    forwardPolicy: 'look-field',
+    controlSpacing: 0,
+    note: '实验候选（非默认）：大外圈缓弯闭环包络七星（总曲率约 G10 一半、转弯不反向），停靠点双向一致，沿较短弧行进。',
+  },
 ];
 
-export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10'];
+export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10', 'G11'];

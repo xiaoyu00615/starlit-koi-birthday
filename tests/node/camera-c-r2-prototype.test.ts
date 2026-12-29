@@ -242,7 +242,7 @@ describe('C-R2 原型数据生成器', () => {
     // —— 只断言契约，不判优劣 ——
     expect(payload.legs.length).toBe(REPRESENTATIVE.length);
     for (const leg of payload.legs) {
-      expect(leg.candidates.length).toBe(7);
+      expect(leg.candidates.length).toBe(8);
       const byId = new Map(leg.candidates.map((candidate) => [candidate.id, candidate]));
       const reference = byId.get('G2')!;
 

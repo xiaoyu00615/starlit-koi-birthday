@@ -771,7 +771,15 @@ export class CameraMotion {
   travelOrbit(
     leg: OrbitLeg,
     endLookAt: Vector3,
-    override?: { pathSource?: MotionPathSource | null; lookField?: LookField | null },
+    override?: {
+      pathSource?: MotionPathSource | null;
+      lookField?: LookField | null;
+      /**
+       * G11 停靠点覆盖（Lab 实验候选）：终点是轨道停靠点而非产品
+       * 正/反镜像停靠位。缺省时行为与既有一字不差。
+       */
+      arrivalOverride?: { position: Vector3; travelDirection: Vector3 };
+    },
   ): number {
     // 隔离实验（Camera Lab）可以给这一段换一条镜头路径 / 一条前视方向场。
     // 生产调用方不传第三个参数，`active` 就退回构造时那份采样器——
@@ -812,7 +820,13 @@ export class CameraMotion {
       plannedLeg.kind === 'entry'
         ? plannedLeg.to
         : this.active.sample(plannedLeg, 1, this.plannedTuning).position;
-    this.finalPosition.copy(arrival ? arrival.position : legEnd);
+    this.finalPosition.copy(
+      override?.arrivalOverride
+        ? override.arrivalOverride.position
+        : arrival
+          ? arrival.position
+          : legEnd,
+    );
 
     this.scratchDirection.subVectors(endLookAt, this.finalPosition);
     if (this.scratchDirection.lengthSq() < 0.5) {
@@ -847,7 +861,11 @@ export class CameraMotion {
       startQuaternion: this.startQuaternion,
       endQuaternion: this.endQuaternion,
       endPosition: this.finalPosition,
-      endTravelDirection: arrival ? arrival.travelDirection : this.scratchDirection,
+      endTravelDirection: override?.arrivalOverride
+        ? override.arrivalOverride.travelDirection
+        : arrival
+          ? arrival.travelDirection
+          : this.scratchDirection,
       endForward: this.scratchDirection,
       endLookAt,
       deviation: this.deviation,
@@ -918,7 +936,11 @@ export class CameraMotion {
         position: this.finalPosition,
         quaternion: this.endQuaternion,
         lookAt: endLookAt,
-        travelDirection: arrival ? arrival.travelDirection : this.scratchDirection,
+        travelDirection: override?.arrivalOverride
+          ? override.arrivalOverride.travelDirection
+          : arrival
+            ? arrival.travelDirection
+            : this.scratchDirection,
         railU: arrival ? arrival.u : null,
       },
       deviation: this.deviation,

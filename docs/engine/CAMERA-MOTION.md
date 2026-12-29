@@ -34,7 +34,7 @@ G2/G4/G5 保留为 Lab 对照，入场段无组装、走生产口径。
 | `src/engine/orbit/OrbitRenderer.ts` | 把同一条曲线画成可见星轨，并高亮当前激活轨段 / 入场引导线 |
 | `src/engine/camera/CameraConfig.ts` | 全部可调参数（`CAMERA_TUNING`、可调范围 `CAMERA_TUNING_BOUNDS`） |
 | `src/engine/camera/CameraMotion.ts` | 时间驱动的位姿控制器（唯一会改变镜头位置的地方） |
-| `src/engine/camera/CameraPathCandidates.ts` | 路径候选 G2/G4/G5/G7/G8/G9/G10（G10 轨道过山车实验，G9/G8 对照）、正式默认与组装口径单一事实源 |
+| `src/engine/camera/CameraPathCandidates.ts` | 路径候选 G2/G4/G5/G7/G8/G9/G10/G11（G11 少弯折闭环轨道实验，G10/G9/G8 对照）、正式默认与组装口径单一事实源 |
 | `src/engine/camera/CameraMotionPlan.ts` | 航段计划：时长预算、融合窗口、可行性判定 |
 | `src/engine/camera/MotionPathSource.ts` | 候选路径 / 观察方向场适配到计划层 |
 | `src/engine/camera/CameraLookAhead.ts` | 动态前视：决定「这一刻该看向哪里」（纯几何） |

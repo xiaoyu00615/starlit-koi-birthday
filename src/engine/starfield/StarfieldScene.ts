@@ -168,12 +168,12 @@ export class StarfieldScene {
     return this.orbit.isEntryActive();
   }
 
-  /** G10 轨道模式：双轨线常显（淡入），抑制金轨高亮/入场线跳变。 */
-  setTrackMode(enabled: boolean): void {
-    this.orbit.setTrackMode(enabled);
+  /** 轨道模式（G10/G11）：双轨线常显（淡入），抑制金轨高亮/入场线跳变。 */
+  setTrackMode(mode: 'G10' | 'G11' | null): void {
+    this.orbit.setTrackMode(mode);
   }
 
-  /** G10 轨道线状态（验收用）。 */
+  /** 轨道线状态（验收用）。 */
   getTrackState(): ReturnType<OrbitRenderer['getTrackState']> {
     return this.orbit.getTrackState();
   }

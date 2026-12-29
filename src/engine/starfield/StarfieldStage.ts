@@ -35,6 +35,7 @@ import {
   type OrbitLeg,
   type OrbitPlan,
 } from '../orbit/OrbitPlan';
+import { createG11Track } from '../orbit/G11Track';
 import { isAtNodeArrival, resolveTravelDecision } from '../orbit/leg-resolution';
 import {
   angularSpeed,
@@ -622,9 +623,12 @@ export class StarfieldStage {
   setPathCandidate(id: PathCandidateId | null): void {
     this.pathCandidate = id ?? DEFAULT_PATH_CANDIDATE_ID;
     if (this.pathCandidate === 'G2') this.lastCandidate = null;
-    // G10：轨道线淡入常显（未点击时也可见），金轨高亮/入场线抑制，
+    // G10/G11：轨道线淡入常显（未点击时也可见），金轨高亮/入场线抑制，
     // 切换本身不移动镜头、不跳亮线条。切走时轨道线淡出，恢复默认视觉。
-    const trackMode = this.pathCandidate === 'G10';
+    const trackMode =
+      this.pathCandidate === 'G10' || this.pathCandidate === 'G11'
+        ? this.pathCandidate
+        : null;
     this.scene.setTrackMode(trackMode);
     if (trackMode) {
       this.scene.clearActiveOrbit();
@@ -658,13 +662,14 @@ export class StarfieldStage {
         speedShapingGain?: number;
         timeTable?: CandidateTimeTable;
         fusionWindows?: { readonly introEnd: number; readonly outroStart: number };
+        arrivalOverride?: { position: Vector3; travelDirection: Vector3 };
       }
     | undefined {
     this.lastCandidate = null;
     const id = this.pathCandidate;
-    // G10 连入场段也接管：从全景机位并入轨道再沿轨走，
+    // G10/G11 连入场段也接管：从全景机位并入轨道再沿轨走，
     // 否则第一次点击仍是旧直线入场、视角在开始时突然调动。
-    if (id === 'G2' || (leg.kind !== 'rail' && id !== 'G10')) {
+    if (id === 'G2' || (leg.kind !== 'rail' && id !== 'G10' && id !== 'G11')) {
       return undefined;
     }
     const candidate = createPathCandidate(id, {
@@ -676,7 +681,7 @@ export class StarfieldStage {
       startForward: forwardOf(this.motion.getQuaternion(), new Vector3()),
       // G8 用抵达视线落点钉方向场端点；G7 忽略。
       endLookAt: endLookAt?.clone(),
-      // G10 改道继承真实速度（同向继续、反向减速过冲）；其它候选忽略。
+      // G10/G11 改道继承真实速度（同向继续、反向减速过冲）；其它候选忽略。
       startVelocity: startVelocity?.clone(),
     });
     this.lastCandidate = candidate;
@@ -687,6 +692,13 @@ export class StarfieldStage {
       speedShapingGain: candidate.speedShapingGain,
       timeTable: candidate.timeTable,
       fusionWindows: candidate.fusionWindows,
+      // G11 停靠点覆盖：控制器终点与候选终点同源，不末帧对齐瞬移。
+      arrivalOverride: candidate.arrivalOverride
+        ? {
+            position: candidate.arrivalOverride.position.clone(),
+            travelDirection: candidate.arrivalOverride.travelDirection.clone(),
+          }
+        : undefined,
     };
   }
 
@@ -1002,19 +1014,19 @@ export class StarfieldStage {
   }
 
   /**
-   * 星轨亮度：G10 模式下恒定（轨道线常显、金轨不跳亮），
+   * 星轨亮度：轨道模式（G10/G11）下恒定（轨道线常显、金轨不跳亮），
    * 避免点击瞬间线条突然变亮；其它模式保持原有 idle/active 变化
    * （渲染层已做不透明度阻尼，变化是渐变的）。
    */
   private applyTrailIntensity(idle: number, active: number): void {
-    if (this.pathCandidate === 'G10') {
+    if (this.pathCandidate === 'G10' || this.pathCandidate === 'G11') {
       this.scene.setTrailIntensity(0.28, 0.86);
     } else {
       this.scene.setTrailIntensity(idle, active);
     }
   }
 
-  /** G10 轨道线状态（验收用：常显/不透明度/总长/站台顺序）。 */
+  /** 轨道线状态（验收用：常显/不透明度/总长/站台顺序）。 */
   getTrackSnapshot(): ReturnType<StarfieldScene['getTrackState']> & { pathId: PathCandidateId } {
     return { pathId: this.pathCandidate, ...this.scene.getTrackState() };
   }
@@ -1093,7 +1105,7 @@ export class StarfieldStage {
     this.scene.nodeRenderer.setFocus(nodeId);
     this.applyTrailIntensity(0.3, 0.92);
 
-    // 改道速度继承（G10 用）：必须在 stop() 清速度之前捕获真实速度向量。
+    // 改道速度继承（G10/G11 用）：必须在 stop() 清速度之前捕获真实速度向量。
     const startVelocity =
       this.motion.isTraveling && !this.motion.isPaused
         ? this.motion.getVelocity()
@@ -1128,8 +1140,8 @@ export class StarfieldStage {
     const leg = decision.leg;
     this.lastTravel = { fromId: leg.fromId, toId: nodeId };
 
-    if (this.pathCandidate === 'G10') {
-      // G10：轨道线已常显，不再点亮金轨段/入场线——点击瞬间无新线出现。
+    if (this.pathCandidate === 'G10' || this.pathCandidate === 'G11') {
+      // 轨道模式：轨道线已常显，不再点亮金轨段/入场线——点击瞬间无新线出现。
       this.scene.clearActiveOrbit();
       this.scene.setEntryActive(false);
     } else if (leg.kind === 'entry') {
@@ -1176,7 +1188,11 @@ export class StarfieldStage {
       this.motion.setMotionExperiment(undefined);
       this.motion.setSpeedShaping(this.tuning.speedShaping);
     }
-    const duration = this.motion.travelOrbit(leg, endLookAt, override);
+    const duration = this.motion.travelOrbit(leg, endLookAt, {
+      pathSource: override?.pathSource,
+      lookField: override?.lookField,
+      arrivalOverride: override?.arrivalOverride,
+    });
 
     if (duration === 0) {
       this.completeArrival(nodeId);
@@ -1538,7 +1554,23 @@ export class StarfieldStage {
       return false;
     }
 
-    return isAtNodeArrival(this.plan, nodeId, this.lookAtFor(stance.lookAt), pose);
+    if (isAtNodeArrival(this.plan, nodeId, this.lookAtFor(stance.lookAt), pose)) {
+      return true;
+    }
+    // G11 停靠点也是抵达位（双向同一停靠点）：重复点击同一颗星不重飞。
+    if (this.pathCandidate === 'G11') {
+      const station = createG11Track(this.plan, this.tuning).stations.find(
+        (item) => item.id === nodeId,
+      );
+      if (station && pose.position.distanceTo(station.position) <= 1e-3) {
+        const direction = this.lookAtFor(stance.lookAt)
+          .sub(station.position)
+          .normalize();
+        const expected = lookRotation(station.position, direction);
+        return expected.angleTo(pose.quaternion) <= 0.02;
+      }
+    }
+    return false;
   }
 
   private completeArrival(nodeId: string): void {

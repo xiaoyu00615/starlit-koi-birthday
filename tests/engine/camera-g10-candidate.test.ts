@@ -246,7 +246,7 @@ describe('G10 轨道过山车候选（实验，默认仍 G7）', () => {
   it('轨道线常显：G10 模式淡入后恒定、关闭淡出，默认模式不可见', () => {
     const renderer = createOrbitRenderer(target, PALETTE_FALLBACK);
     expect(renderer.getTrackState().visible).toBe(false);
-    renderer.setTrackMode(true);
+    renderer.setTrackMode('G10');
     for (let frame = 0; frame < 180; frame += 1) renderer.update(frame / 60, 1 / 60);
     const on = renderer.getTrackState();
     expect(on.enabled).toBe(true);
@@ -256,7 +256,7 @@ describe('G10 轨道过山车候选（实验，默认仍 G7）', () => {
     // 飞行/抵达期间不依赖点击：继续 update 亮度恒定。
     for (let frame = 180; frame < 360; frame += 1) renderer.update(frame / 60, 1 / 60);
     expect(renderer.getTrackState().opacity).toBeCloseTo(on.opacity, 2);
-    renderer.setTrackMode(false);
+    renderer.setTrackMode(null);
     for (let frame = 360; frame < 540; frame += 1) renderer.update(frame / 60, 1 / 60);
     expect(renderer.getTrackState().opacity).toBeLessThan(0.05);
     renderer.dispose();
