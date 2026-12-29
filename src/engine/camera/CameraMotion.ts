@@ -265,6 +265,8 @@ export class CameraMotion {
   private traveling = false;
   private paused = false;
   private speed = 0;
+  /** 本帧真实速度向量（位置差分 / dt）；改道继承速度用，暂停/停下归零。 */
+  private readonly velocity = new Vector3();
   private progress = 0;
   private railU: number | null = null;
   private railOffset: number | null = null;
@@ -654,6 +656,11 @@ export class CameraMotion {
     return this.speed;
   }
 
+  /** 本帧真实速度向量（拷贝）：G10 改道继承速度/过冲反向用。 */
+  getVelocity(): Vector3 {
+    return this.velocity.clone();
+  }
+
   get durationAdjustment(): DurationAdjustment {
     return this.adjustment;
   }
@@ -948,6 +955,7 @@ export class CameraMotion {
     }
     this.paused = true;
     this.speed = 0;
+    this.velocity.set(0, 0, 0);
   }
 
   /** 恢复：从冻结的那一帧继续，不重建曲线、不回起点。 */
@@ -964,6 +972,7 @@ export class CameraMotion {
     this.paused = false;
     this.leg = null;
     this.speed = 0;
+    this.velocity.set(0, 0, 0);
     // 覆盖只对「这一段」有效：停下之后再 `setPose` / `railPoint` 必须回到
     // 构造时那份采样器，否则候选路径会在段外继续影响读数。
     this.pathSource = null;
@@ -1085,6 +1094,11 @@ export class CameraMotion {
     );
 
     this.speed = dt > 0 ? this.position.distanceTo(this.previousPosition) / dt : 0;
+    if (dt > 0) {
+      this.velocity.copy(this.position).sub(this.previousPosition).divideScalar(dt);
+    } else {
+      this.velocity.set(0, 0, 0);
+    }
     // 逐帧交付转角（E03 证据）：帧前姿态 → 本帧求解输出。
     this.frameTurnRad = angleBetweenQuaternions(this.frameStartQuaternion, this.quaternion);
 

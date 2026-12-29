@@ -102,14 +102,27 @@ describe('CameraRig：reduced motion', () => {
     expect(offset).toBeLessThan(0.1);
   });
 
-  it('航行中不做视差（位移优先，避免双重运动叠加）', () => {
+  it('航行中视差淡出而非一帧消失（出发瞬间不突然调视角）', () => {
     const camera = new PerspectiveCamera();
     const rig = new CameraRig(camera);
+    const idleFrame = createFrame();
     const frame = createFrame({ traveling: true });
 
+    // 先在静止态建立呼吸/视差偏移，再出发：第一帧偏移只能小幅变化。
+    for (let index = 0; index < 120; index += 1) {
+      rig.apply(idleFrame, createContext({ elapsed: 5, pointerX: 1, pointerY: 1 }));
+    }
+    const before = camera.position.clone();
+    const quaternionBefore = camera.quaternion.clone();
     rig.apply(frame, createContext({ elapsed: 5, pointerX: 1, pointerY: 1 }));
+    expect(camera.position.distanceTo(before)).toBeLessThan(0.02);
+    expect(camera.quaternion.angleTo(quaternionBefore)).toBeLessThan(0.01);
 
-    expect(camera.position.distanceTo(frame.position)).toBeLessThan(1e-10);
+    // 约 1 秒后淡出完毕，航行中不再叠加视差。
+    for (let index = 0; index < 90; index += 1) {
+      rig.apply(frame, createContext({ elapsed: 5 + index / 60, pointerX: 1, pointerY: 1 }));
+    }
+    expect(camera.position.distanceTo(frame.position)).toBeLessThan(1e-3);
   });
 });
 

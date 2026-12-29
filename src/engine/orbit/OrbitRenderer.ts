@@ -3,6 +3,7 @@ import { Group, Vector3, type BufferAttribute, type Line } from 'three';
 import { createRouteTrail, type RouteTrail } from '../scene/SceneObjects';
 import type { StarfieldPalette } from '../starfield/StarfieldConfig';
 
+import { createG10Track } from './G10Track';
 import { sampleSegmentPoints, segmentsCovering, type OrbitPlan } from './OrbitPlan';
 
 export type OrbitRenderer = {
@@ -28,11 +29,25 @@ export type OrbitRenderer = {
   getEntryEndpoints: () => { from: [number, number, number]; to: [number, number, number] };
   /** 闲置态亮度。穿梭时由舞台抬亮被激活的那几段。 */
   setIntensity: (idle: number, active: number) => void;
-  update: (elapsed: number) => void;
+  update: (elapsed: number, delta?: number) => void;
   /** 当前被点亮的轨段 id（验收用：摄像机应该贴着这些线飞）。 */
   getActiveSegments: () => string[];
   /** 入场引导线是否正在被走（遥测用：入场段没有主轨参数，只有这个标记）。 */
   isEntryActive: () => boolean;
+  /**
+   * G10 轨道模式：平滑外圈双轨线常显（淡入后恒定亮度，未点击/飞行中/
+   * 抵达后都在），同时抑制金轨活跃段高亮与入场引导线，避免点击瞬间
+   * 线条突然出现/跳亮。关闭时淡出，恢复 G7 默认视觉。
+   */
+  setTrackMode: (enabled: boolean) => void;
+  /** G10 轨道线状态（验收用：是否常显、当前不透明度、轨道总长）。 */
+  getTrackState: () => {
+    enabled: boolean;
+    opacity: number;
+    visible: boolean;
+    totalLength: number;
+    stationIds: string[];
+  };
   dispose: () => void;
 };
 
@@ -101,21 +116,62 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
     segmentTrails.set(segment.id, { trail, line: trail.line });
   }
 
+  // G10 双轨线：座位下方的平行双轨（见 G10Track），与金色星轨区分——
+  // 金轨是饱和金色单线，轨道是淡香槟色双线；默认不可见（G7 视觉不变），
+  // 切到 G10 后淡入常显。几何在创建时一次性建好，运行时只改不透明度。
+  const track = createG10Track(plan);
+  const downsample = (points: readonly Vector3[]): Vector3[] =>
+    points.filter((_, index) => index % 2 === 0 || index === points.length - 1);
+  const trackLeft = createRouteTrail(downsample(track.railLeft), palette, {
+    color: palette.champagne,
+  });
+  const trackRight = createRouteTrail(downsample(track.railRight), palette, {
+    color: palette.champagne,
+  });
+  for (const rail of [trackLeft, trackRight]) {
+    rail.uniforms.uOpacity.value = 0;
+    rail.line.visible = false;
+    rail.line.renderOrder = -3;
+    group.add(rail.line);
+  }
+
   let activeIds: string[] = [];
   let entryActive = false;
   let idleOpacity = 0.32;
   let activeOpacity = 0.86;
+  let trackMode = false;
+  // 不透明度阻尼：所有线条亮度变化都渐变，不在点击/切换瞬间跳变。
+  let routeOpacityCurrent = idleOpacity;
+  let entryOpacityCurrent = idleOpacity * 0.6;
+  let activeOpacityCurrent = 0;
+  let trackOpacityCurrent = 0;
+  const TRACK_OPACITY = 0.62;
+
+  const opacityTargets = () => ({
+    route: idleOpacity,
+    entry: trackMode ? 0 : entryActive ? activeOpacity * 0.85 : idleOpacity * 0.6,
+    active: trackMode ? 0 : activeOpacity,
+    track: trackMode ? TRACK_OPACITY : 0,
+  });
+
+  const writeOpacity = () => {
+    route.uniforms.uOpacity.value = routeOpacityCurrent;
+    entry.uniforms.uOpacity.value = entryOpacityCurrent;
+    entry.line.visible = entryOpacityCurrent > 0.005;
+    for (const [id, entryTrail] of segmentTrails) {
+      const active = !trackMode && activeIds.includes(id);
+      entryTrail.line.visible = active && activeOpacityCurrent > 0.005;
+      entryTrail.trail.uniforms.uOpacity.value = active ? activeOpacityCurrent : 0;
+    }
+    trackLeft.uniforms.uOpacity.value = trackOpacityCurrent;
+    trackRight.uniforms.uOpacity.value = trackOpacityCurrent;
+    const trackVisible = trackOpacityCurrent > 0.005;
+    trackLeft.line.visible = trackVisible;
+    trackRight.line.visible = trackVisible;
+  };
 
   const applyOpacity = () => {
-    route.uniforms.uOpacity.value = idleOpacity;
-    // 引导线比主轨更淡：它是「进门的路」，不该和主轨争视觉重量；
-    // 正在走这一段时抬亮，读起来就是「这条路正在被踩亮」。
-    entry.uniforms.uOpacity.value = entryActive ? activeOpacity * 0.85 : idleOpacity * 0.6;
-    for (const [id, entryTrail] of segmentTrails) {
-      const active = activeIds.includes(id);
-      entryTrail.line.visible = active;
-      entryTrail.trail.uniforms.uOpacity.value = active ? activeOpacity : 0;
-    }
+    writeOpacity();
   };
 
   const setEntryActive = (active: boolean) => {
@@ -173,20 +229,35 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
     applyOpacity();
   };
 
-  const update = (elapsed: number) => {
+  const update = (elapsed: number, delta = 0) => {
     const phase = (elapsed * 0.055) % 1;
     route.uniforms.uPhase.value = phase;
     entry.uniforms.uPhase.value = (elapsed * 0.04) % 1;
+    // 轨道线光带缓慢流动（方向感），亮度恒定——常显不闪烁。
+    trackLeft.uniforms.uPhase.value = (elapsed * 0.03) % 1;
+    trackRight.uniforms.uPhase.value = (elapsed * 0.03) % 1;
 
     for (const item of segmentTrails.values()) {
       // 活跃轨段上光带跑得更快，读起来就是「这段在通光」。
       item.trail.uniforms.uPhase.value = (elapsed * 0.16) % 1;
+    }
+
+    if (delta > 0) {
+      const targets = opacityTargets();
+      const blend = 1 - Math.exp(-delta * 3.5);
+      routeOpacityCurrent += (targets.route - routeOpacityCurrent) * blend;
+      entryOpacityCurrent += (targets.entry - entryOpacityCurrent) * blend;
+      activeOpacityCurrent += (targets.active - activeOpacityCurrent) * blend;
+      trackOpacityCurrent += (targets.track - trackOpacityCurrent) * blend;
+      writeOpacity();
     }
   };
 
   const dispose = () => {
     route.dispose();
     entry.dispose();
+    trackLeft.dispose();
+    trackRight.dispose();
     for (const item of segmentTrails.values()) {
       item.trail.dispose();
     }
@@ -209,6 +280,17 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
     update,
     getActiveSegments: () => [...activeIds],
     isEntryActive: () => entryActive,
+    setTrackMode: (enabled: boolean) => {
+      trackMode = enabled;
+      applyOpacity();
+    },
+    getTrackState: () => ({
+      enabled: trackMode,
+      opacity: trackOpacityCurrent,
+      visible: trackLeft.line.visible,
+      totalLength: track.totalLength,
+      stationIds: track.stations.map((station) => station.id),
+    }),
     dispose,
   };
 }

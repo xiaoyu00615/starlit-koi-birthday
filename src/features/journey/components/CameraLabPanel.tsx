@@ -57,6 +57,7 @@ const PATH_CHOICES: Array<{ id: PathCandidateId; label: string }> = [
   { id: 'G7', label: 'G7 电影式独立路径（正式默认）' },
   { id: 'G8', label: 'G8 外圈变速（实验）' },
   { id: 'G9', label: 'G9 全程外圈·边飞边转（实验）' },
+  { id: 'G10', label: 'G10 轨道过山车（实验）' },
 ];
 
 const GROUPS: { title: string; keys: string[] }[] = [
@@ -466,7 +467,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                 ))}
               </div>
               <p className={styles.note}>
-                切换只影响**下一段**航段；可见星轨、星辰坐标与访问顺序一个点都不改。G7 是正式默认，G9 为全程外圈·边飞边转实验候选，G8 为上一版外圈变速对照，G2/G4/G5 为历史对照。
+                切换只影响**下一段**航段；可见星轨、星辰坐标与访问顺序一个点都不改。G7 是正式默认，G10 为轨道过山车实验候选（轨道线常显、沿轨经过中间站），G9 为全程外圈·边飞边转，G8 为外圈变速对照，G2/G4/G5 为历史对照。
                 主画布是真实场景里的摄像机视角，右下角是俯视轨迹（只作补充）。
               </p>
               {metrics ? (

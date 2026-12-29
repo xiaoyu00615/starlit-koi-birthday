@@ -622,6 +622,15 @@ export class StarfieldStage {
   setPathCandidate(id: PathCandidateId | null): void {
     this.pathCandidate = id ?? DEFAULT_PATH_CANDIDATE_ID;
     if (this.pathCandidate === 'G2') this.lastCandidate = null;
+    // G10：轨道线淡入常显（未点击时也可见），金轨高亮/入场线抑制，
+    // 切换本身不移动镜头、不跳亮线条。切走时轨道线淡出，恢复默认视觉。
+    const trackMode = this.pathCandidate === 'G10';
+    this.scene.setTrackMode(trackMode);
+    if (trackMode) {
+      this.scene.clearActiveOrbit();
+      this.scene.setEntryActive(false);
+      this.applyTrailIntensity(0.28, 0.86);
+    }
   }
 
   getPathCandidate(): PathCandidateId {
@@ -640,6 +649,7 @@ export class StarfieldStage {
     leg: OrbitLeg,
     startPosition: Vector3,
     endLookAt?: Vector3,
+    startVelocity?: Vector3,
   ):
     | {
         pathSource: CandidatePathSource;
@@ -652,7 +662,9 @@ export class StarfieldStage {
     | undefined {
     this.lastCandidate = null;
     const id = this.pathCandidate;
-    if (id === 'G2' || leg.kind !== 'rail') {
+    // G10 连入场段也接管：从全景机位并入轨道再沿轨走，
+    // 否则第一次点击仍是旧直线入场、视角在开始时突然调动。
+    if (id === 'G2' || (leg.kind !== 'rail' && id !== 'G10')) {
       return undefined;
     }
     const candidate = createPathCandidate(id, {
@@ -664,6 +676,8 @@ export class StarfieldStage {
       startForward: forwardOf(this.motion.getQuaternion(), new Vector3()),
       // G8 用抵达视线落点钉方向场端点；G7 忽略。
       endLookAt: endLookAt?.clone(),
+      // G10 改道继承真实速度（同向继续、反向减速过冲）；其它候选忽略。
+      startVelocity: startVelocity?.clone(),
     });
     this.lastCandidate = candidate;
     return {
@@ -987,6 +1001,24 @@ export class StarfieldStage {
     return this.quality;
   }
 
+  /**
+   * 星轨亮度：G10 模式下恒定（轨道线常显、金轨不跳亮），
+   * 避免点击瞬间线条突然变亮；其它模式保持原有 idle/active 变化
+   * （渲染层已做不透明度阻尼，变化是渐变的）。
+   */
+  private applyTrailIntensity(idle: number, active: number): void {
+    if (this.pathCandidate === 'G10') {
+      this.scene.setTrailIntensity(0.28, 0.86);
+    } else {
+      this.scene.setTrailIntensity(idle, active);
+    }
+  }
+
+  /** G10 轨道线状态（验收用：常显/不透明度/总长/站台顺序）。 */
+  getTrackSnapshot(): ReturnType<StarfieldScene['getTrackState']> & { pathId: PathCandidateId } {
+    return { pathId: this.pathCandidate, ...this.scene.getTrackState() };
+  }
+
   /** 回到全景机位（首页 / 重新开始）。 */
   showOverview(): void {
     // 全景机位不在主轨道上（它在轨道起点之外），所以 railU 置空：
@@ -995,7 +1027,7 @@ export class StarfieldStage {
     this.motion.setPose(this.overviewPose(), this.overviewQuaternion(), null);
     this.markLanding(beforeLanding);
     this.scene.nodeRenderer.setFocus(null);
-    this.scene.setTrailIntensity(0.24, 0.86);
+    this.applyTrailIntensity(0.24, 0.86);
     this.scene.clearActiveOrbit();
     this.scene.setEntryActive(false);
     // 回到全景机位：引导线也回到「全景机位 → 第一颗星」的默认形状，
@@ -1059,7 +1091,13 @@ export class StarfieldStage {
     this.arrivedNode = null;
     this.arrivalWindow.reset();
     this.scene.nodeRenderer.setFocus(nodeId);
-    this.scene.setTrailIntensity(0.3, 0.92);
+    this.applyTrailIntensity(0.3, 0.92);
+
+    // 改道速度继承（G10 用）：必须在 stop() 清速度之前捕获真实速度向量。
+    const startVelocity =
+      this.motion.isTraveling && !this.motion.isPaused
+        ? this.motion.getVelocity()
+        : undefined;
 
     // 改道 = 作废旧任务。`stop()` 只停时间轴（保留当前位姿与 railU），
     // 位置一点不动；但它让上一段飞行不再具备「抵达」的资格。
@@ -1090,7 +1128,11 @@ export class StarfieldStage {
     const leg = decision.leg;
     this.lastTravel = { fromId: leg.fromId, toId: nodeId };
 
-    if (leg.kind === 'entry') {
+    if (this.pathCandidate === 'G10') {
+      // G10：轨道线已常显，不再点亮金轨段/入场线——点击瞬间无新线出现。
+      this.scene.clearActiveOrbit();
+      this.scene.setEntryActive(false);
+    } else if (leg.kind === 'entry') {
       // 入场段不在主轨道的参数区间里，所以没有任何主轨段需要高亮；
       // 取而代之的是把引导线本身抬亮——观众看到的那条路就是镜头在走的路。
       // 改道时这条线也要跟着换终点，否则「画的线」与「飞的线」分家。
@@ -1115,7 +1157,7 @@ export class StarfieldStage {
     // 交付量测每段归零：它回答的是「这一段真实跑到多少」。
     // 先记落位后的真实位姿，第一步就有可供差分的起点。
     this.resetLabBaseline();
-    const override = this.candidatePathOverride(leg, pose.position, endLookAt);
+    const override = this.candidatePathOverride(leg, pose.position, endLookAt, startVelocity);
     // 候选组装（正式默认 G7 与 Lab 共用同一口径）：时长按候选自身弧长、
     // 曲率降速随候选启用、绝对上限封住 steepest 虚高延长；
     // 无组装（G2/G4/G5 / 入场段）时恢复生产口径。
@@ -1224,7 +1266,7 @@ export class StarfieldStage {
     this.markLanding(beforeLanding);
     this.scene.nodeRenderer.setFocus(nodeId);
     this.scene.nodeRenderer.ignite(nodeId, this.arrivalWindow.now);
-    this.scene.setTrailIntensity(0.24, 0.86);
+    this.applyTrailIntensity(0.24, 0.86);
     this.scene.clearActiveOrbit();
     this.scene.setEntryActive(false);
     // 刷新恢复没有「刚走过的那条入场线」，引导线回到默认形状。
@@ -1503,7 +1545,7 @@ export class StarfieldStage {
     this.pendingArrival = null;
     this.arrivedNode = nodeId;
     this.scene.nodeRenderer.ignite(nodeId, this.arrivalWindow.now);
-    this.scene.setTrailIntensity(0.24, 0.86);
+    this.applyTrailIntensity(0.24, 0.86);
     this.scene.nodeRenderer.setFocus(nodeId);
     this.scene.clearActiveOrbit();
     this.scene.setEntryActive(false);

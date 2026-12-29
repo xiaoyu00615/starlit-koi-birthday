@@ -281,7 +281,11 @@ export type RouteTrail = {
  * 星轨光带：一条 1px 细线，带一道沿轨道流动的亮带。
  * 这就是「方向性」的来源——线路本身很轻，动的是光。
  */
-export function createRouteTrail(points: Vector3[], palette: StarfieldPalette): RouteTrail {
+export function createRouteTrail(
+  points: Vector3[],
+  palette: StarfieldPalette,
+  options?: { color?: number },
+): RouteTrail {
   const positions = new Float32Array(points.length * 3);
   const progress = new Float32Array(points.length);
 
@@ -297,7 +301,7 @@ export function createRouteTrail(points: Vector3[], palette: StarfieldPalette): 
   geometry.setAttribute('aProgress', new BufferAttribute(progress, 1));
 
   const uniforms = {
-    uColor: { value: new Vector3(...channels(palette.goldBright)) },
+    uColor: { value: new Vector3(...channels(options?.color ?? palette.goldBright)) },
     uPhase: { value: 0 },
     uOpacity: { value: 0.55 },
   };

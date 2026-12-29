@@ -29,6 +29,15 @@ export class CameraRig {
 
   private pointerX = 0;
   private pointerY = 0;
+  /**
+   * 静止呼吸/视差权重（0→1 渐变）。
+   *
+   * 旧实现按 `idle` 布尔量整段开关：点击出发的第一帧，呼吸位移与
+   * 指针摆动（可达 ~1.7°）在一帧内消失，抵达时又一帧内回来——
+   * 这正是「开始的时候突然调动视角」的一个来源。改为权重阻尼渐变：
+   * 出发时约 0.5 秒淡出、抵达后淡入，位姿全程连续。
+   */
+  private idleWeight = 1;
 
   constructor(camera: PerspectiveCamera) {
     this.camera = camera;
@@ -37,24 +46,30 @@ export class CameraRig {
   apply(frame: MotionFrame, context: RigContext): void {
     const idle = !frame.traveling && !context.reducedMotion;
 
-    this.pointerX = damp(this.pointerX, idle ? context.pointerX : 0, 3.2, context.delta);
-    this.pointerY = damp(this.pointerY, idle ? context.pointerY : 0, 3.2, context.delta);
+    // 指针状态持续跟踪，淡出只靠 idleWeight——两者同时衰减会叠加成跳变。
+    this.pointerX = damp(this.pointerX, context.pointerX, 3.2, context.delta);
+    this.pointerY = damp(this.pointerY, context.pointerY, 3.2, context.delta);
+    // reduced motion 是用户偏好，立即归零；普通出发/抵达才渐变。
+    this.idleWeight = context.reducedMotion
+      ? 0
+      : damp(this.idleWeight, idle ? 1 : 0, 4.5, context.delta);
+    const weight = this.idleWeight;
 
     this.camera.position.copy(frame.position);
 
-    if (idle) {
+    if (weight > 0.001) {
       // 极小的呼吸位移：让静止画面仍有「活着」的感觉，但不构成可见抖动。
       const breath = context.elapsed;
-      this.camera.position.x += Math.sin(breath * 0.31) * 0.055 + this.pointerX * 0.16;
-      this.camera.position.y += Math.sin(breath * 0.24 + 1.7) * 0.04 - this.pointerY * 0.11;
+      this.camera.position.x += (Math.sin(breath * 0.31) * 0.055 + this.pointerX * 0.16) * weight;
+      this.camera.position.y += (Math.sin(breath * 0.24 + 1.7) * 0.04 - this.pointerY * 0.11) * weight;
     }
 
     this.camera.quaternion.copy(frame.quaternion);
 
-    if (idle) {
+    if (weight > 0.001) {
       this.swayEuler.set(
-        -this.pointerY * 0.026 + Math.sin(context.elapsed * 0.21 + 0.6) * 0.0035,
-        -this.pointerX * 0.03 + Math.sin(context.elapsed * 0.17) * 0.003,
+        (-this.pointerY * 0.026 + Math.sin(context.elapsed * 0.21 + 0.6) * 0.0035) * weight,
+        (-this.pointerX * 0.03 + Math.sin(context.elapsed * 0.17) * 0.003) * weight,
         0,
       );
       this.swayQuaternion.setFromEuler(this.swayEuler);

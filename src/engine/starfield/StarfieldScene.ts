@@ -168,6 +168,16 @@ export class StarfieldScene {
     return this.orbit.isEntryActive();
   }
 
+  /** G10 轨道模式：双轨线常显（淡入），抑制金轨高亮/入场线跳变。 */
+  setTrackMode(enabled: boolean): void {
+    this.orbit.setTrackMode(enabled);
+  }
+
+  /** G10 轨道线状态（验收用）。 */
+  getTrackState(): ReturnType<OrbitRenderer['getTrackState']> {
+    return this.orbit.getTrackState();
+  }
+
   setViewport(pixelRatio: number, height: number): void {
     this.farStars.setViewport(pixelRatio, height);
     this.midStars.setViewport(pixelRatio, height);
@@ -188,7 +198,7 @@ export class StarfieldScene {
     this.brightStars.setTime(elapsed);
     this.dust?.setTime(elapsed);
 
-    this.orbit.update(elapsed);
+    this.orbit.update(elapsed, delta);
     this.nodeRenderer.update(elapsed, delta, cameraPosition);
   }
 
