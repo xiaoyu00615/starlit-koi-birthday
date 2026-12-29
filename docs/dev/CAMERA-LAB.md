@@ -42,6 +42,15 @@ const CameraLabPanel = labEnabled ? lazy(() => import('@/features/journey/compon
 
 ## 2. 面板上有什么
 
+### 2.0 镜头路径选择（G7 正式默认）
+
+面板顶部可切换摄影机路径候选：**G7 电影式独立路径是正式默认**
+（初始值读 `DEFAULT_PATH_CANDIDATE_ID`，与正式路径同一组装口径），
+G2 连续伴轨、G4 等弧长样条、G5 样条+前视弦保留为对照。
+切换只影响下一段航段；可见星轨、星辰坐标与访问顺序不变。
+读数中的「可行性 INFEASIBLE」是计划层纸面预算标签（历史 steepest 口径虚高），
+判断交付是否达标看飞行峰值与抵达状态，见 `docs/engine/CAMERA-MOTION.md`。
+
 ### 2.1 读数（`data-testid="camera-lab-readout"`）
 
 | 行 | 含义 |

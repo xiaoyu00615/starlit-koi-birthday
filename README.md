@@ -10,7 +10,7 @@ MEMORIA 是一个以「星域」为隐喻的记忆与礼物平台：用户认领
 
 | 项目 | 状态 |
 | --- | --- |
-| 阶段 | M00 — 工程底座与路由骨架 |
+| 阶段 | M01 — 七星旅程与星际穿越（摄影机 G7 已设正式默认，收尾中；未合并入基线） |
 | 技术栈 | React 19 · TypeScript 5.9 · Vite 8 · React Router 7 |
 | 页面路由 | 9 条（8 个页面 + 404），已全部可直达、可刷新、可前进后退 |
 | 设计系统 | Design Tokens + CSS Modules，深空黑 / 暖金 / 香槟金 / 暖白 |
@@ -18,7 +18,10 @@ MEMORIA 是一个以「星域」为隐喻的记忆与礼物平台：用户认领
 | 部署 | Vercel 配置就绪（SPA rewrite），尚未切换生产域名 |
 | 线上旧站 | 未改动（GitHub Pages / 原站点照常运行） |
 
-M00 **不包含**：真实认证、Supabase 连接、三维星轨动画、NFC 领取逻辑、小程序业务。这些按 `docs/ROADMAP.md` 逐阶段交付。
+M01 已实现七颗星辰、可见金色星轨、星辰交互与摄影机穿越（暂停 / 恢复 / 中途改道）。
+摄影机正式默认是 **G7 独立电影式路径**（`DEFAULT_PATH_CANDIDATE_ID`，正式路径与 Camera Lab
+共用 `candidateMotionAssembly` 组装口径）；G2/G4/G5 保留为 Camera Lab 对照。
+真实认证、Supabase 连接、NFC 领取逻辑、小程序业务仍未包含，按 `docs/ROADMAP.md` 逐阶段交付。
 
 ## 快速开始
 
@@ -68,7 +71,10 @@ src/
 
 - `main` — 旧生日卡状态，未改动，仍是对外线上版本
 - `archive/starlit-koi-birthday-v1` — 指向 M00 开始前的 `main` 基线，永久保留
-- `feat/memoria-rebuild` — 新工程开发分支
+- `feat/memoria-rebuild` — 新工程开发分支（Memoria 基线）
+- `fix/m01-final-closure` — M01 集成（PR #3，未合并）
+- `feat/m01-camera-g6-lab` — 摄影机 CAMERA-03 链
+- `exp/m01-camera-g7` — G7 独立摄影机路径实验分支（G7 已设正式默认，未合并、未改 `main`）
 
 ## 许可
 

@@ -8,6 +8,23 @@
 
 **M01-CAMERA-01 换掉了朝向的来源**：镜头不再插值「起点姿态 → 终点姿态」，而是每帧看向**路的前方**（动态前视 + 平行传输标架 + 有界角速度 + 帧率无关阻尼）。第 4.4 / 4.5 两节记录的是**旧方案**被数值打回的过程，结论仍然有效（它们解释了为什么最终没有走「视线 slerp」那条路），但现行实现见 **第 9 节**与 `docs/engine/CAMERA-ORIENTATION.md`。
 
+**现行正式默认（M01 收尾，2026-12-29）**：摄影机路径默认是 **G7 独立电影式路径**，
+不是下文历史章节里的 G2 伴轨。可见金色星轨（A）、摄影机路径（B）、观察方向（C）
+三系统分离：G7 是单段三次 Bézier，不采样星轨几何（只借星轨中点决定弯曲侧），
+抵达侧冲突时在直达 / 左绕 / 右绕三条曲线中打分选优；时长按自身弧长 + 转向预算
+（24°/s）建议，绝对上限 `min(12, max(4.5, 建议时长×1.9))`，曲率自适应降速增益 4.5；
+观察方向为前视弦 + 目标星渐进吸引 + 方向场低通。单一事实源：
+`DEFAULT_PATH_CANDIDATE_ID` 与 `candidateMotionAssembly`
+（`src/engine/camera/CameraPathCandidates.ts`），正式路径与 Camera Lab 共用；
+G2/G4/G5 保留为 Lab 对照，入场段无组装、走生产口径。
+全量 42 航段交付模拟：切向总转角 ≤101.2°、弧弦比 ≤1.09、峰值速度 ≤28.1u/s、
+42/42 抵达、瞬移 0。主观舒适度未经真机验证。
+
+**计划层 `INFEASIBLE` 的读法**：可行性标签来自历史转身预算，其中 `steepest`
+（单步转角 × 步数）是历史量测口径、会虚高需求时长；标签为 `INFEASIBLE` 只表示
+「纸面预算装不下」，不等于实际交付超限——交付是否达标以独立量测的峰值速度 /
+角速度 / 抵达状态为准。修正 steepest 口径会改变计划时长，属行为变更，未实施。
+
 代码位置：
 
 | 文件 | 职责 |
@@ -17,6 +34,9 @@
 | `src/engine/orbit/OrbitRenderer.ts` | 把同一条曲线画成可见星轨，并高亮当前激活轨段 / 入场引导线 |
 | `src/engine/camera/CameraConfig.ts` | 全部可调参数（`CAMERA_TUNING`、可调范围 `CAMERA_TUNING_BOUNDS`） |
 | `src/engine/camera/CameraMotion.ts` | 时间驱动的位姿控制器（唯一会改变镜头位置的地方） |
+| `src/engine/camera/CameraPathCandidates.ts` | 路径候选 G2/G4/G5/G7、正式默认与组装口径单一事实源 |
+| `src/engine/camera/CameraMotionPlan.ts` | 航段计划：时长预算、融合窗口、可行性判定 |
+| `src/engine/camera/MotionPathSource.ts` | 候选路径 / 观察方向场适配到计划层 |
 | `src/engine/camera/CameraLookAhead.ts` | 动态前视：决定「这一刻该看向哪里」（纯几何） |
 | `src/engine/camera/CameraOrientation.ts` | 朝向求解：平行传输标架 + 两段融合 + 阻尼 + 限速 |
 | `src/engine/camera/CameraRotation.ts` | 旋转数学：最小弧、显式上方向建基、帧率无关阻尼、单步限速 |

@@ -296,6 +296,9 @@ StarfieldStage（门面：唯一对外的引擎对象）
 ├── OrbitPlan            唯一一条轨道曲线 + 七颗星的停靠位 + 入场引导线（可见星轨与摄像机共用）
 ├── OrbitSampler         轨道取位：轨道点 + 伴轨偏移（偏移量可测、有上界）
 ├── CameraMotion         时间驱动的位姿控制器（纯数学，可脱离 WebGL 测试）
+├── CameraPathCandidates 摄影机路径候选 G2/G4/G5/G7；正式默认 G7（单一事实源）
+├── CameraMotionPlan     航段计划：时长 / 融合窗口 / 可行性判定
+├── MotionPathSource     候选路径与观察方向场到计划层的适配
 ├── CameraLookAhead      动态前视：这一刻该看向路前方的哪一点（纯几何）
 ├── CameraOrientation    朝向求解：平行传输标架 → 两段融合 → 阻尼 + 硬限速
 ├── CameraRotation       旋转数学底座：最小弧 / 显式上方向建基 / 帧率无关阻尼 / 单步限速
@@ -304,6 +307,13 @@ StarfieldStage（门面：唯一对外的引擎对象）
 ├── ArrivalWindow        抵达窗口的可冻结时钟（点亮 / 揭晓倒计时 / 呼吸缓动的唯一时间源）
 └── StarfieldLifecycle   rAF 循环、delta 夹紧、可见性暂停、画质调度
 ```
+
+**摄影机三系统分离**（M01 收尾）：可见金色星轨（A）、摄影机运动路径（B）、
+观察方向（C）是三个独立系统，可互相参考但不要求重合。正式默认 B 是 G7 独立
+Bézier 路径（`DEFAULT_PATH_CANDIDATE_ID = 'G7'`，`src/engine/camera/CameraPathCandidates.ts`），
+正式路径与 Camera Lab 共用 `candidateMotionAssembly` 组装（建议时长、时长上限、
+曲率降速增益 4.5），禁止只改枚举、正式路径跑未验证参数。G2/G4/G5 仅作 Lab 对照。
+入场段（entry）无候选组装，走生产口径。
 
 **舞台阶段机**（M01-R1.2）：`getStagePhase()` 返回 `idle | flying | igniting | settled`，抵达窗口有话说时以它为准，否则按 `motion.isTraveling` 兜底。这是「摄像机飞行中 / 已抵达正在点亮 / 祝福已揭晓」三段的唯一权威，UI 与测试都读它，**不允许**用 `motion.isTraveling` 一个布尔量代表全部阶段。
 
