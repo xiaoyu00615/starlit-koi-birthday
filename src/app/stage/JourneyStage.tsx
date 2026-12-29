@@ -69,6 +69,14 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
   // Camera Lab 只在开发 / 证据构建里挂载（门在模块作用域，见文件顶部 `labEnabled`）。
   // `labStage` 只在同一个门后面被赋值，生产构建里永远是 null。
   const [labStage, setLabStage] = useState<StarfieldStage | null>(null);
+  // Camera Lab 选择跨舞台重建保留（2026-12-29 真机故障：换路线
+  // 重开 → orderKey 变化重建舞台 → 候选静默回 G7 默认，面板却还
+  // 显示旧候选，于是尖角回来、终局不拉远、相机行为全变）。
+  const labSelectionRef = useRef<{
+    candidate: ReturnType<StarfieldStage['getPathCandidate']>;
+    seed: number;
+    debug: boolean;
+  } | null>(null);
 
   // 最新状态镜像：只在 effect 里写，供「重建舞台」与事件回调读取。
   // 直接写 state 依赖会让每次状态变化都重建场景，那条路径必须避免。
@@ -120,6 +128,17 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
     stageRef.current = stage;
     stage.start();
 
+    // 重建后恢复 Lab 选择（候选/图案种子/调试视图），再走下面的
+    // snap/travel 接线，保证重开后飞的还是用户选的那一版。
+    const preserved = labSelectionRef.current;
+    if (preserved && preserved.candidate !== stage.getPathCandidate()) {
+      stage.setG13Seed(preserved.seed);
+      stage.setPathCandidate(preserved.candidate);
+    }
+    if (preserved?.debug) {
+      stage.setCameraDebugView(true);
+    }
+
     // 仅开发 / 测试环境暴露舞台，用于端到端点击星点、位姿采样与构图调试。
     // 生产构建里两个条件都为假，这段会被摇掉。
     // VITE_EXPOSE_STAGE=1 只用于「用生产包采集运动证据」，默认不设置，
@@ -147,6 +166,11 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
 
     return () => {
       window.removeEventListener('resize', handleResize);
+      labSelectionRef.current = {
+        candidate: stage.getPathCandidate(),
+        seed: stage.getG13Info().seed,
+        debug: stage.isCameraDebugViewEnabled(),
+      };
       stage.dispose();
       stageRef.current = null;
       hoverRef.current = null;

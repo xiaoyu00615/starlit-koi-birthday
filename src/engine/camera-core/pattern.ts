@@ -23,6 +23,32 @@ import { createTrackNetwork, type TrackNetwork } from './network';
 
 export const G13_DEFAULT_SEED = 20261229;
 
+/** 图案变体：g13 = 旧交替左右图案（G13/G14 对照保留）；g15 = 无尖角图案。 */
+export type StarPatternVariant = 'g13' | 'g15';
+
+/**
+ * G15 无尖角硬约束（用户 2026-12-29：「不要有这种小角度的」）。
+ *
+ * 旧图案 x 逐颗交替左右（±3.5–9.5u）而 z 只退 10.5u，相邻弦
+ * 方向夹角中位 114°、顶点内角中位仅 66°（60 种子实测最小
+ * 54°）；金轨是穿过顶点的 centripetal Catmull-Rom（Yuksel et
+ * al. 2011 保证段内无尖点/自交，但不限制顶点处转角集中度），
+ * 于是 2u 窗口内切向转角中位 77°、金轨最小半径中位仅 1.1u，
+ * 俯视图就是一串尖角。主线大外圈本身没问题（最小半径中位
+ * 14.3u）。G15 因此在**生成层**加硬约束（曲率上限 κ≤1/Rmin
+ * 的最小转弯半径思想，连续曲率路径规划通用口径）：
+ * 顶点内角、俯视内角、金轨切向转角集中度、金轨最小半径、
+ * 主线最小半径全部达标才接受该组图案，不达标继续抽同一种子流。
+ */
+export const G15_SHARP_FREE_LIMITS = {
+  minInteriorDeg: 128,
+  minTopInteriorDeg: 128,
+  goldMaxTurn2uDeg: 30,
+  goldMinRadius: 4,
+  mainMinRadius: 11,
+  minSeparation: 11,
+} as const;
+
 export type StarPattern = {
   seed: number;
   /** 尝试次数（1 = 第一组就合格）。 */
@@ -42,6 +68,16 @@ export type StarPattern = {
     dockDistanceMin: number;
     dockDistanceMax: number;
     mainlineLength: number;
+    /** 顶点最小内角（3D，度）：越小越尖。 */
+    minInteriorDeg: number;
+    /** 顶点最小俯视内角（XZ 投影，度）：截图里看到的尖角口径。 */
+    minTopInteriorDeg: number;
+    /** 相邻弦最大转角（度）= 180 − 最小内角（同口径）。 */
+    maxChordTurnDeg: number;
+    /** 金轨任意 2u 窗口内切向最大转角（度）：转角集中度。 */
+    goldMaxTurn2uDeg: number;
+    /** 金轨最小转弯半径（u）= 1/曲率峰值。 */
+    goldMinRadius: number;
   };
 };
 
@@ -72,15 +108,142 @@ function samplePositions(random: () => number, count: number): Vector3[] | null 
   return points;
 }
 
+function angleDeg(a: Vector3, b: Vector3): number {
+  const denom = a.length() * b.length();
+  if (denom < 1e-12) return 0;
+  const cos = Math.max(-1, Math.min(1, a.dot(b) / denom));
+  return (Math.acos(cos) * 180) / Math.PI;
+}
+
+/** 图案折线尖角指标（便宜，先于建 plan/network 做拒绝）。 */
+export function patternSharpness(points: readonly Vector3[]): {
+  minInteriorDeg: number;
+  minTopInteriorDeg: number;
+  maxChordTurnDeg: number;
+  minSeparation: number;
+} {
+  let minInteriorDeg = 180;
+  let minTopInteriorDeg = 180;
+  let maxChordTurnDeg = 0;
+  let minSeparation = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < points.length; i += 1) {
+    for (let j = i + 1; j < points.length; j += 1) {
+      minSeparation = Math.min(minSeparation, points[i]!.distanceTo(points[j]!));
+    }
+  }
+  for (let i = 1; i < points.length - 1; i += 1) {
+    const incoming = points[i]!.clone().sub(points[i - 1]!);
+    const outgoing = points[i + 1]!.clone().sub(points[i]!);
+    minInteriorDeg = Math.min(
+      minInteriorDeg,
+      angleDeg(incoming.clone().negate(), outgoing),
+    );
+    minTopInteriorDeg = Math.min(
+      minTopInteriorDeg,
+      angleDeg(
+        new Vector3(-incoming.x, 0, -incoming.z),
+        new Vector3(outgoing.x, 0, outgoing.z),
+      ),
+    );
+    maxChordTurnDeg = Math.max(maxChordTurnDeg, angleDeg(incoming, outgoing));
+  }
+  return { minInteriorDeg, minTopInteriorDeg, maxChordTurnDeg, minSeparation };
+}
+
+/** 金轨（穿顶点样条）转角集中度与最小半径：等弧长采样切向。 */
+export function goldTrailSharpness(plan: OrbitPlan): {
+  goldMaxTurn2uDeg: number;
+  goldMinRadius: number;
+} {
+  const samples = 800;
+  const step = plan.totalLength / samples;
+  const tangents: Vector3[] = [];
+  for (let i = 0; i <= samples; i += 1) {
+    tangents.push(plan.curve.getTangentAt(i / samples, new Vector3()));
+  }
+  const window = Math.max(1, Math.round(2 / step));
+  let goldMaxTurn2uDeg = 0;
+  let maxCurvature = 0;
+  for (let i = 0; i + window <= samples; i += 1) {
+    goldMaxTurn2uDeg = Math.max(
+      goldMaxTurn2uDeg,
+      angleDeg(tangents[i]!, tangents[i + window]!),
+    );
+  }
+  for (let i = 0; i < samples; i += 1) {
+    const turnRad = (angleDeg(tangents[i]!, tangents[i + 1]!) * Math.PI) / 180;
+    maxCurvature = Math.max(maxCurvature, turnRad / step);
+  }
+  return {
+    goldMaxTurn2uDeg,
+    goldMinRadius: maxCurvature > 0 ? 1 / maxCurvature : Number.POSITIVE_INFINITY,
+  };
+}
+
+/**
+ * G15 图案采样：低频谐波脊线而非逐颗交替左右。
+ *
+ * x/y 都是 1–2 个低频正弦谐波（随机幅值/频率/相位）+ 小抖动，
+ * 相邻弦方向只能缓变（构造性限转角），再叠加硬约束拒绝采样
+ * 兜底。图案仍随机（弧线、S 弯、偏侧各异），只是不再左右
+ * 横跳成尖角。z 纵深步长与旧图案同量级。
+ */
+function sampleSharpFreePositions(
+  random: () => number,
+  count: number,
+): Vector3[] {
+  const ax1 = 5 + random() * 3.5;
+  const wx = 0.65 + random() * 0.5;
+  const phx = random() * Math.PI * 2;
+  const ax2 = random() * 2.2;
+  const wx2 = 1 + random() * 0.5;
+  const phx2 = random() * Math.PI * 2;
+  const ay1 = 2 + random() * 2.2;
+  const wy = 0.45 + random() * 0.45;
+  const phy = random() * Math.PI * 2;
+  const stepZ = 10.8 + random() * 1.2;
+  const points: Vector3[] = [];
+  for (let index = 0; index < count; index += 1) {
+    points.push(new Vector3(
+      ax1 * Math.sin(phx + wx * index)
+        + ax2 * Math.sin(phx2 + wx2 * index)
+        + (random() - 0.5) * 1,
+      ay1 * Math.sin(phy + wy * index) + (random() - 0.5) * 0.8,
+      -index * stepZ + (random() - 0.5) * 1.4,
+    ));
+  }
+  return points;
+}
+
 export function generateStarPattern(
   seed: number,
   orderedIds: readonly string[],
   tuning: CameraTuning = CAMERA_TUNING,
+  variant: StarPatternVariant = 'g13',
 ): StarPattern {
   const random = createSeededRandom(seed >>> 0);
-  for (let attempt = 1; attempt <= 60; attempt += 1) {
-    const sampled = samplePositions(random, orderedIds.length);
+  const maxAttempts = variant === 'g15' ? 240 : 60;
+  let best: StarPattern | null = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const sampled = variant === 'g15'
+      ? sampleSharpFreePositions(random, orderedIds.length)
+      : samplePositions(random, orderedIds.length);
     if (!sampled) continue;
+    const sharp = patternSharpness(sampled);
+    if (variant === 'g15') {
+      // 便宜硬约束先拒：内角/俯视内角/最小间距不达标不建几何。
+      // x 跨度太小 = 近直线图案（无趣），同样拒绝。
+      const xs = sampled.map((point) => point.x);
+      const xSpan = Math.max(...xs) - Math.min(...xs);
+      if (
+        sharp.minInteriorDeg < G15_SHARP_FREE_LIMITS.minInteriorDeg
+        || sharp.minTopInteriorDeg < G15_SHARP_FREE_LIMITS.minTopInteriorDeg
+        || sharp.minSeparation < G15_SHARP_FREE_LIMITS.minSeparation
+        || xSpan < 8
+      ) {
+        continue;
+      }
+    }
     const positions = new Map(orderedIds.map((id, index) => [id, sampled[index]!]));
     const plan = createOrbitPlan(
       orderedIds.map((id) => ({
@@ -116,18 +279,32 @@ export function generateStarPattern(
       dockDistanceMin: Math.min(...dockDistances),
       dockDistanceMax: Math.max(...dockDistances),
       mainlineLength: network.totalLength,
+      minInteriorDeg: sharp.minInteriorDeg,
+      minTopInteriorDeg: sharp.minTopInteriorDeg,
+      maxChordTurnDeg: sharp.maxChordTurnDeg,
+      ...goldTrailSharpness(plan),
     };
     // 少弯折护栏（G11 量级：总曲率 6.42、反转 0、Rmin 15.1）：
     // 图案随机但轨道形态不许退化成 G10 式折返。
-    const acceptable = metrics.totalCurvature <= 7.4
+    const baseAcceptable = metrics.totalCurvature <= 7.4
       && metrics.directionReversals === 0
       && metrics.minRadius >= 10.5
       && metrics.selfClearance >= 7
       && metrics.dockDistanceMin >= 4.5
       && metrics.dockDistanceMax <= 13.5;
-    if (acceptable || attempt === 60) {
-      return { seed, attempts: attempt, positions, plan, network, metrics };
-    }
+    const acceptable = variant === 'g15'
+      ? baseAcceptable
+        && metrics.minRadius >= G15_SHARP_FREE_LIMITS.mainMinRadius
+        && metrics.goldMaxTurn2uDeg <= G15_SHARP_FREE_LIMITS.goldMaxTurn2uDeg
+        && metrics.goldMinRadius >= G15_SHARP_FREE_LIMITS.goldMinRadius
+      : baseAcceptable;
+    const result: StarPattern = { seed, attempts: attempt, positions, plan, network, metrics };
+    if (acceptable) return result;
+    // 兜底保留内角最大的一组（指标如实暴露，不假装达标）；
+    // 正常种子应在尝试上限内命中硬约束，测试跨 60 种子锁定。
+    if (!best || metrics.minInteriorDeg > best.metrics.minInteriorDeg) best = result;
+    if (attempt === maxAttempts && best) return best;
   }
+  if (best) return best;
   throw new Error('unreachable');
 }

@@ -293,6 +293,8 @@ export class StarfieldStage {
   /** G13 图案种子（预览包固定种子，Lab 可切换）。 */
   private g13Seed = G13_DEFAULT_SEED;
   private g13Pattern: StarPattern | null = null;
+  /** 当前图案变体：G15 无尖角图案与 G13/G14 旧图案同种子不同几何，互切须重建。 */
+  private patternVariant: 'g13' | 'g15' | null = null;
   private visitedIds: readonly string[] = [];
   /** G13 终局状态：none → pulling（拉远中）→ overview（全景停留）→ returning（拉回中）。 */
   private finaleState: 'none' | 'pulling' | 'overview' | 'returning' = 'none';
@@ -659,11 +661,11 @@ export class StarfieldStage {
   setPathCandidate(id: PathCandidateId | null): void {
     const next = id ?? DEFAULT_PATH_CANDIDATE_ID;
     const wasCore = this.isCore;
-    const willCore = next === 'G12' || next === 'G13' || next === 'G14';
+    const willCore = next === 'G12' || next === 'G13' || next === 'G14' || next === 'G15';
     const wasPattern = this.isPattern;
-    const willPattern = next === 'G13' || next === 'G14';
+    const willPattern = next === 'G13' || next === 'G14' || next === 'G15';
     this.clearPreplan();
-    if (next !== 'G14') this.scene.setFinaleBoost(false);
+    if (next !== 'G14' && next !== 'G15') this.scene.setFinaleBoost(false);
     // 离开图案候选：还原原布局几何，图案只在 G13/G14 生效
     // （G13↔G14 互切保留同一图案，只换剖面/线条/终局构图）。
     if (wasPattern && !willPattern) {
@@ -691,7 +693,10 @@ export class StarfieldStage {
     }
     this.pathCandidate = next;
     // 进入图案候选：生成/应用随机图案（星辰+金轨+主线+停靠协调更新）。
-    if (willPattern && !wasPattern) {
+    // G14↔G15 互切图案变体不同（旧交替 vs 无尖角），须重建几何；
+    // G13↔G14 同变体保留同一图案，只换剖面/线条/终局构图。
+    const nextVariant = next === 'G15' ? 'g15' : willPattern ? 'g13' : null;
+    if (willPattern && (!wasPattern || this.patternVariant !== nextVariant)) {
       this.applyG13Pattern();
     } else if (willPattern && this.g13Pattern) {
       this.core.setNetwork(this.g13Pattern.network);
@@ -699,7 +704,7 @@ export class StarfieldStage {
       this.core.setNetwork(createTrackNetwork(this.plan, this.tuning));
     }
     // G13 鼠标视差温和模式：飞行中平滑淡出、不叠加突变。
-    this.rig.setGentleSway(next === 'G13' || next === 'G14');
+    this.rig.setGentleSway(next === 'G13' || next === 'G14' || next === 'G15');
     if (this.pathCandidate === 'G2') this.lastCandidate = null;
     // G10/G11 双轨、G12/G13 单主线：淡入常显（未点击时也可见），金轨
     // 高亮/入场线抑制，切换本身不移动镜头、不跳亮线条。
@@ -709,6 +714,7 @@ export class StarfieldStage {
       || this.pathCandidate === 'G12'
       || this.pathCandidate === 'G13'
       || this.pathCandidate === 'G14'
+      || this.pathCandidate === 'G15'
         ? this.pathCandidate
         : null;
     this.scene.setTrackMode(trackMode);
@@ -724,7 +730,9 @@ export class StarfieldStage {
   /** 应用 G13 图案几何（种子确定性；同种子同图案）。 */
   private applyG13Pattern(): void {
     const orderedIds = this.basePlan.anchors.map((anchor) => anchor.id);
-    const pattern = generateStarPattern(this.g13Seed, orderedIds, this.tuning);
+    const variant = this.pathCandidate === 'G15' ? 'g15' : 'g13';
+    const pattern = generateStarPattern(this.g13Seed, orderedIds, this.tuning, variant);
+    this.patternVariant = variant;
     this.g13Pattern = pattern;
     this.plan = pattern.plan;
     const specs = this.options.nodes.map((node) => {
@@ -746,6 +754,7 @@ export class StarfieldStage {
   private restoreBaseGeometry(): void {
     this.plan = this.basePlan;
     this.g13Pattern = null;
+    this.patternVariant = null;
     this.scene.rebuildGeometry(this.basePlan, this.options.nodes);
     this.scene.nodeRenderer.setVisited(this.visitedIds);
     if (this.arrivedNode) this.scene.nodeRenderer.setFocus(this.arrivedNode);
@@ -761,7 +770,7 @@ export class StarfieldStage {
     if (this.isPattern) {
       this.core.stop();
       this.applyG13Pattern();
-      this.scene.setTrackMode(this.pathCandidate === 'G14' ? 'G14' : 'G13');
+      this.scene.setTrackMode(this.pathCandidate === 'G15' ? 'G15' : this.pathCandidate === 'G14' ? 'G14' : 'G13');
       this.scene.setDebugView(this.debugViewEnabled);
       this.showOverview();
       this.schedulePreplan();
@@ -769,12 +778,16 @@ export class StarfieldStage {
   }
 
   getG13Info(): {
+    pathCandidate: PathCandidateId;
+    patternVariant: 'g13' | 'g15' | null;
     seed: number;
     finaleState: string;
     metrics: StarPattern['metrics'] | null;
     positions: Record<string, [number, number, number]> | null;
   } {
     return {
+      pathCandidate: this.pathCandidate,
+      patternVariant: this.patternVariant,
       seed: this.g13Seed,
       finaleState: this.finaleState,
       metrics: this.g13Pattern?.metrics ?? null,
@@ -818,7 +831,7 @@ export class StarfieldStage {
    * 飞行中/非 G14/无图案时不做；位姿变化整表作废。
    */
   private schedulePreplan(): void {
-    if (this.pathCandidate !== 'G14' || !this.g13Pattern || this.core.isTraveling
+    if (!this.isG14Plus || !this.g13Pattern || this.core.isTraveling
       || this.disposed) {
       return;
     }
@@ -832,7 +845,7 @@ export class StarfieldStage {
       .filter((id) => id !== this.arrivedNode);
     const step = () => {
       this.preplanTimer = null;
-      if (this.disposed || this.pathCandidate !== 'G14' || this.core.isTraveling
+      if (this.disposed || !this.isG14Plus || this.core.isTraveling
         || this.preplanKey !== key || this.preplanPoseKey() !== key) {
         return;
       }
@@ -882,7 +895,7 @@ export class StarfieldStage {
         pattern.network.mainAt((i / 24) * pattern.network.totalLength, new Vector3()),
       );
     }
-    const isG14 = this.pathCandidate === 'G14';
+    const isG14 = this.isG14Plus;
     let pose: ReturnType<typeof fitOverviewPose>;
     if (isG14) {
       const anchorId = this.basePlan.anchors[0]?.id;
@@ -971,7 +984,13 @@ export class StarfieldStage {
   private get isCore(): boolean {
     return this.pathCandidate === 'G12'
       || this.pathCandidate === 'G13'
-      || this.pathCandidate === 'G14';
+      || this.pathCandidate === 'G14'
+      || this.pathCandidate === 'G15';
+  }
+
+  /** G14 行为集（终局拉起/ribbon/出发即动）：G15 在此之上只换无尖角图案。 */
+  private get isG14Plus(): boolean {
+    return this.pathCandidate === 'G14' || this.pathCandidate === 'G15';
   }
 
   private get isG13(): boolean {
@@ -980,7 +999,7 @@ export class StarfieldStage {
 
   /** 随机图案候选（G13/G14 共用图案几何与终局流程）。 */
   private get isPattern(): boolean {
-    return this.pathCandidate === 'G13' || this.pathCandidate === 'G14';
+    return this.pathCandidate === 'G13' || this.pathCandidate === 'G14' || this.pathCandidate === 'G15';
   }
 
   /** 当前驱动位姿的控制器位置（G12 = 新核心，其它 = 旧 motion）。 */
@@ -1047,7 +1066,7 @@ export class StarfieldStage {
     const id = this.pathCandidate;
     // G10/G11 连入场段也接管：从全景机位并入轨道再沿轨走，
     // 否则第一次点击仍是旧直线入场、视角在开始时突然调动。
-    if (id === 'G2' || id === 'G12' || id === 'G13' || id === 'G14' || (leg.kind !== 'rail' && id !== 'G10' && id !== 'G11')) {
+    if (id === 'G2' || id === 'G12' || id === 'G13' || id === 'G14' || id === 'G15' || (leg.kind !== 'rail' && id !== 'G10' && id !== 'G11')) {
       return undefined;
     }
     const candidate = createPathCandidate(id, {
@@ -1418,6 +1437,7 @@ export class StarfieldStage {
       || this.pathCandidate === 'G12'
       || this.pathCandidate === 'G13'
       || this.pathCandidate === 'G14'
+      || this.pathCandidate === 'G15'
     ) {
       this.scene.setTrailIntensity(0.28, 0.86);
     } else {
@@ -1448,6 +1468,18 @@ export class StarfieldStage {
     this.pendingArrival = null;
     this.arrivedNode = null;
     this.arrivalWindow.reset();
+    // 重开旅程必须重置终局状态机（2026-12-29 真机故障：重走
+    // 01–07 不触发拉远）。旧实现 finaleState 卡在 overview/pulling，
+    // 终局触发要求 state==='none' 永不成立；且首段 travelTo 会误入
+    // 「终局全景返回拉回」飞向旧停靠位。showOverview 是重开/回首页
+    // 的统一入口，在此完整复位，每次完整走完都能再次触发拉远。
+    this.finaleState = 'none';
+    this.finaleDone = false;
+    this.finaleDockNodeId = null;
+    this.finaleReturnTarget = null;
+    this.freeFlightPurpose = null;
+    this.scene.setFinaleBoost(false);
+    if (!this.isCore) this.core.stop();
     this.schedulePreplan();
   }
 
@@ -1521,7 +1553,7 @@ export class StarfieldStage {
       }
       // 终局全景后返回：先平滑拉回视角到停靠节点，再沿已有
       // 线路（回程车道）走回去，不直接冲着目标过去。
-      if (this.isPattern && this.finaleState === 'overview' && this.finaleDockNodeId) {
+      if (this.isPattern && this.finaleState === 'overview' && this.finaleDockNodeId && this.visitedIds.length >= 7) {
         const dockNode = network.nodeById(this.finaleDockNodeId);
         const dockStance = this.plan.stances.get(this.finaleDockNodeId);
         const dockLookAt = dockStance
@@ -1538,7 +1570,7 @@ export class StarfieldStage {
           endPosition: dockNode.mainPosition.clone(),
           endQuaternion: lookRotation(dockNode.mainPosition, dockDirection),
           minDuration: 2.6,
-          shapeWarp: this.pathCandidate === 'G14' ? 0.35 : undefined,
+          shapeWarp: this.isG14Plus ? 0.35 : undefined,
         });
         if (pullDuration === 0) {
           this.finaleState = 'none';
@@ -1551,7 +1583,7 @@ export class StarfieldStage {
       const targetNode = network.nodeById(nodeId);
       const fromId = this.arrivedNode ?? this.lastTravel?.toId ?? 'overview';
       this.lastCandidate = createPathCandidate(
-        this.pathCandidate === 'G14' ? 'G14' : this.isG13 ? 'G13' : 'G12', {
+        this.pathCandidate === 'G15' ? 'G15' : this.pathCandidate === 'G14' ? 'G14' : this.isG13 ? 'G13' : 'G12', {
         plan: this.plan,
         leg: {
           kind: 'rail',
@@ -1574,7 +1606,7 @@ export class StarfieldStage {
       this.lastTravel = { fromId, toId: nodeId };
       this.resetLabBaseline();
       // G14 预规划命中：起点位姿 key 一致才用，点击零规划延迟。
-      const precomputedPlan = this.pathCandidate === 'G14'
+      const precomputedPlan = this.isG14Plus
         && !this.core.isTraveling
         && this.preplanKey === this.preplanPoseKey()
         ? this.preplanCache.get(nodeId)
@@ -1585,7 +1617,7 @@ export class StarfieldStage {
         targetStationId: nodeId,
         endLookAt,
         targetStar: targetNode.star.clone(),
-        profile: this.pathCandidate === 'G14' ? 'g14' : this.isG13 ? 'g13' : 'g12',
+        profile: this.isG14Plus ? 'g14' : this.isG13 ? 'g13' : 'g12',
         precomputedPlan,
       });
       if (duration === 0) {
@@ -1756,7 +1788,16 @@ export class StarfieldStage {
 
   setVisited(ids: readonly string[]): void {
     this.visitedIds = [...ids];
-    if (ids.length < 7) this.finaleDone = false;
+    if (ids.length < 7) {
+      // 访问进度被重置（重开）时终局状态一并复位，不依赖
+      // showOverview 是否被调用到（双保险，见 showOverview）。
+      this.finaleDone = false;
+      if (this.finaleState !== 'returning') {
+        this.finaleState = 'none';
+        this.freeFlightPurpose = null;
+        this.scene.setFinaleBoost(false);
+      }
+    }
     this.scene.nodeRenderer.setVisited(ids);
   }
 

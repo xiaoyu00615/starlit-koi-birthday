@@ -42,7 +42,7 @@ export type OrbitRenderer = {
    * 避免点击瞬间线条突然出现/跳亮。null 时淡出，恢复 G7 默认视觉；
    * G10↔G11 切换交叉淡入淡出，不跳变。
    */
-  setTrackMode: (mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | null) => void;
+  setTrackMode: (mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | null) => void;
   /** G14 终局增亮：拉远/全景时主线与金轨 ribbon 抬到全亮（阻尼渐变）。 */
   setFinaleBoost: (enabled: boolean) => void;
   /** ribbon 线宽的屏幕像素基准（设备像素宽高）。 */
@@ -50,7 +50,7 @@ export type OrbitRenderer = {
   /** 轨道线状态（验收用：模式、是否常显、当前不透明度、轨道总长、站台顺序）。 */
   getTrackState: () => {
     enabled: boolean;
-    mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | null;
+    mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | null;
     opacity: number;
     visible: boolean;
     totalLength: number;
@@ -185,14 +185,14 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
   let entryActive = false;
   let idleOpacity = 0.32;
   let activeOpacity = 0.86;
-  let trackMode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | null = null;
+  let trackMode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | null = null;
   let finaleBoost = false;
   let finaleBoostCurrent = 0;
   // 不透明度阻尼：所有线条亮度变化都渐变，不在点击/切换瞬间跳变。
   let routeOpacityCurrent = idleOpacity;
   let entryOpacityCurrent = idleOpacity * 0.6;
   let activeOpacityCurrent = 0;
-  const trackOpacityCurrent = { G10: 0, G11: 0, G12: 0, G13: 0, G14: 0 };
+  const trackOpacityCurrent = { G10: 0, G11: 0, G12: 0, G13: 0, G14: 0, G15: 0 };
   const TRACK_OPACITY = 0.62;
 
   const opacityTargets = () => ({
@@ -224,14 +224,14 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
     mainLine.line.visible = mainOpacity > 0.005;
     // G14 ribbon：主线常态 0.9、终局增亮到 1；金轨常态随 idle
     // 强度，终局抬到 0.95 让全部星轨在全景里读得出来。
-    const g14Opacity = trackOpacityCurrent.G14;
+    const g14Opacity = Math.max(trackOpacityCurrent.G14, trackOpacityCurrent.G15);
     mainRibbon.uniforms.uOpacity.value = g14Opacity * (0.9 + 0.1 * finaleBoostCurrent);
     mainRibbon.mesh.visible = g14Opacity > 0.005;
-    routeRibbon.uniforms.uOpacity.value = trackMode === 'G14'
+    routeRibbon.uniforms.uOpacity.value = trackMode === 'G14' || trackMode === 'G15'
       ? Math.max(routeOpacityCurrent, finaleBoostCurrent * 0.95)
       : 0;
-    routeRibbon.mesh.visible = trackMode === 'G14';
-    route.line.visible = trackMode !== 'G14';
+    routeRibbon.mesh.visible = trackMode === 'G14' || trackMode === 'G15';
+    route.line.visible = trackMode !== 'G14' && trackMode !== 'G15';
   };
 
   const applyOpacity = () => {
@@ -317,7 +317,7 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
       routeOpacityCurrent += (targets.route - routeOpacityCurrent) * blend;
       entryOpacityCurrent += (targets.entry - entryOpacityCurrent) * blend;
       activeOpacityCurrent += (targets.active - activeOpacityCurrent) * blend;
-      for (const mode of ['G10', 'G11', 'G12', 'G13', 'G14'] as const) {
+      for (const mode of ['G10', 'G11', 'G12', 'G13', 'G14', 'G15'] as const) {
         const target = trackMode === mode ? targets.track : 0;
         trackOpacityCurrent[mode] += (target - trackOpacityCurrent[mode]) * blend;
       }
@@ -358,7 +358,7 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
     update,
     getActiveSegments: () => [...activeIds],
     isEntryActive: () => entryActive,
-    setTrackMode: (mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | null) => {
+    setTrackMode: (mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | null) => {
       trackMode = mode;
       applyOpacity();
     },
@@ -370,12 +370,12 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
       routeRibbon.setViewport(widthPx, heightPx);
     },
     getTrackState: () => {
-      if (trackMode === 'G12' || trackMode === 'G13' || trackMode === 'G14') {
+      if (trackMode === 'G12' || trackMode === 'G13' || trackMode === 'G14' || trackMode === 'G15') {
         return {
           enabled: true,
           mode: trackMode,
           opacity: trackOpacityCurrent[trackMode],
-          visible: trackMode === 'G14' ? mainRibbon.mesh.visible : mainLine.line.visible,
+          visible: trackMode === 'G14' || trackMode === 'G15' ? mainRibbon.mesh.visible : mainLine.line.visible,
           totalLength: network.totalLength,
           stationIds: [...network.loopOrderIds],
           mainLineCount: 1,

@@ -44,7 +44,14 @@ import { buildRoute } from '../camera-core/route';
  * 时间映射仍由 `CameraMotionPlan` 决定（B01 的分离不能破坏）。
  */
 
-export type PathCandidateId = 'G2' | 'G4' | 'G5' | 'G7' | 'G8' | 'G9' | 'G10' | 'G11' | 'G12' | 'G13' | 'G14';
+export type PathCandidateId = 'G2' | 'G4' | 'G5' | 'G7' | 'G8' | 'G9' | 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15';
+
+/**
+ * 构建版本标识（基线防呆）：Lab 面板与俯视图常驻显示，
+ * 「现在飞的是哪一版」一眼可见，避免把旧基线/G2 截图当新候选。
+ * 每轮候选迭代更新此串；正式默认仍由 DEFAULT_PATH_CANDIDATE_ID 决定。
+ */
+export const CAMERA_BUILD_TAG = 'G15 · 2026-12-29 · exp/m01-camera-g7';
 
 /**
  * 正式默认摄影机候选（单一事实源）。
@@ -485,7 +492,7 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
   // 候选对象只暴露新核心路线几何（俯视图/量测/端点契约）；真正的
   // 时间剖面与观察方向由 CameraCoreController 执行，舞台对 G12
   // 绕开旧 CameraMotion 组装，不给 suggestedDuration/timeTable。
-  if (id === 'G12' || id === 'G13' || id === 'G14') {
+  if (id === 'G12' || id === 'G13' || id === 'G14' || id === 'G15') {
     return createG12Candidate(input, sampler, leg, startPosition, id);
   }
 
@@ -2587,7 +2594,7 @@ function createG12Candidate(
   sampler: OrbitSampler,
   leg: OrbitLeg,
   startPosition: Vector3,
-  id: 'G12' | 'G13' | 'G14' = 'G12',
+  id: 'G12' | 'G13' | 'G14' | 'G15' = 'G12',
 ): CameraPathCandidate {
   const tuning = input.tuning ?? DEFAULT_TUNING;
   const network = createTrackNetwork(input.plan, tuning);
@@ -2621,16 +2628,20 @@ function createG12Candidate(
   return {
     meta: {
       id,
-      label: id === 'G14'
-        ? 'G14 终局拉起·出发即动（实验）'
+      label: id === 'G15'
+        ? 'G15 无尖角图案·终局拉起（实验）'
+        : id === 'G14'
+          ? 'G14 终局拉起·出发即动（实验）'
         : id === 'G13'
           ? 'G13 随机图案·边飞边转（实验）'
           : 'G12 新摄影机核心（实验）',
       pathPolicy: id === 'G12' ? 'dual-lane-mainline-core' : 'dual-lane-random-pattern-core',
       forwardPolicy: 'look-field',
       controlSpacing: 0,
-      note: id === 'G14'
-        ? '实验候选（非默认）：G13 随机图案 + 终局垂直长轴抬高拉起（全轨张开）+ ribbon 主线远距离可见 + 出发即动（预规划+更高 jerk 预算）。正式默认仍 G7。'
+      note: id === 'G15'
+        ? '实验候选（非默认）：G14 全部行为 + 无尖角随机图案（谐波脊线+内角/曲率硬约束，金轨不再小角度折返）。正式默认仍 G7。'
+        : id === 'G14'
+          ? '实验候选（非默认）：G13 随机图案 + 终局垂直长轴抬高拉起（全轨张开）+ ribbon 主线远距离可见 + 出发即动（预规划+更高 jerk 预算）。正式默认仍 G7。'
         : id === 'G13'
           ? '实验候选（非默认）：七顶点种子随机图案（金轨/主线/停靠随图案生成）+ 边飞边转 + 距离缩放限速（近短时不冲刺）+ 终局拉远全景、沿回程车道返回。正式默认仍 G7。'
           : '实验候选（非默认）：正式画面只有一根主线常显；去/回双车道为内部概念（返回走回程车道），jerk 受限 S 曲线 + 角量受限观察方向，开发者调试视图在 Camera Lab 常驻可开关。',
@@ -2809,6 +2820,14 @@ export const PATH_CANDIDATES: readonly PathCandidateMeta[] = [
     controlSpacing: 0,
     note: '实验候选（非默认）：G13 随机图案 + 终局垂直长轴抬高 42° 拉起（全轨张开、竖屏星链竖置）+ ribbon 主线/金轨远距离可见 + 出发即动（点击预规划、转头进度前移）。正式默认仍 G7。',
   },
+  {
+    id: 'G15',
+    label: 'G15 无尖角图案·终局拉起（实验）',
+    pathPolicy: 'dual-lane-random-pattern-core',
+    forwardPolicy: 'look-field',
+    controlSpacing: 0,
+    note: '实验候选（非默认）：G14 全部行为（终局拉起/ribbon/出发即动）+ 无尖角随机图案：低频谐波脊线生成，顶点内角≥128°、金轨 2u 转角≤30°、金轨最小半径≥4u、主线最小半径≥11u 硬约束。正式默认仍 G7。',
+  },
 ];
 
-export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12', 'G13', 'G14'];
+export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12', 'G13', 'G14', 'G15'];

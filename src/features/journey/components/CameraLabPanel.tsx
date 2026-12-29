@@ -22,7 +22,7 @@ import {
   serializeLabTuning,
 } from '../../../engine/camera/CameraLab';
 import {
-  DEFAULT_PATH_CANDIDATE_ID,
+  CAMERA_BUILD_TAG,
   type PathCandidateId,
 } from '../../../engine/camera/CameraPathCandidates';
 import type { CameraSnapshot, StarfieldStage } from '../../../engine/starfield/StarfieldStage';
@@ -63,6 +63,7 @@ const PATH_CHOICES: Array<{ id: PathCandidateId; label: string }> = [
   { id: 'G12', label: 'G12 新摄影机核心（实验）' },
   { id: 'G13', label: 'G13 随机图案·边飞边转（实验）' },
   { id: 'G14', label: 'G14 终局拉起·出发即动（实验）' },
+  { id: 'G15', label: 'G15 无尖角图案·终局拉起（实验·最新）' },
 ];
 
 const GROUPS: { title: string; keys: string[] }[] = [
@@ -218,7 +219,8 @@ function drawPlanInset(
 
   ctx.fillStyle = 'rgba(180, 200, 255, 0.85)';
   ctx.font = '10px ui-monospace, monospace';
-  ctx.fillText(`TOP VIEW · ${pathId}`, left + 8, top + 14);
+  ctx.fillText(`TOP VIEW · 当前 ${pathId}`, left + 8, top + 14);
+  ctx.fillText(CAMERA_BUILD_TAG, left + 8, top + 26);
   ctx.restore();
 }
 
@@ -236,7 +238,9 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
   });
   const [snapshot, setSnapshot] = useState<CameraSnapshot | null>(null);
   const [metrics, setMetrics] = useState<LabMetrics | null>(null);
-  const [pathId, setPathId] = useState<PathCandidateId>(DEFAULT_PATH_CANDIDATE_ID);
+  // 初始值与舞台真实候选同步（防呆：面板显示与实际飞行永远一致，
+  // 不假设默认；2026-12-29 截图 TOP VIEW·G2 即候选未切到新版）。
+  const [pathId, setPathId] = useState<PathCandidateId>(() => stage.getPathCandidate());
   const [debugOn, setDebugOn] = useState(false);
   const [debugSnapshot, setDebugSnapshot] = useState<DebugSnapshot | null>(null);
   const [debugReport, setDebugReport] = useState<string | null>(null);
@@ -257,6 +261,13 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
    * 早期版本把「恢复默认」和「重新开始」写在同一个按钮里，结果调参的人
    * 一点就把路线换了，录出来的两段素材根本不可比。
    */
+  // 舞台重建（换路线重开）后与新舞台真实候选同步，面板不撒谎。
+  const [prevStage, setPrevStage] = useState(stage);
+  if (prevStage !== stage) {
+    setPrevStage(stage);
+    setPathId(stage.getPathCandidate());
+  }
+
   const journey = useJourney();
   const [seedInput, setSeedInput] = useState('20260421');
   const [g13SeedInput, setG13SeedInput] = useState('20261229');
@@ -448,7 +459,9 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
         data-open={open ? '1' : '0'}
       >
         <header className={styles.header}>
-          <span className={styles.title}>CAMERA LAB</span>
+          <span className={styles.title} data-testid="camera-lab-current">
+            CAMERA LAB · 当前 {pathId}{pathId === 'G7' ? '（正式默认）' : '（实验）'} · {CAMERA_BUILD_TAG}
+          </span>
           <button
             type="button"
             className={styles.button}
@@ -478,11 +491,11 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                 ))}
               </div>
               <p className={styles.note}>
-                切换只影响**下一段**航段；除 G13/G14 外可见星轨、星辰坐标与访问顺序一个点都不改。G7 是正式默认，G14 为最新实验候选（G13 随机图案 + 终局垂直长轴抬高拉起全轨张开 + ribbon 主线远距离可见 + 出发即动预规划），G13 为随机图案对照（边飞边转、近距离短时不冲刺、终局拉远全景后沿线返回），G12 为新摄影机核心对照（单主线常显、返回走回程车道），G11 为少弯折轨道对照，G10 为轨道过山车对照，G9 为全程外圈·边飞边转，G8 为外圈变速对照，G2/G4/G5 为历史对照。
+                切换只影响**下一段**航段；除 G13/G14/G15 外可见星轨、星辰坐标与访问顺序一个点都不改。G7 是正式默认，G15 为最新实验候选（G14 全部行为 + 无尖角随机图案，金轨不再小角度折返），G14 为终局拉起对照（旧交替图案），G13 为随机图案对照（边飞边转、近距离短时不冲刺、终局拉远全景后沿线返回），G12 为新摄影机核心对照（单主线常显、返回走回程车道），G11 为少弯折轨道对照，G10 为轨道过山车对照，G9 为全程外圈·边飞边转，G8 为外圈变速对照，G2/G4/G5 为历史对照。
                 主画布是真实场景里的摄像机视角，右下角是俯视轨迹（只作补充）。
               </p>
               <div className={styles.group} data-testid="camera-lab-g13">
-                <span className={styles.groupTitle}>G13/G14 随机图案与终局拉起</span>
+                <span className={styles.groupTitle}>G13/G14/G15 随机图案与终局拉起（当前 {pathId}）</span>
                 <div className={styles.buttons}>
                   <input
                     className={styles.field}
@@ -502,7 +515,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                         return;
                       }
                       stage.setG13Seed(Math.trunc(seed));
-                      setG13Report(`已用种子 ${Math.trunc(seed)} 生成图案（切到 G13/G14 生效）。`);
+                      setG13Report(`已用种子 ${Math.trunc(seed)} 生成图案（切到 G13/G14/G15 生效）。`);
                     }}
                   >
                     应用图案种子
@@ -528,19 +541,19 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                       const ok = stage.playFinale();
                       setG13Report(ok
                         ? '终局拉起中：看全部星轨张开；之后点任意星辰，先拉回视角再沿线返回。'
-                        : '先切到 G13/G14 并停靠静止，再触发终局拉起。');
+                        : '先切到 G13/G14/G15 并停靠静止，再触发终局拉起。');
                     }}
                   >
                     终局拉起看全轨
                   </button>
                 </div>
                 <p className={styles.note}>
-                  预览固定种子 20261229。访问满七星后自动拉起（G14 垂直长轴抬高 42°，全轨张开）；全景停留时点星辰返回（先拉回停靠位、再沿回程车道走回）。
+                  预览固定种子 20261229。访问满七星后自动拉起（G14/G15 垂直长轴抬高 42°，全轨张开；G15 图案无尖角）；全景停留时点星辰返回（先拉回停靠位、再沿回程车道走回）。
                 </p>
                 {g13Report ? <p className={styles.note}>{g13Report}</p> : null}
               </div>
               <div className={styles.group} data-testid="camera-lab-debug">
-                <span className={styles.groupTitle}>开发者调试视图（G12/G13/G14 常驻）</span>
+                <span className={styles.groupTitle}>开发者调试视图（G12/G13/G14/G15 常驻）</span>
                 <div className={styles.buttons}>
                   <button
                     type="button"
@@ -562,7 +575,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                     onClick={() => {
                       const text = stage.getCameraDebugSnapshotJson();
                       if (!text) {
-                        setDebugReport('先切到 G12/G13/G14 再导出调试快照。');
+                        setDebugReport('先切到 G12/G13/G14/G15 再导出调试快照。');
                         return;
                       }
                       const blob = new Blob([text], { type: 'application/json' });
@@ -584,7 +597,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                     onClick={() => {
                       const text = stage.getCameraDebugSnapshotJson();
                       if (!text) {
-                        setDebugReport('先切到 G12/G13/G14 再复制调试快照。');
+                        setDebugReport('先切到 G12/G13/G14/G15 再复制调试快照。');
                         return;
                       }
                       void navigator.clipboard?.writeText(text).then(
@@ -597,11 +610,11 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                   </button>
                 </div>
                 <p className={styles.note}>
-                  开启后主画布显示主线（香槟）/去程车道（粉）/回程车道（绿）/观察方向（青）/速度向量（黄）/停靠节点；正式画面仍只有一根主线。非 G12/G13/G14 时不显示多线。
+                  开启后主画布显示主线（香槟）/去程车道（粉）/回程车道（绿）/观察方向（青）/速度向量（黄）/停靠节点；正式画面仍只有一根主线。非 G12/G13/G14/G15 时不显示多线。
                 </p>
                 {debugReport ? <p className={styles.note}>{debugReport}</p> : null}
-                {pathId !== 'G12' && pathId !== 'G13' && pathId !== 'G14' ? (
-                  <p className={styles.note}>当前不是 G12/G13/G14：切到新核心候选后这里显示实时数据。</p>
+                {pathId !== 'G12' && pathId !== 'G13' && pathId !== 'G14' && pathId !== 'G15' ? (
+                  <p className={styles.note}>当前不是 G12/G13/G14/G15：切到新核心候选后这里显示实时数据。</p>
                 ) : debugSnapshot ? (
                   <div className={styles.readout} data-testid="camera-lab-debug-readout">
                     <span className={styles.rowLabel}>状态 / 车道</span>
