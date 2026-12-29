@@ -85,7 +85,7 @@ function toTuple(vector: Vector3): [number, number, number] {
 }
 
 describe('C-R2 原型数据生成器', () => {
-  it('导出代表航线 × 五候选的几何与实验台', () => {
+  it('导出代表航线 × 六候选的几何与实验台', () => {
     const target = plan();
     const legs = buildLegs(target);
 
@@ -242,7 +242,7 @@ describe('C-R2 原型数据生成器', () => {
     // —— 只断言契约，不判优劣 ——
     expect(payload.legs.length).toBe(REPRESENTATIVE.length);
     for (const leg of payload.legs) {
-      expect(leg.candidates.length).toBe(5);
+      expect(leg.candidates.length).toBe(6);
       const byId = new Map(leg.candidates.map((candidate) => [candidate.id, candidate]));
       const reference = byId.get('G2')!;
 
