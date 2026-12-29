@@ -575,45 +575,79 @@ function createG7Candidate(
     .addScaledVector(up, lift * 0.55 + Math.min(1, distance * 0.02));
 
   // 抵达侧不一致（直达方向与抵达构图的 travelDirection 近乎相反）时，
-  // 单段 Bezier 会在末段被迫 180° 掉头。改为绕目标星的进近弧：
-  // 先到星侧方一个轨道半径处，再顺抵达方向落位——镜头看着星绕过去，
-  // 转向摊在整段进近弧上，而不是压在最后几帧。
+  // 单段 Bezier 可能在末段被迫掉头，绕目标星的进近弧则可能绕远路：
+  // 全量 42 腿量测显示，固定往金轨中点一侧绕星会让 18 条航段切向
+  // 总转角冲到 255–590°（绕星大半圈），这正是残余的「乱飞」来源。
+  // 因此不再二选一写死，而是把三条候选曲线都建出来打分选最优：
+  // 直达 Bezier、左绕进近弧、右绕进近弧。评分 = 弧长 + 转向惩罚
+  // （切向总转角 × 22u/rad）+ 端点切向惩罚（起飞偏离出发朝向、
+  // 进近偏离抵达方向各 × 30u/rad）。哪条真实几何更温和就飞哪条，
+  // 端点契约三条都严格满足。
   const arrivalMismatch = travelDirection.dot(toEnd) < 0.3 && distance >= 14;
   const orbitRadius = 10.5;
   const arrivalOffsetDirection = endPosition.clone().sub(targetStar).normalize();
-  const orbitDiagonal = side
-    .clone()
-    .add(arrivalOffsetDirection)
-    .normalize();
-  const curve = arrivalMismatch
-    ? new CatmullRomCurve3(
-        [
-          startPosition.clone(),
-          handleStart,
-          startPosition
-            .clone()
-            .lerp(endPosition, 0.45)
-            .addScaledVector(side, bow * 0.7)
-            .addScaledVector(up, lift),
-          targetStar
-            .clone()
-            .addScaledVector(side, orbitRadius)
-            .addScaledVector(up, 1.8),
-          targetStar
-            .clone()
-            .addScaledVector(orbitDiagonal, orbitRadius)
-            .addScaledVector(up, 1.2),
-          endPosition
-            .clone()
-            .addScaledVector(travelDirection, -Math.min(11, distance * 0.22))
-            .addScaledVector(up, 0.6),
-          endPosition.clone(),
-        ],
-        false,
-        'centripetal',
-        0.5,
-      )
-    : new CubicBezierCurve3(startPosition.clone(), handleStart, handleEnd, endPosition.clone());
+  const orbitCurve = (orbitSide: Vector3) => {
+    const orbitDiagonal = orbitSide.clone().add(arrivalOffsetDirection).normalize();
+    return new CatmullRomCurve3(
+      [
+        startPosition.clone(),
+        handleStart.clone(),
+        startPosition
+          .clone()
+          .lerp(endPosition, 0.45)
+          .addScaledVector(orbitSide, bow * 0.7)
+          .addScaledVector(up, lift),
+        targetStar.clone().addScaledVector(orbitSide, orbitRadius).addScaledVector(up, 1.8),
+        targetStar.clone().addScaledVector(orbitDiagonal, orbitRadius).addScaledVector(up, 1.2),
+        endPosition
+          .clone()
+          .addScaledVector(travelDirection, -Math.min(11, distance * 0.22))
+          .addScaledVector(up, 0.6),
+        endPosition.clone(),
+      ],
+      false,
+      'centripetal',
+      0.5,
+    );
+  };
+  const bezierCurve = () =>
+    new CubicBezierCurve3(
+      startPosition.clone(),
+      handleStart.clone(),
+      handleEnd.clone(),
+      endPosition.clone(),
+    );
+  const scoreCurve = (candidateCurve: CatmullRomCurve3 | CubicBezierCurve3) => {
+    candidateCurve.arcLengthDivisions = 1024;
+    candidateCurve.updateArcLengths();
+    const candidateTable = buildArcTable(candidateCurve, { cells: 1024 });
+    const samples = 360;
+    let previousTangent: Vector3 | null = null;
+    let tangentTurn = 0;
+    let firstTangent: Vector3 | null = null;
+    let lastTangent: Vector3 | null = null;
+    for (let index = 0; index <= samples; index += 1) {
+      const tangent = tangentAtArc(candidateCurve, candidateTable, index / samples, new Vector3());
+      if (tangent.lengthSq() < 1e-12) continue;
+      tangent.normalize();
+      firstTangent ??= tangent.clone();
+      lastTangent = tangent.clone();
+      if (previousTangent) tangentTurn += tangent.angleTo(previousTangent);
+      previousTangent = tangent;
+    }
+    const startPenalty = firstTangent ? firstTangent.angleTo(startForward) : Math.PI;
+    const endPenalty = lastTangent ? lastTangent.angleTo(travelDirection) : Math.PI;
+    return {
+      curve: candidateCurve,
+      score: candidateTable.total + tangentTurn * 22 + (startPenalty + endPenalty) * 30,
+    };
+  };
+  const curveOptions = arrivalMismatch
+    ? [bezierCurve(), orbitCurve(side), orbitCurve(side.clone().negate())]
+    : [bezierCurve()];
+  const curve = curveOptions
+    .map(scoreCurve)
+    .sort((a, b) => a.score - b.score)[0]!.curve;
   curve.arcLengthDivisions = 2048;
   curve.updateArcLengths();
   const table = buildArcTable(curve, { cells: 4096 });
@@ -697,8 +731,20 @@ function createG7Candidate(
 
   // 时长按自身弧长：目标均速随航程缓增（长航段巡航更快但不极端），
   // easeInOutCubic 峰值 = 3×均速，约 21–31 u/s。
+  // 同时按前视方向场总转角给时长下限：全量 42 腿量测显示，短而
+  // 转身多的航段（如 wish→eternity，弧长 7u 但方向场转 103°）只按
+  // 弧长定时会让交付角速度整段贴 95°/s 上限。按 24°/s 的平均
+  // 转向预算定时，峰值留给曲率降速与融合窗口吸收。
+  let fieldTurn = 0;
+  for (let index = 1; index < fieldSamples.length; index += 1) {
+    fieldTurn += fieldSamples[index]!.angleTo(fieldSamples[index - 1]!);
+  }
+  const turnDuration = ((fieldTurn * 180) / Math.PI) / 24;
   const meanSpeed = Math.min(11, Math.max(6.2, 6 + arcLength * 0.05));
-  const suggestedDuration = Math.min(10, Math.max(2.6, arcLength / meanSpeed));
+  const suggestedDuration = Math.min(
+    10,
+    Math.max(2.6, arcLength / meanSpeed, turnDuration),
+  );
 
   return {
     meta: {

@@ -33,6 +33,8 @@ function build(id: PathCandidateId, spec: (typeof legs)[number]): CameraPathCand
     plan: target,
     leg: spec.leg,
     startPosition: start.position.clone(),
+    // 与舞台层组装一致：G7 起飞方向取出发真实朝向。
+    startForward: new Vector3(0, 0, -1).applyQuaternion(start.quaternion).normalize(),
   });
 }
 
@@ -167,8 +169,10 @@ describe('G7 独立电影式路径候选', () => {
       expect(g7.suggestedDuration).toBeDefined();
       expect(g7.speedShapingGain).toBeGreaterThan(0);
       const mean = g7.arcLength / g7.suggestedDuration!;
-      // 极短航段（起终点相邻）以转身为主，均速低是故意的慢漂移。
-      if (g7.arcLength >= 14) expect(mean).toBeGreaterThanOrEqual(5);
+      // 极短航段（起终点相邻）以转身为主，均速低是故意的慢漂移；
+      // 转向预算定时（24°/s）也会让转身多的中短航段均速降到约 3.8，
+      // 这是拿时长换角速度不贴上限，全量 42 腿量测后定的下限。
+      if (g7.arcLength >= 14) expect(mean).toBeGreaterThanOrEqual(3.7);
       expect(mean).toBeLessThanOrEqual(11);
       // easeInOutCubic 峰值 = 3×均速
       expect(mean * 3).toBeLessThanOrEqual(33);
@@ -179,6 +183,33 @@ describe('G7 独立电影式路径候选', () => {
     const g7 = build('G7', longest);
     // 最长金轨航段 100+u，G7 直达弧线应显著更短
     expect(g7.arcLength).toBeLessThan(longest.arcLength * 0.75);
+  });
+
+  it('全量 42 腿无打圈/折返：切向总转角与弧弦比有界', () => {
+    // 全量核查（FULL42）发现：固定往一侧绕星进近会让 18 条航段切向
+    // 总转角 255–590°、弧弦比最高 3.41（绕星大半圈）。三曲线打分
+    // 选优后上限压到约 101° / 1.09；这里守住量级，防回归。
+    for (const spec of legs) {
+      const g7 = build('G7', spec);
+      const samples = 720;
+      let previousPosition = g7.positionAt(0, new Vector3());
+      let previousTangent: Vector3 | null = null;
+      let tangentTurn = 0;
+      for (let index = 1; index <= samples; index += 1) {
+        const position = g7.positionAt(index / samples, new Vector3());
+        const step = position.clone().sub(previousPosition);
+        if (step.lengthSq() > 1e-12) {
+          const tangent = step.normalize();
+          if (previousTangent) tangentTurn += tangent.angleTo(previousTangent);
+          previousTangent = tangent;
+        }
+        previousPosition = position;
+      }
+      expect((tangentTurn * 180) / Math.PI, spec.pair).toBeLessThan(130);
+      const chord = g7.endpoints.endPosition.distanceTo(g7.endpoints.startPosition);
+      if (chord > 1) expect(g7.arcLength / chord, spec.pair).toBeLessThan(1.25);
+      expect(totalForwardTurnDeg(g7), spec.pair).toBeLessThan(200);
+    }
   });
 
   it('抵达时前视指向目标星（目标吸引收敛）', () => {
