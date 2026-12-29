@@ -21,7 +21,10 @@ import {
   resetLabTuning,
   serializeLabTuning,
 } from '../../../engine/camera/CameraLab';
-import type { PathCandidateId } from '../../../engine/camera/CameraPathCandidates';
+import {
+  DEFAULT_PATH_CANDIDATE_ID,
+  type PathCandidateId,
+} from '../../../engine/camera/CameraPathCandidates';
 import type { CameraSnapshot, StarfieldStage } from '../../../engine/starfield/StarfieldStage';
 import { useJourney } from '../state/useJourney';
 
@@ -48,10 +51,10 @@ type LabMetrics = ReturnType<StarfieldStage['getLabMetrics']>;
 type PlanView = ReturnType<StarfieldStage['getPlanView']>;
 
 const PATH_CHOICES: Array<{ id: PathCandidateId; label: string }> = [
-  { id: 'G2', label: 'G2 生产路径' },
+  { id: 'G2', label: 'G2 连续伴轨（对照）' },
   { id: 'G4', label: 'G4 等弧长样条' },
   { id: 'G5', label: 'G5 样条+前视弦' },
-  { id: 'G7', label: 'G7 电影式独立路径' },
+  { id: 'G7', label: 'G7 电影式独立路径（正式默认）' },
 ];
 
 const GROUPS: { title: string; keys: string[] }[] = [
@@ -225,7 +228,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
   });
   const [snapshot, setSnapshot] = useState<CameraSnapshot | null>(null);
   const [metrics, setMetrics] = useState<LabMetrics | null>(null);
-  const [pathId, setPathId] = useState<PathCandidateId>('G2');
+  const [pathId, setPathId] = useState<PathCandidateId>(DEFAULT_PATH_CANDIDATE_ID);
   const [fps, setFps] = useState(0);
   const [json, setJson] = useState(() => serializeLabTuning(readStoredTuning()));
   const [report, setReport] = useState<{ ok: boolean; text: string } | null>(null);
@@ -445,7 +448,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
         {open ? (
           <div className={styles.body}>
             <div className={styles.group} data-testid="camera-lab-path">
-              <span className={styles.groupTitle}>镜头路径（隔离实验）</span>
+              <span className={styles.groupTitle}>镜头路径（G7 正式默认）</span>
               <div className={styles.buttons}>
                 {PATH_CHOICES.map((choice) => (
                   <button
@@ -461,7 +464,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                 ))}
               </div>
               <p className={styles.note}>
-                切换只影响**下一段**航段；可见星轨、星辰坐标与访问顺序一个点都不改。G2 就是生产路径。
+                切换只影响**下一段**航段；可见星轨、星辰坐标与访问顺序一个点都不改。G7 是正式默认，G2/G4/G5 为对照。
                 主画布是真实场景里的摄像机视角，右下角是俯视轨迹（只作补充）。
               </p>
               {metrics ? (

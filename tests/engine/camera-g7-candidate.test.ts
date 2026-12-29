@@ -2,9 +2,15 @@ import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { CAMERA_TUNING } from '../../src/engine/camera/CameraConfig';
-import { arrivalPoseAt } from '../../src/engine/camera/CameraLegTrace';
+import { arrivalPoseAt, endLookAtFor } from '../../src/engine/camera/CameraLegTrace';
+import { confirmControllerExecution } from '../../src/engine/camera/CameraMotionExecution';
+import { planLegMotion } from '../../src/engine/camera/CameraMotionPlan';
+import { CandidatePathSource, candidateLookField } from '../../src/engine/camera/MotionPathSource';
+import { lookRotation } from '../../src/engine/math/vector';
 import {
+  candidateMotionAssembly,
   createPathCandidate,
+  DEFAULT_PATH_CANDIDATE_ID,
   type CameraPathCandidate,
   type PathCandidateId,
 } from '../../src/engine/camera/CameraPathCandidates';
@@ -222,5 +228,83 @@ describe('G7 独立电影式路径候选', () => {
       const forward = g7.forwardAt(1, new Vector3());
       expect((forward.angleTo(toStar) * 180) / Math.PI).toBeLessThan(25);
     }
+  });
+
+  it('正式默认 = G7，且组装口径与 Lab 验证一致（单一事实源）', () => {
+    // 舞台初始值与 Lab 面板初始值都读 DEFAULT_PATH_CANDIDATE_ID；
+    // 正式路径与 Lab 共用 candidateMotionAssembly，禁止只改枚举、
+    // 正式路径却跑未验证的参数组合。
+    expect(DEFAULT_PATH_CANDIDATE_ID).toBe('G7');
+    for (const spec of legs) {
+      const g7 = build(DEFAULT_PATH_CANDIDATE_ID, spec);
+      const assembly = candidateMotionAssembly(g7, CAMERA_TUNING.speedShaping);
+      expect(assembly, spec.pair).toBeDefined();
+      expect(assembly!.baseDuration).toBe(g7.suggestedDuration);
+      expect(assembly!.maxDurationSeconds).toBe(
+        Math.min(12, Math.max(4.5, g7.suggestedDuration! * 1.9)),
+      );
+      expect(assembly!.speedShapingGain).toBe(4.5);
+    }
+    // 旧候选无建议时长 ⇒ 无组装，调用方恢复生产口径（对照行为不变）。
+    for (const id of ['G2', 'G4', 'G5'] as const) {
+      const candidate = build(id, legs[0]!);
+      expect(candidateMotionAssembly(candidate, CAMERA_TUNING.speedShaping)).toBeUndefined();
+    }
+  });
+
+  it('正式默认口径交付模拟：相邻正向/反向/跨多星抵达且无瞬移', () => {
+    // 与舞台正式路径同一组装：默认候选 + candidateMotionAssembly
+    // （baseDuration / maxDurationSeconds / gain=4.5）喂真控制器。
+    const sampler = new OrbitSampler(target, CAMERA_TUNING);
+    const rows: Array<Record<string, number | string>> = [];
+    for (const pair of ['departure→encounter', 'encounter→departure', 'departure→guardian']) {
+      const spec = legs.find((item) => item.pair === pair)!;
+      const candidate = build(DEFAULT_PATH_CANDIDATE_ID, spec);
+      const assembly = candidateMotionAssembly(candidate, CAMERA_TUNING.speedShaping)!;
+      const start = arrivalPoseAt(target, spec.leg.fromId, CAMERA_TUNING)!;
+      const arrival = sampler.arrivalFrame(spec.leg)!;
+      const endLookAt = endLookAtFor(arrival.railPoint, CAMERA_TUNING);
+      const direction = endLookAt.clone().sub(arrival.position).normalize();
+      const source = new CandidatePathSource(candidate, sampler);
+      const lookField = candidateLookField(candidate);
+      const motionPlan = planLegMotion({
+        sampler: source,
+        leg: spec.leg,
+        tuning: CAMERA_TUNING,
+        startQuaternion: start.quaternion,
+        endQuaternion: lookRotation(arrival.position, direction),
+        endPosition: arrival.position,
+        endTravelDirection: arrival.travelDirection,
+        endForward: direction,
+        endLookAt,
+        speedShaping: assembly.speedShapingGain,
+        experiment: {
+          baseDuration: assembly.baseDuration,
+          maxDurationSeconds: assembly.maxDurationSeconds,
+        },
+        lookField,
+      });
+      const report = confirmControllerExecution(motionPlan, {
+        sampler: source,
+        baseSampler: sampler,
+        tuning: CAMERA_TUNING,
+        fps: 60,
+        lookField,
+        pathId: DEFAULT_PATH_CANDIDATE_ID,
+      });
+      rows.push({
+        pair,
+        planSeconds: Number(motionPlan.duration.planned.toFixed(2)),
+        maxSpeed: Number(report.delivery.maxSpeed.toFixed(1)),
+        maxAngularDeg: Number(((report.delivery.maxAngularRate * 180) / Math.PI).toFixed(1)),
+        arrival: report.arrivalStatus,
+      });
+      expect(report.arrivalStatus, pair).toBe('reached');
+      expect(report.finalPositionError, pair).toBeLessThan(1e-3);
+      // 无瞬移：交付峰值速度与 FULL42 同量级（全量 max 28.1u/s）。
+      expect(report.delivery.maxSpeed, pair).toBeLessThan(35);
+      expect((report.delivery.maxAngularRate * 180) / Math.PI, pair).toBeLessThan(100);
+    }
+    console.log('[G7-DEFAULT-DELIVERY]', JSON.stringify(rows));
   });
 });

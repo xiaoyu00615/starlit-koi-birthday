@@ -1,7 +1,9 @@
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 
 import {
+  candidateMotionAssembly,
   createPathCandidate,
+  DEFAULT_PATH_CANDIDATE_ID,
   type CameraPathCandidate,
   type PathCandidateId,
 } from '../camera/CameraPathCandidates';
@@ -262,13 +264,13 @@ export class StarfieldStage {
   /** 测试台的循环设置；null 表示不循环。 */
   private labLoop: { fromId: string; toId: string } | null = null;
   /**
-   * 隔离实验：镜头路径候选（`G2` = 生产路径，`null` 等价于 `G2`）。
+   * 镜头路径候选：初始值即正式默认（`DEFAULT_PATH_CANDIDATE_ID`，G7）。
    *
-   * 它**只**在 Camera Lab 里被设置，生产代码从不调用 `setPathCandidate`；
-   * 设了 `G4` / `G5` 之后，下一段航段的 `travelOrbit` 会拿到一个
+   * Camera Lab 可经 `setPathCandidate` 切到 G2/G4/G5 对照；切回默认或传
+   * `null` 都回到正式默认。下一段航段的 `travelOrbit` 会拿到一个
    * `CandidatePathSource`，于是**真控制器**走候选曲线，而不是只画一条线。
    */
-  private pathCandidate: PathCandidateId | null = null;
+  private pathCandidate: PathCandidateId = DEFAULT_PATH_CANDIDATE_ID;
   /** 本段建出来的候选（只读引用：俯视轨迹图与读数用）。 */
   private lastCandidate: CameraPathCandidate | null = null;
   /**
@@ -611,27 +613,29 @@ export class StarfieldStage {
   }
 
   /**
-   * 隔离实验：切换镜头路径候选（`G2` / `G4` / `G5` / `null`）。
+   * 切换镜头路径候选（Camera Lab 对照用；`null` = 回到正式默认 G7）。
    *
    * 只影响**下一段**航段，不重建场景、不动当前位置——它换的是
    * 「这一段镜头自己走哪条线」，可见星轨一个点都不动。
    */
   setPathCandidate(id: PathCandidateId | null): void {
-    this.pathCandidate = id;
-    if (id === null || id === 'G2') this.lastCandidate = null;
+    this.pathCandidate = id ?? DEFAULT_PATH_CANDIDATE_ID;
+    if (this.pathCandidate === 'G2') this.lastCandidate = null;
   }
 
-  getPathCandidate(): PathCandidateId | null {
+  getPathCandidate(): PathCandidateId {
     return this.pathCandidate;
   }
 
   /**
-   * 本段候选的路径覆盖（`undefined` = 走生产路径）。
+   * 本段候选的路径覆盖（`undefined` = 走 G2 金轨伴轨路径）。
    *
+   * 正式默认 G7 与 Lab 切换走同一条组装路径，保证验证过的参数口径
+   * （suggestedDuration / 曲率降速 / 时长上限）在正式路径同样生效。
    * 只有 rail 段才换：入场 / 收尾是直线段，它本来就没有「另一条曲线」可言，
-   * 换过去只会让 G4/G5 在改道段失去产品自己的入场几何。
+   * 换过去只会让候选在改道段失去产品自己的入场几何。
    */
-  private labPathOverride(
+  private candidatePathOverride(
     leg: OrbitLeg,
     startPosition: Vector3,
   ):
@@ -644,7 +648,7 @@ export class StarfieldStage {
     | undefined {
     this.lastCandidate = null;
     const id = this.pathCandidate;
-    if (!id || id === 'G2' || leg.kind !== 'rail') {
+    if (id === 'G2' || leg.kind !== 'rail') {
       return undefined;
     }
     const candidate = createPathCandidate(id, {
@@ -771,7 +775,7 @@ export class StarfieldStage {
    * 不是从计划反推。
    */
   getLabMetrics(): {
-    pathId: PathCandidateId | 'G2';
+    pathId: PathCandidateId;
     candidate: {
       arcLength: number;
       maxRailDeviation: number;
@@ -823,7 +827,7 @@ export class StarfieldStage {
     const candidate = this.lastCandidate;
 
     return {
-      pathId: this.pathCandidate ?? 'G2',
+      pathId: this.pathCandidate,
       candidate: candidate
         ? {
             arcLength: candidate.arcLength,
@@ -1103,17 +1107,19 @@ export class StarfieldStage {
     // 交付量测每段归零：它回答的是「这一段真实跑到多少」。
     // 先记落位后的真实位姿，第一步就有可供差分的起点。
     this.resetLabBaseline();
-    const override = this.labPathOverride(leg, pose.position);
-    // G7 组装：时长按候选自身弧长、曲率降速随候选启用；切回旧候选 /
-    // 生产路径时恢复生产口径（实验参数清空、增益回 tuning 值）。
-    if (override?.suggestedDuration) {
+    const override = this.candidatePathOverride(leg, pose.position);
+    // 候选组装（正式默认 G7 与 Lab 共用同一口径）：时长按候选自身弧长、
+    // 曲率降速随候选启用、绝对上限封住 steepest 虚高延长；
+    // 无组装（G2/G4/G5 / 入场段）时恢复生产口径。
+    const assembly = override
+      ? candidateMotionAssembly(override, this.tuning.speedShaping)
+      : undefined;
+    if (assembly) {
       this.motion.setMotionExperiment({
-        baseDuration: override.suggestedDuration,
-        // 绝对上限封住历史 steepest 估计器的虚高延长（实测能把 2.6s
-        // 的航段顶到 10s+）；转身需求由曲率降速 + 融合窗口吸收。
-        maxDurationSeconds: Math.min(12, Math.max(4.5, override.suggestedDuration * 1.9)),
+        baseDuration: assembly.baseDuration,
+        maxDurationSeconds: assembly.maxDurationSeconds,
       });
-      this.motion.setSpeedShaping(override.speedShapingGain ?? this.tuning.speedShaping);
+      this.motion.setSpeedShaping(assembly.speedShapingGain);
     } else {
       this.motion.setMotionExperiment(undefined);
       this.motion.setSpeedShaping(this.tuning.speedShaping);

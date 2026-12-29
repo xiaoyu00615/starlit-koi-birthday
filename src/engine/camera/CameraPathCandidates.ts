@@ -41,6 +41,43 @@ import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
 
 export type PathCandidateId = 'G2' | 'G4' | 'G5' | 'G7';
 
+/**
+ * 正式默认摄影机候选（单一事实源）。
+ *
+ * 舞台初始值与 Camera Lab 面板初始值都读它：正式路径与 Lab 验证过的
+ * 是同一套组装（见 `candidateMotionAssembly`），不是只换一个枚举值。
+ * G2/G4/G5 保留为 Lab 对照。
+ */
+export const DEFAULT_PATH_CANDIDATE_ID: PathCandidateId = 'G7';
+
+/** 候选的时间组装口径（正式路径与 Camera Lab 共用，禁止各写一份）。 */
+export type CandidateMotionAssembly = {
+  readonly baseDuration: number;
+  readonly maxDurationSeconds: number;
+  readonly speedShapingGain: number;
+};
+
+/**
+ * 把候选建议组装成计划层实验参数。
+ *
+ * 只有给出 `suggestedDuration` 的候选（G7）才有组装：基础时长按候选
+ * 自身弧长+转向预算，绝对上限封住历史 steepest 估计器的虚高延长
+ * （`min(12, max(4.5, sugg×1.9))`），曲率降速增益随候选启用
+ * （G7 为 4.5，缺省时退回调用方的 tuning 值）。
+ * 无建议时返回 `undefined`，调用方恢复生产口径（G2/G4/G5）。
+ */
+export function candidateMotionAssembly(
+  candidate: Pick<CameraPathCandidate, 'suggestedDuration' | 'speedShapingGain'>,
+  fallbackSpeedShapingGain: number,
+): CandidateMotionAssembly | undefined {
+  if (!candidate.suggestedDuration) return undefined;
+  return {
+    baseDuration: candidate.suggestedDuration,
+    maxDurationSeconds: Math.min(12, Math.max(4.5, candidate.suggestedDuration * 1.9)),
+    speedShapingGain: candidate.speedShapingGain ?? fallbackSpeedShapingGain,
+  };
+}
+
 export type PathCandidateMeta = {
   readonly id: PathCandidateId;
   readonly label: string;
@@ -508,7 +545,8 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
  * 同时给出 `suggestedDuration`（按自身弧长、目标均速随航程缓增，
  * 峰值速度 ≈ 3×均速仍在舒适区）与 `speedShapingGain`（组装
  * CAMERA-02 已证明有效但一直默认关闭的曲率降速）。调用方把两者
- * 喂给计划层；生产默认（G2）一个字不变。
+ * 喂给计划层。G7 已是正式默认（`DEFAULT_PATH_CANDIDATE_ID`），
+ * 组装口径由 `candidateMotionAssembly` 单一事实源给出，正式与 Lab 共用。
  */
 function createG7Candidate(
   input: CandidateInput,
@@ -801,7 +839,7 @@ export const PATH_CANDIDATES: readonly PathCandidateMeta[] = [
     pathPolicy: 'rail+companion',
     forwardPolicy: 'instant-tangent',
     controlSpacing: 0,
-    note: '现状基线。',
+    note: '历史基线（Lab 对照）。',
   },
   {
     id: 'G4',
@@ -825,7 +863,7 @@ export const PATH_CANDIDATES: readonly PathCandidateMeta[] = [
     pathPolicy: 'cinematic-spline',
     forwardPolicy: 'look-field',
     controlSpacing: 0,
-    note: '不采样金轨：独立弧线 + 自身弧长定时长 + 曲率降速 + 目标吸引前视。',
+    note: '正式默认。不采样金轨：独立弧线 + 自身弧长定时长 + 曲率降速 + 目标吸引前视。',
   },
 ];
 
