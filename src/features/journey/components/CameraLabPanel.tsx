@@ -26,6 +26,7 @@ import {
   type PathCandidateId,
 } from '../../../engine/camera/CameraPathCandidates';
 import type { CameraSnapshot, StarfieldStage } from '../../../engine/starfield/StarfieldStage';
+import type { DebugSnapshot } from '../../../engine/camera-core/debug';
 import { useJourney } from '../state/useJourney';
 
 import styles from './CameraLabPanel.module.css';
@@ -59,6 +60,9 @@ const PATH_CHOICES: Array<{ id: PathCandidateId; label: string }> = [
   { id: 'G9', label: 'G9 全程外圈·边飞边转（实验）' },
   { id: 'G10', label: 'G10 轨道过山车（实验）' },
   { id: 'G11', label: 'G11 少弯折轨道（实验）' },
+  { id: 'G12', label: 'G12 新摄影机核心（实验）' },
+  { id: 'G13', label: 'G13 随机图案·边飞边转（实验）' },
+  { id: 'G14', label: 'G14 终局拉起·出发即动（实验）' },
 ];
 
 const GROUPS: { title: string; keys: string[] }[] = [
@@ -233,6 +237,9 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
   const [snapshot, setSnapshot] = useState<CameraSnapshot | null>(null);
   const [metrics, setMetrics] = useState<LabMetrics | null>(null);
   const [pathId, setPathId] = useState<PathCandidateId>(DEFAULT_PATH_CANDIDATE_ID);
+  const [debugOn, setDebugOn] = useState(false);
+  const [debugSnapshot, setDebugSnapshot] = useState<DebugSnapshot | null>(null);
+  const [debugReport, setDebugReport] = useState<string | null>(null);
   const [fps, setFps] = useState(0);
   const [json, setJson] = useState(() => serializeLabTuning(readStoredTuning()));
   const [report, setReport] = useState<{ ok: boolean; text: string } | null>(null);
@@ -252,6 +259,8 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
    */
   const journey = useJourney();
   const [seedInput, setSeedInput] = useState('20260421');
+  const [g13SeedInput, setG13SeedInput] = useState('20261229');
+  const [g13Report, setG13Report] = useState<string | null>(null);
   const [fromId, setFromId] = useState('guardian');
   const [toId, setToId] = useState('wish');
   const [loopOn, setLoopOn] = useState(false);
@@ -292,6 +301,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
       last = now;
       setSnapshot(stage.getCameraSnapshot());
       setMetrics(stage.getLabMetrics());
+      setDebugSnapshot(stage.getCameraDebugSnapshot());
       setFps(stage.getFps());
     };
 
@@ -468,9 +478,161 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                 ))}
               </div>
               <p className={styles.note}>
-                切换只影响**下一段**航段；可见星轨、星辰坐标与访问顺序一个点都不改。G7 是正式默认，G11 为少弯折轨道实验候选（大外圈闭环、轨道线常显、沿较短弧行进），G10 为轨道过山车对照，G9 为全程外圈·边飞边转，G8 为外圈变速对照，G2/G4/G5 为历史对照。
+                切换只影响**下一段**航段；除 G13/G14 外可见星轨、星辰坐标与访问顺序一个点都不改。G7 是正式默认，G14 为最新实验候选（G13 随机图案 + 终局垂直长轴抬高拉起全轨张开 + ribbon 主线远距离可见 + 出发即动预规划），G13 为随机图案对照（边飞边转、近距离短时不冲刺、终局拉远全景后沿线返回），G12 为新摄影机核心对照（单主线常显、返回走回程车道），G11 为少弯折轨道对照，G10 为轨道过山车对照，G9 为全程外圈·边飞边转，G8 为外圈变速对照，G2/G4/G5 为历史对照。
                 主画布是真实场景里的摄像机视角，右下角是俯视轨迹（只作补充）。
               </p>
+              <div className={styles.group} data-testid="camera-lab-g13">
+                <span className={styles.groupTitle}>G13/G14 随机图案与终局拉起</span>
+                <div className={styles.buttons}>
+                  <input
+                    className={styles.field}
+                    data-lab-field="g13-seed"
+                    value={g13SeedInput}
+                    onChange={(event) => setG13SeedInput(event.target.value)}
+                    aria-label="G13 图案种子"
+                  />
+                  <button
+                    type="button"
+                    className={styles.button}
+                    data-lab-action="g13-seed-apply"
+                    onClick={() => {
+                      const seed = Number(g13SeedInput);
+                      if (!Number.isFinite(seed)) {
+                        setG13Report('种子必须是数字。');
+                        return;
+                      }
+                      stage.setG13Seed(Math.trunc(seed));
+                      setG13Report(`已用种子 ${Math.trunc(seed)} 生成图案（切到 G13/G14 生效）。`);
+                    }}
+                  >
+                    应用图案种子
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    data-lab-action="g13-seed-random"
+                    onClick={() => {
+                      const seed = Math.floor(Math.random() * 90000000) + 10000000;
+                      setG13SeedInput(String(seed));
+                      stage.setG13Seed(seed);
+                      setG13Report(`已随机种子 ${seed} 生成新图案。`);
+                    }}
+                  >
+                    随机新图案
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    data-lab-action="g13-finale"
+                    onClick={() => {
+                      const ok = stage.playFinale();
+                      setG13Report(ok
+                        ? '终局拉起中：看全部星轨张开；之后点任意星辰，先拉回视角再沿线返回。'
+                        : '先切到 G13/G14 并停靠静止，再触发终局拉起。');
+                    }}
+                  >
+                    终局拉起看全轨
+                  </button>
+                </div>
+                <p className={styles.note}>
+                  预览固定种子 20261229。访问满七星后自动拉起（G14 垂直长轴抬高 42°，全轨张开）；全景停留时点星辰返回（先拉回停靠位、再沿回程车道走回）。
+                </p>
+                {g13Report ? <p className={styles.note}>{g13Report}</p> : null}
+              </div>
+              <div className={styles.group} data-testid="camera-lab-debug">
+                <span className={styles.groupTitle}>开发者调试视图（G12/G13/G14 常驻）</span>
+                <div className={styles.buttons}>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    data-lab-debug-toggle="1"
+                    data-active={debugOn ? '1' : '0'}
+                    onClick={() => {
+                      const next = !debugOn;
+                      setDebugOn(next);
+                      stage.setCameraDebugView(next);
+                    }}
+                  >
+                    {debugOn ? '调试多线：开' : '调试多线：关'}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    data-lab-debug-download="1"
+                    onClick={() => {
+                      const text = stage.getCameraDebugSnapshotJson();
+                      if (!text) {
+                        setDebugReport('先切到 G12/G13/G14 再导出调试快照。');
+                        return;
+                      }
+                      const blob = new Blob([text], { type: 'application/json' });
+                      const url = URL.createObjectURL(blob);
+                      const anchor = document.createElement('a');
+                      anchor.href = url;
+                      anchor.download = 'memoria-camera-debug.json';
+                      anchor.click();
+                      URL.revokeObjectURL(url);
+                      setDebugReport('已下载 JSON 调试快照。');
+                    }}
+                  >
+                    下载 JSON 快照
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    data-lab-debug-copy="1"
+                    onClick={() => {
+                      const text = stage.getCameraDebugSnapshotJson();
+                      if (!text) {
+                        setDebugReport('先切到 G12/G13/G14 再复制调试快照。');
+                        return;
+                      }
+                      void navigator.clipboard?.writeText(text).then(
+                        () => setDebugReport('已复制 JSON 调试快照。'),
+                        () => setDebugReport('复制失败，请用下载 JSON 快照。'),
+                      );
+                    }}
+                  >
+                    复制 JSON 快照
+                  </button>
+                </div>
+                <p className={styles.note}>
+                  开启后主画布显示主线（香槟）/去程车道（粉）/回程车道（绿）/观察方向（青）/速度向量（黄）/停靠节点；正式画面仍只有一根主线。非 G12/G13/G14 时不显示多线。
+                </p>
+                {debugReport ? <p className={styles.note}>{debugReport}</p> : null}
+                {pathId !== 'G12' && pathId !== 'G13' && pathId !== 'G14' ? (
+                  <p className={styles.note}>当前不是 G12/G13/G14：切到新核心候选后这里显示实时数据。</p>
+                ) : debugSnapshot ? (
+                  <div className={styles.readout} data-testid="camera-lab-debug-readout">
+                    <span className={styles.rowLabel}>状态 / 车道</span>
+                    <span className={styles.rowValue} data-lab-debug="phase">
+                      {debugSnapshot.phase} · {debugSnapshot.lane ?? '—'} · 目标 {debugSnapshot.targetStationId ?? '—'}
+                    </span>
+                    <span className={styles.rowLabel}>速度 / 加速度 / jerk</span>
+                    <span className={styles.rowValue} data-lab-debug="linear">
+                      {debugSnapshot.speed.toFixed(2)} u/s · {debugSnapshot.accel.toFixed(2)} u/s² · {debugSnapshot.jerk.toFixed(1)} u/s³
+                    </span>
+                    <span className={styles.rowLabel}>角速度 / 角加速度 / 角 jerk</span>
+                    <span className={styles.rowValue} data-lab-debug="angular">
+                      {debugSnapshot.angularSpeedDeg.toFixed(1)}°/s · {debugSnapshot.angularAccelDeg.toFixed(1)}°/s² · {debugSnapshot.angularJerkDeg.toFixed(0)}°/s³
+                    </span>
+                    <span className={styles.rowLabel}>曲率 / 转弯半径</span>
+                    <span className={styles.rowValue} data-lab-debug="curvature">
+                      {debugSnapshot.curvature.toFixed(4)}/u · {debugSnapshot.turnRadius === null ? '—' : `${debugSnapshot.turnRadius.toFixed(1)}u`}
+                    </span>
+                    <span className={styles.rowLabel}>弧长位置 / 进度</span>
+                    <span className={styles.rowValue} data-lab-debug="arc">
+                      {debugSnapshot.arcPosition.toFixed(1)} / {debugSnapshot.routeLength.toFixed(1)}u · {(debugSnapshot.progress * 100).toFixed(1)}%
+                    </span>
+                    <span className={styles.rowLabel}>主线坐标 / 横向偏移</span>
+                    <span className={styles.rowValue} data-lab-debug="mainline">
+                      {debugSnapshot.mainArcPosition === null ? '—' : `${debugSnapshot.mainArcPosition.toFixed(1)}u`} · {debugSnapshot.lateralOffset === null ? '—' : `${debugSnapshot.lateralOffset.toFixed(2)}u`}
+                    </span>
+                  </div>
+                ) : (
+                  <p className={styles.note}>等待 G12 调试数据…</p>
+                )}
+              </div>
               {metrics ? (
                 <>
                   <div className={styles.readout} data-testid="camera-lab-metrics">

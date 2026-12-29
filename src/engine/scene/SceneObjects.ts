@@ -3,11 +3,14 @@ import {
   BufferAttribute,
   BufferGeometry,
   Group,
+  DoubleSide,
   Line,
+  Mesh,
   Points,
   ShaderMaterial,
   Sprite,
   SpriteMaterial,
+  Vector2,
   Vector3,
 } from 'three';
 
@@ -322,6 +325,146 @@ export function createRouteTrail(
   return {
     line,
     uniforms,
+    dispose: () => {
+      geometry.dispose();
+      material.dispose();
+    },
+  };
+}
+
+const RIBBON_VERTEX = /* glsl */ `
+  attribute vec3 aTangent;
+  attribute float aSide;
+  attribute float aProgress;
+  uniform float uWidth;
+  uniform vec2 uResolution;
+  varying float vProgress;
+  varying float vEdge;
+
+  void main() {
+    vProgress = aProgress;
+    vEdge = aSide;
+    vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec4 clipTan = projectionMatrix * modelViewMatrix * vec4(position + aTangent, 1.0);
+    vec2 ndc = clip.xy / max(clip.w, 1e-6);
+    vec2 ndcTan = clipTan.xy / max(clipTan.w, 1e-6);
+    vec2 dirPx = (ndcTan - ndc) * uResolution;
+    float len = max(length(dirPx), 1e-6);
+    vec2 normalPx = vec2(-dirPx.y, dirPx.x) / len;
+    vec2 offsetNdc = normalPx * (uWidth * 0.5) * aSide * 2.0 / uResolution;
+    gl_Position = clip + vec4(offsetNdc * clip.w, 0.0, 0.0);
+  }
+`;
+
+const RIBBON_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uPhase;
+  uniform float uOpacity;
+  varying float vProgress;
+  varying float vEdge;
+
+  void main() {
+    float pulse = exp(-pow((vProgress - uPhase) * 7.5, 2.0));
+    // G14 可见度下限：基础 alpha 0.55（1px 线版仅 0.2），远距离
+    // 全轨也读得出来；边缘羽化保持浪漫柔光，不做硬描边。
+    float edge = smoothstep(1.0, 0.25, abs(vEdge));
+    float alpha = (0.55 + pulse * 0.6) * uOpacity * edge;
+    gl_FragColor = vec4(uColor * (0.9 + pulse * 1.2), alpha);
+  }
+`;
+
+export type RibbonTrail = {
+  mesh: Mesh;
+  uniforms: {
+    uPhase: { value: number };
+    uOpacity: { value: number };
+    uWidth: { value: number };
+    uResolution: { value: Vector2 };
+  };
+  setViewport: (widthPx: number, heightPx: number) => void;
+  dispose: () => void;
+};
+
+/**
+ * G14 屏幕空间 ribbon 线（用户反馈：「线角度太小」、终局只剩
+ * 一条淡斜线）。GL 1px 线在远距离全景必然发淡且无粗细补偿；
+ * ribbon 在顶点着色器按屏幕法向展开恒定像素宽（fat-line 通用
+ * 做法，思想同 three.js Line2 / 地图线渲染，自研零依赖），
+ * 距离再远线宽不变——这就是距离补偿。正式画面仍只有一根主线，
+ * 只是看得见。
+ */
+export function createRibbonTrail(
+  points: Vector3[],
+  palette: StarfieldPalette,
+  options?: { color?: number; widthPx?: number },
+): RibbonTrail {
+  const count = points.length;
+  const closed = count > 2 && points[0]!.distanceTo(points[count - 1]!) < 1e-6;
+  const positions = new Float32Array(count * 2 * 3);
+  const tangents = new Float32Array(count * 2 * 3);
+  const sides = new Float32Array(count * 2);
+  const progress = new Float32Array(count * 2);
+  const tangent = new Vector3();
+  points.forEach((point, index) => {
+    const prev = points[closed
+      ? (index - 1 + count - 1) % (count - 1)
+      : Math.max(0, index - 1)]!;
+    const next = points[closed
+      ? (index + 1) % (count - 1)
+      : Math.min(count - 1, index + 1)]!;
+    tangent.copy(next).sub(prev);
+    if (tangent.lengthSq() < 1e-12) tangent.set(1, 0, 0);
+    tangent.normalize();
+    for (let sideIndex = 0; sideIndex < 2; sideIndex += 1) {
+      const vertex = index * 2 + sideIndex;
+      positions[vertex * 3] = point.x;
+      positions[vertex * 3 + 1] = point.y;
+      positions[vertex * 3 + 2] = point.z;
+      tangents[vertex * 3] = tangent.x;
+      tangents[vertex * 3 + 1] = tangent.y;
+      tangents[vertex * 3 + 2] = tangent.z;
+      sides[vertex] = sideIndex === 0 ? -1 : 1;
+      progress[vertex] = count > 1 ? index / (count - 1) : 0;
+    }
+  });
+  const indices: number[] = [];
+  for (let index = 0; index < count - 1; index += 1) {
+    const a = index * 2;
+    indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(positions, 3));
+  geometry.setAttribute('aTangent', new BufferAttribute(tangents, 3));
+  geometry.setAttribute('aSide', new BufferAttribute(sides, 1));
+  geometry.setAttribute('aProgress', new BufferAttribute(progress, 1));
+  geometry.setIndex(indices);
+
+  const uniforms = {
+    uColor: { value: new Vector3(...channels(options?.color ?? palette.goldBright)) },
+    uPhase: { value: 0 },
+    uOpacity: { value: 0 },
+    uWidth: { value: options?.widthPx ?? 2.6 },
+    uResolution: { value: new Vector2(1440, 900) },
+  };
+  const material = new ShaderMaterial({
+    uniforms,
+    vertexShader: RIBBON_VERTEX,
+    fragmentShader: RIBBON_FRAGMENT,
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    side: DoubleSide,
+  });
+  const mesh = new Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -3;
+
+  return {
+    mesh,
+    uniforms,
+    setViewport: (widthPx, heightPx) => {
+      uniforms.uResolution.value.set(Math.max(1, widthPx), Math.max(1, heightPx));
+    },
     dispose: () => {
       geometry.dispose();
       material.dispose();

@@ -38,6 +38,18 @@ export class CameraRig {
    * 出发时约 0.5 秒淡出、抵达后淡入，位姿全程连续。
    */
   private idleWeight = 1;
+  /**
+   * G13 温和视差（用户反馈：鼠标在不同区域视角不同、点击时突然
+   * 瞄向）：视差幅度约减半、出发淡出 λ 由 4.5 降到 1.7
+   * （淡出初速由约 7.7°/s 降到约 1.5°/s），飞行中鼠标影响
+   * 平滑淡出不与转头叠加突变；停靠静止保留但更克制。
+   * 缺省模式行为不变（正式默认 G7 不受影响）。
+   */
+  private gentleSway = false;
+
+  setGentleSway(gentle: boolean): void {
+    this.gentleSway = gentle;
+  }
 
   constructor(camera: PerspectiveCamera) {
     this.camera = camera;
@@ -52,8 +64,8 @@ export class CameraRig {
     // reduced motion 是用户偏好，立即归零；普通出发/抵达才渐变。
     this.idleWeight = context.reducedMotion
       ? 0
-      : damp(this.idleWeight, idle ? 1 : 0, 4.5, context.delta);
-    const weight = this.idleWeight;
+      : damp(this.idleWeight, idle ? 1 : 0, this.gentleSway ? 1.7 : 4.5, context.delta);
+    const weight = this.idleWeight * (this.gentleSway ? 0.45 : 1);
 
     this.camera.position.copy(frame.position);
 

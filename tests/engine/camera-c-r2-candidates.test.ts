@@ -11,6 +11,7 @@ import {
   type PathCandidateId,
 } from '../../src/engine/camera/CameraPathCandidates';
 import { createG11Track } from '../../src/engine/orbit/G11Track';
+import { createTrackNetwork } from '../../src/engine/camera-core/network';
 import { OrbitSampler } from '../../src/engine/orbit/OrbitSampler';
 import { buildLegs, plan } from './red-harness';
 
@@ -141,6 +142,14 @@ function measure(candidate: CameraPathCandidate, leg: (typeof legs)[number]): Me
     )!;
     expected.end = station.position.clone();
   }
+  // G12 终点契约是目标车道停靠位（去/回双停靠位，方向决定车道）——
+  // 期望值独立取自节点生成模块的停靠定义 + 较短弧方向规则。
+  if (candidate.meta.id === 'G12' || candidate.meta.id === 'G13' || candidate.meta.id === 'G14') {
+    const network = createTrackNetwork(target, CAMERA_TUNING);
+    const node = network.nodeById(leg.toId);
+    const delta = network.shortestDelta(network.project(expected.start).s, node.s);
+    expected.end = (delta >= 0 ? node.outbound : node.return).position.clone();
+  }
   const arrival = candidate.positionAt(1, new Vector3());
   const depature = candidate.positionAt(0, new Vector3());
 
@@ -184,11 +193,12 @@ function representative() {
 }
 
 describe('C-R2 §4 候选契约：可见星轨不变、端点精确、节点不停靠', () => {
-  it('八个候选的身份清单与实现一一对应（没有只改名字的候选）', () => {
-    expect(PATH_CANDIDATES.map((item) => item.id)).toEqual(['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10', 'G11']);
+  it('十一个候选的身份清单与实现一一对应（没有只改名字的候选）', () => {
+    expect(PATH_CANDIDATES.map((item) => item.id)).toEqual(['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12', 'G13', 'G14']);
     const policies = new Set(PATH_CANDIDATES.map((item) => `${item.pathPolicy}/${item.forwardPolicy}`));
-    // 八条身份必须互不相同，否则只是同一份几何换标签。
-    expect(policies.size).toBe(8);
+    // 几何身份十条：G13/G14 共用图案几何策略，差异在控制器剖面/
+    // 终局构图/线条渲染（camera-g14.test.ts 逐项量测），非换标签。
+    expect(policies.size).toBe(10);
     // G4 与 G5 共用同一条路径间距：G5 的第二个自由度在前视方向场，不靠「把路径拉直」。
     expect(PATH_CANDIDATES.find((item) => item.id === 'G5')!.controlSpacing).toBe(
       PATH_CANDIDATES.find((item) => item.id === 'G4')!.controlSpacing,
@@ -203,7 +213,7 @@ describe('C-R2 §4 候选契约：可见星轨不变、端点精确、节点不�
       curve: target.curve,
     };
     const candidates = buildAll(legs[0]!);
-    expect(candidates.length).toBe(8);
+    expect(candidates.length).toBe(11);
     expect(target.totalLength).toBe(before.totalLength);
     expect([...target.stances.keys()].join(',')).toBe(before.stances);
     expect(target.segments.length).toBe(before.segments);

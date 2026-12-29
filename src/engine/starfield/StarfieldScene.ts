@@ -3,6 +3,11 @@ import { Color, Scene, type Vector3 } from 'three';
 import { StarNodeRenderer } from '../nodes/StarNodeRenderer';
 import type { StarNodeSpec } from '../nodes/StarNodeConfig';
 import { createOrbitRenderer, type OrbitRenderer } from '../orbit/OrbitRenderer';
+import { createTrackNetwork } from '../camera-core/network';
+import {
+  createCameraDebugRenderer,
+  type CameraDebugRenderer,
+} from '../camera-core/debugRenderer';
 import type { OrbitPlan } from '../orbit/OrbitPlan';
 import { createParticleField, type ParticleField } from '../particles/ParticleField';
 import {
@@ -35,14 +40,20 @@ export type StarfieldSceneInput = {
  */
 export class StarfieldScene {
   readonly root = new Scene();
-  readonly nodeRenderer: StarNodeRenderer;
+  nodeRenderer: StarNodeRenderer;
+  private readonly palette: StarfieldPalette;
 
   private readonly farStars: StarCloud;
   private readonly midStars: StarCloud;
   private readonly brightStars: StarCloud;
   private readonly dust: ParticleField | null;
   private readonly nebulae: NebulaField;
-  private readonly orbit: OrbitRenderer;
+  private orbit: OrbitRenderer;
+  private plan: OrbitPlan;
+  private debugEnabled = false;
+  private finaleBoost = false;
+  private viewportPx: [number, number] | null = null;
+  private debugRenderer: CameraDebugRenderer | null = null;
 
   private budget: StarfieldBudget;
 
@@ -50,6 +61,8 @@ export class StarfieldScene {
     const { palette, budget } = input;
 
     this.budget = budget;
+    this.palette = palette;
+    this.plan = input.plan;
     this.root.background = new Color(palette.void);
 
     this.nebulae = createNebulae(budget.nebulae, 'memoria-nebula', palette);
@@ -168,9 +181,59 @@ export class StarfieldScene {
     return this.orbit.isEntryActive();
   }
 
-  /** 轨道模式（G10/G11）：双轨线常显（淡入），抑制金轨高亮/入场线跳变。 */
-  setTrackMode(mode: 'G10' | 'G11' | null): void {
+  /** 轨道模式（G10/G11 双轨 / G12/G13 单主线）：常显淡入，抑制金轨高亮/入场线跳变。 */
+  setTrackMode(mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | null): void {
     this.orbit.setTrackMode(mode);
+  }
+
+  /** G14 终局增亮（主线/金轨 ribbon 抬亮，几何重建后重放）。 */
+  setFinaleBoost(enabled: boolean): void {
+    this.finaleBoost = enabled;
+    this.orbit.setFinaleBoost(enabled);
+  }
+
+  /**
+   * G13 随机图案几何重建：金轨（OrbitPlan 曲线）、主线/车道、
+   * 星辰节点整体换成图案版本；离开 G13 时以原 plan/节点重建还原。
+   * 只换几何层，星空背景/粒子不动；visited/focus 由舞台重放。
+   */
+  rebuildGeometry(plan: OrbitPlan, nodes: readonly StarNodeSpec[]): void {
+    this.plan = plan;
+    this.root.remove(this.orbit.group);
+    this.orbit.dispose();
+    this.orbit = createOrbitRenderer(plan, this.palette);
+    this.orbit.setFinaleBoost(this.finaleBoost);
+    if (this.viewportPx) this.orbit.setViewport(this.viewportPx[0], this.viewportPx[1]);
+    this.root.add(this.orbit.group);
+    this.root.remove(this.nodeRenderer.group);
+    this.nodeRenderer.dispose();
+    this.nodeRenderer = new StarNodeRenderer(nodes);
+    this.root.add(this.nodeRenderer.group);
+    if (this.debugRenderer) {
+      this.root.remove(this.debugRenderer.group);
+      this.debugRenderer.dispose();
+      this.debugRenderer = null;
+    }
+    if (this.debugEnabled) this.setDebugView(true);
+  }
+
+  /** G12/G13 开发者调试视图开关（多线 + 射线/向量 + 停靠标记）。 */
+  setDebugView(enabled: boolean): void {
+    this.debugEnabled = enabled;
+    if (enabled && !this.debugRenderer) {
+      this.debugRenderer = createCameraDebugRenderer(createTrackNetwork(this.plan));
+      this.root.add(this.debugRenderer.group);
+    }
+    this.debugRenderer?.setEnabled(enabled);
+  }
+
+  isDebugViewEnabled(): boolean {
+    return this.debugRenderer?.isEnabled() ?? false;
+  }
+
+  /** 调试动态线更新（仅开启时调用，预分配缓冲原地写）。 */
+  updateDebug(position: Vector3, forward: Vector3, velocity: Vector3): void {
+    this.debugRenderer?.update(position, forward, velocity);
   }
 
   /** 轨道线状态（验收用）。 */
@@ -178,7 +241,11 @@ export class StarfieldScene {
     return this.orbit.getTrackState();
   }
 
-  setViewport(pixelRatio: number, height: number): void {
+  setViewport(pixelRatio: number, height: number, width?: number): void {
+    if (width) {
+      this.viewportPx = [width * pixelRatio, height * pixelRatio];
+      this.orbit.setViewport(this.viewportPx[0], this.viewportPx[1]);
+    }
     this.farStars.setViewport(pixelRatio, height);
     this.midStars.setViewport(pixelRatio, height);
     this.brightStars.setViewport(pixelRatio, height);
@@ -209,6 +276,7 @@ export class StarfieldScene {
     this.dust?.dispose();
     this.nebulae.dispose();
     this.orbit.dispose();
+    this.debugRenderer?.dispose();
     this.nodeRenderer.dispose();
 
     this.root.clear();

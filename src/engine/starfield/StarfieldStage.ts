@@ -36,6 +36,17 @@ import {
   type OrbitPlan,
 } from '../orbit/OrbitPlan';
 import { createG11Track } from '../orbit/G11Track';
+import { CameraCoreController } from '../camera-core/controller';
+import { coverageNdc, fitOverviewPose, overviewDirectionFor } from '../camera-core/freeflight';
+import type { FlightPlan } from '../camera-core/profile';
+import { createTrackNetwork } from '../camera-core/network';
+import {
+  G13_DEFAULT_SEED,
+  generateStarPattern,
+  type StarPattern,
+} from '../camera-core/pattern';
+import { serializeDebugSnapshot, type DebugSnapshot } from '../camera-core/debug';
+import { CAMERA_CORE_LIMITS } from '../camera-core/limits';
 import { isAtNodeArrival, resolveTravelDecision } from '../orbit/leg-resolution';
 import {
   angularSpeed,
@@ -238,7 +249,9 @@ export class StarfieldStage {
   private readonly rig: CameraRig;
   private readonly motion: CameraMotion;
   private readonly lifecycle: StarfieldLifecycle;
-  private readonly plan: OrbitPlan;
+  private plan: OrbitPlan;
+  /** 原布局计划（离开 G13 时还原；G13 图案只换 plan 不动原数据）。 */
+  private readonly basePlan: OrbitPlan;
 
   private quality: QualityLevel;
   private pointerX = 0;
@@ -273,6 +286,28 @@ export class StarfieldStage {
    * `CandidatePathSource`，于是**真控制器**走候选曲线，而不是只画一条线。
    */
   private pathCandidate: PathCandidateId = DEFAULT_PATH_CANDIDATE_ID;
+  /** G12 新摄影机核心（仅 G12 候选时驱动舞台；默认 G7 不受影响）。 */
+  private readonly core = new CameraCoreController();
+  /** 开发者调试视图期望开关（Camera Lab 常驻；仅 G12/G13 时真正显示多线）。 */
+  private debugViewEnabled = false;
+  /** G13 图案种子（预览包固定种子，Lab 可切换）。 */
+  private g13Seed = G13_DEFAULT_SEED;
+  private g13Pattern: StarPattern | null = null;
+  private visitedIds: readonly string[] = [];
+  /** G13 终局状态：none → pulling（拉远中）→ overview（全景停留）→ returning（拉回中）。 */
+  private finaleState: 'none' | 'pulling' | 'overview' | 'returning' = 'none';
+  private finaleDone = false;
+  private finaleDockNodeId: string | null = null;
+  private finaleReturnTarget: string | null = null;
+  private freeFlightPurpose: 'finale' | 'return-pullback' | null = null;
+  /**
+   * G14 点击预规划缓存：停靠静止时分片预先规划到各星的飞行，
+   * 点击命中缓存即零规划延迟出发。key 绑定起点位姿/种子/横竖屏，
+   * 位姿一变整表作废重算（绝不拿旧起点计划硬套）。
+   */
+  private preplanCache = new Map<string, FlightPlan>();
+  private preplanKey = '';
+  private preplanTimer: ReturnType<typeof setTimeout> | null = null;
   /** 本段建出来的候选（只读引用：俯视轨迹图与读数用）。 */
   private lastCandidate: CameraPathCandidate | null = null;
   /**
@@ -365,6 +400,7 @@ export class StarfieldStage {
     this.scene = scene;
     this.quality = quality;
     this.plan = plan;
+    this.basePlan = plan;
 
     const size = this.measure();
 
@@ -621,15 +657,63 @@ export class StarfieldStage {
    * 「这一段镜头自己走哪条线」，可见星轨一个点都不动。
    */
   setPathCandidate(id: PathCandidateId | null): void {
-    this.pathCandidate = id ?? DEFAULT_PATH_CANDIDATE_ID;
+    const next = id ?? DEFAULT_PATH_CANDIDATE_ID;
+    const wasCore = this.isCore;
+    const willCore = next === 'G12' || next === 'G13' || next === 'G14';
+    const wasPattern = this.isPattern;
+    const willPattern = next === 'G13' || next === 'G14';
+    this.clearPreplan();
+    if (next !== 'G14') this.scene.setFinaleBoost(false);
+    // 离开图案候选：还原原布局几何，图案只在 G13/G14 生效
+    // （G13↔G14 互切保留同一图案，只换剖面/线条/终局构图）。
+    if (wasPattern && !willPattern) {
+      this.restoreBaseGeometry();
+    }
+    // 新核心与旧控制器切换时同步真实位姿/速度：切换本身不移动镜头。
+    if (wasCore && !willCore) {
+      this.motion.setPose(
+        this.core.getPosition(),
+        this.core.getQuaternion(),
+        this.motion.currentRailU,
+      );
+      this.core.stop();
+    }
+    if (willCore && !wasCore) {
+      this.core.setInstant(this.options.reducedMotion);
+      this.core.inheritState(
+        this.motion.getPosition(),
+        this.motion.getQuaternion(),
+        this.motion.isTraveling && !this.motion.isPaused
+          ? this.motion.getVelocity()
+          : new Vector3(),
+      );
+      this.motion.stop();
+    }
+    this.pathCandidate = next;
+    // 进入图案候选：生成/应用随机图案（星辰+金轨+主线+停靠协调更新）。
+    if (willPattern && !wasPattern) {
+      this.applyG13Pattern();
+    } else if (willPattern && this.g13Pattern) {
+      this.core.setNetwork(this.g13Pattern.network);
+    } else if (willCore) {
+      this.core.setNetwork(createTrackNetwork(this.plan, this.tuning));
+    }
+    // G13 鼠标视差温和模式：飞行中平滑淡出、不叠加突变。
+    this.rig.setGentleSway(next === 'G13' || next === 'G14');
     if (this.pathCandidate === 'G2') this.lastCandidate = null;
-    // G10/G11：轨道线淡入常显（未点击时也可见），金轨高亮/入场线抑制，
-    // 切换本身不移动镜头、不跳亮线条。切走时轨道线淡出，恢复默认视觉。
+    // G10/G11 双轨、G12/G13 单主线：淡入常显（未点击时也可见），金轨
+    // 高亮/入场线抑制，切换本身不移动镜头、不跳亮线条。
     const trackMode =
-      this.pathCandidate === 'G10' || this.pathCandidate === 'G11'
+      this.pathCandidate === 'G10'
+      || this.pathCandidate === 'G11'
+      || this.pathCandidate === 'G12'
+      || this.pathCandidate === 'G13'
+      || this.pathCandidate === 'G14'
         ? this.pathCandidate
         : null;
     this.scene.setTrackMode(trackMode);
+    this.schedulePreplan();
+    this.scene.setDebugView(this.debugViewEnabled && this.isCore);
     if (trackMode) {
       this.scene.clearActiveOrbit();
       this.scene.setEntryActive(false);
@@ -637,8 +721,302 @@ export class StarfieldStage {
     }
   }
 
+  /** 应用 G13 图案几何（种子确定性；同种子同图案）。 */
+  private applyG13Pattern(): void {
+    const orderedIds = this.basePlan.anchors.map((anchor) => anchor.id);
+    const pattern = generateStarPattern(this.g13Seed, orderedIds, this.tuning);
+    this.g13Pattern = pattern;
+    this.plan = pattern.plan;
+    const specs = this.options.nodes.map((node) => {
+      const position = pattern.positions.get(node.id)!;
+      return {
+        ...node,
+        position: position.toArray() as [number, number, number],
+      };
+    });
+    this.scene.rebuildGeometry(pattern.plan, specs);
+    this.scene.nodeRenderer.setVisited(this.visitedIds);
+    if (this.arrivedNode) this.scene.nodeRenderer.setFocus(this.arrivedNode);
+    this.core.setNetwork(pattern.network);
+    this.finaleState = 'none';
+    this.freeFlightPurpose = null;
+    this.finaleReturnTarget = null;
+  }
+
+  private restoreBaseGeometry(): void {
+    this.plan = this.basePlan;
+    this.g13Pattern = null;
+    this.scene.rebuildGeometry(this.basePlan, this.options.nodes);
+    this.scene.nodeRenderer.setVisited(this.visitedIds);
+    if (this.arrivedNode) this.scene.nodeRenderer.setFocus(this.arrivedNode);
+    this.finaleState = 'none';
+    this.freeFlightPurpose = null;
+    this.finaleReturnTarget = null;
+  }
+
+  /** G13 图案种子切换（Lab 调试；非 G13 时只记种子，切入时生效）。 */
+  setG13Seed(seed: number): void {
+    this.g13Seed = Math.trunc(seed);
+    this.finaleDone = false;
+    if (this.isPattern) {
+      this.core.stop();
+      this.applyG13Pattern();
+      this.scene.setTrackMode(this.pathCandidate === 'G14' ? 'G14' : 'G13');
+      this.scene.setDebugView(this.debugViewEnabled);
+      this.showOverview();
+      this.schedulePreplan();
+    }
+  }
+
+  getG13Info(): {
+    seed: number;
+    finaleState: string;
+    metrics: StarPattern['metrics'] | null;
+    positions: Record<string, [number, number, number]> | null;
+  } {
+    return {
+      seed: this.g13Seed,
+      finaleState: this.finaleState,
+      metrics: this.g13Pattern?.metrics ?? null,
+      positions: this.g13Pattern
+        ? Object.fromEntries(
+          [...this.g13Pattern.positions.entries()].map(([id, point]) => [
+            id,
+            point.toArray() as [number, number, number],
+          ]),
+        )
+        : null,
+    };
+  }
+
+  /** 预规划起点 key：位姿/种子/横竖屏任一变化即整表作废。 */
+  private preplanPoseKey(): string {
+    const position = this.core.getPosition();
+    const quaternion = this.core.getQuaternion();
+    const round = (value: number) => value.toFixed(4);
+    return [
+      this.g13Seed,
+      this.camera.aspect < 1 ? 'portrait' : 'landscape',
+      round(position.x), round(position.y), round(position.z),
+      round(quaternion.x), round(quaternion.y), round(quaternion.z), round(quaternion.w),
+    ].join('|');
+  }
+
+  private clearPreplan(): void {
+    if (this.preplanTimer !== null) {
+      clearTimeout(this.preplanTimer);
+      this.preplanTimer = null;
+    }
+    this.preplanCache.clear();
+    this.preplanKey = '';
+  }
+
+  /**
+   * G14 点击预规划：停靠静止时分片（每片一颗星、setTimeout 让出
+   * 主线程）预先规划到各星的飞行。用户读祝福/看星图的时间里算完，
+   * 点击命中缓存直接出发——规划冻结不再堵在点击与移动之间。
+   * 飞行中/非 G14/无图案时不做；位姿变化整表作废。
+   */
+  private schedulePreplan(): void {
+    if (this.pathCandidate !== 'G14' || !this.g13Pattern || this.core.isTraveling
+      || this.disposed) {
+      return;
+    }
+    const key = this.preplanPoseKey();
+    if (key === this.preplanKey && this.preplanCache.size > 0) return;
+    this.clearPreplan();
+    this.preplanKey = key;
+    const pattern = this.g13Pattern;
+    const queue = pattern.network.nodes
+      .map((node) => node.id)
+      .filter((id) => id !== this.arrivedNode);
+    const step = () => {
+      this.preplanTimer = null;
+      if (this.disposed || this.pathCandidate !== 'G14' || this.core.isTraveling
+        || this.preplanKey !== key || this.preplanPoseKey() !== key) {
+        return;
+      }
+      const targetId = queue.shift();
+      if (!targetId) return;
+      const stance = this.plan.stances.get(targetId);
+      const targetNode = pattern.network.nodeById(targetId);
+      if (stance) {
+        this.preplanCache.set(targetId, this.core.planTravel({
+          network: pattern.network,
+          targetStationId: targetId,
+          endLookAt: this.lookAtFor(stance.lookAt),
+          targetStar: targetNode.star.clone(),
+          profile: 'g14',
+        }));
+      }
+      if (queue.length > 0) {
+        this.preplanTimer = setTimeout(step, 0);
+      }
+    };
+    this.preplanTimer = setTimeout(step, 0);
+  }
+
+  /** 预规划状态（验收用：已缓存目标与 key 是否与当前位姿一致）。 */
+  getPreplanInfo(): { cachedIds: string[]; keyMatchesPose: boolean } {
+    return {
+      cachedIds: [...this.preplanCache.keys()],
+      keyMatchesPose: this.preplanKey !== '' && this.preplanKey === this.preplanPoseKey(),
+    };
+  }
+
+  /**
+   * 终局拉远：平滑拉到能看全部星轨的全景构图并停留。
+   * 访问满七星后自动触发（handleFrame 检查），Lab 也可手动触发。
+   * 返回 false = 当前不在图案候选或正在飞行（调用方下一帧重试，
+   * 不再像 G13 那样先置 finaleDone 导致失败后永不触发）。
+   * G14 构图：垂直图案长轴 + 抬高 42°（见 overviewDirectionFor），
+   * 主线/金轨 ribbon 增亮；G13 保留原方向对照。
+   */
+  playFinale(): boolean {
+    if (!this.isPattern || !this.g13Pattern || this.core.isTraveling) return false;
+    const pattern = this.g13Pattern;
+    const points: Vector3[] = [...pattern.positions.values()];
+    for (let i = 0; i <= 24; i += 1) {
+      points.push(pattern.plan.curve.getPointAt(i / 24, new Vector3()));
+      points.push(
+        pattern.network.mainAt((i / 24) * pattern.network.totalLength, new Vector3()),
+      );
+    }
+    const isG14 = this.pathCandidate === 'G14';
+    let pose: ReturnType<typeof fitOverviewPose>;
+    if (isG14) {
+      const anchorId = this.basePlan.anchors[0]?.id;
+      const overview = overviewDirectionFor({
+        points,
+        currentPosition: this.core.getPosition(),
+        aspect: this.camera.aspect,
+        anchor: anchorId ? pattern.positions.get(anchorId) : undefined,
+        fovDeg: this.camera.fov,
+      });
+      pose = fitOverviewPose({
+        points,
+        fovDeg: this.camera.fov,
+        aspect: this.camera.aspect,
+        viewDirection: overview.direction,
+        margin: 0.88,
+        upHint: overview.upHint ?? undefined,
+      });
+    } else {
+      // G13 原构图（对照保留）：方向取当前机位一侧并抬高。
+      const center = new Vector3();
+      points.forEach((point) => center.add(point));
+      center.divideScalar(points.length);
+      const viewDirection = this.core.getPosition().sub(center);
+      viewDirection.y += Math.max(12, viewDirection.length() * 0.45);
+      if (viewDirection.lengthSq() < 1e-6) viewDirection.set(0.32, 0.52, 1);
+      pose = fitOverviewPose({
+        points,
+        fovDeg: this.camera.fov,
+        aspect: this.camera.aspect,
+        viewDirection: viewDirection.normalize(),
+        margin: 0.9,
+      });
+    }
+    this.finaleDockNodeId = this.arrivedNode ?? this.lastTravel?.toId ?? null;
+    this.finaleState = 'pulling';
+    this.finaleDone = true;
+    this.freeFlightPurpose = 'finale';
+    this.pendingArrival = null;
+    this.clearPreplan();
+    if (isG14) this.scene.setFinaleBoost(true);
+    this.resetLabBaseline();
+    const duration = this.core.travelFree({
+      endPosition: pose.position,
+      endQuaternion: pose.quaternion,
+      minDuration: isG14 ? 3.6 : 3.2,
+      shapeWarp: isG14 ? 0.35 : undefined,
+      // G14 终局拉起距离更远（侧方全景），加速度/jerk 预算适度
+      // 提高避免拉起拖到 9s+；峰值速度仍受巡航上限约束。
+      limits: isG14
+        ? { ...CAMERA_CORE_LIMITS, maxAccel: 8.6, maxJerk: 30 }
+        : undefined,
+    });
+    if (duration === 0) {
+      this.finaleState = 'overview';
+      this.freeFlightPurpose = null;
+    }
+    return true;
+  }
+
+  /** 终局全景覆盖量测（验收：七星+全轨投影包围盒占比）。 */
+  getFinaleCoverage(): ReturnType<typeof coverageNdc> | null {
+    if (!this.g13Pattern) return null;
+    const pattern = this.g13Pattern;
+    const points: Vector3[] = [...pattern.positions.values()];
+    for (let i = 0; i <= 48; i += 1) {
+      points.push(pattern.plan.curve.getPointAt(i / 48, new Vector3()));
+      points.push(
+        pattern.network.mainAt((i / 48) * pattern.network.totalLength, new Vector3()),
+      );
+    }
+    return coverageNdc({
+      points,
+      position: this.camera.position.clone(),
+      quaternion: this.camera.quaternion.clone(),
+      fovDeg: this.camera.fov,
+      aspect: this.camera.aspect,
+    });
+  }
+
   getPathCandidate(): PathCandidateId {
     return this.pathCandidate;
+  }
+
+  /** 新核心驱动（G12 原布局 / G13/G14 随机图案共用同一控制器）。 */
+  private get isCore(): boolean {
+    return this.pathCandidate === 'G12'
+      || this.pathCandidate === 'G13'
+      || this.pathCandidate === 'G14';
+  }
+
+  private get isG13(): boolean {
+    return this.pathCandidate === 'G13';
+  }
+
+  /** 随机图案候选（G13/G14 共用图案几何与终局流程）。 */
+  private get isPattern(): boolean {
+    return this.pathCandidate === 'G13' || this.pathCandidate === 'G14';
+  }
+
+  /** 当前驱动位姿的控制器位置（G12 = 新核心，其它 = 旧 motion）。 */
+  private activePosition(): Vector3 {
+    return this.isCore ? this.core.getPosition() : this.motion.getPosition();
+  }
+
+  private activeQuaternion(): Quaternion {
+    return this.isCore ? this.core.getQuaternion() : this.motion.getQuaternion();
+  }
+
+  private activeTraveling(): boolean {
+    return this.isCore ? this.core.isTraveling : this.motion.isTraveling;
+  }
+
+  /** 开发者调试视图开关（常驻 Camera Lab；非 G12 时只记期望，切到 G12 生效）。 */
+  setCameraDebugView(enabled: boolean): void {
+    this.debugViewEnabled = enabled;
+    this.scene.setDebugView(enabled && this.isCore);
+  }
+
+  isCameraDebugViewEnabled(): boolean {
+    return this.debugViewEnabled;
+  }
+
+  /** G12 实时调试快照（非 G12 返回 null，不伪装新核心数据）。 */
+  getCameraDebugSnapshot(): DebugSnapshot | null {
+    if (!this.isCore) return null;
+    this.core.ensureNetwork(createTrackNetwork(this.plan, this.tuning));
+    return this.core.getDebugSnapshot(this.pathCandidate);
+  }
+
+  /** G12 调试快照 JSON 文本（下载/复制共用；非 G12 返回 null）。 */
+  getCameraDebugSnapshotJson(): string | null {
+    const snapshot = this.getCameraDebugSnapshot();
+    return snapshot ? serializeDebugSnapshot(snapshot) : null;
   }
 
   /**
@@ -669,7 +1047,7 @@ export class StarfieldStage {
     const id = this.pathCandidate;
     // G10/G11 连入场段也接管：从全景机位并入轨道再沿轨走，
     // 否则第一次点击仍是旧直线入场、视角在开始时突然调动。
-    if (id === 'G2' || (leg.kind !== 'rail' && id !== 'G10' && id !== 'G11')) {
+    if (id === 'G2' || id === 'G12' || id === 'G13' || id === 'G14' || (leg.kind !== 'rail' && id !== 'G10' && id !== 'G11')) {
       return undefined;
     }
     const candidate = createPathCandidate(id, {
@@ -719,8 +1097,8 @@ export class StarfieldStage {
     trace.firstFlight = null;
     trace.flightTeleports.length = 0;
     trace.segmentStart = this.frameIndex;
-    trace.previous.copy(this.motion.getPosition());
-    trace.previousQuaternion.copy(this.motion.getQuaternion());
+    trace.previous.copy(this.activePosition());
+    trace.previousQuaternion.copy(this.activeQuaternion());
     this.velocityErrorDeg = null;
     if (trace.landing?.frame === this.frameIndex) {
       this.renderedPrevious.copy(trace.previous);
@@ -743,7 +1121,7 @@ export class StarfieldStage {
    * 这样「传送」与「飞行」在读数里是两件事，谁都没有被悄悄抹掉。
    */
   private markLanding(from: Vector3): void {
-    const to = this.motion.getPosition();
+    const to = this.activePosition();
     this.labTrace.landing = {
       from: from.toArray() as [number, number, number],
       to: to.toArray() as [number, number, number],
@@ -759,8 +1137,8 @@ export class StarfieldStage {
    */
   private recordDelivery(step: number): void {
     const trace = this.labTrace;
-    const position = this.motion.getPosition();
-    const quaternion = this.motion.getQuaternion();
+    const position = this.activePosition();
+    const quaternion = this.activeQuaternion();
 
     if (step <= 0) {
       // 冻结帧：位置与朝向都没动，既不算帧也不动基线。
@@ -784,15 +1162,18 @@ export class StarfieldStage {
         trace.firstFlight = { speed, step, position: position.toArray() as [number, number, number] };
       }
       if (speed > trace.maxSpeed) trace.maxSpeed = speed;
-      const vMax = this.motion.motionPlan?.speed.vMax ?? null;
+      const vMax = this.isCore
+        ? CAMERA_CORE_LIMITS.cruiseSpeed
+        : this.motion.motionPlan?.speed.vMax ?? null;
+      const progress = this.isCore ? this.core.getProgress() : this.motion.getProgress();
       // 飞行途中的「大跳」：折算速度超过计划上限 1.5 倍，且还没到收尾段。
       // 这不是判据、不参与任何决策，只是一条**证据**：有就记下来。
-      if (vMax !== null && speed > vMax * 1.5 && this.motion.getProgress() < 0.999) {
+      if (vMax !== null && speed > vMax * 1.5 && progress < 0.999) {
         trace.flightTeleports.push({
           distance,
           step,
           impliedSpeed: speed,
-          progress: this.motion.getProgress(),
+          progress,
         });
       }
     }
@@ -855,9 +1236,9 @@ export class StarfieldStage {
     } | null;
     failedConstraints: string[];
   } {
-    const plan = this.motion.motionPlan;
-    const position = this.motion.getPosition();
-    const quaternion = this.motion.getQuaternion();
+    const plan = this.isCore ? null : this.motion.motionPlan;
+    const position = this.activePosition();
+    const quaternion = this.activeQuaternion();
     const candidate = this.lastCandidate;
 
     return {
@@ -870,18 +1251,22 @@ export class StarfieldStage {
             forwardPolicy: candidate.meta.forwardPolicy,
           }
         : null,
-      planSeconds: plan ? plan.duration.planned : this.motion.durationSeconds,
-      remainingSeconds: this.motion.remainingSeconds,
-      progress: this.motion.getProgress(),
-      speed: this.motion.currentSpeed,
+      planSeconds: this.isCore
+        ? this.core.durationSeconds
+        : plan ? plan.duration.planned : this.motion.durationSeconds,
+      remainingSeconds: this.isCore ? this.core.remainingSeconds : this.motion.remainingSeconds,
+      progress: this.isCore ? this.core.getProgress() : this.motion.getProgress(),
+      speed: this.isCore ? this.core.currentSpeed : this.motion.currentSpeed,
       maxSpeed: this.labTrace.maxSpeed,
       maxAngularRate: this.labTrace.maxAngular,
       frames: this.labTrace.frames,
       seconds: this.labTrace.seconds,
-      arrivalStatus: this.motion.currentArrivalStatus,
+      arrivalStatus: this.isCore ? this.core.phase : this.motion.currentArrivalStatus,
       feasibility: plan ? plan.feasibility : null,
-      vMax: plan ? plan.speed.vMax : null,
-      speedRatio: plan && plan.speed.vMax > 0 ? this.labTrace.maxSpeed / plan.speed.vMax : null,
+      vMax: this.isCore ? CAMERA_CORE_LIMITS.cruiseSpeed : plan ? plan.speed.vMax : null,
+      speedRatio: this.isCore
+        ? this.labTrace.maxSpeed / CAMERA_CORE_LIMITS.cruiseSpeed
+        : plan && plan.speed.vMax > 0 ? this.labTrace.maxSpeed / plan.speed.vMax : null,
       delivered: {
         position: [position.x, position.y, position.z],
         quaternion: [quaternion.x, quaternion.y, quaternion.z, quaternion.w],
@@ -939,8 +1324,8 @@ export class StarfieldStage {
 
     const stars = this.options.nodes.map((node) => ({ id: node.id, x: node.position[0], y: node.position[2] }));
 
-    const position = this.motion.getPosition();
-    const forward = forwardOf(this.motion.getQuaternion(), new Vector3());
+    const position = this.activePosition();
+    const forward = forwardOf(this.activeQuaternion(), new Vector3());
 
     return {
       rail,
@@ -953,6 +1338,14 @@ export class StarfieldStage {
   /** 停止测试台的播放：停表 + 取消循环，位姿留在当前帧（不瞬移）。 */
   stopLabPlayback(): void {
     this.labLoop = null;
+    if (this.isCore) {
+      this.core.stop();
+      this.motion.setPose(
+        this.core.getPosition(),
+        this.core.getQuaternion(),
+        this.motion.currentRailU,
+      );
+    }
     this.motion.stop();
     this.arrivalWindow.reset();
     this.pendingArrival = null;
@@ -1019,7 +1412,13 @@ export class StarfieldStage {
    * （渲染层已做不透明度阻尼，变化是渐变的）。
    */
   private applyTrailIntensity(idle: number, active: number): void {
-    if (this.pathCandidate === 'G10' || this.pathCandidate === 'G11') {
+    if (
+      this.pathCandidate === 'G10'
+      || this.pathCandidate === 'G11'
+      || this.pathCandidate === 'G12'
+      || this.pathCandidate === 'G13'
+      || this.pathCandidate === 'G14'
+    ) {
       this.scene.setTrailIntensity(0.28, 0.86);
     } else {
       this.scene.setTrailIntensity(idle, active);
@@ -1035,8 +1434,9 @@ export class StarfieldStage {
   showOverview(): void {
     // 全景机位不在主轨道上（它在轨道起点之外），所以 railU 置空：
     // 下一次出发必须走「入场引导线」，而不是零长度轨段。
-    const beforeLanding = this.motion.getPosition().clone();
+    const beforeLanding = this.activePosition().clone();
     this.motion.setPose(this.overviewPose(), this.overviewQuaternion(), null);
+    if (this.isCore) this.core.setPose(this.overviewPose(), this.overviewQuaternion());
     this.markLanding(beforeLanding);
     this.scene.nodeRenderer.setFocus(null);
     this.applyTrailIntensity(0.24, 0.86);
@@ -1048,6 +1448,7 @@ export class StarfieldStage {
     this.pendingArrival = null;
     this.arrivedNode = null;
     this.arrivalWindow.reset();
+    this.schedulePreplan();
   }
 
   private overviewPose(): Vector3 {
@@ -1078,8 +1479,8 @@ export class StarfieldStage {
 
     const endLookAt = this.lookAtFor(stance.lookAt);
     const pose = {
-      position: this.motion.getPosition(),
-      quaternion: this.motion.getQuaternion(),
+      position: this.activePosition(),
+      quaternion: this.activeQuaternion(),
     };
 
     // 重复选择同一颗已经揭晓的星：什么都不该发生。
@@ -1092,7 +1493,7 @@ export class StarfieldStage {
     if (
       this.arrivedNode === nodeId &&
       this.arrivalWindow.phase === 'settled' &&
-      !this.motion.isTraveling &&
+      !this.activeTraveling() &&
       this.isAtNodeArrival(nodeId, pose)
     ) {
       this.scene.nodeRenderer.setFocus(nodeId);
@@ -1104,6 +1505,94 @@ export class StarfieldStage {
     this.arrivalWindow.reset();
     this.scene.nodeRenderer.setFocus(nodeId);
     this.applyTrailIntensity(0.3, 0.92);
+
+    if (this.isCore) {
+      // G12/G13 新核心接管：单主线常显、不点亮金轨/入场线；路线车道决定
+      // 停靠位，改道继承核心当前线/角速度与加速度（不瞬移、不调头）。
+      this.scene.clearActiveOrbit();
+      this.scene.setEntryActive(false);
+      const network = createTrackNetwork(this.plan, this.tuning);
+      // 终局拉远中用户点星 = 明确打断终局：取消拉远直接飞目标，
+      // 不再像 G13 那样状态机悬空（finaleState 卡在 pulling）。
+      if (this.isPattern && this.finaleState === 'pulling') {
+        this.finaleState = 'none';
+        this.freeFlightPurpose = null;
+        this.scene.setFinaleBoost(false);
+      }
+      // 终局全景后返回：先平滑拉回视角到停靠节点，再沿已有
+      // 线路（回程车道）走回去，不直接冲着目标过去。
+      if (this.isPattern && this.finaleState === 'overview' && this.finaleDockNodeId) {
+        const dockNode = network.nodeById(this.finaleDockNodeId);
+        const dockStance = this.plan.stances.get(this.finaleDockNodeId);
+        const dockLookAt = dockStance
+          ? this.lookAtFor(dockStance.lookAt)
+          : dockNode.star.clone();
+        const dockDirection = dockLookAt.sub(dockNode.mainPosition).normalize();
+        this.finaleState = 'returning';
+        this.finaleReturnTarget = nodeId;
+        this.freeFlightPurpose = 'return-pullback';
+        this.pendingArrival = null;
+        this.scene.setFinaleBoost(false);
+        this.resetLabBaseline();
+        const pullDuration = this.core.travelFree({
+          endPosition: dockNode.mainPosition.clone(),
+          endQuaternion: lookRotation(dockNode.mainPosition, dockDirection),
+          minDuration: 2.6,
+          shapeWarp: this.pathCandidate === 'G14' ? 0.35 : undefined,
+        });
+        if (pullDuration === 0) {
+          this.finaleState = 'none';
+          this.freeFlightPurpose = null;
+          this.finaleReturnTarget = null;
+          this.travelTo(nodeId);
+        }
+        return;
+      }
+      const targetNode = network.nodeById(nodeId);
+      const fromId = this.arrivedNode ?? this.lastTravel?.toId ?? 'overview';
+      this.lastCandidate = createPathCandidate(
+        this.pathCandidate === 'G14' ? 'G14' : this.isG13 ? 'G13' : 'G12', {
+        plan: this.plan,
+        leg: {
+          kind: 'rail',
+          fromId,
+          toId: nodeId,
+          uFrom: 0,
+          uTo: stance.u,
+          backward: false,
+          arcLength: 0,
+          duration: 0,
+        },
+        tuning: this.tuning,
+        startPosition: pose.position.clone(),
+        startForward: forwardOf(pose.quaternion, new Vector3()),
+        endLookAt: endLookAt.clone(),
+        startVelocity: this.core.isTraveling && !this.core.isPaused
+          ? this.core.getVelocity()
+          : undefined,
+      });
+      this.lastTravel = { fromId, toId: nodeId };
+      this.resetLabBaseline();
+      // G14 预规划命中：起点位姿 key 一致才用，点击零规划延迟。
+      const precomputedPlan = this.pathCandidate === 'G14'
+        && !this.core.isTraveling
+        && this.preplanKey === this.preplanPoseKey()
+        ? this.preplanCache.get(nodeId)
+        : undefined;
+      this.clearPreplan();
+      const duration = this.core.travelTo({
+        network,
+        targetStationId: nodeId,
+        endLookAt,
+        targetStar: targetNode.star.clone(),
+        profile: this.pathCandidate === 'G14' ? 'g14' : this.isG13 ? 'g13' : 'g12',
+        precomputedPlan,
+      });
+      if (duration === 0) {
+        this.completeArrival(nodeId);
+      }
+      return;
+    }
 
     // 改道速度继承（G10/G11 用）：必须在 stop() 清速度之前捕获真实速度向量。
     const startVelocity =
@@ -1209,6 +1698,10 @@ export class StarfieldStage {
    * - 已揭晓：没有可暂停的东西，什么也不做（HUD 也不会给出这个按钮）。
    */
   pauseTravel(): void {
+    if (this.isCore && this.core.isTraveling) {
+      this.core.pause();
+      return;
+    }
     if (this.motion.isTraveling) {
       this.motion.pause();
       return;
@@ -1219,6 +1712,10 @@ export class StarfieldStage {
 
   /** 恢复：从冻结的那一帧继续，不重建曲线、不回起点、不重放点亮。 */
   resumeTravel(): void {
+    if (this.isCore && this.core.isPaused) {
+      this.core.resume();
+      return;
+    }
     if (this.motion.isPaused) {
       this.motion.resume();
       return;
@@ -1229,7 +1726,8 @@ export class StarfieldStage {
 
   /** 是否处于暂停态（位移中或点亮中都算）。 */
   isPaused(): boolean {
-    return this.arrivalWindow.isPaused || this.motion.isPaused;
+    return this.arrivalWindow.isPaused
+      || (this.isCore ? this.core.isPaused : this.motion.isPaused);
   }
 
   /** 当前阶段：flying / igniting / settled / idle。 */
@@ -1238,7 +1736,7 @@ export class StarfieldStage {
     if (arrival !== 'idle') {
       return arrival;
     }
-    return this.motion.isTraveling ? 'flying' : 'idle';
+    return this.activeTraveling() ? 'flying' : 'idle';
   }
 
   /**
@@ -1247,6 +1745,9 @@ export class StarfieldStage {
    * 暂停时两者都不减少。
    */
   getRemainingSeconds(): number {
+    if (this.isCore && this.core.isTraveling) {
+      return this.core.remainingSeconds;
+    }
     if (this.motion.isTraveling) {
       return this.motion.remainingSeconds;
     }
@@ -1254,6 +1755,8 @@ export class StarfieldStage {
   }
 
   setVisited(ids: readonly string[]): void {
+    this.visitedIds = [...ids];
+    if (ids.length < 7) this.finaleDone = false;
     this.scene.nodeRenderer.setVisited(ids);
   }
 
@@ -1276,8 +1779,18 @@ export class StarfieldStage {
       return;
     }
 
-    const beforeLanding = this.motion.getPosition().clone();
-    this.applyArrivalFrame(frame);
+    const beforeLanding = this.activePosition().clone();
+    if (this.isCore) {
+      // G12 落位到主线停靠点（出发时横向平滑过渡到车道）。
+      const network = createTrackNetwork(this.plan, this.tuning);
+      const node = network.nodeById(nodeId);
+      const direction = this.lookAtFor(stance.lookAt).sub(node.mainPosition).normalize();
+      const quaternion = lookRotation(node.mainPosition, direction);
+      this.core.setPose(node.mainPosition.clone(), quaternion);
+      this.motion.setPose(node.mainPosition.clone(), quaternion, stance.u);
+    } else {
+      this.applyArrivalFrame(frame);
+    }
     // 落位与飞行分开记：距离单独一条，飞行基线作废（首帧不会把传送算成速度）。
     this.markLanding(beforeLanding);
     this.scene.nodeRenderer.setFocus(nodeId);
@@ -1330,9 +1843,9 @@ export class StarfieldStage {
       railOffset: railPoint ? this.camera.position.distanceTo(railPoint) : null,
       railOffsetMotion: this.motion.getRailOffset(),
       railPoint: railPoint ? [railPoint.x, railPoint.y, railPoint.z] : null,
-      progress: this.motion.getProgress(),
+      progress: this.isCore ? this.core.getProgress() : this.motion.getProgress(),
       remaining: this.getRemainingSeconds(),
-      traveling: this.motion.isTraveling,
+      traveling: this.activeTraveling(),
       paused: this.isPaused(),
       phase: this.getStagePhase(),
       activeOrbit: this.scene.getActiveOrbit(),
@@ -1353,50 +1866,83 @@ export class StarfieldStage {
     const position = this.camera.position;
     const quaternion = this.camera.quaternion;
     const reading = readOrientation(position, quaternion);
-    const travel = this.motion.travelDirection(this.travelProbe);
-    const lookError = angleToTarget(reading.forward, position, this.motion.lookAheadTarget);
+    const coreVelocity = this.isCore ? this.core.getVelocity() : null;
+    const travel = this.isCore
+      ? (coreVelocity && coreVelocity.lengthSq() > 1e-9
+        ? this.travelProbe.copy(coreVelocity).normalize()
+        : null)
+      : this.motion.travelDirection(this.travelProbe);
+    const lookTarget = this.isCore
+      ? position.clone().addScaledVector(reading.forward, 10)
+      : this.motion.lookAheadTarget;
+    const lookError = angleToTarget(reading.forward, position, lookTarget);
     // 只读渲染循环算好的值（见 `frameAngularSpeed`）：这个方法是幂等的，
     // 面板调多少次都不会把「多久转了多少」摊错。
     const angular = this.frameAngularSpeed;
 
     return {
       phase: this.getStagePhase(),
-      traveling: this.motion.isTraveling,
+      traveling: this.activeTraveling(),
       paused: this.isPaused(),
       position: [position.x, position.y, position.z],
       quaternion: [quaternion.x, quaternion.y, quaternion.z, quaternion.w],
       forward: [reading.forward.x, reading.forward.y, reading.forward.z],
       up: [reading.up.x, reading.up.y, reading.up.z],
-      lookTarget: [
-        this.motion.lookAheadTarget.x,
-        this.motion.lookAheadTarget.y,
-        this.motion.lookAheadTarget.z,
-      ],
-      pathForward: [
-        this.motion.pathForward.x,
-        this.motion.pathForward.y,
-        this.motion.pathForward.z,
-      ],
+      lookTarget: [lookTarget.x, lookTarget.y, lookTarget.z],
+      pathForward: this.isCore
+        ? [reading.forward.x, reading.forward.y, reading.forward.z]
+        : [
+          this.motion.pathForward.x,
+          this.motion.pathForward.y,
+          this.motion.pathForward.z,
+        ],
       travelDirection: travel ? [travel.x, travel.y, travel.z] : null,
       lookErrorDeg: (lookError * 180) / Math.PI,
       velocityErrorDeg: this.velocityErrorDeg,
       headingErrorDeg:
         travel === null ? null : (headingError(reading.forward, travel) * 180) / Math.PI,
       angularSpeedDeg: angular === null ? null : (angular * 180) / Math.PI,
-      speed: this.motion.currentSpeed,
-      progress: this.motion.getProgress(),
+      speed: this.isCore ? this.core.currentSpeed : this.motion.currentSpeed,
+      progress: this.isCore ? this.core.getProgress() : this.motion.getProgress(),
       railU: this.motion.currentRailU,
       frameDelta: this.frameStep,
-      motionDelta: this.motion.lastDelta,
+      motionDelta: this.isCore ? this.core.lastDelta : this.motion.lastDelta,
       frameIndex: this.frameIndex,
-      leg: this.motion.currentLeg,
-      solverFlags: this.motion.solverFlags,
+      leg: this.isCore
+        ? (this.lastTravel
+          ? { fromId: this.lastTravel.fromId, toId: this.lastTravel.toId, kind: 'rail' }
+          : null)
+        : this.motion.currentLeg,
+      solverFlags: this.isCore
+        ? {
+          degenerateLookTarget: false,
+          limiterExecuted: false,
+          solverSnapExecuted: false,
+          motionSnapExecuted: false,
+        }
+        : this.motion.solverFlags,
       tuningRevision: this.tuningTracker.desiredRevision,
-      planRevision: this.motion.pathPlan ? this.motion.pathPlan.revision : null,
-      geometryRevision: this.motion.pathPlan ? this.motion.pathPlan.revision : null,
-      durationAdjustment: this.motion.durationAdjustment,
-      arrivalSnapDeg: (this.motion.arrivalSnapAngle * 180) / Math.PI,
-      blendWindows: this.motion.blendWindows,
+      planRevision: this.isCore
+        ? null
+        : this.motion.pathPlan ? this.motion.pathPlan.revision : null,
+      geometryRevision: this.isCore
+        ? null
+        : this.motion.pathPlan ? this.motion.pathPlan.revision : null,
+      durationAdjustment: this.isCore
+        ? {
+          base: this.core.durationSeconds,
+          actual: this.core.durationSeconds,
+          introTurnDeg: 0,
+          outroTurnDeg: 0,
+          cruiseTurnDeg: 0,
+          capped: false,
+          reason: 'none' as const,
+        }
+        : this.motion.durationAdjustment,
+      arrivalSnapDeg: this.isCore ? 0 : (this.motion.arrivalSnapAngle * 180) / Math.PI,
+      blendWindows: this.isCore
+        ? { introEnd: 0, outroStart: 1 }
+        : this.motion.blendWindows,
     };
   }
 
@@ -1502,7 +2048,7 @@ export class StarfieldStage {
 
     this.rig.resize(width, height);
     this.renderer.setSize(width, height, pixelRatio);
-    this.scene.setViewport(pixelRatio, height);
+    this.scene.setViewport(pixelRatio, height, width);
   }
 
   dispose(): void {
@@ -1510,6 +2056,7 @@ export class StarfieldStage {
       return;
     }
     this.disposed = true;
+    this.clearPreplan();
 
     this.canvas.removeEventListener('webglcontextlost', this.handleContextLost, false);
     this.lifecycle.dispose();
@@ -1557,6 +2104,18 @@ export class StarfieldStage {
     if (isAtNodeArrival(this.plan, nodeId, this.lookAtFor(stance.lookAt), pose)) {
       return true;
     }
+    // G12 主线停靠点与去/回车道停靠位都是抵达位：重复点击不重飞。
+    if (this.isCore) {
+      const node = createTrackNetwork(this.plan, this.tuning).nodeById(nodeId);
+      for (const dock of [node.mainPosition, node.outbound.position, node.return.position]) {
+        if (pose.position.distanceTo(dock) <= 1e-3) {
+          const direction = this.lookAtFor(stance.lookAt).sub(dock).normalize();
+          const expected = lookRotation(dock, direction);
+          if (expected.angleTo(pose.quaternion) <= 0.02) return true;
+        }
+      }
+      return false;
+    }
     // G11 停靠点也是抵达位（双向同一停靠点）：重复点击同一颗星不重飞。
     if (this.pathCandidate === 'G11') {
       const station = createG11Track(this.plan, this.tuning).stations.find(
@@ -1586,6 +2145,8 @@ export class StarfieldStage {
     // 时刻按**可冻结的舞台时钟**记账，所以暂停时它走不完——
     // 「点亮期间暂停不会提前揭晓」是这条时钟的机制，不是靠 HUD 藏按钮。
     this.arrivalWindow.arm(nodeId, IGNITION_SECONDS * 0.55);
+    // G14：抵达即开始预规划下一段（读祝福期间算完，点击零等待）。
+    this.schedulePreplan();
 
     // 测试台循环：这一圈飞完立刻重飞。放在这里而不是 `handleFrame` 里轮询，
     // 是为了让「抵达」只有一个入口——轮询会多出一条只在循环时存在的路径。
@@ -1610,7 +2171,14 @@ export class StarfieldStage {
     this.frameIndex += 1;
     const announce = this.arrivalWindow.advance(delta, frozen);
 
-    const frame = this.motion.update(delta);
+    const frame = this.isCore ? this.core.update(delta) : this.motion.update(delta);
+    if (this.debugViewEnabled && this.isCore) {
+      this.scene.updateDebug(
+        this.core.getPosition(),
+        forwardOf(this.core.getQuaternion(), new Vector3()),
+        this.core.getVelocity(),
+      );
+    }
 
 
     this.rig.apply(frame, {
@@ -1633,7 +2201,7 @@ export class StarfieldStage {
     this.previousQuaternion.copy(this.camera.quaternion);
 
     // 完成位姿求解后立即量测。循环重播会同步重置基线，必须在此之后触发。
-    const advanced = this.motion.lastDelta;
+    const advanced = this.isCore ? this.core.lastDelta : this.motion.lastDelta;
     this.recordDelivery(advanced);
     if (advanced > 0) {
       const angle = velocityFollowError(
@@ -1644,8 +2212,34 @@ export class StarfieldStage {
     } else if (!frozen) {
       this.velocityErrorDeg = null;
     }
-    if (frame.arrived && this.pendingArrival) {
+    if (frame.arrived && this.freeFlightPurpose === 'finale') {
+      this.finaleState = 'overview';
+      this.freeFlightPurpose = null;
+    } else if (frame.arrived && this.freeFlightPurpose === 'return-pullback') {
+      const target = this.finaleReturnTarget;
+      this.finaleState = 'none';
+      this.freeFlightPurpose = null;
+      this.finaleReturnTarget = null;
+      if (target) {
+        this.arrivedNode = this.finaleDockNodeId;
+        this.travelTo(target);
+      }
+    } else if (frame.arrived && this.pendingArrival) {
       this.completeArrival(this.pendingArrival);
+    }
+    // 终局自动拉远：七星访问满、揭晓完成且停靠静止时触发。
+    // finaleDone 只在 playFinale 成功后置位；失败（正飞行等）
+    // 下一帧自动重试，不再一次失败永不拉起。
+    if (
+      this.isPattern
+      && !this.finaleDone
+      && this.finaleState === 'none'
+      && this.visitedIds.length >= 7
+      && this.arrivedNode
+      && !this.core.isTraveling
+      && this.arrivalWindow.phase === 'settled'
+    ) {
+      this.playFinale();
     }
 
     if (announce !== null) {
@@ -1672,7 +2266,7 @@ export class StarfieldStage {
     const budget = QUALITY_BUDGETS[level];
     const pixelRatio = resolvePixelRatio(window.devicePixelRatio || 1, level, budget);
     this.renderer.setPixelRatio(pixelRatio);
-    this.scene.setViewport(pixelRatio, this.height);
+    this.scene.setViewport(pixelRatio, this.height, this.width);
   };
 
   private handleContextLost = (event: Event): void => {

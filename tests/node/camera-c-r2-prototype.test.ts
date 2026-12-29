@@ -85,7 +85,7 @@ function toTuple(vector: Vector3): [number, number, number] {
 }
 
 describe('C-R2 原型数据生成器', () => {
-  it('导出代表航线 × 六候选的几何与实验台', () => {
+  it('导出代表航线 × 全部候选的几何与实验台', () => {
     const target = plan();
     const legs = buildLegs(target);
 
@@ -242,7 +242,9 @@ describe('C-R2 原型数据生成器', () => {
     // —— 只断言契约，不判优劣 ——
     expect(payload.legs.length).toBe(REPRESENTATIVE.length);
     for (const leg of payload.legs) {
-      expect(leg.candidates.length).toBe(8);
+      // 候选数随实验推进增长（G12 新核心加入后为 9）；契约是「导出全部候选」，
+      // 不是某个写死的数字——写死会让每次加候选都误报，且不检验导出完整性。
+      expect(leg.candidates.length).toBe(PATH_CANDIDATE_IDS.length);
       const byId = new Map(leg.candidates.map((candidate) => [candidate.id, candidate]));
       const reference = byId.get('G2')!;
 

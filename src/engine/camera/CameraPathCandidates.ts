@@ -6,6 +6,9 @@ import { buildArcTable, pointAtArc, tangentAtArc, type ArcTable } from '../orbit
 import { CAMERA_TUNING, type CameraTuning } from './CameraConfig';
 import { createG10Track } from '../orbit/G10Track';
 import { createG11Track } from '../orbit/G11Track';
+import { CAMERA_CORE_LIMITS } from '../camera-core/limits';
+import { createTrackNetwork } from '../camera-core/network';
+import { buildRoute } from '../camera-core/route';
 
 /**
  * 独立镜头路径候选（M01-CAMERA-03-C-R2 §4）。
@@ -41,7 +44,7 @@ import { createG11Track } from '../orbit/G11Track';
  * 时间映射仍由 `CameraMotionPlan` 决定（B01 的分离不能破坏）。
  */
 
-export type PathCandidateId = 'G2' | 'G4' | 'G5' | 'G7' | 'G8' | 'G9' | 'G10' | 'G11';
+export type PathCandidateId = 'G2' | 'G4' | 'G5' | 'G7' | 'G8' | 'G9' | 'G10' | 'G11' | 'G12' | 'G13' | 'G14';
 
 /**
  * 正式默认摄影机候选（单一事实源）。
@@ -476,6 +479,14 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
   // —— G9：全程外圈弧 + 边飞边转（Lab 实验候选，默认仍 G7，G8 v1 保留对照）——
   if (id === 'G9') {
     return createG9Candidate(input, sampler, leg, startPosition, arrival);
+  }
+
+  // —— G12：新摄影机核心（Lab 实验候选，默认仍 G7）——
+  // 候选对象只暴露新核心路线几何（俯视图/量测/端点契约）；真正的
+  // 时间剖面与观察方向由 CameraCoreController 执行，舞台对 G12
+  // 绕开旧 CameraMotion 组装，不给 suggestedDuration/timeTable。
+  if (id === 'G12' || id === 'G13' || id === 'G14') {
+    return createG12Candidate(input, sampler, leg, startPosition, id);
   }
 
   // —— G10/G11：轨道候选（Lab 实验候选，默认仍 G7）——
@@ -2571,6 +2582,96 @@ function createTrackCandidate(
   } satisfies CameraPathCandidate;
 }
 
+function createG12Candidate(
+  input: CandidateInput,
+  sampler: OrbitSampler,
+  leg: OrbitLeg,
+  startPosition: Vector3,
+  id: 'G12' | 'G13' | 'G14' = 'G12',
+): CameraPathCandidate {
+  const tuning = input.tuning ?? DEFAULT_TUNING;
+  const network = createTrackNetwork(input.plan, tuning);
+  const targetNode = network.nodeById(leg.toId);
+  const startForward = input.startForward?.clone().normalize()
+    ?? targetNode.star.clone().sub(startPosition).normalize();
+  const route = buildRoute({
+    network,
+    targetStationId: leg.toId,
+    startPosition: startPosition.clone(),
+    startForward,
+    startVelocity: input.startVelocity?.clone() ?? new Vector3(),
+    startAccel: new Vector3(),
+    limits: CAMERA_CORE_LIMITS,
+  });
+  const endLookAt = input.endLookAt?.clone() ?? targetNode.star.clone();
+  const endForward = endLookAt.sub(route.targetPosition).normalize();
+  const positionAt = (q: number, out = new Vector3()): Vector3 => {
+    if (q <= 0) return out.copy(startPosition);
+    if (q >= 1) return out.copy(route.targetPosition);
+    return route.positionAt(clamp01(q) * route.length, out);
+  };
+  let railDeviation = 0;
+  const scratch = new Vector3();
+  for (let index = 0; index <= 256; index += 1) {
+    const q = index / 256;
+    positionAt(q, scratch);
+    railDeviation = Math.max(railDeviation, scratch.distanceTo(sampler.sample(leg, q).rail));
+  }
+  const dockSide = route.lane === 'outbound' ? targetNode.outbound : targetNode.return;
+  return {
+    meta: {
+      id,
+      label: id === 'G14'
+        ? 'G14 终局拉起·出发即动（实验）'
+        : id === 'G13'
+          ? 'G13 随机图案·边飞边转（实验）'
+          : 'G12 新摄影机核心（实验）',
+      pathPolicy: id === 'G12' ? 'dual-lane-mainline-core' : 'dual-lane-random-pattern-core',
+      forwardPolicy: 'look-field',
+      controlSpacing: 0,
+      note: id === 'G14'
+        ? '实验候选（非默认）：G13 随机图案 + 终局垂直长轴抬高拉起（全轨张开）+ ribbon 主线远距离可见 + 出发即动（预规划+更高 jerk 预算）。正式默认仍 G7。'
+        : id === 'G13'
+          ? '实验候选（非默认）：七顶点种子随机图案（金轨/主线/停靠随图案生成）+ 边飞边转 + 距离缩放限速（近短时不冲刺）+ 终局拉远全景、沿回程车道返回。正式默认仍 G7。'
+          : '实验候选（非默认）：正式画面只有一根主线常显；去/回双车道为内部概念（返回走回程车道），jerk 受限 S 曲线 + 角量受限观察方向，开发者调试视图在 Camera Lab 常驻可开关。',
+    },
+    arcLength: route.length,
+    maxRailDeviation: railDeviation,
+    endpoints: {
+      startPosition: startPosition.clone(),
+      endPosition: route.targetPosition.clone(),
+      startSource: 'caller',
+      startTangent: route.startTangent.clone(),
+      endTangent: route.endTangent.clone(),
+      orientationSource: 'controller-fusion',
+    },
+    curveFingerprint: fingerprintPath(positionAt),
+    positionAt,
+    forwardAt: (q, out = new Vector3()) => {
+      const u = clamp01(q);
+      const weight = u * u * u * (u * (u * 6 - 15) + 10);
+      return out.copy(slerpDirection(startForward, endForward, weight));
+    },
+    railAt: (q, out = new Vector3()) => out.copy(sampler.sample(leg, clamp01(q)).rail),
+    trackRoute: {
+      intermediateIds: route.intermediateIds,
+      mainTrackDeviation: route.laneDeviation,
+      maxTrackDeviation: route.maxMainOffset,
+      seatOffset: network.laneOffset,
+      direction: route.direction,
+      turnaround: route.turnaround,
+      trackLength: network.totalLength,
+      closedLoop: true,
+      dockDistance: dockSide.dockDistance,
+      arcDistance: route.length,
+    },
+    arrivalOverride: {
+      position: route.targetPosition.clone(),
+      travelDirection: route.endTangent.clone(),
+    },
+  } satisfies CameraPathCandidate;
+}
+
 function clampRange(value: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, value));
 }
@@ -2684,6 +2785,30 @@ export const PATH_CANDIDATES: readonly PathCandidateMeta[] = [
     controlSpacing: 0,
     note: '实验候选（非默认）：大外圈缓弯闭环包络七星（总曲率约 G10 一半、转弯不反向），停靠点双向一致，沿较短弧行进。',
   },
+  {
+    id: 'G12',
+    label: 'G12 新摄影机核心（实验）',
+    pathPolicy: 'dual-lane-mainline-core',
+    forwardPolicy: 'look-field',
+    controlSpacing: 0,
+    note: '实验候选（非默认）：单主线常显 + 内部去/回双车道（返回走回程车道）+ jerk 受限新核心；开发者调试视图常驻 Camera Lab。正式默认仍 G7。',
+  },
+  {
+    id: 'G13',
+    label: 'G13 随机图案·边飞边转（实验）',
+    pathPolicy: 'dual-lane-random-pattern-core',
+    forwardPolicy: 'look-field',
+    controlSpacing: 0,
+    note: '实验候选（非默认）：七顶点种子随机图案 + 边飞边转（鼠标视差平滑淡出）+ 距离缩放限速（近短时、远可慢）+ 终局拉远全景、沿已有线路返回。正式默认仍 G7。',
+  },
+  {
+    id: 'G14',
+    label: 'G14 终局拉起·出发即动（实验）',
+    pathPolicy: 'dual-lane-random-pattern-core',
+    forwardPolicy: 'look-field',
+    controlSpacing: 0,
+    note: '实验候选（非默认）：G13 随机图案 + 终局垂直长轴抬高 42° 拉起（全轨张开、竖屏星链竖置）+ ribbon 主线/金轨远距离可见 + 出发即动（点击预规划、转头进度前移）。正式默认仍 G7。',
+  },
 ];
 
-export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10', 'G11'];
+export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12', 'G13', 'G14'];
