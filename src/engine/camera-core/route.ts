@@ -60,6 +60,12 @@ export type CameraRoute = {
   /** 目标停靠位（对应车道）。 */
   targetPosition: Vector3;
   intermediateIds: readonly string[];
+  /**
+   * 中间星在路线上的弧长坐标（升序，G17 贝塞尔速度门用）：
+   * 跨节点飞行在每个中间星处降速过站、逐段重新加速。
+   * 外圈路线不提供（空数组，贝塞尔只用于八字路线）。
+   */
+  gateDistances: readonly number[];
   /** 主轨段距所走车道的最大偏差（换道过渡完成后，构造性 ≈0）。 */
   laneDeviation: number;
   /** 全程距主线的最大横向距离（车道偏移 δ + 并线，量测用）。 */
@@ -185,7 +191,8 @@ function frameFromDerivs(point: Vector3, deriv: Vector3, second: Vector3) {
   };
 }
 
-type PieceBuilder = Omit<RoutePiece, 'startDistance'>;
+/** 路线段构建器（G16 八字路线复用 mergePiece 并线段）。 */
+export type PieceBuilder = Omit<RoutePiece, 'startDistance'>;
 
 function lanePiece(
   network: TrackNetwork,
@@ -250,7 +257,7 @@ function lanePiece(
   };
 }
 
-function mergePiece(
+export function mergePiece(
   p0: Vector3,
   p1: Vector3,
   m0: Vector3,
@@ -503,6 +510,7 @@ export function buildRoute(input: RouteInput): CameraRoute {
     targetNode,
     targetPosition,
     intermediateIds,
+    gateDistances: [],
     laneDeviation,
     maxMainOffset,
     startDistanceToMain: distToMain,

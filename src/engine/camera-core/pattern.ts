@@ -24,7 +24,7 @@ import { createTrackNetwork, type TrackNetwork } from './network';
 export const G13_DEFAULT_SEED = 20261229;
 
 /** 图案变体：g13 = 旧交替左右图案（G13/G14 对照保留）；g15 = 无尖角图案。 */
-export type StarPatternVariant = 'g13' | 'g15';
+export type StarPatternVariant = 'g13' | 'g15' | 'g17';
 
 /**
  * G15 无尖角硬约束（用户 2026-12-29：「不要有这种小角度的」）。
@@ -47,6 +47,38 @@ export const G15_SHARP_FREE_LIMITS = {
   goldMinRadius: 4,
   mainMinRadius: 11,
   minSeparation: 11,
+} as const;
+
+/**
+ * G17 大角度图案（用户 2026-12-30 真机确认 G16 后：「现在角度
+ * 很小，视觉冲击不好」）。G15 图案实测（24 种子）：相邻弦最大
+ * 转角中位仅 24.6°、航向摆幅中位 47°、x 跨度中位 13.4u、
+ * y 跨度中位 5.9u、脊线 Rmin 中位 18.4u——一条缓弧，太平。
+ *
+ * G17 把弯曲幅度整体加大：x 谐波幅值/频率与 y 起伏幅值/频率
+ * 同步提高，路线呈明显 S 弯 + 高低起伏；同时守无尖点硬约束：
+ * - 顶点内角下限 112°（G13 尖角图案中位仅 66°，112° 仍远离
+ *   尖点；比 G15 的 128° 放宽换取转角幅度，取舍如实记录）；
+ * - 俯视内角下限 108°、金轨 2u 转角 ≤34°、金轨 Rmin ≥3.5u
+ *   （曲率上限口径，防转角集中成尖）；
+ * - 冲击力下限（不只是放宽上限）：最大弦转角 ≥38°、航向
+ *   摆幅 ≥85°、x 跨度 ≥19u、y 跨度 ≥8.5u、俯仰摆幅 ≥26°、
+ *   航向反转 ≥1 次（真 S 弯，不是单侧大弧）。
+ * 采样器探索（4000 组）：通过率约 38%，接受组最大转角中位
+ * 约 59°、航向摆幅中位约 94°、x 跨度中位约 21.6u。
+ */
+export const G17_BOLD_LIMITS = {
+  minInteriorDeg: 112,
+  minTopInteriorDeg: 108,
+  goldMaxTurn2uDeg: 34,
+  goldMinRadius: 3.5,
+  minSeparation: 11,
+  minMaxChordTurnDeg: 38,
+  minHeadingSwingDeg: 85,
+  minPitchSwingDeg: 26,
+  minXSpan: 19,
+  minYSpan: 8.5,
+  minHeadingReversals: 1,
 } as const;
 
 export type StarPattern = {
@@ -78,6 +110,16 @@ export type StarPattern = {
     goldMaxTurn2uDeg: number;
     /** 金轨最小转弯半径（u）= 1/曲率峰值。 */
     goldMinRadius: number;
+    /** 图案 x 跨度（u）：横向张开程度。 */
+    xSpan: number;
+    /** 图案 y 跨度（u）：高低起伏程度。 */
+    ySpan: number;
+    /** 相邻弦俯视航向摆幅（度）：路线左右摆动幅度。 */
+    headingSwingDeg: number;
+    /** 相邻弦俯仰角摆幅（度）：路线上下起伏幅度。 */
+    pitchSwingDeg: number;
+    /** 航向转向反转次数：≥1 = S 弯（左右都弯）。 */
+    headingReversals: number;
   };
 };
 
@@ -150,6 +192,39 @@ export function patternSharpness(points: readonly Vector3[]): {
   return { minInteriorDeg, minTopInteriorDeg, maxChordTurnDeg, minSeparation };
 }
 
+/** 图案视觉冲击指标（便宜，生成层拒绝采样用）：跨度/航向/俯仰摆幅。 */
+export function patternImpact(points: readonly Vector3[]): {
+  xSpan: number;
+  ySpan: number;
+  headingSwingDeg: number;
+  pitchSwingDeg: number;
+  headingReversals: number;
+} {
+  const xs = points.map((point) => point.x);
+  const ys = points.map((point) => point.y);
+  const headings: number[] = [];
+  const pitches: number[] = [];
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const d = points[i + 1]!.clone().sub(points[i]!);
+    headings.push((Math.atan2(d.x, -d.z) * 180) / Math.PI);
+    pitches.push((Math.atan2(d.y, Math.hypot(d.x, d.z)) * 180) / Math.PI);
+  }
+  let headingReversals = 0;
+  let prevSign = 0;
+  for (let i = 1; i < headings.length; i += 1) {
+    const sign = Math.sign(headings[i]! - headings[i - 1]!);
+    if (sign !== 0 && prevSign !== 0 && sign !== prevSign) headingReversals += 1;
+    if (sign !== 0) prevSign = sign;
+  }
+  return {
+    xSpan: Math.max(...xs) - Math.min(...xs),
+    ySpan: Math.max(...ys) - Math.min(...ys),
+    headingSwingDeg: Math.max(...headings) - Math.min(...headings),
+    pitchSwingDeg: Math.max(...pitches) - Math.min(...pitches),
+    headingReversals,
+  };
+}
+
 /** 金轨（穿顶点样条）转角集中度与最小半径：等弧长采样切向。 */
 export function goldTrailSharpness(plan: OrbitPlan): {
   goldMaxTurn2uDeg: number;
@@ -215,6 +290,41 @@ function sampleSharpFreePositions(
   return points;
 }
 
+/**
+ * G17 大角度采样：x/y 谐波幅值与频率同步加大（见
+ * G17_BOLD_LIMITS 注释的量测依据）。x 主谐波幅值 9.5–12.5u、
+ * 频率 0.95–1.3 rad/节点（七节点相位跨度 5.7–7.8 rad，
+ * 必然左右各弯一次成 S 形）；y 幅值 4.5–6.5u、频率
+ * 0.8–1.15 rad/节点（明显高低起伏）；z 步长略收紧使
+ * 弦方向摆动更醒目。硬约束在生成层拒绝采样兜底。
+ */
+function sampleBoldPositions(
+  random: () => number,
+  count: number,
+): Vector3[] {
+  const ax1 = 9.5 + random() * 3;
+  const wx = 0.95 + random() * 0.35;
+  const phx = random() * Math.PI * 2;
+  const ax2 = random() * 1.6;
+  const wx2 = 1.6 + random() * 0.6;
+  const phx2 = random() * Math.PI * 2;
+  const ay1 = 4.5 + random() * 2;
+  const wy = 0.8 + random() * 0.35;
+  const phy = random() * Math.PI * 2;
+  const stepZ = 10 + random() * 1.2;
+  const points: Vector3[] = [];
+  for (let index = 0; index < count; index += 1) {
+    points.push(new Vector3(
+      ax1 * Math.sin(phx + wx * index)
+        + ax2 * Math.sin(phx2 + wx2 * index)
+        + (random() - 0.5) * 0.8,
+      ay1 * Math.sin(phy + wy * index) + (random() - 0.5) * 0.6,
+      -index * stepZ + (random() - 0.5) * 1.2,
+    ));
+  }
+  return points;
+}
+
 export function generateStarPattern(
   seed: number,
   orderedIds: readonly string[],
@@ -222,14 +332,33 @@ export function generateStarPattern(
   variant: StarPatternVariant = 'g13',
 ): StarPattern {
   const random = createSeededRandom(seed >>> 0);
-  const maxAttempts = variant === 'g15' ? 240 : 60;
+  const maxAttempts = variant === 'g15' || variant === 'g17' ? 400 : 60;
   let best: StarPattern | null = null;
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    const sampled = variant === 'g15'
-      ? sampleSharpFreePositions(random, orderedIds.length)
-      : samplePositions(random, orderedIds.length);
+    const sampled = variant === 'g17'
+      ? sampleBoldPositions(random, orderedIds.length)
+      : variant === 'g15'
+        ? sampleSharpFreePositions(random, orderedIds.length)
+        : samplePositions(random, orderedIds.length);
     if (!sampled) continue;
     const sharp = patternSharpness(sampled);
+    const impact = patternImpact(sampled);
+    if (variant === 'g17') {
+      // 便宜硬约束先拒：无尖点下限 + 冲击力下限（角度必须真的变大）。
+      if (
+        sharp.minInteriorDeg < G17_BOLD_LIMITS.minInteriorDeg
+        || sharp.minTopInteriorDeg < G17_BOLD_LIMITS.minTopInteriorDeg
+        || sharp.minSeparation < G17_BOLD_LIMITS.minSeparation
+        || sharp.maxChordTurnDeg < G17_BOLD_LIMITS.minMaxChordTurnDeg
+        || impact.xSpan < G17_BOLD_LIMITS.minXSpan
+        || impact.ySpan < G17_BOLD_LIMITS.minYSpan
+        || impact.headingSwingDeg < G17_BOLD_LIMITS.minHeadingSwingDeg
+        || impact.pitchSwingDeg < G17_BOLD_LIMITS.minPitchSwingDeg
+        || impact.headingReversals < G17_BOLD_LIMITS.minHeadingReversals
+      ) {
+        continue;
+      }
+    }
     if (variant === 'g15') {
       // 便宜硬约束先拒：内角/俯视内角/最小间距不达标不建几何。
       // x 跨度太小 = 近直线图案（无趣），同样拒绝。
@@ -283,6 +412,7 @@ export function generateStarPattern(
       minTopInteriorDeg: sharp.minTopInteriorDeg,
       maxChordTurnDeg: sharp.maxChordTurnDeg,
       ...goldTrailSharpness(plan),
+      ...impact,
     };
     // 少弯折护栏（G11 量级：总曲率 6.42、反转 0、Rmin 15.1）：
     // 图案随机但轨道形态不许退化成 G10 式折返。
@@ -292,12 +422,21 @@ export function generateStarPattern(
       && metrics.selfClearance >= 7
       && metrics.dockDistanceMin >= 4.5
       && metrics.dockDistanceMax <= 13.5;
-    const acceptable = variant === 'g15'
-      ? baseAcceptable
-        && metrics.minRadius >= G15_SHARP_FREE_LIMITS.mainMinRadius
-        && metrics.goldMaxTurn2uDeg <= G15_SHARP_FREE_LIMITS.goldMaxTurn2uDeg
-        && metrics.goldMinRadius >= G15_SHARP_FREE_LIMITS.goldMinRadius
-      : baseAcceptable;
+    // G17 只走八字环（无外圈），外圈网络的少弯折护栏
+    // （baseAcceptable）不适用——大 S 弯必然让外圈总曲率上升，
+    // 那正是用户要的角度；G17 只守无尖点 + 金轨曲率上限 +
+    // 停靠距离基本盘，八字环几何由 figureEight 量测与测试锁定。
+    const acceptable = variant === 'g17'
+      ? metrics.goldMaxTurn2uDeg <= G17_BOLD_LIMITS.goldMaxTurn2uDeg
+        && metrics.goldMinRadius >= G17_BOLD_LIMITS.goldMinRadius
+        && metrics.dockDistanceMin >= 3.5
+        && metrics.dockDistanceMax <= 16
+      : variant === 'g15'
+        ? baseAcceptable
+          && metrics.minRadius >= G15_SHARP_FREE_LIMITS.mainMinRadius
+          && metrics.goldMaxTurn2uDeg <= G15_SHARP_FREE_LIMITS.goldMaxTurn2uDeg
+          && metrics.goldMinRadius >= G15_SHARP_FREE_LIMITS.goldMinRadius
+        : baseAcceptable;
     const result: StarPattern = { seed, attempts: attempt, positions, plan, network, metrics };
     if (acceptable) return result;
     // 兜底保留内角最大的一组（指标如实暴露，不假装达标）；

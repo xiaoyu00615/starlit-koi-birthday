@@ -3,12 +3,16 @@ import { Quaternion, Vector3 } from 'three';
 import { lookRotation } from '../math/vector';
 import { buildDebugSnapshot, type DebugSnapshot } from './debug';
 import { planFreeFlight, type FreeFlightPlan } from './freeflight';
+import type { BezierSpeedShape } from './bezier';
 import {
   CAMERA_CORE_LIMITS,
   g13LimitsForLength,
   g14LimitsForLength,
+  g16LimitsForLength,
+  g17LimitsForLength,
   type CameraCoreLimits,
 } from './limits';
+import { buildFigureEightRoute, isFigureEightNetwork } from './figureEight';
 import type { TrackNetwork } from './network';
 import { planFlight, type FlightPlan } from './profile';
 import { buildRoute, type CameraRoute } from './route';
@@ -63,7 +67,9 @@ export type CameraCoreTravelInput = {
    * 加速度预算 + 转头进度前移，点击后画面立刻平滑动起来）。
    * 缺省 g12，旧候选行为不变。
    */
-  profile?: 'g12' | 'g13' | 'g14';
+  profile?: 'g12' | 'g13' | 'g14' | 'g16' | 'g17';
+  /** G17 贝塞尔变速形状（profile='g17' 时生效，Lab 可调）。 */
+  bezierShape?: Partial<BezierSpeedShape>;
   /** 预规划好的飞行（起点状态须与当前一致，调用方校验）。 */
   precomputedPlan?: FlightPlan;
 };
@@ -245,22 +251,29 @@ export class CameraCoreController {
   planTravel(input: CameraCoreTravelInput): FlightPlan {
     const baseLimits = input.limits ?? CAMERA_CORE_LIMITS;
     const startForward = new Vector3(0, 0, -1).applyQuaternion(this.quaternion).normalize();
-    const route = buildRoute({
-      network: input.network,
+    // G16 八字网络走单向环路线；其余候选走外圈双车道路线。
+    const routeInput = {
       targetStationId: input.targetStationId,
       startPosition: this.position.clone(),
       startForward,
       startVelocity: this.velocity.clone(),
       startAccel: this.accelVector.clone(),
       limits: baseLimits,
-    });
+    };
+    const route = isFigureEightNetwork(input.network)
+      ? buildFigureEightRoute({ network: input.network, ...routeInput })
+      : buildRoute({ network: input.network, ...routeInput });
     const limits = input.limits
       ? baseLimits
-      : input.profile === 'g14'
-        ? g14LimitsForLength(route.length)
-        : input.profile === 'g13'
-          ? g13LimitsForLength(route.length)
-          : baseLimits;
+      : input.profile === 'g17'
+        ? g17LimitsForLength(route.length)
+        : input.profile === 'g16'
+          ? g16LimitsForLength(route.length)
+        : input.profile === 'g14'
+          ? g14LimitsForLength(route.length)
+          : input.profile === 'g13'
+            ? g13LimitsForLength(route.length)
+            : baseLimits;
     const endDirection = input.endLookAt.clone().sub(route.targetPosition).normalize();
     const endQuaternion = lookRotation(route.targetPosition, endDirection);
     const initialSpeed = Math.max(0, this.velocity.dot(route.startTangent));
@@ -275,9 +288,13 @@ export class CameraCoreController {
       initialAngularVelocity: this.angularVelocity.clone(),
       initialAngularAccel: this.angularAccel.clone(),
       limits,
-      lookDistanceWeight: input.profile === 'g14' ? 0.35 : input.profile === 'g13' ? 0.5 : 0,
-      lookProgressExponent: input.profile === 'g14' ? 0.85 : 1,
-      lookBiasFadeTau: input.profile === 'g14' ? 0.12 : 0.3,
+      // G17 转头更偏时间域均匀摊开（距离权重低）：大角度转头
+      // 若跟随贝塞尔速度钟形，角速度会在中段叠峰触发拉伸。
+      lookDistanceWeight: input.profile === 'g17' ? 0.15 : input.profile === 'g14' || input.profile === 'g16' ? 0.35 : input.profile === 'g13' ? 0.5 : 0,
+      lookProgressExponent: input.profile === 'g17' ? 0.9 : input.profile === 'g14' || input.profile === 'g16' ? 0.85 : 1,
+      lookBiasFadeTau: input.profile === 'g14' || input.profile === 'g16' || input.profile === 'g17' ? 0.12 : 0.3,
+      lookBiasScale: input.profile === 'g16' || input.profile === 'g17' ? 0 : undefined,
+      bezier: input.profile === 'g17' ? (input.bezierShape ?? {}) : undefined,
     });
   }
 
@@ -468,6 +485,45 @@ export class CameraCoreController {
     return this.emit(arrived);
   }
 
+  /**
+   * G17 速度感驱动量：真实交付速度、本段峰值、带符号侧向
+   * 加速度（弯心在右为正，banking 用）。自由飞行（终局拉远）
+   * 时侧向加速度为 0、峰值取当前速度，效果自然回落。
+   */
+  getFlightState(): {
+    speed: number;
+    peakSpeed: number;
+    signedLateralAccel: number;
+    curvature: number;
+    distance: number;
+    traveling: boolean;
+  } {
+    if (!this.plan || !this.traveling) {
+      return {
+        speed: this.speed,
+        peakSpeed: this.speed,
+        signedLateralAccel: 0,
+        curvature: 0,
+        distance: 0,
+        traveling: this.traveling,
+      };
+    }
+    const state = this.plan.stateAt(this.elapsed);
+    const frame = this.plan.route.frameAt(state.distance);
+    const sideRight = new Vector3().crossVectors(frame.tangent, new Vector3(0, 1, 0));
+    if (sideRight.lengthSq() < 1e-12) sideRight.set(1, 0, 0);
+    sideRight.normalize();
+    return {
+      speed: state.speed,
+      peakSpeed: this.plan.peakSpeed,
+      signedLateralAccel: state.speed * state.speed
+        * frame.curvatureVector.dot(sideRight),
+      curvature: frame.curvature,
+      distance: state.distance,
+      traveling: true,
+    };
+  }
+
   /** 开发者调试快照（实时数据 + 路线/网络事实，JSON 可导出）。 */
   getDebugSnapshot(candidateId = 'G12'): DebugSnapshot {
     const route = this.currentRoute;
@@ -499,6 +555,14 @@ export class CameraCoreController {
       remainingSeconds: this.remainingSeconds,
       route,
       network: this.network,
+      speedCurve: this.plan?.speedCurve ?? null,
+      bezier: this.plan?.bezier
+        ? {
+          shape: this.plan.bezier.shape,
+          peakRatio: this.plan.bezier.metrics.peakRatio,
+          segments: this.plan.bezier.segments,
+        }
+        : null,
     });
   }
 

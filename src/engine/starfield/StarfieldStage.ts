@@ -39,13 +39,24 @@ import { createG11Track } from '../orbit/G11Track';
 import { CameraCoreController } from '../camera-core/controller';
 import { coverageNdc, fitOverviewPose, overviewDirectionFor } from '../camera-core/freeflight';
 import type { FlightPlan } from '../camera-core/profile';
-import { createTrackNetwork } from '../camera-core/network';
+import { createTrackNetwork, type TrackNetwork } from '../camera-core/network';
+import { createFigureEightNetwork } from '../camera-core/figureEight';
 import {
   G13_DEFAULT_SEED,
   generateStarPattern,
   type StarPattern,
 } from '../camera-core/pattern';
 import { serializeDebugSnapshot, type DebugSnapshot } from '../camera-core/debug';
+import {
+  G17_BEZIER_DEFAULT,
+  normalizeBezierShape,
+  type BezierSpeedShape,
+} from '../camera-core/bezier';
+import {
+  G17_SPEED_FEEL_DEFAULT,
+  SpeedFeelState,
+  type SpeedFeelSettings,
+} from '../camera-core/speedFeel';
 import { CAMERA_CORE_LIMITS } from '../camera-core/limits';
 import { isAtNodeArrival, resolveTravelDecision } from '../orbit/leg-resolution';
 import {
@@ -294,7 +305,14 @@ export class StarfieldStage {
   private g13Seed = G13_DEFAULT_SEED;
   private g13Pattern: StarPattern | null = null;
   /** 当前图案变体：G15 无尖角图案与 G13/G14 旧图案同种子不同几何，互切须重建。 */
-  private patternVariant: 'g13' | 'g15' | null = null;
+  private patternVariant: 'g13' | 'g15' | 'g17' | null = null;
+  /** G17 贝塞尔变速形状（Lab 可调；改形状作废预规划、下一段生效）。 */
+  private bezierShape: BezierSpeedShape = { ...G17_BEZIER_DEFAULT };
+  /** G17 速度感开关（FOV/banking/星尘，Lab 可开关对比）。 */
+  private speedFeelSettings: SpeedFeelSettings = { ...G17_SPEED_FEEL_DEFAULT };
+  private readonly speedFeel = new SpeedFeelState();
+  /** 基础 FOV（构造时相机值）；G17 呼吸在此之上叠加、离开自动回落。 */
+  private baseFov = CAMERA_TUNING.fov;
   private visitedIds: readonly string[] = [];
   /** G13 终局状态：none → pulling（拉远中）→ overview（全景停留）→ returning（拉回中）。 */
   private finaleState: 'none' | 'pulling' | 'overview' | 'returning' = 'none';
@@ -661,11 +679,11 @@ export class StarfieldStage {
   setPathCandidate(id: PathCandidateId | null): void {
     const next = id ?? DEFAULT_PATH_CANDIDATE_ID;
     const wasCore = this.isCore;
-    const willCore = next === 'G12' || next === 'G13' || next === 'G14' || next === 'G15';
+    const willCore = next === 'G12' || next === 'G13' || next === 'G14' || next === 'G15' || next === 'G16' || next === 'G17';
     const wasPattern = this.isPattern;
-    const willPattern = next === 'G13' || next === 'G14' || next === 'G15';
+    const willPattern = next === 'G13' || next === 'G14' || next === 'G15' || next === 'G16' || next === 'G17';
     this.clearPreplan();
-    if (next !== 'G14' && next !== 'G15') this.scene.setFinaleBoost(false);
+    if (next !== 'G14' && next !== 'G15' && next !== 'G16' && next !== 'G17') this.scene.setFinaleBoost(false);
     // 离开图案候选：还原原布局几何，图案只在 G13/G14 生效
     // （G13↔G14 互切保留同一图案，只换剖面/线条/终局构图）。
     if (wasPattern && !willPattern) {
@@ -695,16 +713,14 @@ export class StarfieldStage {
     // 进入图案候选：生成/应用随机图案（星辰+金轨+主线+停靠协调更新）。
     // G14↔G15 互切图案变体不同（旧交替 vs 无尖角），须重建几何；
     // G13↔G14 同变体保留同一图案，只换剖面/线条/终局构图。
-    const nextVariant = next === 'G15' ? 'g15' : willPattern ? 'g13' : null;
+    const nextVariant = next === 'G17' ? 'g17' : next === 'G15' || next === 'G16' ? 'g15' : willPattern ? 'g13' : null;
     if (willPattern && (!wasPattern || this.patternVariant !== nextVariant)) {
       this.applyG13Pattern();
-    } else if (willPattern && this.g13Pattern) {
-      this.core.setNetwork(this.g13Pattern.network);
     } else if (willCore) {
-      this.core.setNetwork(createTrackNetwork(this.plan, this.tuning));
+      this.core.setNetwork(this.activeNetwork());
     }
     // G13 鼠标视差温和模式：飞行中平滑淡出、不叠加突变。
-    this.rig.setGentleSway(next === 'G13' || next === 'G14' || next === 'G15');
+    this.rig.setGentleSway(next === 'G13' || next === 'G14' || next === 'G15' || next === 'G16' || next === 'G17');
     if (this.pathCandidate === 'G2') this.lastCandidate = null;
     // G10/G11 双轨、G12/G13 单主线：淡入常显（未点击时也可见），金轨
     // 高亮/入场线抑制，切换本身不移动镜头、不跳亮线条。
@@ -715,11 +731,13 @@ export class StarfieldStage {
       || this.pathCandidate === 'G13'
       || this.pathCandidate === 'G14'
       || this.pathCandidate === 'G15'
+      || this.pathCandidate === 'G16'
+      || this.pathCandidate === 'G17'
         ? this.pathCandidate
         : null;
     this.scene.setTrackMode(trackMode);
     this.schedulePreplan();
-    this.scene.setDebugView(this.debugViewEnabled && this.isCore);
+    this.scene.setDebugView(this.debugViewEnabled && this.isCore, this.activeNetwork());
     if (trackMode) {
       this.scene.clearActiveOrbit();
       this.scene.setEntryActive(false);
@@ -730,7 +748,7 @@ export class StarfieldStage {
   /** 应用 G13 图案几何（种子确定性；同种子同图案）。 */
   private applyG13Pattern(): void {
     const orderedIds = this.basePlan.anchors.map((anchor) => anchor.id);
-    const variant = this.pathCandidate === 'G15' ? 'g15' : 'g13';
+    const variant = this.pathCandidate === 'G17' ? 'g17' : this.pathCandidate === 'G15' || this.pathCandidate === 'G16' ? 'g15' : 'g13';
     const pattern = generateStarPattern(this.g13Seed, orderedIds, this.tuning, variant);
     this.patternVariant = variant;
     this.g13Pattern = pattern;
@@ -745,7 +763,8 @@ export class StarfieldStage {
     this.scene.rebuildGeometry(pattern.plan, specs);
     this.scene.nodeRenderer.setVisited(this.visitedIds);
     if (this.arrivedNode) this.scene.nodeRenderer.setFocus(this.arrivedNode);
-    this.core.setNetwork(pattern.network);
+    this.core.setNetwork(this.activeNetwork());
+    this.scene.setDebugView(this.debugViewEnabled && this.isCore, this.activeNetwork());
     this.finaleState = 'none';
     this.freeFlightPurpose = null;
     this.finaleReturnTarget = null;
@@ -770,8 +789,8 @@ export class StarfieldStage {
     if (this.isPattern) {
       this.core.stop();
       this.applyG13Pattern();
-      this.scene.setTrackMode(this.pathCandidate === 'G15' ? 'G15' : this.pathCandidate === 'G14' ? 'G14' : 'G13');
-      this.scene.setDebugView(this.debugViewEnabled);
+      this.scene.setTrackMode(this.pathCandidate === 'G17' ? 'G17' : this.pathCandidate === 'G16' ? 'G16' : this.pathCandidate === 'G15' ? 'G15' : this.pathCandidate === 'G14' ? 'G14' : 'G13');
+      this.scene.setDebugView(this.debugViewEnabled, this.activeNetwork());
       this.showOverview();
       this.schedulePreplan();
     }
@@ -779,7 +798,7 @@ export class StarfieldStage {
 
   getG13Info(): {
     pathCandidate: PathCandidateId;
-    patternVariant: 'g13' | 'g15' | null;
+    patternVariant: 'g13' | 'g15' | 'g17' | null;
     seed: number;
     finaleState: string;
     metrics: StarPattern['metrics'] | null;
@@ -808,6 +827,9 @@ export class StarfieldStage {
     const quaternion = this.core.getQuaternion();
     const round = (value: number) => value.toFixed(4);
     return [
+      this.pathCandidate,
+      this.bezierShape.x1, this.bezierShape.x2,
+      this.bezierShape.gateFraction, this.bezierShape.peakScale,
       this.g13Seed,
       this.camera.aspect < 1 ? 'portrait' : 'landscape',
       round(position.x), round(position.y), round(position.z),
@@ -839,8 +861,8 @@ export class StarfieldStage {
     if (key === this.preplanKey && this.preplanCache.size > 0) return;
     this.clearPreplan();
     this.preplanKey = key;
-    const pattern = this.g13Pattern;
-    const queue = pattern.network.nodes
+    const network = this.activeNetwork();
+    const queue = network.nodes
       .map((node) => node.id)
       .filter((id) => id !== this.arrivedNode);
     const step = () => {
@@ -852,14 +874,15 @@ export class StarfieldStage {
       const targetId = queue.shift();
       if (!targetId) return;
       const stance = this.plan.stances.get(targetId);
-      const targetNode = pattern.network.nodeById(targetId);
+      const targetNode = network.nodeById(targetId);
       if (stance) {
         this.preplanCache.set(targetId, this.core.planTravel({
-          network: pattern.network,
+          network,
           targetStationId: targetId,
           endLookAt: this.lookAtFor(stance.lookAt),
           targetStar: targetNode.star.clone(),
-          profile: 'g14',
+          profile: this.pathCandidate === 'G17' ? 'g17' : this.pathCandidate === 'G16' ? 'g16' : 'g14',
+          bezierShape: this.bezierShape,
         }));
       }
       if (queue.length > 0) {
@@ -889,11 +912,16 @@ export class StarfieldStage {
     if (!this.isPattern || !this.g13Pattern || this.core.isTraveling) return false;
     const pattern = this.g13Pattern;
     const points: Vector3[] = [...pattern.positions.values()];
-    for (let i = 0; i <= 24; i += 1) {
-      points.push(pattern.plan.curve.getPointAt(i / 24, new Vector3()));
-      points.push(
-        pattern.network.mainAt((i / 24) * pattern.network.totalLength, new Vector3()),
-      );
+    if (this.pathCandidate === 'G16' || this.pathCandidate === 'G17') {
+      // G16/G17 终局构图只含脊线+七星（无外圈），全轨张开。
+      points.push(...createFigureEightNetwork(pattern.plan).spinePoints);
+    } else {
+      for (let i = 0; i <= 24; i += 1) {
+        points.push(pattern.plan.curve.getPointAt(i / 24, new Vector3()));
+        points.push(
+          pattern.network.mainAt((i / 24) * pattern.network.totalLength, new Vector3()),
+        );
+      }
     }
     const isG14 = this.isG14Plus;
     let pose: ReturnType<typeof fitOverviewPose>;
@@ -961,11 +989,15 @@ export class StarfieldStage {
     if (!this.g13Pattern) return null;
     const pattern = this.g13Pattern;
     const points: Vector3[] = [...pattern.positions.values()];
-    for (let i = 0; i <= 48; i += 1) {
-      points.push(pattern.plan.curve.getPointAt(i / 48, new Vector3()));
-      points.push(
-        pattern.network.mainAt((i / 48) * pattern.network.totalLength, new Vector3()),
-      );
+    if (this.pathCandidate === 'G16' || this.pathCandidate === 'G17') {
+      points.push(...createFigureEightNetwork(pattern.plan).spinePoints);
+    } else {
+      for (let i = 0; i <= 48; i += 1) {
+        points.push(pattern.plan.curve.getPointAt(i / 48, new Vector3()));
+        points.push(
+          pattern.network.mainAt((i / 48) * pattern.network.totalLength, new Vector3()),
+        );
+      }
     }
     return coverageNdc({
       points,
@@ -985,12 +1017,25 @@ export class StarfieldStage {
     return this.pathCandidate === 'G12'
       || this.pathCandidate === 'G13'
       || this.pathCandidate === 'G14'
-      || this.pathCandidate === 'G15';
+      || this.pathCandidate === 'G15'
+      || this.pathCandidate === 'G16'
+      || this.pathCandidate === 'G17';
+  }
+
+  /** 当前候选的相机网络：G16/G17 八字网络，其余外圈网络（图案优先）。 */
+  private activeNetwork(): TrackNetwork {
+    if (this.pathCandidate === 'G16' || this.pathCandidate === 'G17') {
+      return createFigureEightNetwork(this.plan);
+    }
+    return this.g13Pattern?.network ?? createTrackNetwork(this.plan, this.tuning);
   }
 
   /** G14 行为集（终局拉起/ribbon/出发即动）：G15 在此之上只换无尖角图案。 */
   private get isG14Plus(): boolean {
-    return this.pathCandidate === 'G14' || this.pathCandidate === 'G15';
+    return this.pathCandidate === 'G14'
+      || this.pathCandidate === 'G15'
+      || this.pathCandidate === 'G16'
+      || this.pathCandidate === 'G17';
   }
 
   private get isG13(): boolean {
@@ -999,7 +1044,7 @@ export class StarfieldStage {
 
   /** 随机图案候选（G13/G14 共用图案几何与终局流程）。 */
   private get isPattern(): boolean {
-    return this.pathCandidate === 'G13' || this.pathCandidate === 'G14' || this.pathCandidate === 'G15';
+    return this.pathCandidate === 'G13' || this.pathCandidate === 'G14' || this.pathCandidate === 'G15' || this.pathCandidate === 'G16' || this.pathCandidate === 'G17';
   }
 
   /** 当前驱动位姿的控制器位置（G12 = 新核心，其它 = 旧 motion）。 */
@@ -1018,7 +1063,7 @@ export class StarfieldStage {
   /** 开发者调试视图开关（常驻 Camera Lab；非 G12 时只记期望，切到 G12 生效）。 */
   setCameraDebugView(enabled: boolean): void {
     this.debugViewEnabled = enabled;
-    this.scene.setDebugView(enabled && this.isCore);
+    this.scene.setDebugView(enabled && this.isCore, this.activeNetwork());
   }
 
   isCameraDebugViewEnabled(): boolean {
@@ -1028,8 +1073,57 @@ export class StarfieldStage {
   /** G12 实时调试快照（非 G12 返回 null，不伪装新核心数据）。 */
   getCameraDebugSnapshot(): DebugSnapshot | null {
     if (!this.isCore) return null;
-    this.core.ensureNetwork(createTrackNetwork(this.plan, this.tuning));
-    return this.core.getDebugSnapshot(this.pathCandidate);
+    this.core.setNetwork(this.activeNetwork());
+    const snapshot = this.core.getDebugSnapshot(this.pathCandidate);
+    snapshot.speedFeel = {
+      fovDeg: this.camera.fov,
+      fovDeltaDeg: this.speedFeel.fovDeltaDeg,
+      bankDeg: this.speedFeel.bankDeg,
+      dustFlow: this.speedFeel.dustFlow,
+      speedNorm: this.speedFeel.norm,
+    };
+    return snapshot;
+  }
+
+  /** G17 贝塞尔形状（Lab 可调；改形状作废预规划，下一段生效）。 */
+  setBezierShape(shape: Partial<BezierSpeedShape>): void {
+    this.bezierShape = normalizeBezierShape({ ...this.bezierShape, ...shape });
+    this.clearPreplan();
+    this.schedulePreplan();
+  }
+
+  getBezierShape(): BezierSpeedShape {
+    return { ...this.bezierShape };
+  }
+
+  /** G17 速度感开关（FOV/banking/星尘，Lab 对比用）。 */
+  setSpeedFeelSettings(settings: Partial<SpeedFeelSettings>): void {
+    this.speedFeelSettings = { ...this.speedFeelSettings, ...settings };
+  }
+
+  getSpeedFeelSettings(): SpeedFeelSettings {
+    return { ...this.speedFeelSettings };
+  }
+
+  /** G17 速度感实时量（验收/Lab 读数）。 */
+  getSpeedFeelState(): {
+    fovDeg: number;
+    fovDeltaDeg: number;
+    bankDeg: number;
+    dustFlow: number;
+    speedNorm: number;
+    shape: BezierSpeedShape;
+    settings: SpeedFeelSettings;
+  } {
+    return {
+      fovDeg: this.camera.fov,
+      fovDeltaDeg: this.speedFeel.fovDeltaDeg,
+      bankDeg: this.speedFeel.bankDeg,
+      dustFlow: this.speedFeel.dustFlow,
+      speedNorm: this.speedFeel.norm,
+      shape: this.getBezierShape(),
+      settings: this.getSpeedFeelSettings(),
+    };
   }
 
   /** G12 调试快照 JSON 文本（下载/复制共用；非 G12 返回 null）。 */
@@ -1066,7 +1160,7 @@ export class StarfieldStage {
     const id = this.pathCandidate;
     // G10/G11 连入场段也接管：从全景机位并入轨道再沿轨走，
     // 否则第一次点击仍是旧直线入场、视角在开始时突然调动。
-    if (id === 'G2' || id === 'G12' || id === 'G13' || id === 'G14' || id === 'G15' || (leg.kind !== 'rail' && id !== 'G10' && id !== 'G11')) {
+    if (id === 'G2' || id === 'G12' || id === 'G13' || id === 'G14' || id === 'G15' || id === 'G16' || id === 'G17' || (leg.kind !== 'rail' && id !== 'G10' && id !== 'G11')) {
       return undefined;
     }
     const candidate = createPathCandidate(id, {
@@ -1328,20 +1422,37 @@ export class StarfieldStage {
     const rail: Array<[number, number]> = [];
     const point = new Vector3();
     const steps = 160;
-    for (let index = 0; index <= steps; index += 1) {
-      this.plan.curve.getPointAt(index / steps, point);
-      rail.push([point.x, point.z]);
+    let path: Array<[number, number]> | null = null;
+    if (this.pathCandidate === 'G16' || this.pathCandidate === 'G17') {
+      // G16/G17 俯视图：脊线（穿七星）+ 完整八字环（去/回车道+交叉帽），
+      // 用户可直接核对无外圈、八字路线穿七星。
+      const figureEight = createFigureEightNetwork(this.plan);
+      for (const spinePoint of figureEight.spinePoints) {
+        rail.push([spinePoint.x, spinePoint.z]);
+      }
+      path = [
+        ...figureEight.lanePoints.outbound,
+        ...figureEight.lanePoints.return,
+      ].map((lanePoint) => [lanePoint.x, lanePoint.z] as [number, number]);
+    } else {
+      for (let index = 0; index <= steps; index += 1) {
+        this.plan.curve.getPointAt(index / steps, point);
+        rail.push([point.x, point.z]);
+      }
+      const candidate = this.lastCandidate;
+      path = candidate
+        ? Array.from({ length: steps + 1 }, (_, index) => {
+            const at = candidate.positionAt(index / steps, new Vector3());
+            return [at.x, at.z] as [number, number];
+          })
+        : null;
     }
 
-    const candidate = this.lastCandidate;
-    const path: Array<[number, number]> | null = candidate
-      ? Array.from({ length: steps + 1 }, (_, index) => {
-          const at = candidate.positionAt(index / steps, new Vector3());
-          return [at.x, at.z] as [number, number];
-        })
-      : null;
-
-    const stars = this.options.nodes.map((node) => ({ id: node.id, x: node.position[0], y: node.position[2] }));
+    const stars = this.plan.anchors.map((anchor) => ({
+      id: anchor.id,
+      x: anchor.position[0],
+      y: anchor.position[2],
+    }));
 
     const position = this.activePosition();
     const forward = forwardOf(this.activeQuaternion(), new Vector3());
@@ -1438,6 +1549,8 @@ export class StarfieldStage {
       || this.pathCandidate === 'G13'
       || this.pathCandidate === 'G14'
       || this.pathCandidate === 'G15'
+      || this.pathCandidate === 'G16'
+      || this.pathCandidate === 'G17'
     ) {
       this.scene.setTrailIntensity(0.28, 0.86);
     } else {
@@ -1543,7 +1656,7 @@ export class StarfieldStage {
       // 停靠位，改道继承核心当前线/角速度与加速度（不瞬移、不调头）。
       this.scene.clearActiveOrbit();
       this.scene.setEntryActive(false);
-      const network = createTrackNetwork(this.plan, this.tuning);
+      const network = this.activeNetwork();
       // 终局拉远中用户点星 = 明确打断终局：取消拉远直接飞目标，
       // 不再像 G13 那样状态机悬空（finaleState 卡在 pulling）。
       if (this.isPattern && this.finaleState === 'pulling') {
@@ -1559,7 +1672,10 @@ export class StarfieldStage {
         const dockLookAt = dockStance
           ? this.lookAtFor(dockStance.lookAt)
           : dockNode.star.clone();
-        const dockDirection = dockLookAt.sub(dockNode.mainPosition).normalize();
+        const dockPosition = this.pathCandidate === 'G16' || this.pathCandidate === 'G17'
+          ? dockNode.outbound.position.clone()
+          : dockNode.mainPosition.clone();
+        const dockDirection = dockLookAt.sub(dockPosition).normalize();
         this.finaleState = 'returning';
         this.finaleReturnTarget = nodeId;
         this.freeFlightPurpose = 'return-pullback';
@@ -1567,8 +1683,8 @@ export class StarfieldStage {
         this.scene.setFinaleBoost(false);
         this.resetLabBaseline();
         const pullDuration = this.core.travelFree({
-          endPosition: dockNode.mainPosition.clone(),
-          endQuaternion: lookRotation(dockNode.mainPosition, dockDirection),
+          endPosition: dockPosition,
+          endQuaternion: lookRotation(dockPosition, dockDirection),
           minDuration: 2.6,
           shapeWarp: this.isG14Plus ? 0.35 : undefined,
         });
@@ -1583,7 +1699,7 @@ export class StarfieldStage {
       const targetNode = network.nodeById(nodeId);
       const fromId = this.arrivedNode ?? this.lastTravel?.toId ?? 'overview';
       this.lastCandidate = createPathCandidate(
-        this.pathCandidate === 'G15' ? 'G15' : this.pathCandidate === 'G14' ? 'G14' : this.isG13 ? 'G13' : 'G12', {
+        this.pathCandidate === 'G17' ? 'G17' : this.pathCandidate === 'G16' ? 'G16' : this.pathCandidate === 'G15' ? 'G15' : this.pathCandidate === 'G14' ? 'G14' : this.isG13 ? 'G13' : 'G12', {
         plan: this.plan,
         leg: {
           kind: 'rail',
@@ -1617,7 +1733,8 @@ export class StarfieldStage {
         targetStationId: nodeId,
         endLookAt,
         targetStar: targetNode.star.clone(),
-        profile: this.isG14Plus ? 'g14' : this.isG13 ? 'g13' : 'g12',
+        profile: this.pathCandidate === 'G17' ? 'g17' : this.pathCandidate === 'G16' ? 'g16' : this.isG14Plus ? 'g14' : this.isG13 ? 'g13' : 'g12',
+        bezierShape: this.bezierShape,
         precomputedPlan,
       });
       if (duration === 0) {
@@ -1823,12 +1940,15 @@ export class StarfieldStage {
     const beforeLanding = this.activePosition().clone();
     if (this.isCore) {
       // G12 落位到主线停靠点（出发时横向平滑过渡到车道）。
-      const network = createTrackNetwork(this.plan, this.tuning);
+      const network = this.activeNetwork();
       const node = network.nodeById(nodeId);
-      const direction = this.lookAtFor(stance.lookAt).sub(node.mainPosition).normalize();
-      const quaternion = lookRotation(node.mainPosition, direction);
-      this.core.setPose(node.mainPosition.clone(), quaternion);
-      this.motion.setPose(node.mainPosition.clone(), quaternion, stance.u);
+      const dockPosition = this.pathCandidate === 'G16' || this.pathCandidate === 'G17'
+        ? node.outbound.position.clone()
+        : node.mainPosition.clone();
+      const direction = this.lookAtFor(stance.lookAt).sub(dockPosition).normalize();
+      const quaternion = lookRotation(dockPosition, direction);
+      this.core.setPose(dockPosition.clone(), quaternion);
+      this.motion.setPose(dockPosition.clone(), quaternion, stance.u);
     } else {
       this.applyArrivalFrame(frame);
     }
@@ -2147,7 +2267,7 @@ export class StarfieldStage {
     }
     // G12 主线停靠点与去/回车道停靠位都是抵达位：重复点击不重飞。
     if (this.isCore) {
-      const node = createTrackNetwork(this.plan, this.tuning).nodeById(nodeId);
+      const node = this.activeNetwork().nodeById(nodeId);
       for (const dock of [node.mainPosition, node.outbound.position, node.return.position]) {
         if (pose.position.distanceTo(dock) <= 1e-3) {
           const direction = this.lookAtFor(stance.lookAt).sub(dock).normalize();
@@ -2229,6 +2349,40 @@ export class StarfieldStage {
       pointerY: this.pointerY,
       reducedMotion: this.options.reducedMotion,
     });
+
+    // G17 速度感：FOV 呼吸 + banking 压弯 + 星尘流速，全部由
+    // 真实交付速度/侧向加速度驱动、阻尼+变化率封顶（见
+    // speedFeel.ts 量化上限）。只在 G17 飞行中生效；停靠/终局/
+    // 切走候选时平滑回落到基础 FOV 与水平滚转，不跳变。
+    // banking 只滚转不改视线：绕相机本地 Z 轴（视线轴）旋转，
+    // 向右转（侧向加速度为正）时上方向向右倾（本地 Z 负角）。
+    {
+      const flight = this.isCore ? this.core.getFlightState() : null;
+      const active = this.pathCandidate === 'G17'
+        && !this.options.reducedMotion
+        && !!flight?.traveling;
+      this.speedFeel.update({
+        delta: step,
+        speed: flight?.speed ?? 0,
+        peakSpeed: flight?.peakSpeed ?? 0,
+        signedLateralAccel: flight?.signedLateralAccel ?? 0,
+        settings: this.speedFeelSettings,
+        active,
+      });
+      const targetFov = this.baseFov + this.speedFeel.fovDeltaDeg;
+      if (Math.abs(this.camera.fov - targetFov) > 0.005) {
+        this.camera.fov = targetFov;
+        this.camera.updateProjectionMatrix();
+      }
+      if (Math.abs(this.speedFeel.bankDeg) > 0.01) {
+        const bank = new Quaternion().setFromAxisAngle(
+          new Vector3(0, 0, 1),
+          (-this.speedFeel.bankDeg * Math.PI) / 180,
+        );
+        this.camera.quaternion.multiply(bank);
+      }
+      this.scene.setDustFlow(this.speedFeel.dustFlow);
+    }
 
     this.scene.update(this.arrivalWindow.now, step, this.camera.position);
 

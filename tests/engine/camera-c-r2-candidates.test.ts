@@ -12,6 +12,7 @@ import {
 } from '../../src/engine/camera/CameraPathCandidates';
 import { createG11Track } from '../../src/engine/orbit/G11Track';
 import { createTrackNetwork } from '../../src/engine/camera-core/network';
+import { createFigureEightNetwork } from '../../src/engine/camera-core/figureEight';
 import { OrbitSampler } from '../../src/engine/orbit/OrbitSampler';
 import { buildLegs, plan } from './red-harness';
 
@@ -150,6 +151,15 @@ function measure(candidate: CameraPathCandidate, leg: (typeof legs)[number]): Me
     const delta = network.shortestDelta(network.project(expected.start).s, node.s);
     expected.end = (delta >= 0 ? node.outbound : node.return).position.clone();
   }
+  // G16/G17 终点契约是八字车道停靠位：目标在前方停去程位、后方停
+  // 回程位（期望独立取自八字网络停靠定义 + 节点顺序规则）。
+  if (candidate.meta.id === 'G16' || candidate.meta.id === 'G17') {
+    const network = createFigureEightNetwork(target);
+    const node = network.nodeById(leg.toId);
+    const fromIndex = target.anchors.findIndex((anchor) => anchor.id === leg.leg.fromId);
+    const toIndex = target.anchors.findIndex((anchor) => anchor.id === leg.toId);
+    expected.end = (toIndex > fromIndex ? node.outbound : node.return).position.clone();
+  }
   const arrival = candidate.positionAt(1, new Vector3());
   const depature = candidate.positionAt(0, new Vector3());
 
@@ -193,13 +203,14 @@ function representative() {
 }
 
 describe('C-R2 §4 候选契约：可见星轨不变、端点精确、节点不停靠', () => {
-  it('十二个候选的身份清单与实现一一对应（没有只改名字的候选）', () => {
-    expect(PATH_CANDIDATES.map((item) => item.id)).toEqual(['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12', 'G13', 'G14', 'G15']);
+  it('十四个候选的身份清单与实现一一对应（没有只改名字的候选）', () => {
+    expect(PATH_CANDIDATES.map((item) => item.id)).toEqual(['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12', 'G13', 'G14', 'G15', 'G16', 'G17']);
     const policies = new Set(PATH_CANDIDATES.map((item) => `${item.pathPolicy}/${item.forwardPolicy}`));
-    // 几何身份十条：G13/G14/G15 共用图案几何策略（G15 差异在图案
-    // 生成硬约束，camera-g15.test.ts 量测），差异在控制器剖面/
-    // 终局构图/线条渲染（camera-g14.test.ts 逐项量测），非换标签。
-    expect(policies.size).toBe(10);
+    // 几何身份十二条：G13/G14/G15 共用图案几何策略（G15 差异在图案
+    // 生成硬约束，camera-g15.test.ts 量测），G17 与 G16 路线几何
+    // 同为八字环但速度剖面策略不同（贝塞尔变速，camera-g17.test.ts
+    // 量测），非换标签。
+    expect(policies.size).toBe(12);
     // G4 与 G5 共用同一条路径间距：G5 的第二个自由度在前视方向场，不靠「把路径拉直」。
     expect(PATH_CANDIDATES.find((item) => item.id === 'G5')!.controlSpacing).toBe(
       PATH_CANDIDATES.find((item) => item.id === 'G4')!.controlSpacing,
@@ -214,7 +225,7 @@ describe('C-R2 §4 候选契约：可见星轨不变、端点精确、节点不�
       curve: target.curve,
     };
     const candidates = buildAll(legs[0]!);
-    expect(candidates.length).toBe(12);
+    expect(candidates.length).toBe(14);
     expect(target.totalLength).toBe(before.totalLength);
     expect([...target.stances.keys()].join(',')).toBe(before.stances);
     expect(target.segments.length).toBe(before.segments);

@@ -3,7 +3,7 @@ import { Color, Scene, type Vector3 } from 'three';
 import { StarNodeRenderer } from '../nodes/StarNodeRenderer';
 import type { StarNodeSpec } from '../nodes/StarNodeConfig';
 import { createOrbitRenderer, type OrbitRenderer } from '../orbit/OrbitRenderer';
-import { createTrackNetwork } from '../camera-core/network';
+import { createTrackNetwork, type TrackNetwork } from '../camera-core/network';
 import {
   createCameraDebugRenderer,
   type CameraDebugRenderer,
@@ -127,6 +127,11 @@ export class StarfieldScene {
     }
   }
 
+  /** G17 星尘流速：近景微粒漂移幅度倍率（1 = 原始，≤2.2）。 */
+  setDustFlow(multiplier: number): void {
+    this.dust?.setFlow(multiplier);
+  }
+
   /** 星轨亮度：首页低调，穿梭中抬亮。 */
   setTrailIntensity(idle: number, active: number): void {
     this.orbit.setIntensity(idle, active);
@@ -182,7 +187,7 @@ export class StarfieldScene {
   }
 
   /** 轨道模式（G10/G11 双轨 / G12/G13 单主线）：常显淡入，抑制金轨高亮/入场线跳变。 */
-  setTrackMode(mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | null): void {
+  setTrackMode(mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | null): void {
     this.orbit.setTrackMode(mode);
   }
 
@@ -214,14 +219,28 @@ export class StarfieldScene {
       this.debugRenderer.dispose();
       this.debugRenderer = null;
     }
+    this.debugNetwork = null;
     if (this.debugEnabled) this.setDebugView(true);
   }
 
-  /** G12/G13 开发者调试视图开关（多线 + 射线/向量 + 停靠标记）。 */
-  setDebugView(enabled: boolean): void {
+  private debugNetwork: TrackNetwork | null = null;
+
+  /** G12+ 开发者调试视图开关（多线 + 射线/向量 + 停靠标记）。
+   * network 由舞台按候选传入（G16 为八字网络，调试多线随之切换）。 */
+  setDebugView(enabled: boolean, network?: TrackNetwork): void {
     this.debugEnabled = enabled;
+    if (network && network !== this.debugNetwork) {
+      this.debugNetwork = network;
+      if (this.debugRenderer) {
+        this.root.remove(this.debugRenderer.group);
+        this.debugRenderer.dispose();
+        this.debugRenderer = null;
+      }
+    }
     if (enabled && !this.debugRenderer) {
-      this.debugRenderer = createCameraDebugRenderer(createTrackNetwork(this.plan));
+      this.debugRenderer = createCameraDebugRenderer(
+        this.debugNetwork ?? createTrackNetwork(this.plan),
+      );
       this.root.add(this.debugRenderer.group);
     }
     this.debugRenderer?.setEnabled(enabled);

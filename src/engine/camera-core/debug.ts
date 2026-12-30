@@ -67,6 +67,32 @@ export type DebugSnapshotInput = {
   remainingSeconds: number;
   route: CameraRoute | null;
   network: TrackNetwork | null;
+  /** G17 速度-时间曲线与贝塞尔分段（调试可视化，缺省 null）。 */
+  speedCurve?: ReadonlyArray<{
+    t: number;
+    distance: number;
+    speed: number;
+    targetSpeed: number;
+  }> | null;
+  bezier?: {
+    shape: { x1: number; x2: number; gateFraction: number; peakScale: number };
+    peakRatio: number;
+    segments: ReadonlyArray<{
+      start: number;
+      end: number;
+      peakSpeed: number;
+      startGate: number;
+      endGate: number;
+    }>;
+  } | null;
+  /** G17 速度感实时量（FOV/banking/星尘，舞台层填入）。 */
+  speedFeel?: {
+    fovDeg: number;
+    fovDeltaDeg: number;
+    bankDeg: number;
+    dustFlow: number;
+    speedNorm: number;
+  } | null;
 };
 
 export type DebugSnapshot = {
@@ -110,6 +136,14 @@ export type DebugSnapshot = {
     maxMainOffset: number;
     pieces: Array<{ kind: string; length: number; stopAtEnd: boolean }>;
   } | null;
+  speedCurve: ReadonlyArray<{
+    t: number;
+    distance: number;
+    speed: number;
+    targetSpeed: number;
+  }> | null;
+  bezier: DebugSnapshotInput['bezier'];
+  speedFeel: DebugSnapshotInput['speedFeel'];
   network: {
     totalLength: number;
     laneOffset: number;
@@ -172,6 +206,16 @@ export function buildDebugSnapshot(input: DebugSnapshotInput): DebugSnapshot {
     progress: round(input.progress, 6),
     durationSeconds: round(input.durationSeconds, 4),
     remainingSeconds: round(input.remainingSeconds, 4),
+    speedCurve: input.speedCurve
+      ? input.speedCurve.map((point) => ({
+          t: round(point.t, 4),
+          distance: round(point.distance, 3),
+          speed: round(point.speed, 3),
+          targetSpeed: round(point.targetSpeed, 3),
+        }))
+      : null,
+    bezier: input.bezier ?? null,
+    speedFeel: input.speedFeel ?? null,
     route: route
       ? {
           length: round(route.length, 4),

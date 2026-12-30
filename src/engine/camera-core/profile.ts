@@ -1,5 +1,14 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 
+import {
+  bezierShapeMetrics,
+  bezierTargetSpeedAt,
+  buildBezierSegments,
+  normalizeBezierShape,
+  type BezierSegment,
+  type BezierShapeMetrics,
+  type BezierSpeedShape,
+} from './bezier';
 import type { CameraCoreLimits } from './limits';
 import type { CameraRoute } from './route';
 
@@ -51,6 +60,20 @@ export type FlightPlanInput = {
   lookProgressExponent?: number;
   /** 前视/星吸引偏向淡入时间常数（tau 单位；缺省 0.3，G14 0.12）。 */
   lookBiasFadeTau?: number;
+  /**
+   * 前视/星吸引偏向初始权重（缺省 1）。G16 沿节点路线飞行时
+   * 停靠视线与切向夹角约 30°，偏向会让期望方向中途摆出数度
+   * 再摆回、settle 拉长并触发时间拉伸（相邻段 3.1s→5.1s）；
+   * G16 传 0，只用直达边飞边转（转头跟随距离进度）。
+   */
+  lookBiasScale?: number;
+  /**
+   * G17 节点间贝塞尔变速形状（缺省 = 现有 S 曲线剖面，旧候选
+   * 行为不变）。给出时每两个节点之间一条 cubic-bezier 速度
+   * 钟形作为目标速度上限，曲率限速包络取 min 后由 jerk 受限
+   * 追踪交付（见 bezier.ts）。
+   */
+  bezier?: Partial<BezierSpeedShape>;
 };
 
 export type FlightSample = {
@@ -73,6 +96,19 @@ export type FlightPlan = {
   timeScale: number;
   biasScale: number;
   peakSpeed: number;
+  /** 速度-时间曲线（调试可视化）：交付速度 vs 贝塞尔目标速度。 */
+  speedCurve: ReadonlyArray<{
+    t: number;
+    distance: number;
+    speed: number;
+    targetSpeed: number;
+  }>;
+  /** G17 贝塞尔分段与形状指标（非贝塞尔剖面为 null）。 */
+  bezier: {
+    shape: BezierSpeedShape;
+    segments: readonly BezierSegment[];
+    metrics: BezierShapeMetrics;
+  } | null;
   peakOmega: number;
   arrivalAngleError: number;
   samples: readonly FlightSample[];
@@ -181,7 +217,11 @@ type Allowance = {
   curvatureRateAt: (d: number) => number;
 };
 
-function buildAllowance(route: CameraRoute, limits: CameraCoreLimits): Allowance {
+function buildAllowance(
+  route: CameraRoute,
+  limits: CameraCoreLimits,
+  bezier?: { segments: readonly BezierSegment[]; shape: BezierSpeedShape },
+): Allowance {
   const length = Math.max(route.length, 1e-6);
   const STEP = 0.1;
   const count = Math.max(16, Math.ceil(length / STEP));
@@ -224,6 +264,11 @@ function buildAllowance(route: CameraRoute, limits: CameraCoreLimits): Allowance
       limits.maxTangentRate / kappa,
       // 侧向 jerk 预算：v³|κ′| ≤ 16u/s³（向量上限 19.5 内留切向份额）。
       Math.cbrt(11 / Math.max(curvatureRate[i]!, 1e-5)),
+      // G17 贝塞尔钟形目标上限（节点段变速形状；弯道仍由上面
+      // 的曲率限速压得更低，峰值不会冲进弯道/交叉帽）。
+      bezier
+        ? bezierTargetSpeedAt(bezier.segments, bezier.shape, distances[i]!)
+        : Number.POSITIVE_INFINITY,
     );
   }
   allowance[count] = 0;
@@ -400,21 +445,54 @@ function minStoppingDistance(
 
 // ——— 线运动模拟 ———
 
-type LinearSample = { t: number; d: number; speed: number; accel: number };
+type LinearSample = {
+  t: number;
+  d: number;
+  speed: number;
+  accel: number;
+  /** 贝塞尔目标速度（非贝塞尔剖面为 allowance 上限）。 */
+  targetSpeed: number;
+};
 
 function simulateLinear(
   input: FlightPlanInput,
   limits: CameraCoreLimits,
-): { samples: LinearSample[]; duration: number; peakSpeed: number; allowance: Allowance } {
+): {
+  samples: LinearSample[];
+  duration: number;
+  peakSpeed: number;
+  allowance: Allowance;
+  bezier: FlightPlan['bezier'];
+} {
   const { route } = input;
-  const allowance = buildAllowance(route, limits);
+  const bezierShape = input.bezier ? normalizeBezierShape(input.bezier) : null;
+  const bezierSegments = bezierShape
+    ? buildBezierSegments({
+      routeLength: route.length,
+      gateDistances: route.gateDistances,
+      shape: bezierShape,
+      initialSpeed: Math.max(0, input.initialSpeed),
+      accelBudget: limits.maxAccel * 0.95,
+      maxPeak: limits.cruiseSpeed,
+    })
+    : null;
+  const allowance = buildAllowance(
+    route,
+    limits,
+    bezierShape && bezierSegments
+      ? { segments: bezierSegments, shape: bezierShape }
+      : undefined,
+  );
+  const targetSpeedAt = (d: number): number => (bezierShape && bezierSegments
+    ? bezierTargetSpeedAt(bezierSegments, bezierShape, d)
+    : allowance.at(d));
   const samples: LinearSample[] = [];
   let t = 0;
   let d = 0;
   let v = Math.max(0, input.initialSpeed);
   let a = clamp(input.initialAccel, -limits.maxAccel, limits.maxAccel);
   let peakSpeed = v;
-  samples.push({ t, d, speed: v, accel: a });
+  samples.push({ t, d, speed: v, accel: a, targetSpeed: targetSpeedAt(d) });
 
   const stops = [...route.stopDistances, route.length].sort((x, y) => x - y);
   let stopIndex = 0;
@@ -435,11 +513,15 @@ function simulateLinear(
         limits.maxJerk,
       );
       const minStop = minStoppingDistance(v, a, limits, jerkCap);
-      if (remaining <= minStop * 1.9 + 0.06) {
+      // G17 末段更晚切解析减速：贝塞尔钟形尾巴本身已是完整
+      // 减速，提前切换会把尾巴拉成爬行（近距离像等待）。
+      const decelFactor = input.bezier ? 1.45 : 1.9;
+      const decelApFloor = input.bezier ? 0.42 : 0.6;
+      if (remaining <= minStop * decelFactor + 0.06) {
         const segment = solveDecel(v, a, remaining, limits, jerkCap);
         // Ap 过小 = 长尾爬行（近距离像等待），推迟触发；
         // remaining 已贴近最小停车距离时必须接受。
-        if (segment && (segment.ap >= limits.maxAccel * 0.6
+        if (segment && (segment.ap >= limits.maxAccel * decelApFloor
           || remaining <= minStop * 1.6 + 0.03)) {
           decel = { segment, t0: t, d0: d, target };
         }
@@ -453,7 +535,7 @@ function simulateLinear(
         d = decel.target;
         v = 0;
         a = 0;
-        samples.push({ t, d, speed: v, accel: a });
+        samples.push({ t, d, speed: v, accel: a, targetSpeed: targetSpeedAt(d) });
         decel = null;
         stopIndex += 1;
         if (stopIndex >= stops.length) break;
@@ -465,7 +547,7 @@ function simulateLinear(
       v = state.speed;
       a = state.accel;
       peakSpeed = Math.max(peakSpeed, v);
-      samples.push({ t, d, speed: v, accel: a });
+      samples.push({ t, d, speed: v, accel: a, targetSpeed: targetSpeedAt(d) });
       continue;
     }
 
@@ -476,7 +558,7 @@ function simulateLinear(
       d = target;
       v = 0;
       a = 0;
-      samples.push({ t, d, speed: v, accel: a });
+      samples.push({ t, d, speed: v, accel: a, targetSpeed: targetSpeedAt(d) });
       stopIndex += 1;
       if (stopIndex >= stops.length) break;
       continue;
@@ -499,8 +581,18 @@ function simulateLinear(
     // jerk 向量 Frenet 分解：切向分量 = j_tan − v³κ²（向心加速度
     // 随切向旋转），法向分量 = 2vκa + v³κ′。预算按此扣减。
     const rotationJerk = v ** 3 * kappa * kappa;
-    const vAllow = allowance.at(d + v * 0.18);
-    const gain = vAllow < v ? 2.6 : 1.5;
+    // G17 贝塞尔目标在出发点/速度门处为门速（静止出发为 0），
+    // 只看当前点会死锁在原地（目标 0 → 不加速）；前视一段
+    // 距离取钟形上升段目标，出发即动。旧剖面保持原前视口径。
+    const lookahead = input.bezier
+      ? clamp(v * 0.18, 0.9, 3.0)
+      : v * 0.18;
+    const vAllow = allowance.at(d + lookahead);
+    // G17 追踪增益更高：紧跟贝塞尔钟形（峰值对比不被追踪滞后
+    // 削平），加速度/jerk 仍由预算封顶，不产生顿挫。
+    const gain = input.bezier
+      ? (vAllow < v ? 3.4 : 2.6)
+      : (vAllow < v ? 2.6 : 1.5);
     let aDesired = gain * (vAllow - v) + 0.35 * v * allowance.slopeAt(d);
     aDesired = clamp(aDesired, -accelCap, accelCap);
     a += clamp(
@@ -514,13 +606,25 @@ function simulateLinear(
     peakSpeed = Math.max(peakSpeed, v);
     if (d >= route.length) {
       d = route.length;
-      samples.push({ t, d, speed: v, accel: a });
+      samples.push({ t, d, speed: v, accel: a, targetSpeed: targetSpeedAt(d) });
       break;
     }
-    samples.push({ t, d, speed: v, accel: a });
+    samples.push({ t, d, speed: v, accel: a, targetSpeed: targetSpeedAt(d) });
   }
 
-  return { samples, duration: t, peakSpeed, allowance };
+  return {
+    samples,
+    duration: t,
+    peakSpeed,
+    allowance,
+    bezier: bezierShape && bezierSegments
+      ? {
+        shape: bezierShape,
+        segments: bezierSegments,
+        metrics: bezierShapeMetrics(bezierShape),
+      }
+      : null,
+  };
 }
 
 // ——— 观察方向模拟 ———
@@ -560,6 +664,7 @@ function simulateOrientation(
         + b.d * (-2 * u3 + 3 * u2) + b.speed * span * (u3 - u2),
       speed: a.speed + (b.speed - a.speed) * u,
       accel: a.accel + (b.accel - a.accel) * u,
+      targetSpeed: a.targetSpeed + (b.targetSpeed - a.targetSpeed) * u,
     };
   };
 
@@ -734,6 +839,36 @@ function simulateOrientation(
   };
 }
 
+/** 速度曲线降采样到 ≤161 点（调试可视化/导出，不丢峰值形状）。 */
+function downsampleSpeedCurve(
+  samples: readonly LinearSample[],
+): FlightPlan['speedCurve'] {
+  if (samples.length <= 161) {
+    return samples.map((sample) => ({
+      t: sample.t,
+      distance: sample.d,
+      speed: sample.speed,
+      targetSpeed: sample.targetSpeed,
+    }));
+  }
+  const curve: Array<{
+    t: number;
+    distance: number;
+    speed: number;
+    targetSpeed: number;
+  }> = [];
+  for (let i = 0; i <= 160; i += 1) {
+    const sample = samples[Math.round((i / 160) * (samples.length - 1))]!;
+    curve.push({
+      t: sample.t,
+      distance: sample.d,
+      speed: sample.speed,
+      targetSpeed: sample.targetSpeed,
+    });
+  }
+  return curve;
+}
+
 export function planFlight(input: FlightPlanInput): FlightPlan {
   const { route, limits } = input;
   if (route.length < 1e-6) {
@@ -755,6 +890,8 @@ export function planFlight(input: FlightPlanInput): FlightPlan {
       timeScale: 1,
       biasScale: 1,
       peakSpeed: 0,
+      speedCurve: [{ t: 0, distance: 0, speed: 0, targetSpeed: 0 }],
+      bezier: null,
       peakOmega: 0,
       arrivalAngleError: 0,
       samples: [sample],
@@ -776,7 +913,7 @@ export function planFlight(input: FlightPlanInput): FlightPlan {
 
   // 线运动先行定总时长，观察方向在时间域摊满；装不进时降偏向/拉伸。
   let timeScale = 1;
-  let biasScale = 1;
+  let biasScale = input.lookBiasScale ?? 1;
   let linearResult = simulateLinear(input, limits);
   let orientation = simulateOrientation(
     input, linearResult.samples, linearResult.duration, biasScale, limits,
@@ -869,6 +1006,8 @@ export function planFlight(input: FlightPlanInput): FlightPlan {
     timeScale,
     biasScale,
     peakSpeed: linearResult.peakSpeed,
+    speedCurve: downsampleSpeedCurve(linearResult.samples),
+    bezier: linearResult.bezier,
     peakOmega: orientation.peakOmega,
     arrivalAngleError: orientation.arrivalAngleError,
     samples,

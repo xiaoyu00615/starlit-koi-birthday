@@ -142,3 +142,48 @@ export const SMOOTHNESS_RULES = {
   maxAngularJerkDeg: 160,
   maxPitchRateDeg: 30,
 } as const;
+
+/**
+ * G16 八字回程上限：在 G14 出发即动之上提高切向转角率上限。
+ * 交叉帽曲率 κ≈0.42/u（Rmin≈2.4u，横向位移 2δ 的几何上限），
+ * G14 的 maxTangentRate=0.75 使帽内速度被压到 ≤1.8u/s、帽段
+ * 近似等待；提到 1.05（切向转角率 ≈60°/s，观察角速度仍 ≤40°/s 实测）后帽内 ≈2.6u/s。
+ * 观察方向角速度仍由 maxAngularSpeed=0.8rad/s（46°/s）与
+ * profile 方向场约束，交付峰值角速度逐航段量测（规则 R4
+ * ≤52°/s），超标如实报告、不暗改判据。
+ */
+export function g16LimitsForLength(routeLength: number): CameraCoreLimits {
+  return {
+    ...g14LimitsForLength(routeLength),
+    maxTangentRate: 1.05,
+  };
+}
+
+/**
+ * G17 贝塞尔变速上限：在 G16 之上放宽巡航上限，让节点段贝塞尔
+ * 峰值（由加速度预算反解，见 bezier.ts）不被距离缩放巡航
+ * 提前削平——峰值/均速对比正是穿梭感来源。曲率/切向转角率/
+ * 侧向 jerk 限速不变，弯道与交叉帽仍自动减速；峰值速度仍
+ * 远低于丝滑规则 R1（18u/s）。加速度/jerk 预算沿用 G14
+ * 出发即动口径，超 R2/R3 如实量测、不暗改判据。
+ */
+export function g17LimitsForLength(routeLength: number): CameraCoreLimits {
+  const base = g16LimitsForLength(routeLength);
+  return {
+    ...base,
+    cruiseSpeed: CAMERA_CORE_LIMITS.cruiseSpeed,
+    // 大角度图案弯道曲率更高（脊线 Rmin 约 6.5u vs G15 约
+    // 20u）：侧向加速度预算与切向转角率适度提高，弯中不至于
+    // 爬行、banking 有量可感；观察角速度仍由方向场上限约束
+    // 并逐航段量测（R4 ≤52°/s），超标如实报告。
+    maxLateralAccel: base.maxLateralAccel + 0.9,
+    maxTangentRate: 1.2,
+    // 大角度图案相邻停靠视线夹角显著变大（转角中位约 59°
+    // vs G15 约 25°）：角量预算同步提高，否则观察方向装不进
+    // 航段时长、整体时间拉伸把速度感拖没。交付峰值角速度
+    // 逐航段量测对 R4（52°/s），超标如实报告。
+    maxAngularSpeed: 0.95,
+    maxAngularAccel: 0.92,
+    maxAngularJerk: 3.1,
+  };
+}

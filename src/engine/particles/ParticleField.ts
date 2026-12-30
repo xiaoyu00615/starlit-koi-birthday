@@ -7,6 +7,8 @@ import { DUST_CONFIG, type ParticleConfig } from './ParticleConfig';
 export type ParticleField = {
   points: Points;
   setTime: (elapsed: number) => void;
+  /** G17 星尘流速倍率：漂移幅度 ×multiplier（1 = 原始）。 */
+  setFlow: (multiplier: number) => void;
   setViewport: (pixelRatio: number, height: number) => void;
   setVisible: (visible: boolean) => void;
   dispose: () => void;
@@ -43,6 +45,9 @@ export function createParticleField(
   return {
     points: cloud.points,
     setTime: cloud.setTime,
+    setFlow: (multiplier: number) => {
+      cloud.setDrift(config.drift * Math.min(2.2, Math.max(1, multiplier)));
+    },
     setViewport: cloud.setViewport,
     setVisible: (visible: boolean) => {
       cloud.points.visible = visible;

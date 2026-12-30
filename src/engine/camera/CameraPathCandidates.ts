@@ -9,6 +9,7 @@ import { createG11Track } from '../orbit/G11Track';
 import { CAMERA_CORE_LIMITS } from '../camera-core/limits';
 import { createTrackNetwork } from '../camera-core/network';
 import { buildRoute } from '../camera-core/route';
+import { buildFigureEightRoute, createFigureEightNetwork } from '../camera-core/figureEight';
 
 /**
  * 独立镜头路径候选（M01-CAMERA-03-C-R2 §4）。
@@ -44,14 +45,14 @@ import { buildRoute } from '../camera-core/route';
  * 时间映射仍由 `CameraMotionPlan` 决定（B01 的分离不能破坏）。
  */
 
-export type PathCandidateId = 'G2' | 'G4' | 'G5' | 'G7' | 'G8' | 'G9' | 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15';
+export type PathCandidateId = 'G2' | 'G4' | 'G5' | 'G7' | 'G8' | 'G9' | 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17';
 
 /**
  * 构建版本标识（基线防呆）：Lab 面板与俯视图常驻显示，
  * 「现在飞的是哪一版」一眼可见，避免把旧基线/G2 截图当新候选。
  * 每轮候选迭代更新此串；正式默认仍由 DEFAULT_PATH_CANDIDATE_ID 决定。
  */
-export const CAMERA_BUILD_TAG = 'G15 · 2026-12-29 · exp/m01-camera-g7';
+export const CAMERA_BUILD_TAG = 'G17 · 2026-12-30 · exp/m01-camera-g7';
 
 /**
  * 正式默认摄影机候选（单一事实源）。
@@ -492,7 +493,7 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
   // 候选对象只暴露新核心路线几何（俯视图/量测/端点契约）；真正的
   // 时间剖面与观察方向由 CameraCoreController 执行，舞台对 G12
   // 绕开旧 CameraMotion 组装，不给 suggestedDuration/timeTable。
-  if (id === 'G12' || id === 'G13' || id === 'G14' || id === 'G15') {
+  if (id === 'G12' || id === 'G13' || id === 'G14' || id === 'G15' || id === 'G16' || id === 'G17') {
     return createG12Candidate(input, sampler, leg, startPosition, id);
   }
 
@@ -2594,22 +2595,26 @@ function createG12Candidate(
   sampler: OrbitSampler,
   leg: OrbitLeg,
   startPosition: Vector3,
-  id: 'G12' | 'G13' | 'G14' | 'G15' = 'G12',
+  id: 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' = 'G12',
 ): CameraPathCandidate {
   const tuning = input.tuning ?? DEFAULT_TUNING;
-  const network = createTrackNetwork(input.plan, tuning);
+  // G16/G17 八字网络（脊线+双车道+交叉帽）；其余为外圈网络。
+  const figureEight = id === 'G16' || id === 'G17' ? createFigureEightNetwork(input.plan) : null;
+  const network = figureEight ?? createTrackNetwork(input.plan, tuning);
   const targetNode = network.nodeById(leg.toId);
   const startForward = input.startForward?.clone().normalize()
     ?? targetNode.star.clone().sub(startPosition).normalize();
-  const route = buildRoute({
-    network,
+  const routeInput = {
     targetStationId: leg.toId,
     startPosition: startPosition.clone(),
     startForward,
     startVelocity: input.startVelocity?.clone() ?? new Vector3(),
     startAccel: new Vector3(),
     limits: CAMERA_CORE_LIMITS,
-  });
+  };
+  const route = figureEight
+    ? buildFigureEightRoute({ network: figureEight, ...routeInput })
+    : buildRoute({ network, ...routeInput });
   const endLookAt = input.endLookAt?.clone() ?? targetNode.star.clone();
   const endForward = endLookAt.sub(route.targetPosition).normalize();
   const positionAt = (q: number, out = new Vector3()): Vector3 => {
@@ -2628,18 +2633,28 @@ function createG12Candidate(
   return {
     meta: {
       id,
-      label: id === 'G15'
-        ? 'G15 无尖角图案·终局拉起（实验）'
+      label: id === 'G17'
+        ? 'G17 贝塞尔变速·大角度速度感（实验）'
+        : id === 'G16'
+          ? 'G16 八字回程·沿节点路线（实验）'
+        : id === 'G15'
+          ? 'G15 无尖角图案·终局拉起（实验）'
         : id === 'G14'
           ? 'G14 终局拉起·出发即动（实验）'
         : id === 'G13'
           ? 'G13 随机图案·边飞边转（实验）'
           : 'G12 新摄影机核心（实验）',
-      pathPolicy: id === 'G12' ? 'dual-lane-mainline-core' : 'dual-lane-random-pattern-core',
+      pathPolicy: id === 'G17'
+        ? 'figure-eight-bezier-speed'
+        : id === 'G16'
+          ? 'figure-eight-node-route'
+        : id === 'G12' ? 'dual-lane-mainline-core' : 'dual-lane-random-pattern-core',
       forwardPolicy: 'look-field',
       controlSpacing: 0,
-      note: id === 'G15'
-        ? '实验候选（非默认）：G14 全部行为 + 无尖角随机图案（谐波脊线+内角/曲率硬约束，金轨不再小角度折返）。正式默认仍 G7。'
+      note: id === 'G16'
+        ? '实验候选（非默认）：无外圈，唯一主线=连接01–07的节点路线常显；去程沿路线一侧、终点交叉到对面车道回程、起点再交叉接回（八字环），反向点击在星处交叉换道沿线返回。正式默认仍 G7。'
+        : id === 'G15'
+          ? '实验候选（非默认）：G14 全部行为 + 无尖角随机图案（谐波脊线+内角/曲率硬约束，金轨不再小角度折返）。正式默认仍 G7。'
         : id === 'G14'
           ? '实验候选（非默认）：G13 随机图案 + 终局垂直长轴抬高拉起（全轨张开）+ ribbon 主线远距离可见 + 出发即动（预规划+更高 jerk 预算）。正式默认仍 G7。'
         : id === 'G13'
@@ -2828,6 +2843,22 @@ export const PATH_CANDIDATES: readonly PathCandidateMeta[] = [
     controlSpacing: 0,
     note: '实验候选（非默认）：G14 全部行为（终局拉起/ribbon/出发即动）+ 无尖角随机图案：低频谐波脊线生成，顶点内角≥128°、金轨 2u 转角≤30°、金轨最小半径≥4u、主线最小半径≥11u 硬约束。正式默认仍 G7。',
   },
+  {
+    id: 'G16',
+    label: 'G16 八字回程·沿节点路线（实验）',
+    pathPolicy: 'figure-eight-node-route',
+    forwardPolicy: 'look-field',
+    controlSpacing: 0,
+    note: '实验候选（非默认）：无外部大圈，唯一主线=连接01–07的节点路线（C2样条脊线）常显；相机沿路线本身逐星飞行，去程一侧、终点交叉到对面车道回程、起点再交叉接回成八字环；无尖角图案/终局拉起/出发即动/调试多线保留。正式默认仍 G7。',
+  },
+  {
+    id: 'G17',
+    label: 'G17 贝塞尔变速·大角度速度感（实验）',
+    pathPolicy: 'figure-eight-bezier-speed',
+    forwardPolicy: 'look-field',
+    controlSpacing: 0,
+    note: '实验候选（非默认）：G16 八字回程保留；每两个节点之间一条 cubic-bezier 速度钟形完成完整变速（出发加速/中段达峰/接近减速，中间星降速过站，形状 Lab 可调，调试视图显示速度-时间曲线）；FOV 随速度呼吸（≤+6°）+ banking 压弯（≤5.5°）+ 星尘流速（≤2.2 倍）可开关；图案加大 S 弯与高低起伏（最大弦转角中位约 57° vs G15 约 25°，内角下限 112° 守无尖点）。正式默认仍 G7。',
+  },
 ];
 
-export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12', 'G13', 'G14', 'G15'];
+export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12', 'G13', 'G14', 'G15', 'G16', 'G17'];
