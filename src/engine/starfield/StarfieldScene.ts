@@ -187,7 +187,7 @@ export class StarfieldScene {
   }
 
   /** 轨道模式（G10/G11 双轨 / G12/G13 单主线）：常显淡入，抑制金轨高亮/入场线跳变。 */
-  setTrackMode(mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | null): void {
+  setTrackMode(mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | null): void {
     this.orbit.setTrackMode(mode);
   }
 

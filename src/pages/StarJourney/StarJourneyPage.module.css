@@ -8,3 +8,45 @@
   min-height: 0;
   overflow: hidden;
 }
+
+/* G18 入场界面：浮在入场构图（星旋全景）之上，不遮挡主线。 */
+.entry {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 1.4rem 2rem;
+  text-align: center;
+  color: #f6ecd8;
+  background: rgba(10, 12, 28, 0.42);
+  border: 1px solid rgba(242, 200, 125, 0.35);
+  border-radius: 18px;
+  backdrop-filter: blur(8px);
+  z-index: 5;
+  /* 沉浸页内容层 pointer-events:none，入场按钮须自己接指针。 */
+  pointer-events: auto;
+}
+.entryEyebrow {
+  margin: 0;
+  letter-spacing: 0.32em;
+  font-size: 0.72rem;
+  opacity: 0.75;
+}
+.entryTitle {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+.entryLede {
+  margin: 0;
+  opacity: 0.85;
+}
+.entryHint {
+  margin: 0;
+  font-size: 0.82rem;
+  opacity: 0.65;
+}

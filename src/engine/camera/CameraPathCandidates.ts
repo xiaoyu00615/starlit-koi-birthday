@@ -45,14 +45,14 @@ import { buildFigureEightRoute, createFigureEightNetwork } from '../camera-core/
  * 时间映射仍由 `CameraMotionPlan` 决定（B01 的分离不能破坏）。
  */
 
-export type PathCandidateId = 'G2' | 'G4' | 'G5' | 'G7' | 'G8' | 'G9' | 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17';
+export type PathCandidateId = 'G2' | 'G4' | 'G5' | 'G7' | 'G8' | 'G9' | 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18';
 
 /**
  * 构建版本标识（基线防呆）：Lab 面板与俯视图常驻显示，
  * 「现在飞的是哪一版」一眼可见，避免把旧基线/G2 截图当新候选。
  * 每轮候选迭代更新此串；正式默认仍由 DEFAULT_PATH_CANDIDATE_ID 决定。
  */
-export const CAMERA_BUILD_TAG = 'G17 · 2026-12-30 · exp/m01-camera-g7';
+export const CAMERA_BUILD_TAG = 'G18 · 2026-12-30 · exp/m01-camera-g7';
 
 /**
  * 正式默认摄影机候选（单一事实源）。
@@ -493,7 +493,7 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
   // 候选对象只暴露新核心路线几何（俯视图/量测/端点契约）；真正的
   // 时间剖面与观察方向由 CameraCoreController 执行，舞台对 G12
   // 绕开旧 CameraMotion 组装，不给 suggestedDuration/timeTable。
-  if (id === 'G12' || id === 'G13' || id === 'G14' || id === 'G15' || id === 'G16' || id === 'G17') {
+  if (id === 'G12' || id === 'G13' || id === 'G14' || id === 'G15' || id === 'G16' || id === 'G17' || id === 'G18') {
     return createG12Candidate(input, sampler, leg, startPosition, id);
   }
 
@@ -2595,11 +2595,13 @@ function createG12Candidate(
   sampler: OrbitSampler,
   leg: OrbitLeg,
   startPosition: Vector3,
-  id: 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' = 'G12',
+  id: 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' = 'G12',
 ): CameraPathCandidate {
   const tuning = input.tuning ?? DEFAULT_TUNING;
   // G16/G17 八字网络（脊线+双车道+交叉帽）；其余为外圈网络。
-  const figureEight = id === 'G16' || id === 'G17' ? createFigureEightNetwork(input.plan) : null;
+  const figureEight = id === 'G16' || id === 'G17' || id === 'G18'
+    ? createFigureEightNetwork(input.plan, { terminalDock: id === 'G18' })
+    : null;
   const network = figureEight ?? createTrackNetwork(input.plan, tuning);
   const targetNode = network.nodeById(leg.toId);
   const startForward = input.startForward?.clone().normalize()
@@ -2633,8 +2635,10 @@ function createG12Candidate(
   return {
     meta: {
       id,
-      label: id === 'G17'
-        ? 'G17 贝塞尔变速·大角度速度感（实验）'
+      label: id === 'G18'
+        ? 'G18 关键逻辑修复·星旋入场（实验）'
+        : id === 'G17'
+          ? 'G17 贝塞尔变速·大角度速度感（实验）'
         : id === 'G16'
           ? 'G16 八字回程·沿节点路线（实验）'
         : id === 'G15'
@@ -2644,14 +2648,18 @@ function createG12Candidate(
         : id === 'G13'
           ? 'G13 随机图案·边飞边转（实验）'
           : 'G12 新摄影机核心（实验）',
-      pathPolicy: id === 'G17'
-        ? 'figure-eight-bezier-speed'
+      pathPolicy: id === 'G18'
+        ? 'figure-eight-spiral-entry'
+        : id === 'G17'
+          ? 'figure-eight-bezier-speed'
         : id === 'G16'
           ? 'figure-eight-node-route'
         : id === 'G12' ? 'dual-lane-mainline-core' : 'dual-lane-random-pattern-core',
       forwardPolicy: 'look-field',
       controlSpacing: 0,
-      note: id === 'G16'
+      note: id === 'G18'
+        ? '实验候选（非默认）：G17 贝塞尔变速/速度感/八字回程保留；入场界面+入场构图（切 G18 重置旅程到入场，点击开始才飞第一颗星）；终点近停靠贴近最后一颗星、终局停留后拉起；对数螺旋星旋图案（航向总转角默认种子 209°、24 种子中位 226°）；回程路线前视观察（视觉中心在路线前方，不以身后为轴心）。正式默认仍 G7。'
+        : id === 'G16'
         ? '实验候选（非默认）：无外圈，唯一主线=连接01–07的节点路线常显；去程沿路线一侧、终点交叉到对面车道回程、起点再交叉接回（八字环），反向点击在星处交叉换道沿线返回。正式默认仍 G7。'
         : id === 'G15'
           ? '实验候选（非默认）：G14 全部行为 + 无尖角随机图案（谐波脊线+内角/曲率硬约束，金轨不再小角度折返）。正式默认仍 G7。'
@@ -2859,6 +2867,14 @@ export const PATH_CANDIDATES: readonly PathCandidateMeta[] = [
     controlSpacing: 0,
     note: '实验候选（非默认）：G16 八字回程保留；每两个节点之间一条 cubic-bezier 速度钟形完成完整变速（出发加速/中段达峰/接近减速，中间星降速过站，形状 Lab 可调，调试视图显示速度-时间曲线）；FOV 随速度呼吸（≤+6°）+ banking 压弯（≤5.5°）+ 星尘流速（≤2.2 倍）可开关；图案加大 S 弯与高低起伏（最大弦转角中位约 57° vs G15 约 25°，内角下限 112° 守无尖点）。正式默认仍 G7。',
   },
+  {
+    id: 'G18',
+    label: 'G18 关键逻辑修复·星旋入场（实验）',
+    pathPolicy: 'figure-eight-spiral-entry',
+    forwardPolicy: 'look-field',
+    controlSpacing: 0,
+    note: '实验候选（非默认）：修复 G17 五个关键逻辑问题——入场界面缺失（切 G18 回到入场构图+入场界面，点击开始飞第一颗星，不再直飞第二颗）；终点近停靠贴近最后一颗星且终局停留后拉起（真正抵达最后）；对数螺旋星旋图案（俯视星系旋臂，航向总转角默认种子 209°、24 种子中位 226° vs G17 摆幅 94°，内角≥108°守无尖点）；回程路线前视观察（视觉中心在路线前方，不以身后为轴心旋转）。贝塞尔变速/FOV/banking/星尘/八字回程/单主线保留。正式默认仍 G7。',
+  },
 ];
 
-export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12', 'G13', 'G14', 'G15', 'G16', 'G17'];
+export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12', 'G13', 'G14', 'G15', 'G16', 'G17', 'G18'];

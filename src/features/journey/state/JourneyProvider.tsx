@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 
 import { createSeed } from '@/shared/utils/random';
 
@@ -42,6 +42,10 @@ function initJourney() {
  */
 export function JourneyProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(journeyReducer, undefined, initJourney);
+  const [labCandidate, setLabCandidateState] = useState('G7');
+  const setLabCandidate = useCallback((candidate: string) => {
+    setLabCandidateState(candidate);
+  }, []);
   const seededRef = useRef(state.seed);
 
   useEffect(() => {
@@ -117,6 +121,8 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       restart,
       restartWithSeed,
       resetJourney,
+      labCandidate,
+      setLabCandidate,
     };
   }, [
     state,
@@ -131,6 +137,8 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
     restart,
     restartWithSeed,
     resetJourney,
+    labCandidate,
+    setLabCandidate,
   ]);
 
   return <JourneyContext.Provider value={value}>{children}</JourneyContext.Provider>;

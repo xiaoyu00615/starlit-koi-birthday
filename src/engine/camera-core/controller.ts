@@ -10,6 +10,7 @@ import {
   g14LimitsForLength,
   g16LimitsForLength,
   g17LimitsForLength,
+  g18LimitsForLength,
   type CameraCoreLimits,
 } from './limits';
 import { buildFigureEightRoute, isFigureEightNetwork } from './figureEight';
@@ -67,7 +68,7 @@ export type CameraCoreTravelInput = {
    * 加速度预算 + 转头进度前移，点击后画面立刻平滑动起来）。
    * 缺省 g12，旧候选行为不变。
    */
-  profile?: 'g12' | 'g13' | 'g14' | 'g16' | 'g17';
+  profile?: 'g12' | 'g13' | 'g14' | 'g16' | 'g17' | 'g18';
   /** G17 贝塞尔变速形状（profile='g17' 时生效，Lab 可调）。 */
   bezierShape?: Partial<BezierSpeedShape>;
   /** 预规划好的飞行（起点状态须与当前一致，调用方校验）。 */
@@ -265,8 +266,10 @@ export class CameraCoreController {
       : buildRoute({ network: input.network, ...routeInput });
     const limits = input.limits
       ? baseLimits
-      : input.profile === 'g17'
-        ? g17LimitsForLength(route.length)
+      : input.profile === 'g18'
+        ? g18LimitsForLength(route.length)
+        : input.profile === 'g17'
+          ? g17LimitsForLength(route.length)
         : input.profile === 'g16'
           ? g16LimitsForLength(route.length)
         : input.profile === 'g14'
@@ -290,11 +293,13 @@ export class CameraCoreController {
       limits,
       // G17 转头更偏时间域均匀摊开（距离权重低）：大角度转头
       // 若跟随贝塞尔速度钟形，角速度会在中段叠峰触发拉伸。
-      lookDistanceWeight: input.profile === 'g17' ? 0.15 : input.profile === 'g14' || input.profile === 'g16' ? 0.35 : input.profile === 'g13' ? 0.5 : 0,
-      lookProgressExponent: input.profile === 'g17' ? 0.9 : input.profile === 'g14' || input.profile === 'g16' ? 0.85 : 1,
-      lookBiasFadeTau: input.profile === 'g14' || input.profile === 'g16' || input.profile === 'g17' ? 0.12 : 0.3,
-      lookBiasScale: input.profile === 'g16' || input.profile === 'g17' ? 0 : undefined,
-      bezier: input.profile === 'g17' ? (input.bezierShape ?? {}) : undefined,
+      lookDistanceWeight: input.profile === 'g18' ? 0.35 : input.profile === 'g17' ? 0.15 : input.profile === 'g14' || input.profile === 'g16' ? 0.35 : input.profile === 'g13' ? 0.5 : 0,
+      lookProgressExponent: input.profile === 'g17' || input.profile === 'g18' ? 0.9 : input.profile === 'g14' || input.profile === 'g16' ? 0.85 : 1,
+      lookBiasFadeTau: input.profile === 'g14' || input.profile === 'g16' || input.profile === 'g17' || input.profile === 'g18' ? 0.12 : 0.3,
+      lookBiasScale: input.profile === 'g16' || input.profile === 'g17' || input.profile === 'g18' ? 0 : undefined,
+      bezier: input.profile === 'g17' || input.profile === 'g18' ? (input.bezierShape ?? {}) : undefined,
+      // G18 路线前视：回程视觉中心在路线前方，不以身后为轴心。
+      lookAheadRoute: input.profile === 'g18',
     });
   }
 

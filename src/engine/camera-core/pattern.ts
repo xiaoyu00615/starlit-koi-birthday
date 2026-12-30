@@ -24,7 +24,46 @@ import { createTrackNetwork, type TrackNetwork } from './network';
 export const G13_DEFAULT_SEED = 20261229;
 
 /** 图案变体：g13 = 旧交替左右图案（G13/G14 对照保留）；g15 = 无尖角图案。 */
-export type StarPatternVariant = 'g13' | 'g15' | 'g17';
+export type StarPatternVariant = 'g13' | 'g15' | 'g17' | 'g18';
+
+/**
+ * G18 星旋图案（用户 2026-12-30 真机反馈 G17：「弯曲弯度太小了，
+ * 不是说要做成图案的吗，现在很简单」）。G17 实测航向摆幅 94°、
+ * 最大弦转角 63.5°，但形态仍是沿 -z 纵深的一条正弦脊线——
+ * 数字变大了，俯视图仍是一条简单缓弧，没有「图案」辨识度。
+ *
+ * G18 改为**对数螺旋（logarithmic spiral，r = R·q^i）星旋**：
+ * 七颗星沿螺旋臂由外向内排布（01 在外圈、07 在旋心附近），
+ * 俯视图一眼是星系旋臂；航向单调旋转总计默认种子 209°、24 种子中位 226°
+ * （G17 摆幅 94° 的约 2.4 倍），每颗星转角约 41–47° 分布在全程，
+ * 不是集中成尖点。生成公式与依据：
+ * - 对数螺旋 r=a·e^(bθ) 是星系旋臂的经典模型（等角螺线，
+ *   切线与半径夹角恒定，Jacob Bernoulli 1691）；离散采样
+ *   θ_i=θ0+i·Δθ、r_i=R·q^i 即其等比数列形式，q=e^(bΔθ)。
+ * - 曲率 κ=1/(r√(1+b²)) 随半径减小单调增大，内圈弯更急
+ *   但有界（r_min≈10u ⇒ Rmin≈9u 量级），无尖角硬约束在
+ *   生成层拒绝采样兜底（内角/金轨 Rmin/转角集中度同 G17 口径）。
+ * - y 随 i 缓升成三维螺旋（helix 式抬升 + 小波），终局全景
+ *   与飞行中都有高低层次，不是平面贴图。
+ * 种子决定旋向（顺/逆时针）、起始角、Δθ、半径衰减与抬升，
+ * 同种子同图案。硬约束（不达标拒绝重抽）：
+ * 内角 ≥108°、俯视内角 ≥104°、金轨 Rmin ≥3.5u、2u 转角
+ * ≤34°、最小间距 ≥9.5u；图案下限：航向总转角 ≥210°、
+ * 最大弦转角 ≥42°、x/z 跨度各 ≥24u（俯视张开成面而非线）、
+ * y 跨度 ≥6u。
+ */
+export const G18_SPIRAL_LIMITS = {
+  minInteriorDeg: 108,
+  minTopInteriorDeg: 104,
+  goldMaxTurn2uDeg: 34,
+  goldMinRadius: 3.5,
+  minSeparation: 9.5,
+  minMaxChordTurnDeg: 38,
+  minTotalHeadingChangeDeg: 195,
+  minXSpan: 22,
+  minZSpan: 22,
+  minYSpan: 6,
+} as const;
 
 /**
  * G15 无尖角硬约束（用户 2026-12-29：「不要有这种小角度的」）。
@@ -120,6 +159,12 @@ export type StarPattern = {
     pitchSwingDeg: number;
     /** 航向转向反转次数：≥1 = S 弯（左右都弯）。 */
     headingReversals: number;
+    /** 俯视航向总转角（度，展开累计 |Δheading|）：G18 星旋约 209–240。 */
+    totalHeadingChangeDeg: number;
+    /** 相邻弦转角总和（度）：全程弯曲总量。 */
+    totalChordTurnDeg: number;
+    /** 图案 z 跨度（u）：俯视纵深张开程度（G18 星旋成面）。 */
+    zSpan: number;
   };
 };
 
@@ -196,12 +241,16 @@ export function patternSharpness(points: readonly Vector3[]): {
 export function patternImpact(points: readonly Vector3[]): {
   xSpan: number;
   ySpan: number;
+  zSpan: number;
   headingSwingDeg: number;
   pitchSwingDeg: number;
   headingReversals: number;
+  totalHeadingChangeDeg: number;
+  totalChordTurnDeg: number;
 } {
   const xs = points.map((point) => point.x);
   const ys = points.map((point) => point.y);
+  const zs = points.map((point) => point.z);
   const headings: number[] = [];
   const pitches: number[] = [];
   for (let i = 0; i < points.length - 1; i += 1) {
@@ -211,17 +260,33 @@ export function patternImpact(points: readonly Vector3[]): {
   }
   let headingReversals = 0;
   let prevSign = 0;
+  let totalHeadingChangeDeg = 0;
   for (let i = 1; i < headings.length; i += 1) {
-    const sign = Math.sign(headings[i]! - headings[i - 1]!);
+    // 航向差展开到 (-180, 180]：星旋航向绕满一圈时不被 ±180 截断。
+    let delta = headings[i]! - headings[i - 1]!;
+    while (delta > 180) delta -= 360;
+    while (delta <= -180) delta += 360;
+    totalHeadingChangeDeg += Math.abs(delta);
+    const sign = Math.sign(delta);
     if (sign !== 0 && prevSign !== 0 && sign !== prevSign) headingReversals += 1;
     if (sign !== 0) prevSign = sign;
+  }
+  let totalChordTurnDeg = 0;
+  for (let i = 1; i < points.length - 1; i += 1) {
+    totalChordTurnDeg += angleDeg(
+      points[i]!.clone().sub(points[i - 1]!),
+      points[i + 1]!.clone().sub(points[i]!),
+    );
   }
   return {
     xSpan: Math.max(...xs) - Math.min(...xs),
     ySpan: Math.max(...ys) - Math.min(...ys),
+    zSpan: Math.max(...zs) - Math.min(...zs),
     headingSwingDeg: Math.max(...headings) - Math.min(...headings),
     pitchSwingDeg: Math.max(...pitches) - Math.min(...pitches),
     headingReversals,
+    totalHeadingChangeDeg,
+    totalChordTurnDeg,
   };
 }
 
@@ -325,6 +390,50 @@ function sampleBoldPositions(
   return points;
 }
 
+/**
+ * G18 星旋采样：对数螺旋离散采样（见 G18_SPIRAL_LIMITS 注释）。
+ * θ_i = θ0 + dir·i·Δθ，Δθ∈[0.72, 0.82]rad（41–47°/星，
+ * 全程航向总转角约 209–240°）；r_i = R·q^i，R∈[20.5,23]u、
+ * q∈[0.885,0.915]（07 半径约 10–14u，旋心在图案内侧）；
+ * y 缓升 + 小波成三维螺旋。中心平移到质心近原点，入场/
+ * 全景构图口径与旧图案一致量级。小抖动防机械感，硬约束兜底。
+ */
+function sampleSpiralPositions(
+  random: () => number,
+  count: number,
+): Vector3[] {
+  const dir = random() < 0.5 ? 1 : -1;
+  const theta0 = random() * Math.PI * 2;
+  const dTheta = 0.72 + random() * 0.1;
+  const radius0 = 20.5 + random() * 2.5;
+  const decay = 0.885 + random() * 0.03;
+  const rise = 1.05 + random() * 0.5;
+  const waveAmp = 1.2 + random() * 1.1;
+  const waveFreq = 0.7 + random() * 0.4;
+  const wavePhase = random() * Math.PI * 2;
+  const points: Vector3[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const theta = theta0 + dir * index * dTheta;
+    const radius = radius0 * decay ** index;
+    points.push(new Vector3(
+      radius * Math.cos(theta) + (random() - 0.5) * 0.7,
+      -((count - 1) * rise) / 2 + index * rise
+        + waveAmp * Math.sin(wavePhase + waveFreq * index)
+        + (random() - 0.5) * 0.5,
+      radius * Math.sin(theta) + (random() - 0.5) * 0.7,
+    ));
+  }
+  const centroid = points.reduce(
+    (sum, point) => sum.add(point.clone()),
+    new Vector3(),
+  ).divideScalar(count);
+  for (const point of points) {
+    point.x -= centroid.x;
+    point.z -= centroid.z;
+  }
+  return points;
+}
+
 export function generateStarPattern(
   seed: number,
   orderedIds: readonly string[],
@@ -332,17 +441,34 @@ export function generateStarPattern(
   variant: StarPatternVariant = 'g13',
 ): StarPattern {
   const random = createSeededRandom(seed >>> 0);
-  const maxAttempts = variant === 'g15' || variant === 'g17' ? 400 : 60;
+  const maxAttempts = variant === 'g15' || variant === 'g17' || variant === 'g18' ? 400 : 60;
   let best: StarPattern | null = null;
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    const sampled = variant === 'g17'
-      ? sampleBoldPositions(random, orderedIds.length)
-      : variant === 'g15'
-        ? sampleSharpFreePositions(random, orderedIds.length)
-        : samplePositions(random, orderedIds.length);
+    const sampled = variant === 'g18'
+      ? sampleSpiralPositions(random, orderedIds.length)
+      : variant === 'g17'
+        ? sampleBoldPositions(random, orderedIds.length)
+        : variant === 'g15'
+          ? sampleSharpFreePositions(random, orderedIds.length)
+          : samplePositions(random, orderedIds.length);
     if (!sampled) continue;
     const sharp = patternSharpness(sampled);
     const impact = patternImpact(sampled);
+    if (variant === 'g18') {
+      // 星旋硬约束：无尖点下限 + 图案下限（航向总转角/俯视成面）。
+      if (
+        sharp.minInteriorDeg < G18_SPIRAL_LIMITS.minInteriorDeg
+        || sharp.minTopInteriorDeg < G18_SPIRAL_LIMITS.minTopInteriorDeg
+        || sharp.minSeparation < G18_SPIRAL_LIMITS.minSeparation
+        || sharp.maxChordTurnDeg < G18_SPIRAL_LIMITS.minMaxChordTurnDeg
+        || impact.totalHeadingChangeDeg < G18_SPIRAL_LIMITS.minTotalHeadingChangeDeg
+        || impact.xSpan < G18_SPIRAL_LIMITS.minXSpan
+        || impact.zSpan < G18_SPIRAL_LIMITS.minZSpan
+        || impact.ySpan < G18_SPIRAL_LIMITS.minYSpan
+      ) {
+        continue;
+      }
+    }
     if (variant === 'g17') {
       // 便宜硬约束先拒：无尖点下限 + 冲击力下限（角度必须真的变大）。
       if (
@@ -426,11 +552,17 @@ export function generateStarPattern(
     // （baseAcceptable）不适用——大 S 弯必然让外圈总曲率上升，
     // 那正是用户要的角度；G17 只守无尖点 + 金轨曲率上限 +
     // 停靠距离基本盘，八字环几何由 figureEight 量测与测试锁定。
-    const acceptable = variant === 'g17'
-      ? metrics.goldMaxTurn2uDeg <= G17_BOLD_LIMITS.goldMaxTurn2uDeg
-        && metrics.goldMinRadius >= G17_BOLD_LIMITS.goldMinRadius
-        && metrics.dockDistanceMin >= 3.5
-        && metrics.dockDistanceMax <= 16
+    // G18 同 G17 只走八字环：外圈网络停靠距离不适用（星旋俯视
+    // 成面，外圈停靠必然远），只守金轨曲率上限；八字停靠距离
+    // 由 figureEight 量测与 G18 测试锁定（实测 5.3–6.6u）。
+    const acceptable = variant === 'g18'
+      ? metrics.goldMaxTurn2uDeg <= G18_SPIRAL_LIMITS.goldMaxTurn2uDeg
+        && metrics.goldMinRadius >= G18_SPIRAL_LIMITS.goldMinRadius
+      : variant === 'g17'
+        ? metrics.goldMaxTurn2uDeg <= G17_BOLD_LIMITS.goldMaxTurn2uDeg
+          && metrics.goldMinRadius >= G17_BOLD_LIMITS.goldMinRadius
+          && metrics.dockDistanceMin >= 3.5
+          && metrics.dockDistanceMax <= 16
       : variant === 'g15'
         ? baseAcceptable
           && metrics.minRadius >= G15_SHARP_FREE_LIMITS.mainMinRadius

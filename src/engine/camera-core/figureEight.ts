@@ -356,6 +356,8 @@ export type FigureEightMetrics = {
 
 export type FigureEightNetwork = TrackNetwork & {
   kind: 'figure-eight';
+  /** G18 终点近停靠是否生效（07 去程/01 回程距端点星约 3.4u）。 */
+  terminalDock: boolean;
   metrics: FigureEightMetrics;
   spineLength: number;
   spinePoints: readonly Vector3[];
@@ -386,13 +388,43 @@ export type FigureEightNetwork = TrackNetwork & {
   };
 };
 
-const figureEightCache = new WeakMap<OrbitPlan, FigureEightNetwork>();
+/**
+ * G18 终点停靠（用户 2026-12-30 真机反馈：「点击最后一颗而不是
+ * 真正飞到了最后一颗，后面还有一颗」）。复现量测（G17 默认种子）：
+ * 07 去程停靠在脊线 s=75.0、星在 s=80.1——相机停在最后一颗星
+ * 前 5.1u、距星 6.03u 从未更近，脊线与交叉帽还在星后继续，
+ * 终局又在抵达后约 0.52s 就拉走，于是「没真正到最后」。
+ * G18 终点近停靠：07 去程停靠脊线 s=spineLength-1.4（距星
+ * 约 3.4u，G17 为 6.03u；脊线在星处终止、构图以 07 为终点），
+ * 01 回程停靠对称 s=+1.4。曾量测越过星体停靠（s=+2.6 回望）：
+ * 抵达视线与切向夹角约 132°，末段大转头、角速度峰值 72–93°/s
+ * 并触发时间拉伸到 9–10s，与「以背后为轴心」同类问题，否决。
+ * 中间星停靠不变（星前 lead，逐星经过语义保留）。旧候选不传
+ * 此选项，停靠几何逐位不变。
+ */
+export const G18_TERMINAL_LEAD = 1.4;
 
-export function createFigureEightNetwork(plan: OrbitPlan): FigureEightNetwork {
-  const cached = figureEightCache.get(plan);
+export type FigureEightOptions = {
+  /** G18：终点/起点近停靠（见 G18_TERMINAL_LEAD）。 */
+  terminalDock?: boolean;
+};
+
+const figureEightCache = new WeakMap<OrbitPlan, Map<string, FigureEightNetwork>>();
+
+export function createFigureEightNetwork(
+  plan: OrbitPlan,
+  options: FigureEightOptions = {},
+): FigureEightNetwork {
+  const key = options.terminalDock ? 'terminal' : 'standard';
+  let byKey = figureEightCache.get(plan);
+  if (!byKey) {
+    byKey = new Map();
+    figureEightCache.set(plan, byKey);
+  }
+  const cached = byKey.get(key);
   if (cached) return cached;
-  const network = buildFigureEightNetwork(plan);
-  figureEightCache.set(plan, network);
+  const network = buildFigureEightNetwork(plan, options);
+  byKey.set(key, network);
   return network;
 }
 
@@ -402,7 +434,10 @@ export function isFigureEightNetwork(
   return (network as FigureEightNetwork).kind === 'figure-eight';
 }
 
-function buildFigureEightNetwork(plan: OrbitPlan): FigureEightNetwork {
+function buildFigureEightNetwork(
+  plan: OrbitPlan,
+  options: FigureEightOptions = {},
+): FigureEightNetwork {
   const stars = plan.anchors.map((anchor) => new Vector3(...anchor.position));
   const ids = plan.anchors.map((anchor) => anchor.id);
   const delta = G16_LANE_OFFSET;
@@ -538,8 +573,16 @@ function buildFigureEightNetwork(plan: OrbitPlan): FigureEightNetwork {
   const dockArcs = new Map<string, Record<LaneId, number>>();
   const nodes: DockNode[] = stars.map((star, index) => {
     const id = ids[index]!;
-    const outboundArc = projectLoop(lanePoint(starS[index]! - lead, 1)).s;
-    const returnArc = projectLoop(lanePoint(starS[index]! + lead, -1)).s;
+    // G18 终点停靠：最后一颗去程越过星体停在脊线终点之后，
+    // 第一颗回程对称越过起点；其余停靠与 G16/G17 逐位一致。
+    const outboundS = options.terminalDock && index === stars.length - 1
+      ? spineLength - G18_TERMINAL_LEAD
+      : starS[index]! - lead;
+    const returnS = options.terminalDock && index === 0
+      ? G18_TERMINAL_LEAD
+      : starS[index]! + lead;
+    const outboundArc = projectLoop(lanePoint(outboundS, 1)).s;
+    const returnArc = projectLoop(lanePoint(returnS, -1)).s;
     dockArcs.set(id, { outbound: outboundArc, return: returnArc });
     const frame = spineFrame(starS[index]!);
     const makeSide = (lane: LaneId, arc: number, offset: number): DockSide => {
@@ -848,6 +891,7 @@ function buildFigureEightNetwork(plan: OrbitPlan): FigureEightNetwork {
 
   return {
     kind: 'figure-eight',
+    terminalDock: options.terminalDock === true,
     metrics,
     spineLength,
     spinePoints,

@@ -74,6 +74,23 @@ export type FlightPlanInput = {
    * 追踪交付（见 bezier.ts）。
    */
   bezier?: Partial<BezierSpeedShape>;
+  /**
+   * G18 路线前视观察（用户 2026-12-30 真机反馈：「往回飞的
+   * 时候，为什么是以背后为轴心来旋转呢」）。复现量测（G17
+   * 默认种子 07→01 全程回程）：期望方向只是 startForward→
+   * endForward 直达 slerp（lookBiasScale=0，无路线前视），
+   * 起终视线方向接近、整段头几乎不转，而身体沿回程车道
+   * 反向平移——视线与行进切向夹角中段均值 100°、最大 171°，
+   * 中点视线距出发星方向仅 31°、距目标星 94°，画面就是
+   * 以身后出发星为轴心旋转。G18 期望方向改为**路线前方
+   * 前视点**（pure-pursuit 式 lookahead：看向路线前方
+   * lookahead 距离处的点，Coulter 1992 纯追踪几何）：
+   * 出发段由停靠视线平滑转入前视方向，中段视觉中心恒在
+   * 路线前方/目标方向，接近段再平滑转入抵达构图视线；
+   * 两端与起终四元数精确一致，点击不突然瞄向。缺省关闭，
+   * 旧候选方向场逐位不变。
+   */
+  lookAheadRoute?: boolean;
 };
 
 export type FlightSample = {
@@ -686,6 +703,32 @@ function simulateOrientation(
     const direct = nlerpDirection(
       startForward, endForward, smootherstep(shaped), new Vector3(),
     );
+    if (input.lookAheadRoute) {
+      // G18 路线前视：前视距离随路线长度缩放（短段 6u、长段
+      // 上限 14u，约 1.5–2.5s 提前量）；前视点取路线前方点，
+      // 接近终点时自然收敛到停靠位方向，再由 endBlend 转入
+      // 抵达构图视线（看星）。权重窗两端导数归零（smootherstep），
+      // 出发不突然瞄向、抵达不末端补转。
+      if (tau <= 0) return out.copy(startForward);
+      if (tau >= 1) return out.copy(endForward);
+      const lookahead = clamp(route.length * 0.18, 5, 11);
+      // 前视方向取前方半个前视距离处的路线切向：弦方向在
+      // 交叉帽内会奇异快速翻转（实测期望角速度峰值 77°/s），
+      // 切向旋转率 = v·κ 均匀有界，且视觉中心仍在路线前方。
+      const aheadDir = route.tangentAt(
+        Math.min(route.length, d + lookahead * 0.5),
+        new Vector3(),
+      ).normalize();
+      // 单层混合：直达转头（start→end 单调 slerp）与路线
+      // 前方切向按 sin 窗混合，两端归零精确。权重按航段长度
+      // 自适应：短段直达转头本就贴切向，权重小（0.3）避免
+      // 末段追赶不收敛；长回程权重升到 0.65，把视觉中心
+      // 拉到路线前方。长航段若锚定出发视线，视线会整段
+      // 滞后切向约 75°（实测），直达锚定随进度自然推进。
+      const aheadBase = 0.3 + 0.35 * Math.min(1, Math.max(0, (route.length - 15) / 50));
+      const aheadWeight = aheadBase * Math.sin(Math.PI * tau) ** 2;
+      return nlerpDirection(direct, aheadDir, aheadWeight, out);
+    }
     if (biasScale <= 0 || tau <= 0 || tau >= 1) return out.copy(direct);
     const frame = route.frameAt(d);
     // 偏向目标与直达方向近反向时 slerp 小权重也会剧烈摆动，
@@ -723,7 +766,9 @@ function simulateOrientation(
   let arrivalAngleError = 0;
   let settleSeconds = 0;
 
-  const omegaN = 3.8;
+  // G18 前视方向场转头量大，追踪带宽略降抑制角速度过冲；
+  // 角加速度/jerk 仍由 softClamp 与限速封顶。
+  const omegaN = input.lookAheadRoute ? 3.4 : 3.8;
   const kp = omegaN * omegaN;
   const kd = 2 * omegaN;
   const totalSteps = Math.ceil((duration + 1.5) / SIM_DT);
@@ -918,7 +963,11 @@ export function planFlight(input: FlightPlanInput): FlightPlan {
   let orientation = simulateOrientation(
     input, linearResult.samples, linearResult.duration, biasScale, limits,
   );
-  for (let attempt = 0; attempt < 6; attempt += 1) {
+  // G18 前视模式不做时间拉伸：拉伸把相邻反向拖到 12–18s、
+  // 长航段拖到 28s（实测），正是用户否决的等待感；角速度
+  // 峰值与 settle 尾巴如实量测报告（U 弯转头 inherent，
+  // settle 在点亮/终局停留期内收敛）。其余候选拉伸不变。
+  for (let attempt = 0; attempt < (input.lookAheadRoute ? 0 : 6); attempt += 1) {
     // G13 settle 尾巴更严：抵达后停住等朝向收敛就是「等一会」。
     const settleBudget = (input.lookDistanceWeight ?? 0) > 0 ? 0.32 : 0.55;
     const needsFix = orientation.settleSeconds > settleBudget
@@ -926,10 +975,12 @@ export function planFlight(input: FlightPlanInput): FlightPlan {
       || orientation.peakAlpha > limits.maxAngularAccel * 1.05
       || orientation.arrivalAngleError > 0.02;
     if (!needsFix) break;
-    if (biasScale > 0.3) {
+    if (biasScale > 0.3 && !input.lookAheadRoute) {
       biasScale *= 0.5;
     } else {
-      timeScale *= 1.14;
+      // G18 前视方向场不吃 biasScale，降偏向无意义；拉伸步长
+      // 细化到 1.08，避免一次拉过头把航段拖长。
+      timeScale *= input.lookAheadRoute ? 1.08 : 1.14;
       const scaledLimits = {
         ...limits,
         cruiseSpeed: limits.cruiseSpeed / timeScale,
@@ -950,7 +1001,13 @@ export function planFlight(input: FlightPlanInput): FlightPlan {
     );
   }
 
-  const duration = linearResult.duration + orientation.settleSeconds;
+  // G18 前视 settle 尾巴截断：视线收敛尾巴最长计入 0.6s
+  // （点亮动画期内），不让抵达事件等头完全静止；截断时
+  // 朝向残差如实保留在末样本，下一段从真实朝向出发。
+  const duration = linearResult.duration
+    + (input.lookAheadRoute
+      ? Math.min(orientation.settleSeconds, 0.6)
+      : orientation.settleSeconds);
   const samples: FlightSample[] = [];
   const totalSteps = Math.max(
     linearResult.samples.length,

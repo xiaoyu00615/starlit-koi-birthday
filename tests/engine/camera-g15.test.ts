@@ -95,8 +95,8 @@ describe('G15 基线防呆与候选身份', () => {
   it('默认仍 G7，G15 只进 Lab，构建标识可见（G17 后最新为 G17）', () => {
     expect(DEFAULT_PATH_CANDIDATE_ID).toBe('G7');
     expect(PATH_CANDIDATE_IDS).toContain('G15');
-    expect(PATH_CANDIDATE_IDS[PATH_CANDIDATE_IDS.length - 1]).toBe('G17');
-    expect(CAMERA_BUILD_TAG).toContain('G17');
+    expect(PATH_CANDIDATE_IDS[PATH_CANDIDATE_IDS.length - 1]).toBe('G18');
+    expect(CAMERA_BUILD_TAG).toContain('G18');
   });
 });
 

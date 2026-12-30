@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { Button } from '@/components/common/Button';
 import { CompletionPanel } from '@/features/journey/components/CompletionPanel';
 import { JourneyHud } from '@/features/journey/components/JourneyHud';
 import { JourneySkipped } from '@/features/journey/components/JourneySkipped';
@@ -17,16 +18,22 @@ import styles from './StarJourneyPage.module.css';
  * 直接打开 /journey 或刷新时会自动从当前进度继续。
  */
 export function StarJourneyPage() {
-  const { state, currentNode, currentBlessing, progressLabel, canComplete, begin, advance, complete } =
-    useJourney();
+  const {
+    state, currentNode, currentBlessing, progressLabel, canComplete,
+    begin, advance, complete, labCandidate,
+  } = useJourney();
 
   const [mapRequested, setMapRequested] = useState(false);
 
+  // G18 入场门：G18 模式下 idle 不自动出发，先呈现入场界面，
+  // 点击「开始探索」才飞第一颗星（修复入场缺失/直飞第二颗）。
+  // 其它候选（含正式默认 G7）保持原行为：直达 /journey 自动继续。
+  const entryGate = labCandidate === 'G18' && state.phase === 'idle';
   useEffect(() => {
-    if (state.phase === 'idle') {
+    if (state.phase === 'idle' && labCandidate !== 'G18') {
       begin();
     }
-  }, [state.phase, begin]);
+  }, [state.phase, begin, labCandidate]);
 
   const traveling = state.phase === 'traveling';
   const paused = state.paused;
@@ -77,6 +84,18 @@ export function StarJourneyPage() {
           onOpenMap={() => setMapRequested(true)}
           obscured={mapOpen}
         />
+      ) : null}
+
+      {entryGate ? (
+        <div className={styles.entry} data-testid="journey-entry">
+          <p className={styles.entryEyebrow}>MEMORIA · 星域记忆</p>
+          <h2 className={styles.entryTitle}>七颗星，一条星旋。</h2>
+          <p className={styles.entryLede}>
+            从第一颗星出发，沿星旋逐颗走完，再沿八字回程走回来。
+          </p>
+          <Button onClick={begin}>开始探索</Button>
+          <p className={styles.entryHint}>点击开始，镜头会平滑飞向第一颗星。</p>
+        </div>
       ) : null}
 
       {state.phase === 'completed' ? <CompletionPanel /> : null}

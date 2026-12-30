@@ -42,6 +42,13 @@ export type JourneyContextValue = {
    * 不该因为「重置」把路线也换了。
    */
   resetJourney: () => void;
+  /**
+   * Camera Lab 当前候选 id（默认 'G7'）。只给 G18 入场门用：
+   * G18 模式下 /journey 在 idle 时呈现入场界面、不自动 begin；
+   * 其它候选（含正式默认 G7）行为不变。由舞台候选变更回调写入。
+   */
+  labCandidate: string;
+  setLabCandidate: (candidate: string) => void;
 };
 
 /**

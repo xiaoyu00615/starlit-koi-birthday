@@ -187,3 +187,24 @@ export function g17LimitsForLength(routeLength: number): CameraCoreLimits {
     maxAngularJerk: 3.1,
   };
 }
+
+/**
+ * G18 关键逻辑修复上限：在 G17 之上为路线前视观察与星旋
+ * 恒定转弯调整。星旋脊线 Rmin 默认种子 9.7u、每段航向转约 44°，
+ * 前视方向随路线前方点转动，角速度需求高于 G17 直达转头；
+ * 角量预算适度提高（交付峰值对 R4 52°/s 逐航段量测、超标
+ * 如实报告），切向转角率收紧到 0.95（弯中速度更克制，前视方向
+ * 不甩），巡航 14 补长航段。前视模式不做时间拉伸（拉伸实测
+ * 把相邻反向拖到 12–18s），正是用户否决的等待感。
+ */
+export function g18LimitsForLength(routeLength: number): CameraCoreLimits {
+  const base = g17LimitsForLength(routeLength);
+  return {
+    ...base,
+    cruiseSpeed: 14,
+    maxTangentRate: 0.95,
+    maxAngularSpeed: 1.25,
+    maxAngularAccel: 1.15,
+    maxAngularJerk: 3.8,
+  };
+}

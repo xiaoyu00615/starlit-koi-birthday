@@ -63,7 +63,7 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
   const stageRef = useRef<StarfieldStage | null>(null);
   const hoverRef = useRef<string | null>(null);
 
-  const { state, arrive, focusNode } = useJourney();
+  const { state, arrive, focusNode, resetJourney, setLabCandidate } = useJourney();
   const [status, setStatus] = useState<StageStatus>('ready');
   const [attempt, setAttempt] = useState(0);
   // Camera Lab 只在开发 / 证据构建里挂载（门在模块作用域，见文件顶部 `labEnabled`）。
@@ -84,6 +84,17 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
   useEffect(() => {
     stateRef.current = state;
   }, [state]);
+
+  // G18 入场门：记录上一个候选，只在「真的切到 G18」时重置
+  // 旅程回入场；舞台重建恢复 G18（上一个也是 G18）不重置，
+  // 中途进度不丢。resetJourney 经 ref 调用，避免 effect 依赖抖动。
+  const lastCandidateRef = useRef<string>('G7');
+  const resetJourneyRef = useRef(resetJourney);
+  const setLabCandidateRef = useRef(setLabCandidate);
+  useEffect(() => {
+    resetJourneyRef.current = resetJourney;
+    setLabCandidateRef.current = setLabCandidate;
+  }, [resetJourney, setLabCandidate]);
 
   const orderKey = state.order.join('|');
 
@@ -118,6 +129,18 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
         }
       },
       onStatusChange: setStatus,
+      onCandidateChange: (candidate) => {
+        const previous = lastCandidateRef.current;
+        lastCandidateRef.current = candidate;
+        setLabCandidateRef.current(candidate);
+        // 切到 G18 = 回到入场：清进度回 idle，页面呈现入场
+        // 界面，点击开始才飞第一颗星（修复「入场界面没有、
+        // 直接飞到第二颗星」：旧流程入场在切候选前已被自动
+        // begin 消费、第一颗已 visited，继续探索自然去第二颗）。
+        if (candidate === 'G18' && previous !== 'G18') {
+          resetJourneyRef.current();
+        }
+      },
     });
 
     if (!stage) {
