@@ -25,12 +25,19 @@ export function StarJourneyPage() {
 
   const [mapRequested, setMapRequested] = useState(false);
 
-  // G18 入场门：G18 模式下 idle 不自动出发，先呈现入场界面，
+  // G18/G19 入场门：idle 不自动出发，先呈现入场界面，
   // 点击「开始探索」才飞第一颗星（修复入场缺失/直飞第二颗）。
-  // 其它候选（含正式默认 G7）保持原行为：直达 /journey 自动继续。
-  const entryGate = labCandidate === 'G18' && state.phase === 'idle';
+  // G19 入场是空星空：七星与主线隐藏，点击后镜头前移、
+  // 首星渐渐进入视野。其它候选（含正式默认 G7）保持原行为。
+  const entryGate = (labCandidate === 'G18' || labCandidate === 'G19')
+    && state.phase === 'idle';
+  const isG19 = labCandidate === 'G19';
+  // G19 点击开始后入场文案淡出（不硬切）：入场飞行期间
+  // 保留面板做 CSS 淡出动画，指针穿透不挡画面。
+  const entryFading = isG19 && state.phase === 'traveling'
+    && state.visited.length === 0;
   useEffect(() => {
-    if (state.phase === 'idle' && labCandidate !== 'G18') {
+    if (state.phase === 'idle' && labCandidate !== 'G18' && labCandidate !== 'G19') {
       begin();
     }
   }, [state.phase, begin, labCandidate]);
@@ -86,15 +93,27 @@ export function StarJourneyPage() {
         />
       ) : null}
 
-      {entryGate ? (
-        <div className={styles.entry} data-testid="journey-entry">
+      {entryGate || entryFading ? (
+        <div
+          className={entryFading ? `${styles.entry} ${styles.entryFading}` : styles.entry}
+          data-testid="journey-entry"
+          aria-hidden={entryFading || undefined}
+        >
           <p className={styles.entryEyebrow}>MEMORIA · 星域记忆</p>
-          <h2 className={styles.entryTitle}>七颗星，一条星旋。</h2>
+          <h2 className={styles.entryTitle}>
+            {isG19 ? '星空还没有展开。' : '七颗星，一条星旋。'}
+          </h2>
           <p className={styles.entryLede}>
-            从第一颗星出发，沿星旋逐颗走完，再沿八字回程走回来。
+            {isG19
+              ? '点击开始，镜头向前，第一颗星会慢慢进入视野。'
+              : '从第一颗星出发，沿星旋逐颗走完，再沿八字回程走回来。'}
           </p>
-          <Button onClick={begin}>开始探索</Button>
-          <p className={styles.entryHint}>点击开始，镜头会平滑飞向第一颗星。</p>
+          {entryGate ? <Button onClick={begin}>开始探索</Button> : null}
+          <p className={styles.entryHint}>
+            {isG19
+              ? '这段入场会走得慢一些，看星尘向后退去。'
+              : '点击开始，镜头会平滑飞向第一颗星。'}
+          </p>
         </div>
       ) : null}
 

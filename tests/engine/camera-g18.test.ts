@@ -54,10 +54,11 @@ function defaultNetwork() {
 }
 
 describe('G18 身份与入场逻辑', () => {
-  it('默认仍 G7，G18 只进 Lab 且为最新，构建标识可见', () => {
+  it('默认仍 G7，G18 只进 Lab（最新为 G19），构建标识可见', () => {
     expect(DEFAULT_PATH_CANDIDATE_ID).toBe('G7');
-    expect(PATH_CANDIDATE_IDS[PATH_CANDIDATE_IDS.length - 1]).toBe('G18');
-    expect(CAMERA_BUILD_TAG).toContain('G18');
+    expect(PATH_CANDIDATE_IDS).toContain('G18');
+    expect(PATH_CANDIDATE_IDS[PATH_CANDIDATE_IDS.length - 1]).toBe('G19');
+    expect(CAMERA_BUILD_TAG).toContain('G19');
   });
 
   it('入场：idle 未访问，begin 只去第一颗星；重置回 idle 不带进度', () => {

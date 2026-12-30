@@ -18,6 +18,12 @@ import {
 } from '../scene/SceneObjects';
 
 import {
+  RECESSION_LAYER_WRAP,
+  recessionGainFor,
+  recessionStreakFor,
+  type StarRecessionSettings,
+} from '../camera-core/starRecession';
+import {
   QUALITY_BUDGETS,
   type QualityLevel,
   type StarfieldBudget,
@@ -52,6 +58,10 @@ export class StarfieldScene {
   private plan: OrbitPlan;
   private debugEnabled = false;
   private finaleBoost = false;
+  /** G19 主线生长进度（几何重建后重放）。 */
+  private spineReveal = 1;
+  /** G19 节点显现（几何重建后重放）。 */
+  private nodeReveal: ReadonlyMap<string, number> | null = null;
   private viewportPx: [number, number] | null = null;
   private debugRenderer: CameraDebugRenderer | null = null;
 
@@ -132,6 +142,52 @@ export class StarfieldScene {
     this.dust?.setFlow(multiplier);
   }
 
+  /**
+   * G19 星空后退：四层（远/亮/中/近）按各自增益后退+拖尾。
+   * settings.enabled=false 时增益/拖尾/wrap 全 0，回到原星空。
+   */
+  setStarRecession(input: {
+    cameraPosition: Vector3;
+    settings: StarRecessionSettings;
+    speedNorm: number;
+  }): void {
+    const layers = [
+      ['far', this.farStars],
+      ['bright', this.brightStars],
+      ['mid', this.midStars],
+    ] as const;
+    for (const [layer, cloud] of layers) {
+      cloud.setRecession({
+        cameraPosition: input.cameraPosition,
+        gain: recessionGainFor(layer, input.settings, input.speedNorm),
+        wrapBox: input.settings.enabled ? RECESSION_LAYER_WRAP[layer] : 0,
+        streak: recessionStreakFor(layer, input.settings, input.speedNorm),
+      });
+    }
+    this.dust?.setRecession({
+      cameraPosition: input.cameraPosition,
+      gain: recessionGainFor('dust', input.settings, input.speedNorm),
+      wrapBox: input.settings.enabled ? RECESSION_LAYER_WRAP.dust : 0,
+      streak: recessionStreakFor('dust', input.settings, input.speedNorm),
+    });
+  }
+
+  /** G19 主线生长显现 0–1。 */
+  setSpineReveal(fraction: number): void {
+    this.spineReveal = fraction;
+    this.orbit.setSpineReveal(fraction);
+  }
+
+  /** G19 节点显现（id → 0–1）。 */
+  setNodeReveal(values: ReadonlyMap<string, number>): void {
+    this.nodeReveal = values;
+    this.nodeRenderer.setReveal(values);
+  }
+
+  getNodeRevealState(): Record<string, number> {
+    return this.nodeRenderer.getRevealState();
+  }
+
   /** 星轨亮度：首页低调，穿梭中抬亮。 */
   setTrailIntensity(idle: number, active: number): void {
     this.orbit.setIntensity(idle, active);
@@ -187,7 +243,7 @@ export class StarfieldScene {
   }
 
   /** 轨道模式（G10/G11 双轨 / G12/G13 单主线）：常显淡入，抑制金轨高亮/入场线跳变。 */
-  setTrackMode(mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | null): void {
+  setTrackMode(mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | 'G19' | null): void {
     this.orbit.setTrackMode(mode);
   }
 
@@ -208,11 +264,13 @@ export class StarfieldScene {
     this.orbit.dispose();
     this.orbit = createOrbitRenderer(plan, this.palette);
     this.orbit.setFinaleBoost(this.finaleBoost);
+    this.orbit.setSpineReveal(this.spineReveal);
     if (this.viewportPx) this.orbit.setViewport(this.viewportPx[0], this.viewportPx[1]);
     this.root.add(this.orbit.group);
     this.root.remove(this.nodeRenderer.group);
     this.nodeRenderer.dispose();
     this.nodeRenderer = new StarNodeRenderer(nodes);
+    if (this.nodeReveal) this.nodeRenderer.setReveal(this.nodeReveal);
     this.root.add(this.nodeRenderer.group);
     if (this.debugRenderer) {
       this.root.remove(this.debugRenderer.group);

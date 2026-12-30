@@ -58,6 +58,21 @@ import {
   type SpeedFeelSettings,
 } from '../camera-core/speedFeel';
 import { CAMERA_CORE_LIMITS } from '../camera-core/limits';
+import {
+  G19_ENTRY_DEFAULT,
+  entryRevealAt,
+  normalizeEntrySettings,
+  planEntrySequence,
+  type EntrySequenceSettings,
+} from '../camera-core/entrySequence';
+import {
+  G19_RECESSION_DEFAULT,
+  StarRecessionState,
+  normalizeRecessionSettings,
+  recessionGainFor,
+  recessionStreakFor,
+  type StarRecessionSettings,
+} from '../camera-core/starRecession';
 import { isAtNodeArrival, resolveTravelDecision } from '../orbit/leg-resolution';
 import {
   angularSpeed,
@@ -329,7 +344,20 @@ export class StarfieldStage {
   private finaleDone = false;
   private finaleDockNodeId: string | null = null;
   private finaleReturnTarget: string | null = null;
-  private freeFlightPurpose: 'finale' | 'return-pullback' | null = null;
+  private freeFlightPurpose: 'finale' | 'return-pullback' | 'entry' | null = null;
+  /** G19 入场设置（时长 6–9s 等，Lab 可调）。 */
+  private entrySettings: EntrySequenceSettings = { ...G19_ENTRY_DEFAULT };
+  /** G19 星空后退设置（默认克制，Lab 开关+强度）。 */
+  private recessionSettings: StarRecessionSettings = { ...G19_RECESSION_DEFAULT };
+  private readonly recessionState = new StarRecessionState();
+  /**
+   * G19 显现阶段：empty 空星空（七星/主线隐藏）→ entering
+   * 点击后 dolly 前移首星渐入 → journey 逐星渐次显现。
+   * 非 G19 不使用（显现恒全开）。
+   */
+  private g19Phase: 'empty' | 'entering' | 'journey' = 'empty';
+  private g19LineReveal = 0;
+  private readonly g19NodeReveal = new Map<string, number>();
   /**
    * G18 终局停留：抵达最后一颗星后先停留再拉起（旧行为揭晓
    * 完成约 0.52s 就拉走，用户「没真正飞到最后」的一部分）。
@@ -696,11 +724,11 @@ export class StarfieldStage {
   setPathCandidate(id: PathCandidateId | null): void {
     const next = id ?? DEFAULT_PATH_CANDIDATE_ID;
     const wasCore = this.isCore;
-    const willCore = next === 'G12' || next === 'G13' || next === 'G14' || next === 'G15' || next === 'G16' || next === 'G17' || next === 'G18';
+    const willCore = next === 'G12' || next === 'G13' || next === 'G14' || next === 'G15' || next === 'G16' || next === 'G17' || next === 'G18' || next === 'G19';
     const wasPattern = this.isPattern;
-    const willPattern = next === 'G13' || next === 'G14' || next === 'G15' || next === 'G16' || next === 'G17' || next === 'G18';
+    const willPattern = next === 'G13' || next === 'G14' || next === 'G15' || next === 'G16' || next === 'G17' || next === 'G18' || next === 'G19';
     this.clearPreplan();
-    if (next !== 'G14' && next !== 'G15' && next !== 'G16' && next !== 'G17' && next !== 'G18') this.scene.setFinaleBoost(false);
+    if (next !== 'G14' && next !== 'G15' && next !== 'G16' && next !== 'G17' && next !== 'G18' && next !== 'G19') this.scene.setFinaleBoost(false);
     // 离开图案候选：还原原布局几何，图案只在 G13/G14 生效
     // （G13↔G14 互切保留同一图案，只换剖面/线条/终局构图）。
     if (wasPattern && !willPattern) {
@@ -730,14 +758,14 @@ export class StarfieldStage {
     // 进入图案候选：生成/应用随机图案（星辰+金轨+主线+停靠协调更新）。
     // G14↔G15 互切图案变体不同（旧交替 vs 无尖角），须重建几何；
     // G13↔G14 同变体保留同一图案，只换剖面/线条/终局构图。
-    const nextVariant = next === 'G18' ? 'g18' : next === 'G17' ? 'g17' : next === 'G15' || next === 'G16' ? 'g15' : willPattern ? 'g13' : null;
+    const nextVariant = next === 'G18' || next === 'G19' ? 'g18' : next === 'G17' ? 'g17' : next === 'G15' || next === 'G16' ? 'g15' : willPattern ? 'g13' : null;
     if (willPattern && (!wasPattern || this.patternVariant !== nextVariant)) {
       this.applyG13Pattern();
     } else if (willCore) {
       this.core.setNetwork(this.activeNetwork());
     }
     // G13 鼠标视差温和模式：飞行中平滑淡出、不叠加突变。
-    this.rig.setGentleSway(next === 'G13' || next === 'G14' || next === 'G15' || next === 'G16' || next === 'G17' || next === 'G18');
+    this.rig.setGentleSway(next === 'G13' || next === 'G14' || next === 'G15' || next === 'G16' || next === 'G17' || next === 'G18' || next === 'G19');
     if (this.pathCandidate === 'G2') this.lastCandidate = null;
     // G10/G11 双轨、G12/G13 单主线：淡入常显（未点击时也可见），金轨
     // 高亮/入场线抑制，切换本身不移动镜头、不跳亮线条。
@@ -751,6 +779,7 @@ export class StarfieldStage {
       || this.pathCandidate === 'G16'
       || this.pathCandidate === 'G17'
       || this.pathCandidate === 'G18'
+      || this.pathCandidate === 'G19'
         ? this.pathCandidate
         : null;
     this.scene.setTrackMode(trackMode);
@@ -767,8 +796,16 @@ export class StarfieldStage {
     // 入场界面；点击开始才飞第一颗星。其它候选切换不移动镜头，
     // 行为不变。舞台重建恢复 G18 时装配层随后 snap/travel
     // 接线会覆盖此位姿（中途进度不丢，见 JourneyStage）。
-    if (next === 'G18') {
+    if (next === 'G18' || next === 'G19') {
       this.showOverview();
+    }
+    if (next !== 'G19') {
+      // 离开 G19：显现全开、后退关闭，旧候选画面逐位恢复。
+      this.g19Phase = 'empty';
+      this.g19LineReveal = 1;
+      this.g19NodeReveal.clear();
+      this.applyRevealToScene();
+      this.recessionState.reset();
     }
     this.options.onCandidateChange?.(next);
   }
@@ -776,7 +813,7 @@ export class StarfieldStage {
   /** 应用 G13 图案几何（种子确定性；同种子同图案）。 */
   private applyG13Pattern(): void {
     const orderedIds = this.basePlan.anchors.map((anchor) => anchor.id);
-    const variant = this.pathCandidate === 'G18' ? 'g18' : this.pathCandidate === 'G17' ? 'g17' : this.pathCandidate === 'G15' || this.pathCandidate === 'G16' ? 'g15' : 'g13';
+    const variant = this.pathCandidate === 'G18' || this.pathCandidate === 'G19' ? 'g18' : this.pathCandidate === 'G17' ? 'g17' : this.pathCandidate === 'G15' || this.pathCandidate === 'G16' ? 'g15' : 'g13';
     const pattern = generateStarPattern(this.g13Seed, orderedIds, this.tuning, variant);
     this.patternVariant = variant;
     this.g13Pattern = pattern;
@@ -817,7 +854,7 @@ export class StarfieldStage {
     if (this.isPattern) {
       this.core.stop();
       this.applyG13Pattern();
-      this.scene.setTrackMode(this.pathCandidate === 'G18' ? 'G18' : this.pathCandidate === 'G17' ? 'G17' : this.pathCandidate === 'G16' ? 'G16' : this.pathCandidate === 'G15' ? 'G15' : this.pathCandidate === 'G14' ? 'G14' : 'G13');
+      this.scene.setTrackMode(this.pathCandidate === 'G19' ? 'G19' : this.pathCandidate === 'G18' ? 'G18' : this.pathCandidate === 'G17' ? 'G17' : this.pathCandidate === 'G16' ? 'G16' : this.pathCandidate === 'G15' ? 'G15' : this.pathCandidate === 'G14' ? 'G14' : 'G13');
       this.scene.setDebugView(this.debugViewEnabled, this.activeNetwork());
       this.showOverview();
       this.schedulePreplan();
@@ -910,11 +947,11 @@ export class StarfieldStage {
           // G18 抵达视线看星体中心：世界构图偏移在近停靠
           // （距星约 3.4u）时会把视线拽偏到与切向约 87°，
           // 末段大转头；星体居中也正是「真正抵达」的构图。
-          endLookAt: this.pathCandidate === 'G18'
+          endLookAt: this.pathCandidate === 'G18' || this.pathCandidate === 'G19'
             ? targetNode.star.clone()
             : this.lookAtFor(stance.lookAt),
           targetStar: targetNode.star.clone(),
-          profile: this.pathCandidate === 'G18' ? 'g18' : this.pathCandidate === 'G17' ? 'g17' : this.pathCandidate === 'G16' ? 'g16' : 'g14',
+          profile: this.pathCandidate === 'G19' ? 'g19' : this.pathCandidate === 'G18' ? 'g18' : this.pathCandidate === 'G17' ? 'g17' : this.pathCandidate === 'G16' ? 'g16' : 'g14',
           bezierShape: this.bezierShape,
         }));
       }
@@ -945,7 +982,7 @@ export class StarfieldStage {
     if (!this.isPattern || !this.g13Pattern || this.core.isTraveling) return false;
     const pattern = this.g13Pattern;
     const points: Vector3[] = [...pattern.positions.values()];
-    if (this.pathCandidate === 'G16' || this.pathCandidate === 'G17' || this.pathCandidate === 'G18') {
+    if (this.pathCandidate === 'G16' || this.pathCandidate === 'G17' || this.pathCandidate === 'G18' || this.pathCandidate === 'G19') {
       // G16/G17 终局构图只含脊线+七星（无外圈），全轨张开。
       points.push(...createFigureEightNetwork(pattern.plan).spinePoints);
     } else {
@@ -1022,7 +1059,7 @@ export class StarfieldStage {
     if (!this.g13Pattern) return null;
     const pattern = this.g13Pattern;
     const points: Vector3[] = [...pattern.positions.values()];
-    if (this.pathCandidate === 'G16' || this.pathCandidate === 'G17' || this.pathCandidate === 'G18') {
+    if (this.pathCandidate === 'G16' || this.pathCandidate === 'G17' || this.pathCandidate === 'G18' || this.pathCandidate === 'G19') {
       points.push(...createFigureEightNetwork(pattern.plan).spinePoints);
     } else {
       for (let i = 0; i <= 48; i += 1) {
@@ -1053,14 +1090,15 @@ export class StarfieldStage {
       || this.pathCandidate === 'G15'
       || this.pathCandidate === 'G16'
       || this.pathCandidate === 'G17'
-      || this.pathCandidate === 'G18';
+      || this.pathCandidate === 'G18'
+      || this.pathCandidate === 'G19';
   }
 
   /** 当前候选的相机网络：G16/G17/G18 八字网络（G18 终点近停靠），其余外圈网络。 */
   private activeNetwork(): TrackNetwork {
-    if (this.pathCandidate === 'G16' || this.pathCandidate === 'G17' || this.pathCandidate === 'G18') {
+    if (this.pathCandidate === 'G16' || this.pathCandidate === 'G17' || this.pathCandidate === 'G18' || this.pathCandidate === 'G19') {
       return createFigureEightNetwork(this.plan, {
-        terminalDock: this.pathCandidate === 'G18',
+        terminalDock: this.pathCandidate === 'G18' || this.pathCandidate === 'G19',
       });
     }
     return this.g13Pattern?.network ?? createTrackNetwork(this.plan, this.tuning);
@@ -1072,7 +1110,8 @@ export class StarfieldStage {
       || this.pathCandidate === 'G15'
       || this.pathCandidate === 'G16'
       || this.pathCandidate === 'G17'
-      || this.pathCandidate === 'G18';
+      || this.pathCandidate === 'G18'
+      || this.pathCandidate === 'G19';
   }
 
   private get isG13(): boolean {
@@ -1081,7 +1120,7 @@ export class StarfieldStage {
 
   /** 随机图案候选（G13/G14 共用图案几何与终局流程）。 */
   private get isPattern(): boolean {
-    return this.pathCandidate === 'G13' || this.pathCandidate === 'G14' || this.pathCandidate === 'G15' || this.pathCandidate === 'G16' || this.pathCandidate === 'G17' || this.pathCandidate === 'G18';
+    return this.pathCandidate === 'G13' || this.pathCandidate === 'G14' || this.pathCandidate === 'G15' || this.pathCandidate === 'G16' || this.pathCandidate === 'G17' || this.pathCandidate === 'G18' || this.pathCandidate === 'G19';
   }
 
   /** 当前驱动位姿的控制器位置（G12 = 新核心，其它 = 旧 motion）。 */
@@ -1101,6 +1140,7 @@ export class StarfieldStage {
   setCameraDebugView(enabled: boolean): void {
     this.debugViewEnabled = enabled;
     this.scene.setDebugView(enabled && this.isCore, this.activeNetwork());
+    this.applyRevealToScene();
   }
 
   isCameraDebugViewEnabled(): boolean {
@@ -1197,7 +1237,7 @@ export class StarfieldStage {
     const id = this.pathCandidate;
     // G10/G11 连入场段也接管：从全景机位并入轨道再沿轨走，
     // 否则第一次点击仍是旧直线入场、视角在开始时突然调动。
-    if (id === 'G2' || id === 'G12' || id === 'G13' || id === 'G14' || id === 'G15' || id === 'G16' || id === 'G17' || id === 'G18' || (leg.kind !== 'rail' && id !== 'G10' && id !== 'G11')) {
+    if (id === 'G2' || id === 'G12' || id === 'G13' || id === 'G14' || id === 'G15' || id === 'G16' || id === 'G17' || id === 'G18' || id === 'G19' || (leg.kind !== 'rail' && id !== 'G10' && id !== 'G11')) {
       return undefined;
     }
     const candidate = createPathCandidate(id, {
@@ -1460,7 +1500,7 @@ export class StarfieldStage {
     const point = new Vector3();
     const steps = 160;
     let path: Array<[number, number]> | null = null;
-    if (this.pathCandidate === 'G16' || this.pathCandidate === 'G17' || this.pathCandidate === 'G18') {
+    if (this.pathCandidate === 'G16' || this.pathCandidate === 'G17' || this.pathCandidate === 'G18' || this.pathCandidate === 'G19') {
       // G16/G17 俯视图：脊线（穿七星）+ 完整八字环（去/回车道+交叉帽），
       // 用户可直接核对无外圈、八字路线穿七星。
       const figureEight = createFigureEightNetwork(this.plan);
@@ -1589,6 +1629,7 @@ export class StarfieldStage {
       || this.pathCandidate === 'G16'
       || this.pathCandidate === 'G17'
       || this.pathCandidate === 'G18'
+      || this.pathCandidate === 'G19'
     ) {
       this.scene.setTrailIntensity(0.28, 0.86);
     } else {
@@ -1632,6 +1673,16 @@ export class StarfieldStage {
     this.finaleSettledAt = null;
     this.scene.setFinaleBoost(false);
     if (!this.isCore) this.core.stop();
+    // G19 重开回空星空：七星与主线重新隐藏，等点击开始再渐入。
+    if (this.pathCandidate === 'G19') {
+      this.g19Phase = 'empty';
+      this.g19LineReveal = 0;
+      this.g19NodeReveal.clear();
+      for (const anchor of this.basePlan.anchors) {
+        this.g19NodeReveal.set(anchor.id, 0);
+      }
+      this.applyRevealToScene();
+    }
     this.schedulePreplan();
   }
 
@@ -1642,6 +1693,7 @@ export class StarfieldStage {
    * 飞入第一颗星停靠位。非 G18 用原全景机位，行为不变。
    */
   private g18EntryPose(): { position: Vector3; quaternion: Quaternion } | null {
+    if (this.pathCandidate === 'G19') return this.g19EntryPose();
     if (this.pathCandidate !== 'G18' || !this.g13Pattern) return null;
     const network = createFigureEightNetwork(this.plan, { terminalDock: true });
     const first = network.nodes[0]!;
@@ -1658,7 +1710,7 @@ export class StarfieldStage {
     return { position, quaternion: lookRotation(position, direction) };
   }
 
-  /** G18 入场构图事实（验收/Lab 读数；非 G18 返回 null）。 */
+  /** 入场构图事实（验收/Lab 读数；G18/G19 有效，其余返回 null）。 */
   getEntryInfo(): {
     position: [number, number, number];
     firstStarId: string;
@@ -1675,6 +1727,175 @@ export class StarfieldStage {
       distanceToFirstStar: entry.position.distanceTo(firstStar),
       finaleHoldSeconds: G18_FINALE_HOLD_SECONDS,
     };
+  }
+
+  /**
+   * G19 空星空入场机位：第一颗星停靠位后方远处（默认后退
+   * 44u+抬高 11u+侧移 9u），视线偏离首星约 12°——首星在
+   * 入场时隐藏，点击后 dolly 前移中渐亮并滑入画面中心。
+   * 相机真实平移约 46u 到 01 停靠位（不是变焦）。
+   */
+  private g19EntryPose(): { position: Vector3; quaternion: Quaternion } | null {
+    if (this.pathCandidate !== 'G19' || !this.g13Pattern) return null;
+    const network = createFigureEightNetwork(this.plan, { terminalDock: true });
+    const first = network.nodes[0]!;
+    const settings = this.entrySettings;
+    const position = first.outbound.position.clone()
+      .addScaledVector(first.tangent, -settings.dollyDistance)
+      .add(new Vector3(0, settings.rise, 0))
+      .addScaledVector(first.sideRight, settings.lateral);
+    const lookAt = first.star.clone()
+      .addScaledVector(first.sideRight, 10)
+      .add(new Vector3(0, 5, 0));
+    const direction = lookAt.sub(position).normalize();
+    return { position, quaternion: lookRotation(position, direction) };
+  }
+
+  /** G19 入场设置（Lab 可调；时长夹在 6–9s）。 */
+  setEntrySettings(settings: Partial<EntrySequenceSettings>): void {
+    this.entrySettings = normalizeEntrySettings({ ...this.entrySettings, ...settings });
+    if (this.pathCandidate === 'G19' && this.g19Phase === 'empty') {
+      this.showOverview();
+    }
+  }
+
+  getEntrySettings(): EntrySequenceSettings {
+    return { ...this.entrySettings };
+  }
+
+  /** G19 星空后退设置（Lab 开关+强度，实时生效）。 */
+  setRecessionSettings(settings: Partial<StarRecessionSettings>): void {
+    this.recessionSettings = normalizeRecessionSettings({
+      ...this.recessionSettings,
+      ...settings,
+    });
+  }
+
+  getRecessionSettings(): StarRecessionSettings {
+    return { ...this.recessionSettings };
+  }
+
+  /**
+   * G19 入场/显现/后退事实（验收与 Lab 读数；非 G19 返回 null）。
+   */
+  getEntrySequenceState(): {
+    phase: 'empty' | 'entering' | 'journey';
+    progress: number;
+    durationSeconds: number;
+    firstStarId: string;
+    firstStarReveal: number;
+    lineReveal: number;
+    nodeReveal: Record<string, number>;
+    distanceToFirstStar: number;
+    cameraPosition: [number, number, number];
+    recession: {
+      settings: StarRecessionSettings;
+      speedNorm: number;
+      gains: Record<string, number>;
+      streaks: Record<string, number>;
+    };
+  } | null {
+    if (this.pathCandidate !== 'G19' || !this.g13Pattern) return null;
+    const firstId = this.basePlan.anchors[0]!.id;
+    const firstStar = this.g13Pattern.positions.get(firstId)!;
+    const layers = ['far', 'bright', 'mid', 'dust'] as const;
+    return {
+      phase: this.g19Phase,
+      progress: this.g19Phase === 'entering' ? this.core.getProgress() : this.g19Phase === 'journey' ? 1 : 0,
+      durationSeconds: this.entrySettings.durationSeconds,
+      firstStarId: firstId,
+      firstStarReveal: this.g19NodeReveal.get(firstId) ?? 0,
+      lineReveal: this.g19LineReveal,
+      nodeReveal: Object.fromEntries(this.g19NodeReveal),
+      distanceToFirstStar: this.camera.position.distanceTo(firstStar),
+      cameraPosition: this.camera.position.toArray() as [number, number, number],
+      recession: {
+        settings: this.getRecessionSettings(),
+        speedNorm: this.recessionState.speedNorm,
+        gains: Object.fromEntries(layers.map((layer) => [
+          layer,
+          recessionGainFor(layer, this.recessionSettings, this.recessionState.speedNorm),
+        ])),
+        streaks: Object.fromEntries(layers.map((layer) => [
+          layer,
+          recessionStreakFor(layer, this.recessionSettings, this.recessionState.speedNorm),
+        ])),
+      },
+    };
+  }
+
+  /** 把当前显现状态写进场景（调试视图开启时全显，开发者不剧透限制）。 */
+  private applyRevealToScene(): void {
+    if (this.pathCandidate !== 'G19') {
+      const all = new Map(this.basePlan.anchors.map((anchor) => [anchor.id, 1]));
+      this.scene.setNodeReveal(all);
+      this.scene.setSpineReveal(1);
+      return;
+    }
+    if (this.debugViewEnabled) {
+      const all = new Map(this.basePlan.anchors.map((anchor) => [anchor.id, 1]));
+      this.scene.setNodeReveal(all);
+      this.scene.setSpineReveal(1);
+      return;
+    }
+    this.scene.setNodeReveal(new Map(this.g19NodeReveal));
+    this.scene.setSpineReveal(this.g19LineReveal);
+  }
+
+  /**
+   * G19 显现推进（每帧）：entering 按入场编排直接给值；
+   * journey 按已访问/目标星算目标显现并阻尼逼近（星逐颗
+   * 渐亮、主线逐段生长，终局/回程全显）；empty 保持隐藏。
+   */
+  private updateG19Reveal(delta: number): void {
+    if (this.pathCandidate !== 'G19' || !this.g13Pattern) return;
+    const order = this.basePlan.anchors.map((anchor) => anchor.id);
+    if (this.g19Phase === 'empty') {
+      this.g19LineReveal = 0;
+      for (const id of order) this.g19NodeReveal.set(id, 0);
+      this.applyRevealToScene();
+      return;
+    }
+    const network = createFigureEightNetwork(this.plan, { terminalDock: true });
+    if (this.g19Phase === 'entering') {
+      const reveal = entryRevealAt(this.core.getProgress());
+      const firstSegment = order.length > 1
+        ? network.starSpineS(order[1]!) / Math.max(1e-9, network.spineLength)
+        : 1;
+      for (const id of order) this.g19NodeReveal.set(id, 0);
+      this.g19NodeReveal.set(order[0]!, reveal.firstStar);
+      this.g19LineReveal = reveal.line * 6 * firstSegment;
+      this.applyRevealToScene();
+      return;
+    }
+    // journey：显现到已访问/当前目标为止，下一颗极淡提示。
+    let revealIndex = 0;
+    for (const id of this.visitedIds) {
+      revealIndex = Math.max(revealIndex, order.indexOf(id));
+    }
+    const targetId = this.pendingArrival ?? this.arrivedNode ?? this.lastTravel?.toId;
+    if (targetId) revealIndex = Math.max(revealIndex, order.indexOf(targetId));
+    const finale = this.finaleState !== 'none' || this.visitedIds.length >= 7;
+    if (finale) revealIndex = order.length - 1;
+    const blend = delta > 0 ? 1 - Math.exp(-delta * 1.5) : 0;
+    order.forEach((id, index) => {
+      const target = index <= revealIndex ? 1 : index === revealIndex + 1 ? 0.16 : 0;
+      const current = this.g19NodeReveal.get(id) ?? 0;
+      this.g19NodeReveal.set(id, current + (target - current) * blend);
+    });
+    const spineS = (index: number) => network.starSpineS(order[Math.min(index, order.length - 1)]!)
+      / Math.max(1e-9, network.spineLength);
+    // 主线生长到下一颗星再探出一段：入场结束时已长满首段，
+    // 抵达后只继续生长、绝不回缩。
+    const lineTarget = finale
+      ? 1
+      : Math.min(1, spineS(Math.min(revealIndex + 1, order.length - 1))
+        + (revealIndex < order.length - 2
+          ? (spineS(revealIndex + 2) - spineS(revealIndex + 1)) * 0.3
+          : 0));
+    this.g19LineReveal += (lineTarget - this.g19LineReveal)
+      * (delta > 0 ? 1 - Math.exp(-delta * 1.1) : 0);
+    this.applyRevealToScene();
   }
 
   private overviewPose(): Vector3 {
@@ -1705,7 +1926,7 @@ export class StarfieldStage {
       return;
     }
 
-    const endLookAt = this.pathCandidate === 'G18'
+    const endLookAt = this.pathCandidate === 'G18' || this.pathCandidate === 'G19'
       ? (this.g13Pattern?.positions.get(nodeId)?.clone() ?? this.lookAtFor(stance.lookAt))
       : this.lookAtFor(stance.lookAt);
     const pose = {
@@ -1757,7 +1978,7 @@ export class StarfieldStage {
         const dockLookAt = dockStance
           ? this.lookAtFor(dockStance.lookAt)
           : dockNode.star.clone();
-        const dockPosition = this.pathCandidate === 'G16' || this.pathCandidate === 'G17' || this.pathCandidate === 'G18'
+        const dockPosition = this.pathCandidate === 'G16' || this.pathCandidate === 'G17' || this.pathCandidate === 'G18' || this.pathCandidate === 'G19'
           ? dockNode.outbound.position.clone()
           : dockNode.mainPosition.clone();
         const dockDirection = dockLookAt.sub(dockPosition).normalize();
@@ -1787,17 +2008,39 @@ export class StarfieldStage {
       // （实测计划时长 45s）；入场本就是环外进入，自由飞行
       // minimum-jerk 位姿剖面端点静止、构图精确看第一颗星。
       if (
-        this.pathCandidate === 'G18'
+        (this.pathCandidate === 'G18' || this.pathCandidate === 'G19')
         && this.visitedIds.length === 0
         && nodeId === this.basePlan.anchors[0]?.id
         && !this.core.isTraveling
         && this.finaleState === 'none'
+        && (this.pathCandidate !== 'G19' || this.g19Phase === 'empty')
       ) {
         const firstNode = network.nodeById(nodeId);
         const dockPosition = firstNode.outbound.position.clone();
         const dockDirection = firstNode.star.clone().sub(dockPosition).normalize();
         this.lastTravel = { fromId: 'overview', toId: nodeId };
         this.resetLabBaseline();
+        if (this.pathCandidate === 'G19') {
+          // G19 入场 dolly：空星空机位真实向前平移约 46u，
+          // cubic-bezier 变速（默认 8.4s），首星渐入、主线
+          // 逐段生长（updateG19Reveal 按进度编排）。
+          this.g19Phase = 'entering';
+          this.freeFlightPurpose = 'entry';
+          const plan = planEntrySequence({
+            startPosition: this.core.getPosition(),
+            startQuaternion: this.core.getQuaternion(),
+            endPosition: dockPosition,
+            endQuaternion: lookRotation(dockPosition, dockDirection),
+            durationSeconds: this.entrySettings.durationSeconds,
+          });
+          const entryDuration = this.core.travelEntry(plan);
+          if (entryDuration === 0) {
+            this.freeFlightPurpose = null;
+            this.g19Phase = 'journey';
+            this.completeArrival(nodeId);
+          }
+          return;
+        }
         const entryDuration = this.core.travelFree({
           endPosition: dockPosition,
           endQuaternion: lookRotation(dockPosition, dockDirection),
@@ -1809,10 +2052,15 @@ export class StarfieldStage {
         }
         return;
       }
+      // G19 入场途中改道去别的星：结束入场编排，按旅程显现。
+      if (this.pathCandidate === 'G19' && this.g19Phase !== 'journey') {
+        this.g19Phase = 'journey';
+        if (this.freeFlightPurpose === 'entry') this.freeFlightPurpose = null;
+      }
       const targetNode = network.nodeById(nodeId);
       const fromId = this.arrivedNode ?? this.lastTravel?.toId ?? 'overview';
       this.lastCandidate = createPathCandidate(
-        this.pathCandidate === 'G18' ? 'G18' : this.pathCandidate === 'G17' ? 'G17' : this.pathCandidate === 'G16' ? 'G16' : this.pathCandidate === 'G15' ? 'G15' : this.pathCandidate === 'G14' ? 'G14' : this.isG13 ? 'G13' : 'G12', {
+        this.pathCandidate === 'G19' ? 'G19' : this.pathCandidate === 'G18' ? 'G18' : this.pathCandidate === 'G17' ? 'G17' : this.pathCandidate === 'G16' ? 'G16' : this.pathCandidate === 'G15' ? 'G15' : this.pathCandidate === 'G14' ? 'G14' : this.isG13 ? 'G13' : 'G12', {
         plan: this.plan,
         leg: {
           kind: 'rail',
@@ -1846,7 +2094,7 @@ export class StarfieldStage {
         targetStationId: nodeId,
         endLookAt,
         targetStar: targetNode.star.clone(),
-        profile: this.pathCandidate === 'G18' ? 'g18' : this.pathCandidate === 'G17' ? 'g17' : this.pathCandidate === 'G16' ? 'g16' : this.isG14Plus ? 'g14' : this.isG13 ? 'g13' : 'g12',
+        profile: this.pathCandidate === 'G19' ? 'g19' : this.pathCandidate === 'G18' ? 'g18' : this.pathCandidate === 'G17' ? 'g17' : this.pathCandidate === 'G16' ? 'g16' : this.isG14Plus ? 'g14' : this.isG13 ? 'g13' : 'g12',
         bezierShape: this.bezierShape,
         precomputedPlan,
       });
@@ -2018,6 +2266,9 @@ export class StarfieldStage {
 
   setVisited(ids: readonly string[]): void {
     this.visitedIds = [...ids];
+    if (this.pathCandidate === 'G19' && ids.length > 0 && this.g19Phase === 'empty') {
+      this.g19Phase = 'journey';
+    }
     if (ids.length < 7) {
       // 访问进度被重置（重开）时终局状态一并复位，不依赖
       // showOverview 是否被调用到（双保险，见 showOverview）。
@@ -2055,7 +2306,7 @@ export class StarfieldStage {
       // G12 落位到主线停靠点（出发时横向平滑过渡到车道）。
       const network = this.activeNetwork();
       const node = network.nodeById(nodeId);
-      const dockPosition = this.pathCandidate === 'G16' || this.pathCandidate === 'G17' || this.pathCandidate === 'G18'
+      const dockPosition = this.pathCandidate === 'G16' || this.pathCandidate === 'G17' || this.pathCandidate === 'G18' || this.pathCandidate === 'G19'
         ? node.outbound.position.clone()
         : node.mainPosition.clone();
       const direction = this.lookAtFor(stance.lookAt).sub(dockPosition).normalize();
@@ -2077,6 +2328,14 @@ export class StarfieldStage {
     this.pendingArrival = null;
     // 刷新恢复后同样视为「已抵达」：再次点击同一颗星不该重放揭晓。
     this.arrivedNode = nodeId;
+    if (this.pathCandidate === 'G19') {
+      // 深链/刷新恢复直接落位：显现到该星为止，不回空星空。
+      this.g19Phase = 'journey';
+      const order = this.basePlan.anchors.map((anchor) => anchor.id);
+      const index = order.indexOf(nodeId);
+      order.forEach((id, i) => this.g19NodeReveal.set(id, i <= index ? 1 : i === index + 1 ? 0.16 : 0));
+      this.applyRevealToScene();
+    }
     // 直接落位 + 直接点亮：没有点亮动画、没有倒计时，但阶段要如实报「已抵达」，
     // 否则刷新恢复后 `getStagePhase()` 会说 idle，而镜头明明停在一颗亮星旁。
     this.arrivalWindow.markSettled(nodeId);
@@ -2407,6 +2666,7 @@ export class StarfieldStage {
   }
 
   private completeArrival(nodeId: string): void {
+    if (this.pathCandidate === 'G19') this.g19Phase = 'journey';
     this.pendingArrival = null;
     this.arrivedNode = nodeId;
     this.scene.nodeRenderer.ignite(nodeId, this.arrivalWindow.now);
@@ -2471,7 +2731,9 @@ export class StarfieldStage {
     // 向右转（侧向加速度为正）时上方向向右倾（本地 Z 负角）。
     {
       const flight = this.isCore ? this.core.getFlightState() : null;
-      const active = this.pathCandidate === 'G17' || this.pathCandidate === 'G18'
+      const active = (this.pathCandidate === 'G17'
+        || this.pathCandidate === 'G18'
+        || this.pathCandidate === 'G19')
         && !this.options.reducedMotion
         && !!flight?.traveling;
       this.speedFeel.update({
@@ -2482,7 +2744,13 @@ export class StarfieldStage {
         settings: this.speedFeelSettings,
         active,
       });
-      const targetFov = this.baseFov + this.speedFeel.fovDeltaDeg;
+      // G19 入场 FOV 呼吸叠加（中段最宽），总增宽封顶 7°。
+      const entryFov = this.pathCandidate === 'G19' && this.g19Phase === 'entering'
+        && !this.options.reducedMotion
+        ? entryRevealAt(this.core.getProgress()).fovDeltaDeg
+        : 0;
+      const targetFov = this.baseFov
+        + Math.min(7, this.speedFeel.fovDeltaDeg + entryFov);
       if (Math.abs(this.camera.fov - targetFov) > 0.005) {
         this.camera.fov = targetFov;
         this.camera.updateProjectionMatrix();
@@ -2495,6 +2763,20 @@ export class StarfieldStage {
         this.camera.quaternion.multiply(bank);
       }
       this.scene.setDustFlow(this.speedFeel.dustFlow);
+      // G19 星空后退：真实速度驱动四层视差+拖尾；非 G19 关闭。
+      this.recessionState.update(
+        step,
+        flight?.speed ?? 0,
+        this.pathCandidate === 'G19' && !this.options.reducedMotion,
+      );
+      this.scene.setStarRecession({
+        cameraPosition: this.camera.position,
+        settings: this.pathCandidate === 'G19'
+          ? this.recessionSettings
+          : { ...this.recessionSettings, enabled: false },
+        speedNorm: this.recessionState.speedNorm,
+      });
+      this.updateG19Reveal(step);
     }
 
     this.scene.update(this.arrivalWindow.now, step, this.camera.position);
@@ -2520,7 +2802,11 @@ export class StarfieldStage {
     } else if (!frozen) {
       this.velocityErrorDeg = null;
     }
-    if (frame.arrived && this.freeFlightPurpose === 'finale') {
+    if (frame.arrived && this.freeFlightPurpose === 'entry') {
+      this.freeFlightPurpose = null;
+      if (this.pathCandidate === 'G19') this.g19Phase = 'journey';
+      if (this.pendingArrival) this.completeArrival(this.pendingArrival);
+    } else if (frame.arrived && this.freeFlightPurpose === 'finale') {
       this.finaleState = 'overview';
       this.freeFlightPurpose = null;
     } else if (frame.arrived && this.freeFlightPurpose === 'return-pullback') {
@@ -2551,7 +2837,7 @@ export class StarfieldStage {
       // G18_FINALE_HOLD_SECONDS 让抵达成立，再拉起全景；
       // 停留期间点星/改道会清掉 arrivedNode/visited 条件，
       // 不会误拉。其它候选立即拉起，行为不变。
-      if (this.pathCandidate === 'G18') {
+      if (this.pathCandidate === 'G18' || this.pathCandidate === 'G19') {
         if (this.finaleSettledAt === null) {
           this.finaleSettledAt = this.arrivalWindow.now;
         } else if (this.arrivalWindow.now - this.finaleSettledAt >= G18_FINALE_HOLD_SECONDS) {

@@ -70,6 +70,13 @@ export type StarCloud = {
   /** 视口变化时同步像素比与画布高度补偿。 */
   setViewport: (pixelRatio: number, height: number) => void;
   setDrift: (drift: number) => void;
+  /** G19 星空后退：相机位置/视差增益/wrap 盒/拖尾（全 0 = 原行为）。 */
+  setRecession: (input: {
+    cameraPosition: Vector3;
+    gain: number;
+    wrapBox: number;
+    streak: number;
+  }) => void;
   dispose: () => void;
 };
 
@@ -172,6 +179,12 @@ export function createStarCloud(config: StarCloudConfig): StarCloud {
       if (uniform) {
         uniform.value = drift;
       }
+    },
+    setRecession: (input) => {
+      uniforms.uCameraPosition.value.copy(input.cameraPosition);
+      uniforms.uRecessionGain.value = input.gain;
+      uniforms.uWrapBox.value = input.wrapBox;
+      uniforms.uStreak.value = input.streak;
     },
     dispose: () => {
       geometry.dispose();
@@ -360,15 +373,20 @@ const RIBBON_FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
   uniform float uPhase;
   uniform float uOpacity;
+  // G19 主线生长显现：进度 < uReveal 的部分可见，生长前沿
+  // 软羽化；默认 1.03 = 全线可见（旧行为不变）。
+  uniform float uReveal;
   varying float vProgress;
   varying float vEdge;
 
   void main() {
+    float reveal = 1.0 - smoothstep(uReveal - 0.025, uReveal + 0.025, vProgress);
+    if (reveal <= 0.001) discard;
     float pulse = exp(-pow((vProgress - uPhase) * 7.5, 2.0));
     // G14 可见度下限：基础 alpha 0.55（1px 线版仅 0.2），远距离
     // 全轨也读得出来；边缘羽化保持浪漫柔光，不做硬描边。
     float edge = smoothstep(1.0, 0.25, abs(vEdge));
-    float alpha = (0.55 + pulse * 0.6) * uOpacity * edge;
+    float alpha = (0.55 + pulse * 0.6) * uOpacity * edge * reveal;
     gl_FragColor = vec4(uColor * (0.9 + pulse * 1.2), alpha);
   }
 `;
@@ -380,6 +398,7 @@ export type RibbonTrail = {
     uOpacity: { value: number };
     uWidth: { value: number };
     uResolution: { value: Vector2 };
+    uReveal: { value: number };
   };
   setViewport: (widthPx: number, heightPx: number) => void;
   dispose: () => void;
@@ -445,6 +464,7 @@ export function createRibbonTrail(
     uOpacity: { value: 0 },
     uWidth: { value: options?.widthPx ?? 2.6 },
     uResolution: { value: new Vector2(1440, 900) },
+    uReveal: { value: 1.03 },
   };
   const material = new ShaderMaterial({
     uniforms,

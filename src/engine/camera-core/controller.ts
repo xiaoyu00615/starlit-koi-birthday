@@ -3,6 +3,7 @@ import { Quaternion, Vector3 } from 'three';
 import { lookRotation } from '../math/vector';
 import { buildDebugSnapshot, type DebugSnapshot } from './debug';
 import { planFreeFlight, type FreeFlightPlan } from './freeflight';
+import type { EntrySequencePlan } from './entrySequence';
 import type { BezierSpeedShape } from './bezier';
 import {
   CAMERA_CORE_LIMITS,
@@ -68,7 +69,7 @@ export type CameraCoreTravelInput = {
    * 加速度预算 + 转头进度前移，点击后画面立刻平滑动起来）。
    * 缺省 g12，旧候选行为不变。
    */
-  profile?: 'g12' | 'g13' | 'g14' | 'g16' | 'g17' | 'g18';
+  profile?: 'g12' | 'g13' | 'g14' | 'g16' | 'g17' | 'g18' | 'g19';
   /** G17 贝塞尔变速形状（profile='g17' 时生效，Lab 可调）。 */
   bezierShape?: Partial<BezierSpeedShape>;
   /** 预规划好的飞行（起点状态须与当前一致，调用方校验）。 */
@@ -79,7 +80,7 @@ export class CameraCoreController {
   private readonly position = new Vector3();
   private readonly quaternion = new Quaternion();
   private plan: FlightPlan | null = null;
-  private freePlan: FreeFlightPlan | null = null;
+  private freePlan: FreeFlightPlan | EntrySequencePlan | null = null;
   private network: TrackNetwork | null = null;
   private elapsed = 0;
   private traveling = false;
@@ -182,7 +183,7 @@ export class CameraCoreController {
     return this.freePlan !== null;
   }
 
-  get currentFreePlan(): FreeFlightPlan | null {
+  get currentFreePlan(): FreeFlightPlan | EntrySequencePlan | null {
     return this.freePlan;
   }
 
@@ -266,7 +267,7 @@ export class CameraCoreController {
       : buildRoute({ network: input.network, ...routeInput });
     const limits = input.limits
       ? baseLimits
-      : input.profile === 'g18'
+      : input.profile === 'g18' || input.profile === 'g19'
         ? g18LimitsForLength(route.length)
         : input.profile === 'g17'
           ? g17LimitsForLength(route.length)
@@ -293,13 +294,14 @@ export class CameraCoreController {
       limits,
       // G17 转头更偏时间域均匀摊开（距离权重低）：大角度转头
       // 若跟随贝塞尔速度钟形，角速度会在中段叠峰触发拉伸。
-      lookDistanceWeight: input.profile === 'g18' ? 0.35 : input.profile === 'g17' ? 0.15 : input.profile === 'g14' || input.profile === 'g16' ? 0.35 : input.profile === 'g13' ? 0.5 : 0,
-      lookProgressExponent: input.profile === 'g17' || input.profile === 'g18' ? 0.9 : input.profile === 'g14' || input.profile === 'g16' ? 0.85 : 1,
-      lookBiasFadeTau: input.profile === 'g14' || input.profile === 'g16' || input.profile === 'g17' || input.profile === 'g18' ? 0.12 : 0.3,
-      lookBiasScale: input.profile === 'g16' || input.profile === 'g17' || input.profile === 'g18' ? 0 : undefined,
-      bezier: input.profile === 'g17' || input.profile === 'g18' ? (input.bezierShape ?? {}) : undefined,
+      lookDistanceWeight: input.profile === 'g18' || input.profile === 'g19' ? 0.35 : input.profile === 'g17' ? 0.15 : input.profile === 'g14' || input.profile === 'g16' ? 0.35 : input.profile === 'g13' ? 0.5 : 0,
+      lookProgressExponent: input.profile === 'g17' || input.profile === 'g18' || input.profile === 'g19' ? 0.9 : input.profile === 'g14' || input.profile === 'g16' ? 0.85 : 1,
+      lookBiasFadeTau: input.profile === 'g14' || input.profile === 'g16' || input.profile === 'g17' || input.profile === 'g18' || input.profile === 'g19' ? 0.12 : 0.3,
+      lookBiasScale: input.profile === 'g16' || input.profile === 'g17' || input.profile === 'g18' || input.profile === 'g19' ? 0 : undefined,
+      bezier: input.profile === 'g17' || input.profile === 'g18' || input.profile === 'g19' ? (input.bezierShape ?? {}) : undefined,
       // G18 路线前视：回程视觉中心在路线前方，不以身后为轴心。
-      lookAheadRoute: input.profile === 'g18',
+      // G19 正式飞行与 G18 完全同口径，只换入场序列与显现编排。
+      lookAheadRoute: input.profile === 'g18' || input.profile === 'g19',
     });
   }
 
@@ -362,6 +364,29 @@ export class CameraCoreController {
       shapeWarp: input.shapeWarp,
       limits: input.limits,
     });
+    this.freePlan = plan;
+    this.plan = null;
+    this.targetStationId = null;
+    this.elapsed = 0;
+    this.paused = false;
+    if (this.instant || plan.duration <= 0) {
+      plan.poseAt(plan.duration, this.position, this.quaternion);
+      this.traveling = false;
+      this.speed = 0;
+      this.velocity.set(0, 0, 0);
+      this.angularVelocity.set(0, 0, 0);
+      return 0;
+    }
+    this.traveling = true;
+    return plan.duration;
+  }
+
+  /**
+   * G19 入场 dolly：播放 entrySequence 计划（空间贝塞尔 +
+   * 时间 cubic-bezier 缓动）。与 travelFree 同一抵达/暂停语义；
+   * 起点必须是当前位姿（舞台在入场构图处调用）。
+   */
+  travelEntry(plan: EntrySequencePlan): number {
     this.freePlan = plan;
     this.plan = null;
     this.targetStationId = null;
@@ -506,7 +531,7 @@ export class CameraCoreController {
     if (!this.plan || !this.traveling) {
       return {
         speed: this.speed,
-        peakSpeed: this.speed,
+        peakSpeed: this.freePlan?.peakSpeed ?? this.speed,
         signedLateralAccel: 0,
         curvature: 0,
         distance: 0,

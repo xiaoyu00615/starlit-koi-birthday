@@ -1,4 +1,4 @@
-import type { Points } from 'three';
+import type { Points, Vector3 } from 'three';
 
 import type { StarfieldPalette } from '../starfield/StarfieldConfig';
 import { createStarCloud } from '../scene/SceneObjects';
@@ -9,6 +9,13 @@ export type ParticleField = {
   setTime: (elapsed: number) => void;
   /** G17 星尘流速倍率：漂移幅度 ×multiplier（1 = 原始）。 */
   setFlow: (multiplier: number) => void;
+  /** G19 星空后退（近层增益最高，见 starRecession.ts）。 */
+  setRecession: (input: {
+    cameraPosition: Vector3;
+    gain: number;
+    wrapBox: number;
+    streak: number;
+  }) => void;
   setViewport: (pixelRatio: number, height: number) => void;
   setVisible: (visible: boolean) => void;
   dispose: () => void;
@@ -48,6 +55,7 @@ export function createParticleField(
     setFlow: (multiplier: number) => {
       cloud.setDrift(config.drift * Math.min(2.2, Math.max(1, multiplier)));
     },
+    setRecession: cloud.setRecession,
     setViewport: cloud.setViewport,
     setVisible: (visible: boolean) => {
       cloud.points.visible = visible;

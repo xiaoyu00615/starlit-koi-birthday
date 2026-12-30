@@ -50,3 +50,28 @@
   font-size: 0.82rem;
   opacity: 0.65;
 }
+
+/* G19 入场文案淡出：点击开始后上浮淡出+轻微模糊，不硬切。 */
+.entryFading {
+  pointer-events: none;
+  animation: entry-fade-out 1.8s ease forwards;
+}
+
+@keyframes entry-fade-out {
+  0% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-18px);
+    filter: blur(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entryFading {
+    animation-duration: 0.01s;
+  }
+}

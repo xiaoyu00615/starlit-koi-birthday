@@ -85,7 +85,7 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
     stateRef.current = state;
   }, [state]);
 
-  // G18 入场门：记录上一个候选，只在「真的切到 G18」时重置
+  // G18/G19 入场门：记录上一个候选，只在「真的切到 G18/G19」时重置
   // 旅程回入场；舞台重建恢复 G18（上一个也是 G18）不重置，
   // 中途进度不丢。resetJourney 经 ref 调用，避免 effect 依赖抖动。
   const lastCandidateRef = useRef<string>('G7');
@@ -133,11 +133,13 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
         const previous = lastCandidateRef.current;
         lastCandidateRef.current = candidate;
         setLabCandidateRef.current(candidate);
-        // 切到 G18 = 回到入场：清进度回 idle，页面呈现入场
+        // 切到 G18/G19 = 回到入场：清进度回 idle，页面呈现入场
+        // （G19 为空星空，七星/主线隐藏，点击开始才渐入）。
         // 界面，点击开始才飞第一颗星（修复「入场界面没有、
         // 直接飞到第二颗星」：旧流程入场在切候选前已被自动
         // begin 消费、第一颗已 visited，继续探索自然去第二颗）。
-        if (candidate === 'G18' && previous !== 'G18') {
+        if ((candidate === 'G18' && previous !== 'G18')
+          || (candidate === 'G19' && previous !== 'G19')) {
           resetJourneyRef.current();
         }
       },

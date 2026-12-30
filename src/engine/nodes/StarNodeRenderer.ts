@@ -45,6 +45,12 @@ export class StarNodeRenderer {
   private hoveredId: string | null = null;
   private focusId: string | null = null;
   private readonly visited = new Set<string>();
+  /**
+   * G19 入场显现：每颗星 0–1（0 = 隐藏不剧透，1 = 完全显现）。
+   * 缺省全 1（旧候选行为不变）；舞台按入场/旅程进度写入，
+   * update 里缩放+透明度乘显现因子（小到大、暗到亮）。
+   */
+  private readonly reveal = new Map<string, number>();
 
   constructor(specs: readonly StarNodeSpec[]) {
     this.glowTexture = createGlowTexture();
@@ -101,6 +107,23 @@ export class StarNodeRenderer {
     ids.forEach((id) => this.visited.add(id));
   }
 
+  /** G19 显现进度（id → 0–1；未写入的星默认 1）。 */
+  setReveal(values: ReadonlyMap<string, number>): void {
+    this.reveal.clear();
+    for (const [id, value] of values) {
+      this.reveal.set(id, Math.min(1, Math.max(0, value)));
+    }
+  }
+
+  /** 显现状态（验收读数：每颗星当前显现 0–1）。 */
+  getRevealState(): Record<string, number> {
+    const state: Record<string, number> = {};
+    for (const entry of this.entries) {
+      state[entry.spec.id] = this.reveal.get(entry.spec.id) ?? 1;
+    }
+    return state;
+  }
+
   /** 开始点亮动画；实际强度在 update() 里按经过时间推进。 */
   ignite(id: string, elapsed: number): void {
     const entry = this.entries.find((item) => item.spec.id === id);
@@ -155,9 +178,14 @@ export class StarNodeRenderer {
           ? 1 + Math.sin(elapsed * 2.1) * 0.045
           : 1;
 
-      const targetScale = visual.scale * breathing * (state === 'lit' ? 0.88 + entry.ignition * 0.3 : 1);
-      const targetOpacity = visual.opacity;
-      const targetRing = this.visited.has(entry.spec.id) ? Math.max(visual.ringOpacity, 0.55) : 0;
+      const reveal = this.reveal.get(entry.spec.id) ?? 1;
+      const targetScale = visual.scale * breathing
+        * (state === 'lit' ? 0.88 + entry.ignition * 0.3 : 1)
+        * (0.3 + 0.7 * reveal);
+      const targetOpacity = visual.opacity * reveal;
+      const targetRing = this.visited.has(entry.spec.id) && reveal > 0.9
+        ? Math.max(visual.ringOpacity, 0.55)
+        : 0;
 
       entry.scale = damp(entry.scale, targetScale, lambda, delta);
       entry.opacity = damp(entry.opacity, targetOpacity, lambda, delta);
@@ -179,10 +207,14 @@ export class StarNodeRenderer {
       entry.core.position.copy(entry.position);
       entry.ring.position.copy(entry.position);
 
+      // 光晕随显现渐强（入场首星光晕渐强），核心同步渐亮。
       (entry.halo.material as SpriteMaterial).opacity = entry.opacity * 0.85;
       (entry.core.material as SpriteMaterial).opacity = Math.min(1, entry.opacity * 1.05);
       (entry.ring.material as SpriteMaterial).opacity = entry.ringOpacity * 0.65;
       entry.ring.visible = entry.ringOpacity > 0.01;
+      const visible = reveal > 0.01;
+      entry.halo.visible = visible;
+      entry.core.visible = visible;
     });
   }
 

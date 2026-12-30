@@ -1,4 +1,4 @@
-import { AdditiveBlending, ShaderMaterial } from 'three';
+import { AdditiveBlending, ShaderMaterial, Vector3 } from 'three';
 
 /**
  * 星点材质。
@@ -19,6 +19,13 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float uTwinkle;
   uniform float uTime;
   uniform float uDrift;
+  // G19 星空后退底层（默认全 0 = G18 行为逐位不变）：
+  // uRecessionGain 视差放大附加量，uWrapBox 环绕回收盒边长，
+  // uStreak 速度拖尾量。见 camera-core/starRecession.ts。
+  uniform vec3 uCameraPosition;
+  uniform float uRecessionGain;
+  uniform float uWrapBox;
+  uniform float uStreak;
 
   attribute float aSize;
   attribute float aOpacity;
@@ -28,6 +35,8 @@ const VERTEX_SHADER = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
   varying float vSize;
+  varying vec2 vRadialDir;
+  varying float vStreak;
 
   void main() {
     vec3 offset = vec3(0.0);
@@ -38,7 +47,17 @@ const VERTEX_SHADER = /* glsl */ `
       offset.z = sin(phase * 0.53) * uDrift * 0.5;
     }
 
-    vec4 mvPosition = modelViewMatrix * vec4(position + offset, 1.0);
+    // 后退：渲染位置 = 世界位置 − 相机位置 × 增益，等价于
+    // 相对相机视差放大 (1+增益) 倍（近层掠过快、远层慢）。
+    vec3 world = position + offset - uCameraPosition * uRecessionGain;
+    vec3 rel = world - uCameraPosition;
+    float wrapFade = 1.0;
+    if (uWrapBox > 0.0) {
+      rel = mod(rel + uWrapBox * 0.5, uWrapBox) - uWrapBox * 0.5;
+      float edge = max(abs(rel.x), max(abs(rel.y), abs(rel.z))) / uWrapBox;
+      wrapFade = 1.0 - smoothstep(0.34, 0.5, edge);
+    }
+    vec4 mvPosition = modelViewMatrix * vec4(uCameraPosition + rel, 1.0);
     gl_Position = projectionMatrix * mvPosition;
 
     float perspective = uDepthReference > 0.0
@@ -47,13 +66,19 @@ const VERTEX_SHADER = /* glsl */ `
 
     float twinkle = 1.0 - uTwinkle * 0.45 * (0.5 + 0.5 * sin(uTime * 1.6 + aPhase * 24.7));
 
+    // 拖尾：沿屏幕径向拉长，离中心越远越长（光流径向流）。
+    vec2 ndc = gl_Position.xy / max(gl_Position.w, 1e-6);
+    float radial = length(ndc);
+    vRadialDir = radial > 1e-4 ? ndc / radial : vec2(1.0, 0.0);
+    vStreak = uStreak * smoothstep(0.04, 0.95, radial);
+
     gl_PointSize = clamp(
-      aSize * uPixelRatio * uSizeScale * perspective,
+      aSize * uPixelRatio * uSizeScale * perspective * (1.0 + vStreak * 0.9),
       1.0,
-      46.0 * uPixelRatio
+      64.0 * uPixelRatio
     );
 
-    vAlpha = aOpacity * twinkle;
+    vAlpha = aOpacity * twinkle * wrapFade;
     vColor = aColor;
     vSize = aSize;
   }
@@ -63,9 +88,15 @@ const FRAGMENT_SHADER = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
   varying float vSize;
+  varying vec2 vRadialDir;
+  varying float vStreak;
 
   void main() {
     vec2 coord = gl_PointCoord - vec2(0.5);
+    // 拖尾：径向分量压缩 → 光点沿径向拉长成短线。
+    float radialPart = dot(coord, vRadialDir);
+    vec2 tangentPart = coord - vRadialDir * radialPart;
+    coord = tangentPart + vRadialDir * (radialPart / (1.0 + vStreak * 1.7));
     float dist = length(coord);
 
     if (dist > 0.5) {
@@ -95,6 +126,10 @@ export type StarPointUniforms = {
   uTime: { value: number };
   uPixelRatio: { value: number };
   uSizeScale: { value: number };
+  uCameraPosition: { value: Vector3 };
+  uRecessionGain: { value: number };
+  uWrapBox: { value: number };
+  uStreak: { value: number };
 };
 
 export function createStarPointMaterial(options: StarPointMaterialOptions): {
@@ -105,6 +140,10 @@ export function createStarPointMaterial(options: StarPointMaterialOptions): {
     uTime: { value: 0 },
     uPixelRatio: { value: 1 },
     uSizeScale: { value: 1 },
+    uCameraPosition: { value: new Vector3() },
+    uRecessionGain: { value: 0 },
+    uWrapBox: { value: 0 },
+    uStreak: { value: 0 },
   };
 
   const material = new ShaderMaterial({
@@ -115,6 +154,10 @@ export function createStarPointMaterial(options: StarPointMaterialOptions): {
       uDepthReference: { value: options.depthReference },
       uTwinkle: { value: options.twinkle },
       uDrift: { value: 0 },
+      uCameraPosition: uniforms.uCameraPosition,
+      uRecessionGain: uniforms.uRecessionGain,
+      uWrapBox: uniforms.uWrapBox,
+      uStreak: uniforms.uStreak,
     },
     vertexShader: VERTEX_SHADER,
     fragmentShader: FRAGMENT_SHADER,

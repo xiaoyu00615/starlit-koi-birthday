@@ -43,21 +43,25 @@ export type OrbitRenderer = {
    * 避免点击瞬间线条突然出现/跳亮。null 时淡出，恢复 G7 默认视觉；
    * G10↔G11 切换交叉淡入淡出，不跳变。
    */
-  setTrackMode: (mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | null) => void;
+  setTrackMode: (mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | 'G19' | null) => void;
   /** G14 终局增亮：拉远/全景时主线与金轨 ribbon 抬到全亮（阻尼渐变）。 */
   setFinaleBoost: (enabled: boolean) => void;
+  /** G19 主线生长显现进度 0–1（仅 G19 生效，其余全线可见）。 */
+  setSpineReveal: (fraction: number) => void;
   /** ribbon 线宽的屏幕像素基准（设备像素宽高）。 */
   setViewport: (widthPx: number, heightPx: number) => void;
   /** 轨道线状态（验收用：模式、是否常显、当前不透明度、轨道总长、站台顺序）。 */
   getTrackState: () => {
     enabled: boolean;
-    mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | null;
+    mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | 'G19' | null;
     opacity: number;
     visible: boolean;
     totalLength: number;
     stationIds: string[];
     /** G12 正式画面主线条数（恒为 1；其它模式为双轨 2）。 */
     mainLineCount: number;
+    /** G19 主线生长显现进度 0–1（非 G19 恒 1）。 */
+    spineReveal: number;
   };
   dispose: () => void;
 };
@@ -197,14 +201,15 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
   let entryActive = false;
   let idleOpacity = 0.32;
   let activeOpacity = 0.86;
-  let trackMode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | null = null;
+  let trackMode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | 'G19' | null = null;
   let finaleBoost = false;
+  let spineReveal = 1;
   let finaleBoostCurrent = 0;
   // 不透明度阻尼：所有线条亮度变化都渐变，不在点击/切换瞬间跳变。
   let routeOpacityCurrent = idleOpacity;
   let entryOpacityCurrent = idleOpacity * 0.6;
   let activeOpacityCurrent = 0;
-  const trackOpacityCurrent = { G10: 0, G11: 0, G12: 0, G13: 0, G14: 0, G15: 0, G16: 0, G17: 0, G18: 0 };
+  const trackOpacityCurrent = { G10: 0, G11: 0, G12: 0, G13: 0, G14: 0, G15: 0, G16: 0, G17: 0, G18: 0, G19: 0 };
   const TRACK_OPACITY = 0.62;
 
   const opacityTargets = () => ({
@@ -243,11 +248,15 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
       ? Math.max(routeOpacityCurrent, finaleBoostCurrent * 0.95)
       : 0;
     routeRibbon.mesh.visible = trackMode === 'G14' || trackMode === 'G15';
-    route.line.visible = trackMode !== 'G14' && trackMode !== 'G15' && trackMode !== 'G16' && trackMode !== 'G17' && trackMode !== 'G18';
+    route.line.visible = trackMode !== 'G14' && trackMode !== 'G15' && trackMode !== 'G16' && trackMode !== 'G17' && trackMode !== 'G18' && trackMode !== 'G19';
     // G16/G17 脊线常显（终局增亮）；正式画面只有这一根线。
-    spineRibbon.uniforms.uOpacity.value = Math.max(trackOpacityCurrent.G16, trackOpacityCurrent.G17, trackOpacityCurrent.G18)
+    spineRibbon.uniforms.uOpacity.value = Math.max(trackOpacityCurrent.G16, trackOpacityCurrent.G17, trackOpacityCurrent.G18, trackOpacityCurrent.G19)
       * (0.95 + 0.05 * finaleBoostCurrent) / 0.62 * 0.95;
-    spineRibbon.mesh.visible = Math.max(trackOpacityCurrent.G16, trackOpacityCurrent.G17, trackOpacityCurrent.G18) > 0.005;
+    spineRibbon.mesh.visible = Math.max(trackOpacityCurrent.G16, trackOpacityCurrent.G17, trackOpacityCurrent.G18, trackOpacityCurrent.G19) > 0.005
+      && (trackMode !== 'G19' || spineReveal > 0.002);
+    spineRibbon.uniforms.uReveal.value = trackMode === 'G19'
+      ? spineReveal * 1.06 - 0.03
+      : 1.03;
   };
 
   const applyOpacity = () => {
@@ -334,7 +343,7 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
       routeOpacityCurrent += (targets.route - routeOpacityCurrent) * blend;
       entryOpacityCurrent += (targets.entry - entryOpacityCurrent) * blend;
       activeOpacityCurrent += (targets.active - activeOpacityCurrent) * blend;
-      for (const mode of ['G10', 'G11', 'G12', 'G13', 'G14', 'G15', 'G16', 'G17', 'G18'] as const) {
+      for (const mode of ['G10', 'G11', 'G12', 'G13', 'G14', 'G15', 'G16', 'G17', 'G18', 'G19'] as const) {
         const target = trackMode === mode ? targets.track : 0;
         trackOpacityCurrent[mode] += (target - trackOpacityCurrent[mode]) * blend;
       }
@@ -376,12 +385,16 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
     update,
     getActiveSegments: () => [...activeIds],
     isEntryActive: () => entryActive,
-    setTrackMode: (mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | null) => {
+    setTrackMode: (mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | 'G19' | null) => {
       trackMode = mode;
       applyOpacity();
     },
     setFinaleBoost: (enabled: boolean) => {
       finaleBoost = enabled;
+    },
+    setSpineReveal: (fraction: number) => {
+      spineReveal = Math.min(1, Math.max(0, fraction));
+      applyOpacity();
     },
     setViewport: (widthPx: number, heightPx: number) => {
       mainRibbon.setViewport(widthPx, heightPx);
@@ -389,15 +402,16 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
       spineRibbon.setViewport(widthPx, heightPx);
     },
     getTrackState: () => {
-      if (trackMode === 'G16' || trackMode === 'G17' || trackMode === 'G18') {
+      if (trackMode === 'G16' || trackMode === 'G17' || trackMode === 'G18' || trackMode === 'G19') {
         return {
           enabled: true,
           mode: trackMode,
-          opacity: Math.max(trackOpacityCurrent.G16, trackOpacityCurrent.G17, trackOpacityCurrent.G18),
+          opacity: Math.max(trackOpacityCurrent.G16, trackOpacityCurrent.G17, trackOpacityCurrent.G18, trackOpacityCurrent.G19),
           visible: spineRibbon.mesh.visible,
           totalLength: figureEight.spineLength,
           stationIds: [...figureEight.loopOrderIds],
           mainLineCount: 1,
+          spineReveal: trackMode === 'G19' ? spineReveal : 1,
         };
       }
       if (trackMode === 'G12' || trackMode === 'G13' || trackMode === 'G14' || trackMode === 'G15') {
@@ -409,6 +423,7 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
           totalLength: network.totalLength,
           stationIds: [...network.loopOrderIds],
           mainLineCount: 1,
+          spineReveal: 1,
         };
       }
       const active = trackMode ? trackByMode[trackMode] : null;
@@ -424,6 +439,7 @@ export function createOrbitRenderer(plan: OrbitPlan, palette: StarfieldPalette):
             : active.stations.map((station) => station.id)
           : [],
         mainLineCount: trackMode ? 2 : 0,
+        spineReveal: 1,
       };
     },
     dispose,
