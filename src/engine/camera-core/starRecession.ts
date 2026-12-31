@@ -41,6 +41,17 @@ export const G19_RECESSION_DEFAULT: StarRecessionSettings = {
   streak: 0.3,
 };
 
+/**
+ * G20 入场前移：后退默认加强（强度 0.35→0.62、拖尾
+ * 0.3→0.5），星尘明确向后退/径向流出；Lab 仍可调。
+ * 切到 G20 时舞台套用此默认，切回 G19 恢复克制默认。
+ */
+export const G20_RECESSION_DEFAULT: StarRecessionSettings = {
+  enabled: true,
+  intensity: 0.62,
+  streak: 0.5,
+};
+
 export type StarRecessionLayer = 'far' | 'bright' | 'mid' | 'dust';
 
 /**
@@ -134,6 +145,22 @@ export function recessionStreakFor(
  */
 export class StarRecessionState {
   speedNorm = 0;
+  /**
+   * G20 积分后退偏移（每层）：offset += 相机位移 × 当前增益。
+   *
+   * G19 公式 world = pos − camPos×gain(t)：gain 随速度变化时
+   * 产生 −camPos×Δgain 的伪平移，方向由「相机相对原点位置」
+   * 决定、与运动方向无关——入场时这股伪平移可指向画面前方，
+   * 星尘看起来像向前涌/相机向后跑。积分版只跟随真实位移：
+   * 相机向前，星尘严格向后退；gain 变化只改变后续速率，
+   * 不产生位置跳变。传送（snap/重开）时 reset 清零。
+   */
+  readonly offsets: Record<StarRecessionLayer, { x: number; y: number; z: number }> = {
+    far: { x: 0, y: 0, z: 0 },
+    bright: { x: 0, y: 0, z: 0 },
+    mid: { x: 0, y: 0, z: 0 },
+    dust: { x: 0, y: 0, z: 0 },
+  };
 
   update(delta: number, speed: number, active: boolean): void {
     const dt = clamp(delta, 0, 0.1);
@@ -142,7 +169,26 @@ export class StarRecessionState {
     this.speedNorm += (target - this.speedNorm) * (1 - Math.exp(-2.2 * dt));
   }
 
+  /** G20：按本帧真实相机位移累积各层后退偏移。 */
+  advance(
+    cameraDelta: { x: number; y: number; z: number },
+    settings: StarRecessionSettings,
+  ): void {
+    for (const layer of ['far', 'bright', 'mid', 'dust'] as const) {
+      const gain = recessionGainFor(layer, settings, this.speedNorm);
+      const offset = this.offsets[layer];
+      offset.x += cameraDelta.x * gain;
+      offset.y += cameraDelta.y * gain;
+      offset.z += cameraDelta.z * gain;
+    }
+  }
+
   reset(): void {
     this.speedNorm = 0;
+    for (const layer of ['far', 'bright', 'mid', 'dust'] as const) {
+      this.offsets[layer].x = 0;
+      this.offsets[layer].y = 0;
+      this.offsets[layer].z = 0;
+    }
   }
 }

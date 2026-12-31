@@ -69,7 +69,7 @@ export type CameraCoreTravelInput = {
    * 加速度预算 + 转头进度前移，点击后画面立刻平滑动起来）。
    * 缺省 g12，旧候选行为不变。
    */
-  profile?: 'g12' | 'g13' | 'g14' | 'g16' | 'g17' | 'g18' | 'g19';
+  profile?: 'g12' | 'g13' | 'g14' | 'g16' | 'g17' | 'g18' | 'g19' | 'g20';
   /** G17 贝塞尔变速形状（profile='g17' 时生效，Lab 可调）。 */
   bezierShape?: Partial<BezierSpeedShape>;
   /** 预规划好的飞行（起点状态须与当前一致，调用方校验）。 */
@@ -267,7 +267,7 @@ export class CameraCoreController {
       : buildRoute({ network: input.network, ...routeInput });
     const limits = input.limits
       ? baseLimits
-      : input.profile === 'g18' || input.profile === 'g19'
+      : input.profile === 'g18' || input.profile === 'g19' || input.profile === 'g20'
         ? g18LimitsForLength(route.length)
         : input.profile === 'g17'
           ? g17LimitsForLength(route.length)
@@ -278,6 +278,10 @@ export class CameraCoreController {
           : input.profile === 'g13'
             ? g13LimitsForLength(route.length)
             : baseLimits;
+    const profile = input.profile;
+    const isG18Plus = profile === 'g18' || profile === 'g19' || profile === 'g20';
+    const isG17Plus = profile === 'g17' || isG18Plus;
+    const isG16Plus = profile === 'g16' || isG17Plus;
     const endDirection = input.endLookAt.clone().sub(route.targetPosition).normalize();
     const endQuaternion = lookRotation(route.targetPosition, endDirection);
     const initialSpeed = Math.max(0, this.velocity.dot(route.startTangent));
@@ -294,14 +298,14 @@ export class CameraCoreController {
       limits,
       // G17 转头更偏时间域均匀摊开（距离权重低）：大角度转头
       // 若跟随贝塞尔速度钟形，角速度会在中段叠峰触发拉伸。
-      lookDistanceWeight: input.profile === 'g18' || input.profile === 'g19' ? 0.35 : input.profile === 'g17' ? 0.15 : input.profile === 'g14' || input.profile === 'g16' ? 0.35 : input.profile === 'g13' ? 0.5 : 0,
-      lookProgressExponent: input.profile === 'g17' || input.profile === 'g18' || input.profile === 'g19' ? 0.9 : input.profile === 'g14' || input.profile === 'g16' ? 0.85 : 1,
-      lookBiasFadeTau: input.profile === 'g14' || input.profile === 'g16' || input.profile === 'g17' || input.profile === 'g18' || input.profile === 'g19' ? 0.12 : 0.3,
-      lookBiasScale: input.profile === 'g16' || input.profile === 'g17' || input.profile === 'g18' || input.profile === 'g19' ? 0 : undefined,
-      bezier: input.profile === 'g17' || input.profile === 'g18' || input.profile === 'g19' ? (input.bezierShape ?? {}) : undefined,
+      lookDistanceWeight: isG18Plus ? 0.35 : profile === 'g17' ? 0.15 : profile === 'g14' || profile === 'g16' ? 0.35 : profile === 'g13' ? 0.5 : 0,
+      lookProgressExponent: isG17Plus ? 0.9 : profile === 'g14' || profile === 'g16' ? 0.85 : 1,
+      lookBiasFadeTau: profile === 'g14' || isG16Plus ? 0.12 : 0.3,
+      lookBiasScale: isG16Plus ? 0 : undefined,
+      bezier: isG17Plus ? (input.bezierShape ?? {}) : undefined,
       // G18 路线前视：回程视觉中心在路线前方，不以身后为轴心。
       // G19 正式飞行与 G18 完全同口径，只换入场序列与显现编排。
-      lookAheadRoute: input.profile === 'g18' || input.profile === 'g19',
+      lookAheadRoute: isG18Plus,
     });
   }
 

@@ -73,7 +73,8 @@ export type StarCloud = {
   /** G19 星空后退：相机位置/视差增益/wrap 盒/拖尾（全 0 = 原行为）。 */
   setRecession: (input: {
     cameraPosition: Vector3;
-    gain: number;
+    /** 后退偏移向量（G19=相机位置×增益；G20=积分偏移）。 */
+    offset: Vector3;
     wrapBox: number;
     streak: number;
   }) => void;
@@ -182,7 +183,7 @@ export function createStarCloud(config: StarCloudConfig): StarCloud {
     },
     setRecession: (input) => {
       uniforms.uCameraPosition.value.copy(input.cameraPosition);
-      uniforms.uRecessionGain.value = input.gain;
+      uniforms.uRecessionOffset.value.copy(input.offset);
       uniforms.uWrapBox.value = input.wrapBox;
       uniforms.uStreak.value = input.streak;
     },

@@ -198,3 +198,15 @@
     animation-duration: 1ms;
   }
 }
+
+.finaleHint {
+  font-size: var(--text-xs);
+  letter-spacing: 0.14em;
+  color: var(--memoria-gold);
+}
+
+.mapLink:disabled {
+  opacity: 0.35;
+  cursor: default;
+  text-decoration: none;
+}

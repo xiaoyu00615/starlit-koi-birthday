@@ -46,6 +46,19 @@ export const G19_ENTRY_DEFAULT: EntrySequenceSettings = {
   lateral: 9,
 };
 
+/**
+ * G20 入场前移修正（用户 2026-12-31 线上反馈：「开始的那段
+ * 我有点感觉不出来是向前，感觉有点向后跑」）：时长略收
+ * （7.6s，少漂移感）、侧移/抬高减小（视线更正对首星方向，
+ * 前进轴与视线轴更一致，光流膨胀中心落在画面中心附近）。
+ */
+export const G20_ENTRY_DEFAULT: EntrySequenceSettings = {
+  durationSeconds: 7.6,
+  dollyDistance: 42,
+  rise: 7,
+  lateral: 5,
+};
+
 export const G19_ENTRY_LIMITS = {
   minDurationSeconds: 6,
   maxDurationSeconds: 9,
@@ -93,11 +106,21 @@ function bezierDerivative(p1: number, p2: number, t: number): number {
  * cubic-bezier 缓动求值：给定归一化时间 τ，解 X(t)=τ（二分，
  * X 单调）后返回 Y(t) 与导数 dY/dτ=Y′(t)/X′(t)（速度因子）。
  */
-export function entryEasing(tau: number): { weight: number; derivative: number } {
+/**
+ * G20 入场时间贝塞尔：x1 前移（0.46→0.28）让出发更早动起来，
+ * 不再前段长时间近静止漂移（静止+星尘漂移正是「向后跑」
+ * 的一部分）；x2 后移（0.38→0.55）峰值更平、末段减速更长。
+ */
+export const G20_ENTRY_BEZIER = { x1: 0.28, y1: 0, x2: 0.55, y2: 1 } as const;
+
+export function entryEasing(
+  tau: number,
+  variant: 'g19' | 'g20' = 'g19',
+): { weight: number; derivative: number } {
   const x = Math.min(1, Math.max(0, tau));
   if (x <= 0) return { weight: 0, derivative: 0 };
   if (x >= 1) return { weight: 1, derivative: 0 };
-  const { x1, y1, x2, y2 } = G19_ENTRY_BEZIER;
+  const { x1, y1, x2, y2 } = variant === 'g20' ? G20_ENTRY_BEZIER : G19_ENTRY_BEZIER;
   let lo = 0;
   let hi = 1;
   let t = x;
@@ -127,14 +150,30 @@ function smootherstep(u: number): number {
  * - fovDeltaDeg：FOV 呼吸增宽（中段最宽、抵达回落，≤+3.5°，
  *   克制版 dolly 呼吸，不做 vertigo 式夸张）。
  */
-export function entryRevealAt(tau: number): {
+export function entryRevealAt(
+  tau: number,
+  variant: 'g19' | 'g20' = 'g19',
+): {
   firstStar: number;
   line: number;
   copyFade: number;
   fovDeltaDeg: number;
 } {
   const x = Math.min(1, Math.max(0, tau));
-  const { weight } = entryEasing(x);
+  const { weight } = entryEasing(x, variant);
+  if (variant === 'g20') {
+    // G20 前移感：首星更早出现并全程迎面变大（reveal 起点
+    // weight 0.24→0.06）；FOV 改微收窄（−2.5°，push-in 放大
+    // 感）而非增宽——增宽等于变焦缩小，正是「向后退」的
+    // 视觉信号之一。光流参考：向前运动时画面绕膨胀中心
+    // (focus of expansion) 径向扩张、迎面物体变大。
+    return {
+      firstStar: smootherstep((weight - 0.06) / 0.9),
+      line: (1 / 6) * smootherstep((weight - 0.2) / 0.76),
+      copyFade: 1 - smootherstep(x / 0.22),
+      fovDeltaDeg: -2.5 * Math.sin(Math.PI * Math.min(1, Math.max(0, weight))) ** 1.5,
+    };
+  }
   return {
     firstStar: smootherstep((weight - 0.24) / 0.74),
     line: (1 / 6) * smootherstep((weight - 0.34) / 0.62),
@@ -176,7 +215,10 @@ export function planEntrySequence(input: {
   endPosition: Vector3;
   endQuaternion: Quaternion;
   durationSeconds: number;
+  /** G20 前移修正缓动（缺省 g19 原形，旧候选行为不变）。 */
+  variant?: 'g19' | 'g20';
 }): EntrySequencePlan {
+  const variant = input.variant ?? 'g19';
   const duration = Math.max(0.1, input.durationSeconds);
   const start = input.startPosition.clone();
   const end = input.endPosition.clone();
@@ -212,7 +254,7 @@ export function planEntrySequence(input: {
   const angle = input.startQuaternion.angleTo(input.endQuaternion);
   for (let i = 1; i <= 400; i += 1) {
     const tau = i / 400;
-    const { weight, derivative } = entryEasing(tau);
+    const { weight, derivative } = entryEasing(tau, variant);
     pointAtWeight(weight, probe);
     pathLength += probe.distanceTo(previous);
     previous.copy(probe);
@@ -249,20 +291,20 @@ export function planEntrySequence(input: {
     peakOmegaDeg,
     poseAt: (elapsed, position, quaternion) => {
       const tau = Math.min(1, Math.max(0, elapsed / duration));
-      const { weight } = entryEasing(tau);
+      const { weight } = entryEasing(tau, variant);
       pointAtWeight(weight, position);
       quaternion.copy(input.startQuaternion)
         .slerp(input.endQuaternion, lookWeightAt(tau));
     },
     stateAt: (elapsed) => {
       const tau = Math.min(1, Math.max(0, elapsed / duration));
-      const { weight, derivative } = entryEasing(tau);
+      const { weight, derivative } = entryEasing(tau, variant);
       const spatial = derivAtWeight(weight, new Vector3()).length();
       const speed = (spatial * derivative) / duration;
       // 加速度数值差分（状态量测用，播放不依赖它积分）。
       const h = 1 / 240;
       const speedAt = (t: number) => {
-        const eased = entryEasing(Math.min(1, Math.max(0, t)));
+        const eased = entryEasing(Math.min(1, Math.max(0, t)), variant);
         return (derivAtWeight(eased.weight, new Vector3()).length() * eased.derivative)
           / duration;
       };

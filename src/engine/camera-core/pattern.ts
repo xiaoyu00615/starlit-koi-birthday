@@ -24,7 +24,7 @@ import { createTrackNetwork, type TrackNetwork } from './network';
 export const G13_DEFAULT_SEED = 20261229;
 
 /** 图案变体：g13 = 旧交替左右图案（G13/G14 对照保留）；g15 = 无尖角图案。 */
-export type StarPatternVariant = 'g13' | 'g15' | 'g17' | 'g18';
+export type StarPatternVariant = 'g13' | 'g15' | 'g17' | 'g18' | 'g20';
 
 /**
  * G18 星旋图案（用户 2026-12-30 真机反馈 G17：「弯曲弯度太小了，
@@ -130,6 +130,8 @@ export type StarPattern = {
   plan: OrbitPlan;
   /** 图案主线/双车道/停靠网络（与摄影机共用）。 */
   network: TrackNetwork;
+  /** G20 美学评分（多候选择优结果；旧变体无此字段）。 */
+  aesthetics?: PatternAesthetics;
   metrics: {
     minSeparation: number;
     totalCurvature: number;
@@ -434,6 +436,336 @@ function sampleSpiralPositions(
   return points;
 }
 
+/**
+ * G20 图案美学算法（用户 2026-12-31 21:12 CST：「现在的图案
+ * 不太好看，可以做一些算法什么的」）。
+ *
+ * G18/G19 星旋是单组对数螺旋拒绝采样——达标即接受，不挑
+ * 好看。G20 改为**多家族多候选 + 美学评分择优**：
+ *
+ * 家族（同一硬约束下形态各异，种子决定参数）：
+ * 1. golden-spiral 黄金螺旋：半径按 φ 衰减（q≈φ^-0.62）、
+ *    角步长取黄金角的约 1/3（137.5°/3≈45.8°，全程转角
+ *    约 275° 太绕，取 0.72–0.88rad 并向黄金角分数靠拢），
+ *    椭圆压扁成星系盘面倾角感；
+ * 2. galaxy-arm 星系旋臂：对数螺旋 + 椭圆缩放（长宽比
+ *    约 1.3）+ y 缓升，旋臂张开成面；
+ * 3. crescent 月牙弧：圆弧星座（北斗/冠冕式），半径缓变、
+ *    角步长节奏变化，俯视是优雅弧线而非一团；
+ * 4. constellation 星座 S 弯：大角度谐波脊线（G17 家族）
+ *    但经评分挑选，间距/节奏均匀者胜。
+ *
+ * 美学评分（0–100，Birkhoff M=O/C 思想的领域化：秩序 =
+ * 间距均匀、转角节奏、构图平衡；复杂度惩罚 = 自交贴近、
+ * 极端长宽比、间距/转角变异过大。只借思想，权重为本项目
+ * 标定，如实记录）：
+ * - spacing 间距均匀：相邻弦长变异系数 CV 越小越高；
+ * - rhythm 转角节奏：弦转角均值落 34–56° 且 CV 小；
+ * - composition 构图：俯视包围盒长宽比近 1.18–1.5、
+ *   质心近包围盒中心、凸包填充率适中；
+ * - balance 平衡与变化：镜像近似度中档（太对称机械、
+ *   太不对称杂乱都扣分）；
+ * - clearance 净空：非相邻线段最小距离越大越高（线不贴
+ *   自己、不打结）；
+ * - elevation 高低节奏：y 单调缓升比例 + 跨度适中。
+ *
+ * 参考出处（只借思想/公式，零新依赖、无第三方代码复制）：
+ * - 黄金角/叶序 Vogel 模型 r=c√n、θ=n·137.508°
+ *   https://planex2d.org/docs/examples/sunflower-golden-angle.html
+ * - Birkhoff 审美度量 M=O/C（秩序/复杂度）
+ *   https://pmc.ncbi.nlm.nih.gov/articles/PMC7099549/
+ * - 对数螺旋星系旋臂（G18 已引，Bernoulli 等角螺线）。
+ */
+
+export type PatternFamily = 'golden-spiral' | 'galaxy-arm' | 'crescent' | 'constellation' | 'spiral';
+
+export type PatternAesthetics = {
+  /** 总分 0–100。 */
+  score: number;
+  family: PatternFamily;
+  /** 参与择优的候选数（硬约束通过者）。 */
+  candidates: number;
+  parts: {
+    spacing: number;
+    rhythm: number;
+    composition: number;
+    balance: number;
+    clearance: number;
+    elevation: number;
+  };
+  chordCv: number;
+  turnMeanDeg: number;
+  turnCv: number;
+  aspectRatio: number;
+  segmentClearance: number;
+};
+
+const PHI = (1 + Math.sqrt(5)) / 2;
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+/** 高斯型偏好：value 越接近 target 越高，sigma 为容忍宽度。 */
+function prefer(value: number, target: number, sigma: number): number {
+  const d = (value - target) / sigma;
+  return Math.exp(-0.5 * d * d);
+}
+
+function mean(values: readonly number[]): number {
+  return values.reduce((sum, v) => sum + v, 0) / Math.max(1, values.length);
+}
+
+function cv(values: readonly number[]): number {
+  const m = mean(values);
+  if (m <= 1e-9) return 1;
+  const variance = mean(values.map((v) => (v - m) ** 2));
+  return Math.sqrt(variance) / m;
+}
+
+/** 点到线段距离（俯视 XZ）。 */
+function pointSegmentDistance2d(
+  px: number, pz: number,
+  ax: number, az: number,
+  bx: number, bz: number,
+): number {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const lengthSq = dx * dx + dz * dz;
+  const t = lengthSq > 1e-12
+    ? Math.min(1, Math.max(0, ((px - ax) * dx + (pz - az) * dz) / lengthSq))
+    : 0;
+  return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
+}
+
+/** 非相邻线段俯视最小净空（线贴自己/打结惩罚）。 */
+export function segmentClearance(points: readonly Vector3[]): number {
+  let min = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < points.length - 1; i += 1) {
+    for (let j = i + 2; j < points.length - 1; j += 1) {
+      // 端点到对方线段的四个距离取小（线段间距离的常用近似，
+      // 交叉时为 0 由端点距离低估——再加交叉检测）。
+      const a = points[i]!;
+      const b = points[i + 1]!;
+      const c = points[j]!;
+      const d = points[j + 1]!;
+      const cross = (p: Vector3, q: Vector3, r: Vector3) => (
+        (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x)
+      );
+      const intersects = cross(a, b, c) * cross(a, b, d) < 0
+        && cross(c, d, a) * cross(c, d, b) < 0;
+      if (intersects) return 0;
+      min = Math.min(
+        min,
+        pointSegmentDistance2d(a.x, a.z, c.x, c.z, d.x, d.z),
+        pointSegmentDistance2d(b.x, b.z, c.x, c.z, d.x, d.z),
+        pointSegmentDistance2d(c.x, c.z, a.x, a.z, b.x, b.z),
+        pointSegmentDistance2d(d.x, d.z, a.x, a.z, b.x, b.z),
+      );
+    }
+  }
+  return min;
+}
+
+/** 俯视凸包面积（Andrew monotone chain）。 */
+function convexHullArea(points: readonly Vector3[]): number {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.z - b.z);
+  const cross = (o: Vector3, a: Vector3, b: Vector3) => (
+    (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x)
+  );
+  const lower: Vector3[] = [];
+  for (const point of sorted) {
+    while (lower.length >= 2
+      && cross(lower[lower.length - 2]!, lower[lower.length - 1]!, point) <= 0) {
+      lower.pop();
+    }
+    lower.push(point);
+  }
+  const upper: Vector3[] = [];
+  for (let i = sorted.length - 1; i >= 0; i -= 1) {
+    const point = sorted[i]!;
+    while (upper.length >= 2
+      && cross(upper[upper.length - 2]!, upper[upper.length - 1]!, point) <= 0) {
+      upper.pop();
+    }
+    upper.push(point);
+  }
+  const hull = [...lower.slice(0, -1), ...upper.slice(0, -1)];
+  let area = 0;
+  for (let i = 0; i < hull.length; i += 1) {
+    const a = hull[i]!;
+    const b = hull[(i + 1) % hull.length]!;
+    area += a.x * b.z - b.x * a.z;
+  }
+  return Math.abs(area) / 2;
+}
+
+/**
+ * 图案美学评分（纯函数，生成择优与 Lab/测试共用同一口径）。
+ * family/candidates 由生成层填入，评分本身只看几何。
+ */
+export function patternAestheticScore(points: readonly Vector3[]): {
+  score: number;
+  parts: PatternAesthetics['parts'];
+  chordCv: number;
+  turnMeanDeg: number;
+  turnCv: number;
+  aspectRatio: number;
+  segmentClearance: number;
+} {
+  const chords: number[] = [];
+  for (let i = 0; i < points.length - 1; i += 1) {
+    chords.push(points[i]!.distanceTo(points[i + 1]!));
+  }
+  const turns: number[] = [];
+  for (let i = 1; i < points.length - 1; i += 1) {
+    turns.push(angleDeg(
+      points[i]!.clone().sub(points[i - 1]!),
+      points[i + 1]!.clone().sub(points[i]!),
+    ));
+  }
+  const chordCv = cv(chords);
+  const turnMeanDeg = mean(turns);
+  const turnCv = cv(turns);
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const zs = points.map((p) => p.z);
+  const xSpan = Math.max(...xs) - Math.min(...xs);
+  const ySpan = Math.max(...ys) - Math.min(...ys);
+  const zSpan = Math.max(...zs) - Math.min(...zs);
+  const aspectRatio = Math.max(xSpan, zSpan) / Math.max(1e-9, Math.min(xSpan, zSpan));
+  const centroid = points.reduce(
+    (sum, p) => sum.add(p.clone()), new Vector3(),
+  ).divideScalar(points.length);
+  const centerOffset = Math.hypot(
+    centroid.x - (Math.max(...xs) + Math.min(...xs)) / 2,
+    centroid.z - (Math.max(...zs) + Math.min(...zs)) / 2,
+  ) / Math.max(1e-9, Math.max(xSpan, zSpan));
+  const hullFill = convexHullArea(points) / Math.max(1e-9, xSpan * zSpan);
+  const clearance = segmentClearance(points);
+
+  // 镜像近似度：绕质心竖轴反射后每点到最近原点的平均距离
+  // （归一化到跨度）；中档最好（有序但不机械）。
+  let mirrorError = 0;
+  for (const point of points) {
+    const reflectedX = 2 * centroid.x - point.x;
+    let nearest = Number.POSITIVE_INFINITY;
+    for (const other of points) {
+      nearest = Math.min(nearest, Math.hypot(reflectedX - other.x, point.z - other.z));
+    }
+    mirrorError += nearest;
+  }
+  mirrorError /= points.length * Math.max(1e-9, Math.max(xSpan, zSpan));
+
+  // y 高低节奏：单调缓升比例 + 跨度适中（6–11u）。
+  let rising = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    if (points[i]!.y >= points[i - 1]!.y - 0.6) rising += 1;
+  }
+  const risingRatio = rising / Math.max(1, points.length - 1);
+
+  const parts = {
+    // 间距均匀但保留有机变化：CV≈0.09 最好，完全等距机械扣分。
+    spacing: clamp01(prefer(chordCv, 0.09, 0.12)),
+    rhythm: clamp01(prefer(turnMeanDeg, 44, 17) * prefer(turnCv, 0.14, 0.22)),
+    composition: clamp01(
+      prefer(aspectRatio, 1.32, 0.42) * 0.55
+      + clamp01(1 - centerOffset / 0.24) * 0.25
+      + prefer(hullFill, 0.52, 0.3) * 0.2,
+    ),
+    balance: clamp01(prefer(mirrorError, 0.16, 0.13)),
+    clearance: clamp01(clearance / 7.5),
+    elevation: clamp01(risingRatio * 0.65 + prefer(ySpan, 8.5, 4) * 0.35),
+  };
+  const score = 100 * (
+    parts.spacing * 0.22
+    + parts.rhythm * 0.22
+    + parts.composition * 0.2
+    + parts.balance * 0.12
+    + parts.clearance * 0.14
+    + parts.elevation * 0.1
+  );
+  return {
+    score,
+    parts,
+    chordCv,
+    turnMeanDeg,
+    turnCv,
+    aspectRatio,
+    segmentClearance: clearance,
+  };
+}
+
+/** G20 家族采样（种子流驱动，同种子同候选集）。 */
+function sampleG20Family(
+  random: () => number,
+  count: number,
+  family: PatternFamily,
+): Vector3[] {
+  const dir = random() < 0.5 ? 1 : -1;
+  const theta0 = random() * Math.PI * 2;
+  const points: Vector3[] = [];
+  if (family === 'golden-spiral' || family === 'galaxy-arm') {
+    const golden = family === 'golden-spiral';
+    // 黄金螺旋：角步长向黄金角/3≈0.80rad 靠拢，半径 φ 衰减；
+    // 星系旋臂：角步长略小、椭圆压扁更明显（盘面倾角）。
+    const dTheta = golden ? 0.76 + random() * 0.14 : 0.68 + random() * 0.14;
+    const decay = golden
+      ? PHI ** (-0.55 - random() * 0.18)
+      : 0.87 + random() * 0.05;
+    const radius0 = golden ? 23 + random() * 4 : 21 + random() * 4;
+    const ellipse = golden ? 0.82 + random() * 0.14 : 0.68 + random() * 0.16;
+    const rise = 1.1 + random() * 0.55;
+    const waveAmp = 0.9 + random() * 1.1;
+    const waveFreq = 0.65 + random() * 0.4;
+    const wavePhase = random() * Math.PI * 2;
+    for (let index = 0; index < count; index += 1) {
+      const theta = theta0 + dir * index * dTheta;
+      const radius = radius0 * decay ** index;
+      points.push(new Vector3(
+        radius * Math.cos(theta) + (random() - 0.5) * 0.55,
+        -((count - 1) * rise) / 2 + index * rise
+          + waveAmp * Math.sin(wavePhase + waveFreq * index)
+          + (random() - 0.5) * 0.45,
+        radius * ellipse * Math.sin(theta) + (random() - 0.5) * 0.55,
+      ));
+    }
+  } else if (family === 'crescent') {
+    // 月牙弧：大圆弧 + 半径呼吸，角步长带节奏（中段密、两端疏）。
+    const radius0 = 24 + random() * 7;
+    const totalArc = 2.5 + random() * 0.9;
+    const ellipse = 0.78 + random() * 0.2;
+    const breathe = 0.1 + random() * 0.14;
+    const rise = 0.9 + random() * 0.6;
+    for (let index = 0; index < count; index += 1) {
+      const t = index / (count - 1);
+      const eased = t + 0.14 * Math.sin(t * Math.PI * 2 + random() * 0.4);
+      const theta = theta0 + dir * (eased - 0.5) * totalArc;
+      const radius = radius0 * (1 - breathe * Math.sin(t * Math.PI));
+      points.push(new Vector3(
+        radius * Math.cos(theta) + (random() - 0.5) * 0.6,
+        -((count - 1) * rise) / 2 + index * rise
+          + 1.6 * Math.sin(t * Math.PI) + (random() - 0.5) * 0.5,
+        radius * ellipse * Math.sin(theta) + (random() - 0.5) * 0.6,
+      ));
+    }
+  } else if (family === 'spiral') {
+    // G18 星旋家族也进候选池：择优结果至少不弱于单组接受。
+    return sampleSpiralPositions(random, count);
+  } else {
+    // 星座 S 弯：G17 谐波家族，评分挑选间距/节奏均匀者。
+    return sampleBoldPositions(random, count);
+  }
+  const centroid = points.reduce(
+    (sum, point) => sum.add(point.clone()), new Vector3(),
+  ).divideScalar(count);
+  for (const point of points) {
+    point.x -= centroid.x;
+    point.z -= centroid.z;
+  }
+  return points;
+}
+
 export function generateStarPattern(
   seed: number,
   orderedIds: readonly string[],
@@ -441,6 +773,9 @@ export function generateStarPattern(
   variant: StarPatternVariant = 'g13',
 ): StarPattern {
   const random = createSeededRandom(seed >>> 0);
+  if (variant === 'g20') {
+    return generateG20Pattern(seed, orderedIds, tuning, random);
+  }
   const maxAttempts = variant === 'g15' || variant === 'g17' || variant === 'g18' ? 400 : 60;
   let best: StarPattern | null = null;
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -578,4 +913,156 @@ export function generateStarPattern(
   }
   if (best) return best;
   throw new Error('unreachable');
+}
+
+/**
+ * G20 图案生成：四家族 × 多候选，硬约束过滤后按美学评分
+ * 择优（见 patternAestheticScore）。同种子同结果；换种子
+ * （Lab「换图案」）即换一组候选重新择优。硬约束与 G18
+ * 同口径（无尖角/间距/大角度），另加线段净空下限防打结；
+ * 终局构图由既有 fitOverviewPose 适配，不改飞行逻辑。
+ */
+function generateG20Pattern(
+  seed: number,
+  orderedIds: readonly string[],
+  tuning: CameraTuning,
+  random: () => number,
+): StarPattern {
+  const families: PatternFamily[] = [
+    'golden-spiral', 'galaxy-arm', 'crescent', 'constellation', 'spiral',
+  ];
+  const totalCandidates = 450;
+  type Candidate = {
+    points: Vector3[];
+    family: PatternFamily;
+    scored: ReturnType<typeof patternAestheticScore>;
+  };
+  const pool: Candidate[] = [];
+  for (let index = 0; index < totalCandidates; index += 1) {
+    const family = families[index % families.length]!;
+    const points = sampleG20Family(random, orderedIds.length, family);
+    const sharp = patternSharpness(points);
+    const impact = patternImpact(points);
+    if (
+      sharp.minInteriorDeg < G18_SPIRAL_LIMITS.minInteriorDeg
+      || sharp.minTopInteriorDeg < G18_SPIRAL_LIMITS.minTopInteriorDeg
+      || sharp.minSeparation < G18_SPIRAL_LIMITS.minSeparation
+      || sharp.maxChordTurnDeg < 34
+      || impact.xSpan < 18
+      || impact.zSpan < 15
+      || impact.ySpan < 5
+      || impact.totalHeadingChangeDeg < 120
+    ) {
+      continue;
+    }
+    const scored = patternAestheticScore(points);
+    if (scored.segmentClearance < 2.2) continue;
+    pool.push({ points, family, scored });
+  }
+  pool.sort((a, b) => b.scored.score - a.scored.score);
+  // 局部精修（hill climbing）：对评分前列做小步扰动爬山，
+  // 只接受「硬约束仍成立且评分更高」的扰动——多候选择优
+  // 之上再优化间距/节奏/构图的细节，同种子确定性不变。
+  const hardOk = (points: Vector3[]): boolean => {
+    const sharp = patternSharpness(points);
+    const impact = patternImpact(points);
+    return sharp.minInteriorDeg >= G18_SPIRAL_LIMITS.minInteriorDeg
+      && sharp.minTopInteriorDeg >= G18_SPIRAL_LIMITS.minTopInteriorDeg
+      && sharp.minSeparation >= G18_SPIRAL_LIMITS.minSeparation
+      && sharp.maxChordTurnDeg >= 34
+      && impact.xSpan >= 18 && impact.zSpan >= 15 && impact.ySpan >= 5
+      && impact.totalHeadingChangeDeg >= 120;
+  };
+  for (const candidate of pool.slice(0, 8)) {
+    let bestPoints = candidate.points;
+    let bestScore = candidate.scored;
+    for (let iteration = 0; iteration < 260; iteration += 1) {
+      const scale = 1.5 * (1 - iteration / 320);
+      const trial = bestPoints.map((point) => point.clone());
+      const index = Math.floor(random() * trial.length);
+      trial[index]!.x += (random() - 0.5) * 2 * scale;
+      trial[index]!.z += (random() - 0.5) * 2 * scale;
+      trial[index]!.y += (random() - 0.5) * scale;
+      if (!hardOk(trial)) continue;
+      const scored = patternAestheticScore(trial);
+      if (scored.segmentClearance < 2.2) continue;
+      if (scored.score > bestScore.score) {
+        bestPoints = trial;
+        bestScore = scored;
+      }
+    }
+    candidate.points = bestPoints;
+    candidate.scored = bestScore;
+  }
+  pool.sort((a, b) => b.scored.score - a.scored.score);
+  // 评分前列逐个建几何验金轨曲率，第一个达标者胜出；
+  // 全部不达标则取评分最高者并如实暴露指标（不假装达标）。
+  let fallback: StarPattern | null = null;
+  for (const candidate of pool.slice(0, 16)) {
+    const sampled = candidate.points;
+    const positions = new Map(orderedIds.map((id, i) => [id, sampled[i]!]));
+    const plan = createOrbitPlan(
+      orderedIds.map((id) => ({
+        id,
+        position: positions.get(id)!.toArray() as [number, number, number],
+      })),
+      tuning,
+    );
+    const network = createTrackNetwork(plan, tuning);
+    const bending = createG11Track(plan, tuning).bending;
+    const sharp = patternSharpness(sampled);
+    const impact = patternImpact(sampled);
+    const dockDistances = network.nodes.flatMap((node) => [
+      node.outbound.dockDistance,
+      node.return.dockDistance,
+    ]);
+    const metrics = {
+      minSeparation: sharp.minSeparation,
+      totalCurvature: bending.totalCurvature,
+      directionReversals: bending.directionReversals,
+      minRadius: network.minRadius,
+      selfClearance: Math.min(
+        network.selfClearance.main,
+        network.selfClearance.outbound,
+        network.selfClearance.return,
+      ),
+      dockDistanceMin: Math.min(...dockDistances),
+      dockDistanceMax: Math.max(...dockDistances),
+      mainlineLength: network.totalLength,
+      minInteriorDeg: sharp.minInteriorDeg,
+      minTopInteriorDeg: sharp.minTopInteriorDeg,
+      maxChordTurnDeg: sharp.maxChordTurnDeg,
+      ...goldTrailSharpness(plan),
+      ...impact,
+    };
+    const result: StarPattern = {
+      seed,
+      attempts: totalCandidates,
+      positions,
+      plan,
+      network,
+      metrics,
+      aesthetics: {
+        score: candidate.scored.score,
+        family: candidate.family,
+        candidates: pool.length,
+        parts: candidate.scored.parts,
+        chordCv: candidate.scored.chordCv,
+        turnMeanDeg: candidate.scored.turnMeanDeg,
+        turnCv: candidate.scored.turnCv,
+        aspectRatio: candidate.scored.aspectRatio,
+        segmentClearance: candidate.scored.segmentClearance,
+      },
+    };
+    if (!fallback) fallback = result;
+    if (
+      metrics.goldMaxTurn2uDeg <= G18_SPIRAL_LIMITS.goldMaxTurn2uDeg
+      && metrics.goldMinRadius >= G18_SPIRAL_LIMITS.goldMinRadius
+    ) {
+      return result;
+    }
+  }
+  if (fallback) return fallback;
+  // 候选池为空（极端种子）：退回 G18 星旋生成，保证可用。
+  return generateStarPattern(seed, orderedIds, tuning, 'g18');
 }

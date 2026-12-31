@@ -45,14 +45,14 @@ import { buildFigureEightRoute, createFigureEightNetwork } from '../camera-core/
  * 时间映射仍由 `CameraMotionPlan` 决定（B01 的分离不能破坏）。
  */
 
-export type PathCandidateId = 'G2' | 'G4' | 'G5' | 'G7' | 'G8' | 'G9' | 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | 'G19';
+export type PathCandidateId = 'G2' | 'G4' | 'G5' | 'G7' | 'G8' | 'G9' | 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | 'G19' | 'G20';
 
 /**
  * 构建版本标识（基线防呆）：Lab 面板与俯视图常驻显示，
  * 「现在飞的是哪一版」一眼可见，避免把旧基线/G2 截图当新候选。
  * 每轮候选迭代更新此串；正式默认仍由 DEFAULT_PATH_CANDIDATE_ID 决定。
  */
-export const CAMERA_BUILD_TAG = 'G19 · 2026-12-30 · exp/m01-camera-g7';
+export const CAMERA_BUILD_TAG = 'G20 · 2026-12-31 · exp/m01-camera-g7';
 
 /**
  * 正式默认摄影机候选（单一事实源）。
@@ -493,7 +493,7 @@ export function createPathCandidate(id: PathCandidateId, input: CandidateInput):
   // 候选对象只暴露新核心路线几何（俯视图/量测/端点契约）；真正的
   // 时间剖面与观察方向由 CameraCoreController 执行，舞台对 G12
   // 绕开旧 CameraMotion 组装，不给 suggestedDuration/timeTable。
-  if (id === 'G12' || id === 'G13' || id === 'G14' || id === 'G15' || id === 'G16' || id === 'G17' || id === 'G18' || id === 'G19') {
+  if (id === 'G12' || id === 'G13' || id === 'G14' || id === 'G15' || id === 'G16' || id === 'G17' || id === 'G18' || id === 'G19' || id === 'G20') {
     return createG12Candidate(input, sampler, leg, startPosition, id);
   }
 
@@ -2595,12 +2595,12 @@ function createG12Candidate(
   sampler: OrbitSampler,
   leg: OrbitLeg,
   startPosition: Vector3,
-  id: 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | 'G19' = 'G12',
+  id: 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | 'G19' | 'G20' = 'G12',
 ): CameraPathCandidate {
   const tuning = input.tuning ?? DEFAULT_TUNING;
   // G16/G17 八字网络（脊线+双车道+交叉帽）；其余为外圈网络。
-  const figureEight = id === 'G16' || id === 'G17' || id === 'G18' || id === 'G19'
-    ? createFigureEightNetwork(input.plan, { terminalDock: id === 'G18' || id === 'G19' })
+  const figureEight = id === 'G16' || id === 'G17' || id === 'G18' || id === 'G19' || id === 'G20'
+    ? createFigureEightNetwork(input.plan, { terminalDock: id === 'G18' || id === 'G19' || id === 'G20' })
     : null;
   const network = figureEight ?? createTrackNetwork(input.plan, tuning);
   const targetNode = network.nodeById(leg.toId);
@@ -2635,7 +2635,9 @@ function createG12Candidate(
   return {
     meta: {
       id,
-      label: id === 'G19'
+      label: id === 'G20'
+        ? 'G20 完成后直飞·入场前移（实验）'
+        : id === 'G19'
         ? 'G19 空星空入场·首星渐入（实验）'
         : id === 'G18'
         ? 'G18 关键逻辑修复·星旋入场（实验）'
@@ -2650,7 +2652,9 @@ function createG12Candidate(
         : id === 'G13'
           ? 'G13 随机图案·边飞边转（实验）'
           : 'G12 新摄影机核心（实验）',
-      pathPolicy: id === 'G19'
+      pathPolicy: id === 'G20'
+        ? 'figure-eight-direct-after-complete'
+        : id === 'G19'
         ? 'figure-eight-empty-sky-entry'
         : id === 'G18'
         ? 'figure-eight-spiral-entry'
@@ -2661,7 +2665,9 @@ function createG12Candidate(
         : id === 'G12' ? 'dual-lane-mainline-core' : 'dual-lane-random-pattern-core',
       forwardPolicy: 'look-field',
       controlSpacing: 0,
-      note: id === 'G19'
+      note: id === 'G20'
+        ? '实验候选（非默认）：G19 空星空入场/星旋/八字回程/贝塞尔变速保留；完成后点击任意节点直接转到对应方向直飞停靠，前一个/后一个按钮普通沿线飞行；抵达最后一颗不早弹完成/重来，终局完全拉起停稳后才展示选项；节点介绍抵达后常显直到离开；入场前移感修复（星空后退积分偏移、首星迎面变大、FOV 微收窄、星尘径向后退加强）。正式默认仍 G7。'
+        : id === 'G19'
         ? '实验候选（非默认）：空星空入场（开始不展示完整星轨/七星，只有背景星尘+文案；点击开始相机真实向前 dolly 约 8.4s，首星渐亮渐大进入视野、主线逐段生长，抵达 01）；星空后退底层（四层视差+速度拖尾，Lab 可调、默认克制）；G18 星旋/终点真抵达/回程前视/贝塞尔变速/八字回程全部保留。正式默认仍 G7。'
         : id === 'G18'
         ? '实验候选（非默认）：G17 贝塞尔变速/速度感/八字回程保留；入场界面+入场构图（切 G18 重置旅程到入场，点击开始才飞第一颗星）；终点近停靠贴近最后一颗星、终局停留后拉起；对数螺旋星旋图案（航向总转角默认种子 209°、24 种子中位 226°）；回程路线前视观察（视觉中心在路线前方，不以身后为轴心）。正式默认仍 G7。'
@@ -2891,6 +2897,14 @@ export const PATH_CANDIDATES: readonly PathCandidateMeta[] = [
     controlSpacing: 0,
     note: '实验候选（非默认）：开始是空星空（不展示完整星轨/七星全貌，只有背景星尘+入场文案/开始按钮）；点击开始相机真实向前 dolly-in 约 8.4s（cubic-bezier 变速、边飞边转、文案淡出、FOV 呼吸），第一颗星渐渐进入视野（远到近、暗到亮、小到大、光晕渐强），主线自首星逐段生长，抵达 01 停靠；后续星/线随旅程渐次显现、终局全显。星空后退底层提前实现（远/亮/中/近四层视差增益+速度驱动拖尾+wrap 回收，Lab 开关与强度滑杆，默认克制，正式飞行可复用）。G18 星旋图案/终点真抵达/终局停留/回程前视/贝塞尔变速/八字回程/单主线保留。正式默认仍 G7。',
   },
+  {
+    id: 'G20',
+    label: 'G20 完成后直飞·入场前移（实验）',
+    pathPolicy: 'figure-eight-direct-after-complete',
+    forwardPolicy: 'look-field',
+    controlSpacing: 0,
+    note: '实验候选（非默认）：完成后点击任意节点直接转到对应方向角度直飞过去停靠看星（不绕八字线）；前一个/后一个使用普通沿线飞行（八字/贝塞尔）；到最后一个节点不早展示完成/重来一遍，等终局完全拉起来停稳后再展示选项；节点介绍到节点后一直展示直到离开；入场明确向前穿梭（星尘向后退、首星迎面变大、视差方向修正）。空星空入场/单主线/八字回程第一遍/贝塞尔变速/速度感/星旋/终局拉起重走/调试多线保留。正式默认仍 G7。',
+  },
 ];
 
-export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12', 'G13', 'G14', 'G15', 'G16', 'G17', 'G18', 'G19'];
+export const PATH_CANDIDATE_IDS: readonly PathCandidateId[] = ['G2', 'G4', 'G5', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12', 'G13', 'G14', 'G15', 'G16', 'G17', 'G18', 'G19', 'G20'];

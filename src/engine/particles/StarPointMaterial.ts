@@ -20,10 +20,10 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float uTime;
   uniform float uDrift;
   // G19 星空后退底层（默认全 0 = G18 行为逐位不变）：
-  // uRecessionGain 视差放大附加量，uWrapBox 环绕回收盒边长，
+  // uRecessionOffset 后退偏移向量，uWrapBox 环绕回收盒边长，
   // uStreak 速度拖尾量。见 camera-core/starRecession.ts。
   uniform vec3 uCameraPosition;
-  uniform float uRecessionGain;
+  uniform vec3 uRecessionOffset;
   uniform float uWrapBox;
   uniform float uStreak;
 
@@ -47,9 +47,10 @@ const VERTEX_SHADER = /* glsl */ `
       offset.z = sin(phase * 0.53) * uDrift * 0.5;
     }
 
-    // 后退：渲染位置 = 世界位置 − 相机位置 × 增益，等价于
-    // 相对相机视差放大 (1+增益) 倍（近层掠过快、远层慢）。
-    vec3 world = position + offset - uCameraPosition * uRecessionGain;
+    // 后退：渲染位置 = 世界位置 − 后退偏移。G19 偏移 =
+    // 相机位置×增益（视差放大）；G20 偏移 = ∫相机位移×增益
+    // （只跟随真实运动，星尘严格向后退，见 starRecession.ts）。
+    vec3 world = position + offset - uRecessionOffset;
     vec3 rel = world - uCameraPosition;
     float wrapFade = 1.0;
     if (uWrapBox > 0.0) {
@@ -127,7 +128,7 @@ export type StarPointUniforms = {
   uPixelRatio: { value: number };
   uSizeScale: { value: number };
   uCameraPosition: { value: Vector3 };
-  uRecessionGain: { value: number };
+  uRecessionOffset: { value: Vector3 };
   uWrapBox: { value: number };
   uStreak: { value: number };
 };
@@ -141,7 +142,7 @@ export function createStarPointMaterial(options: StarPointMaterialOptions): {
     uPixelRatio: { value: 1 },
     uSizeScale: { value: 1 },
     uCameraPosition: { value: new Vector3() },
-    uRecessionGain: { value: 0 },
+    uRecessionOffset: { value: new Vector3() },
     uWrapBox: { value: 0 },
     uStreak: { value: 0 },
   };
@@ -155,7 +156,7 @@ export function createStarPointMaterial(options: StarPointMaterialOptions): {
       uTwinkle: { value: options.twinkle },
       uDrift: { value: 0 },
       uCameraPosition: uniforms.uCameraPosition,
-      uRecessionGain: uniforms.uRecessionGain,
+      uRecessionOffset: uniforms.uRecessionOffset,
       uWrapBox: uniforms.uWrapBox,
       uStreak: uniforms.uStreak,
     },

@@ -16,6 +16,18 @@ type NodeRevealProps = {
   canComplete: boolean;
   onAdvance: () => void;
   onOpenMap: () => void;
+  /**
+   * G20 导航：上一个/下一个（普通沿线飞行）+ 看全景。
+   * 传入即启用 G20 模式：不展示「完成旅程」早选项，
+   * 介绍抵达后常显直到离开（星图打开也不遮）。
+   */
+  g20Nav?: {
+    onPrev: (() => void) | null;
+    onNext: (() => void) | null;
+    onOverview: (() => void) | null;
+    /** 最后一颗且终局将拉起：提示等待，不展示选项。 */
+    finalePending: boolean;
+  };
   /** 星图打开时让出左侧栏位：目录与揭晓同占一列，同时出现会盖住节点标题。 */
   obscured?: boolean;
 };
@@ -34,7 +46,10 @@ export function NodeReveal({
   onAdvance,
   onOpenMap,
   obscured = false,
+  g20Nav,
 }: NodeRevealProps) {
+  // G20 介绍常显：星图打开不遮介绍（直到离开节点才消失）。
+  const effectiveObscured = g20Nav ? false : obscured;
   const index = String(node.routeMetadata.step).padStart(2, '0');
 
   // 「揭晓渲染」是第 8 个时刻：DOM 提交完成、浏览器即将绘制。
@@ -45,12 +60,13 @@ export function NodeReveal({
 
   return (
     <section
-      className={cx(styles.panel, obscured && styles.obscured)}
+      className={cx(styles.panel, effectiveObscured && styles.obscured)}
       aria-labelledby="node-reveal-title"
       data-testid="node-reveal"
       data-node-id={node.id}
-      aria-hidden={obscured || undefined}
-      inert={obscured || undefined}
+      aria-hidden={effectiveObscured || undefined}
+      inert={effectiveObscured || undefined}
+      data-persistent={g20Nav ? 'true' : undefined}
     >
       <div className={styles.inner}>
         <p className={styles.meta}>
@@ -74,12 +90,53 @@ export function NodeReveal({
 
         <p className={styles.description}>{node.description}</p>
 
-        <div className={styles.actions}>
-          <Button onClick={onAdvance}>{canComplete ? '完成旅程' : '继续探索'}</Button>
-          <button type="button" className={styles.mapLink} onClick={onOpenMap}>
-            自由探索
-          </button>
-        </div>
+        {g20Nav ? (
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={styles.mapLink}
+              onClick={g20Nav.onPrev ?? undefined}
+              disabled={!g20Nav.onPrev}
+              data-testid="node-prev"
+            >
+              ← 上一个
+            </button>
+            <button
+              type="button"
+              className={styles.mapLink}
+              onClick={g20Nav.onNext ?? undefined}
+              disabled={!g20Nav.onNext}
+              data-testid="node-next"
+            >
+              下一个 →
+            </button>
+            <button type="button" className={styles.mapLink} onClick={onOpenMap}>
+              自由探索
+            </button>
+            {g20Nav.onOverview ? (
+              <button
+                type="button"
+                className={styles.mapLink}
+                onClick={g20Nav.onOverview}
+                data-testid="node-overview"
+              >
+                看全景
+              </button>
+            ) : null}
+            {g20Nav.finalePending ? (
+              <span className={styles.finaleHint} data-testid="finale-pending">
+                镜头正在拉起看全图…
+              </span>
+            ) : null}
+          </div>
+        ) : (
+          <div className={styles.actions}>
+            <Button onClick={onAdvance}>{canComplete ? '完成旅程' : '继续探索'}</Button>
+            <button type="button" className={styles.mapLink} onClick={onOpenMap}>
+              自由探索
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );

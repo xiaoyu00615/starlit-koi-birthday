@@ -80,10 +80,10 @@ function entryPose() {
 describe('G19 身份与入场逻辑', () => {
   it('默认仍 G7，G19 只进 Lab 且为最新，旧候选保留', () => {
     expect(DEFAULT_PATH_CANDIDATE_ID).toBe('G7');
-    expect(PATH_CANDIDATE_IDS[PATH_CANDIDATE_IDS.length - 1]).toBe('G19');
+    expect(PATH_CANDIDATE_IDS[PATH_CANDIDATE_IDS.length - 1]).toBe('G20');
     expect(PATH_CANDIDATE_IDS).toContain('G18');
     expect(PATH_CANDIDATE_IDS).toContain('G2');
-    expect(CAMERA_BUILD_TAG).toContain('G19');
+    expect(CAMERA_BUILD_TAG).toContain('G20');
   });
 
   it('入场：idle 未访问，begin 只去第一颗星；重开回 idle', () => {

@@ -10,7 +10,7 @@ import styles from './CompletionPanel.module.css';
  * 不弹庆祝彩带，也不刷成绩——只把七颗星留在地图上，给一个继续往下走的入口。
  */
 export function CompletionPanel() {
-  const { arrivedCount, orderedNodes, restart } = useJourney();
+  const { arrivedCount, orderedNodes, restart, labCandidate } = useJourney();
 
   return (
     <section className={styles.panel} aria-labelledby="journey-complete-title" data-testid="journey-complete">
@@ -34,6 +34,12 @@ export function CompletionPanel() {
             </li>
           ))}
         </ul>
+
+        {labCandidate === 'G20' ? (
+          <p className={styles.body} data-testid="g20-direct-hint">
+            点击任意一颗星，镜头会直接转过去飞到它身边；到节点后用「上一个 / 下一个」则沿星轨普通飞行，介绍会一直留着。
+          </p>
+        ) : null}
 
         <div className={styles.actions}>
           <Button to={paths.entry}>进入银河入口</Button>

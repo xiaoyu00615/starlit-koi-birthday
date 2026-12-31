@@ -63,7 +63,7 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
   const stageRef = useRef<StarfieldStage | null>(null);
   const hoverRef = useRef<string | null>(null);
 
-  const { state, arrive, focusNode, resetJourney, setLabCandidate } = useJourney();
+  const { state, arrive, focusNode, resetJourney, setLabCandidate, complete, travelIntentRef, overviewRequest } = useJourney();
   const [status, setStatus] = useState<StageStatus>('ready');
   const [attempt, setAttempt] = useState(0);
   // Camera Lab 只在开发 / 证据构建里挂载（门在模块作用域，见文件顶部 `labEnabled`）。
@@ -91,10 +91,12 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
   const lastCandidateRef = useRef<string>('G7');
   const resetJourneyRef = useRef(resetJourney);
   const setLabCandidateRef = useRef(setLabCandidate);
+  const completeRef = useRef(complete);
   useEffect(() => {
     resetJourneyRef.current = resetJourney;
     setLabCandidateRef.current = setLabCandidate;
-  }, [resetJourney, setLabCandidate]);
+    completeRef.current = complete;
+  }, [resetJourney, setLabCandidate, complete]);
 
   const orderKey = state.order.join('|');
 
@@ -129,6 +131,17 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
         }
       },
       onStatusChange: setStatus,
+      onFinaleStateChange: (finaleState) => {
+        // G20：终局完全拉起来停稳（overview）后才展示完成/
+        // 重来选项——抵达最后一颗时不早弹。拉起中介绍常显。
+        if (finaleState === 'overview' && lastCandidateRef.current === 'G20') {
+          const current = stateRef.current;
+          if (current.visited.length >= 7
+            && (current.phase === 'arrived' || current.phase === 'completed')) {
+            completeRef.current();
+          }
+        }
+      },
       onCandidateChange: (candidate) => {
         const previous = lastCandidateRef.current;
         lastCandidateRef.current = candidate;
@@ -139,7 +152,8 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
         // 直接飞到第二颗星」：旧流程入场在切候选前已被自动
         // begin 消费、第一颗已 visited，继续探索自然去第二颗）。
         if ((candidate === 'G18' && previous !== 'G18')
-          || (candidate === 'G19' && previous !== 'G19')) {
+          || (candidate === 'G19' && previous !== 'G19')
+          || (candidate === 'G20' && previous !== 'G20')) {
           resetJourneyRef.current();
         }
       },
@@ -178,7 +192,7 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
     if (current.focusId && (current.phase === 'arrived' || current.phase === 'completed')) {
       stage.snapTo(current.focusId);
     } else if (current.phase === 'traveling' && current.focusId) {
-      stage.travelTo(current.focusId);
+      stage.travelTo(current.focusId, travelIntentRef.current ?? undefined);
       if (current.paused) {
         stage.pauseTravel();
       }
@@ -201,7 +215,7 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
       hoverRef.current = null;
     };
     // orderKey 已完整代表访问顺序；state 的其余变化不应重建场景。
-  }, [orderKey, reducedMotion, attempt, arrive]);
+  }, [orderKey, reducedMotion, attempt, arrive, travelIntentRef]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -211,7 +225,7 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
     }
 
     if (state.phase === 'traveling' && state.focusId) {
-      stage.travelTo(state.focusId);
+      stage.travelTo(state.focusId, travelIntentRef.current ?? undefined);
       return;
     }
 
@@ -219,7 +233,7 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
     if (state.phase === 'idle' || state.phase === 'skipped') {
       stage.showOverview();
     }
-  }, [state.phase, state.focusId]);
+  }, [state.phase, state.focusId, travelIntentRef]);
 
   /**
    * 暂停 / 恢复只调用引擎的冻结接口：
@@ -242,6 +256,15 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
   useEffect(() => {
     stageRef.current?.setVisited(state.visited);
   }, [state.visited]);
+
+  // G20 节点介绍「看全景」：手动触发终局拉起，停稳后由
+  // onFinaleStateChange 展示完成/重来选项。
+  const lastOverviewRequestRef = useRef(0);
+  useEffect(() => {
+    if (overviewRequest === lastOverviewRequestRef.current) return;
+    lastOverviewRequestRef.current = overviewRequest;
+    stageRef.current?.playFinale();
+  }, [overviewRequest]);
 
   /**
    * 没有可用引擎时的兜底节拍。

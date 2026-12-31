@@ -51,6 +51,13 @@ export class StarNodeRenderer {
    * update 里缩放+透明度乘显现因子（小到大、暗到亮）。
    */
   private readonly reveal = new Map<string, number>();
+  /**
+   * G20 入场首星迎面变大：该节点尺寸补偿改 sqrt(距离) 口径。
+   * 原补偿 ∝ 距离使角尺寸近恒定——相机迎面接近时星不变大，
+   * 是入场「感觉向后跑」的机制之一；sqrt 口径下角尺寸
+   * ∝ 1/sqrt(距离)，接近时明确变大又不爆炸。
+   */
+  private approachGrowId: string | null = null;
 
   constructor(specs: readonly StarNodeSpec[]) {
     this.glowTexture = createGlowTexture();
@@ -113,6 +120,10 @@ export class StarNodeRenderer {
     for (const [id, value] of values) {
       this.reveal.set(id, Math.min(1, Math.max(0, value)));
     }
+  }
+
+  setApproachGrow(nodeId: string | null): void {
+    this.approachGrowId = nodeId;
   }
 
   /** 显现状态（验收读数：每颗星当前显现 0–1）。 */
@@ -192,7 +203,9 @@ export class StarNodeRenderer {
       entry.ringOpacity = damp(entry.ringOpacity, targetRing, lambda, delta);
 
       const distance = cameraPosition ? cameraPosition.distanceTo(entry.position) : 24;
-      const sizeCompensation = Math.min(1.3, Math.max(0.4, distance / 28));
+      const sizeCompensation = entry.spec.id === this.approachGrowId
+        ? Math.min(1.3, Math.max(0.5, Math.sqrt(distance / 28)))
+        : Math.min(1.3, Math.max(0.4, distance / 28));
 
       const haloSize = entry.spec.haloRadius * 2 * entry.scale * sizeCompensation;
       const coreSize =

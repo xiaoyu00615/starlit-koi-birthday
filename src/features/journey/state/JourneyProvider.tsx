@@ -47,6 +47,9 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
     setLabCandidateState(candidate);
   }, []);
   const seededRef = useRef(state.seed);
+  const travelIntentRef = useRef<'direct' | 'line' | null>(null);
+  const [overviewRequest, setOverviewRequest] = useState(0);
+  const requestOverview = useCallback(() => setOverviewRequest((v) => v + 1), []);
 
   useEffect(() => {
     saveJourneyState(state);
@@ -59,10 +62,13 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
     }
   }, [state.seed]);
 
-  const begin = useCallback(() => dispatch({ type: 'begin' }), []);
+  const begin = useCallback(() => { travelIntentRef.current = 'line'; dispatch({ type: 'begin' }); }, []);
   const arrive = useCallback((nodeId: StarNodeId) => dispatch({ type: 'arrive', nodeId }), []);
-  const advance = useCallback(() => dispatch({ type: 'advance' }), []);
-  const focusNode = useCallback((nodeId: StarNodeId) => dispatch({ type: 'focus', nodeId }), []);
+  const advance = useCallback(() => { travelIntentRef.current = 'line'; dispatch({ type: 'advance' }); }, []);
+  const focusNode = useCallback((nodeId: StarNodeId, intent?: 'direct' | 'line') => {
+    travelIntentRef.current = intent ?? null;
+    dispatch({ type: 'focus', nodeId });
+  }, []);
   const pause = useCallback(() => dispatch({ type: 'pause' }), []);
   const resume = useCallback(() => dispatch({ type: 'resume' }), []);
   const complete = useCallback(() => dispatch({ type: 'complete' }), []);
@@ -123,6 +129,9 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       resetJourney,
       labCandidate,
       setLabCandidate,
+      travelIntentRef,
+      overviewRequest,
+      requestOverview,
     };
   }, [
     state,
@@ -139,6 +148,8 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
     resetJourney,
     labCandidate,
     setLabCandidate,
+    overviewRequest,
+    requestOverview,
   ]);
 
   return <JourneyContext.Provider value={value}>{children}</JourneyContext.Provider>;

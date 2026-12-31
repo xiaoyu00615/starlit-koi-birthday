@@ -74,7 +74,8 @@ const PATH_CHOICES: Array<{ id: PathCandidateId; label: string }> = [
   { id: 'G16', label: 'G16 八字回程·沿节点路线（实验）' },
   { id: 'G17', label: 'G17 贝塞尔变速·大角度速度感（实验）' },
   { id: 'G18', label: 'G18 关键逻辑修复·星旋入场（实验）' },
-  { id: 'G19', label: 'G19 空星空入场·首星渐入（实验·最新）' },
+  { id: 'G19', label: 'G19 空星空入场·首星渐入（实验）' },
+  { id: 'G20', label: 'G20 完成后直飞·入场前移·图案美学（实验·最新）' },
 ];
 
 const GROUPS: { title: string; keys: string[] }[] = [
@@ -422,6 +423,9 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
     (id: PathCandidateId) => {
       setPathId(id);
       stage.setPathCandidate(id);
+      // G19/G20 入场与后退默认不同：切换后同步滑杆真实值。
+      setEntrySettingsState(stage.getEntrySettings());
+      setRecessionState(stage.getRecessionSettings());
     },
     [stage],
   );
@@ -518,11 +522,11 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                 ))}
               </div>
               <p className={styles.note}>
-                切换只影响**下一段**航段；除 G13/G14/G15/G16/G17/G18/G19 外可见星轨、星辰坐标与访问顺序一个点都不改。G7 是正式默认，G19 为最新实验候选（空星空入场：开始不展示完整星轨/七星，点击开始镜头前移约 8.4s、首星渐入、主线逐段生长；星空后退底层可调；切 G19 回到空星空入场），G18 为星旋入场对照（入场界面+星旋图案+终点真抵达+回程前视），G17 为贝塞尔变速对照，G16 为八字回程对照（无外圈，唯一主线=连接01–07的节点路线），G15 为无尖角图案对照，G14 为终局拉起对照（旧交替图案），G13 为随机图案对照（边飞边转、近距离短时不冲刺、终局拉远全景后沿线返回），G12 为新摄影机核心对照（单主线常显、返回走回程车道），G11 为少弯折轨道对照，G10 为轨道过山车对照，G9 为全程外圈·边飞边转，G8 为外圈变速对照，G2/G4/G5 为历史对照。
+                切换只影响**下一段**航段；除 G13–G20 外可见星轨、星辰坐标与访问顺序一个点都不改。G7 是正式默认，G20 为最新实验候选（完成后点节点直飞、前/后一个普通沿线、终局完全拉起后才展示完成/重来、节点介绍常显、入场明确向前穿梭、图案美学算法多候选择优；切 G20 回到空星空入场），G19 为空星空入场对照，G18 为星旋入场对照（入场界面+星旋图案+终点真抵达+回程前视），G17 为贝塞尔变速对照，G16 为八字回程对照（无外圈，唯一主线=连接01–07的节点路线），G15 为无尖角图案对照，G14 为终局拉起对照（旧交替图案），G13 为随机图案对照（边飞边转、近距离短时不冲刺、终局拉远全景后沿线返回），G12 为新摄影机核心对照（单主线常显、返回走回程车道），G11 为少弯折轨道对照，G10 为轨道过山车对照，G9 为全程外圈·边飞边转，G8 为外圈变速对照，G2/G4/G5 为历史对照。
                 主画布是真实场景里的摄像机视角，右下角是俯视轨迹（只作补充）。
               </p>
               <div className={styles.group} data-testid="camera-lab-g13">
-                <span className={styles.groupTitle}>G13–G19 随机图案与终局拉起（当前 {pathId}）</span>
+                <span className={styles.groupTitle}>G13–G20 随机图案与终局拉起（当前 {pathId}）</span>
                 <div className={styles.buttons}>
                   <input
                     className={styles.field}
@@ -542,7 +546,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                         return;
                       }
                       stage.setG13Seed(Math.trunc(seed));
-                      setG13Report(`已用种子 ${Math.trunc(seed)} 生成图案（切到 G13–G19 生效）。`);
+                      setG13Report(`已用种子 ${Math.trunc(seed)} 生成图案（切到 G13–G20 生效）。`);
                     }}
                   >
                     应用图案种子
@@ -568,19 +572,37 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                       const ok = stage.playFinale();
                       setG13Report(ok
                         ? '终局拉起中：看全部星轨张开；之后点任意星辰，先拉回视角再沿线返回。'
-                        : '先切到 G13–G19 并停靠静止，再触发终局拉起。');
+                        : '先切到 G13–G20 并停靠静止，再触发终局拉起。');
                     }}
                   >
                     终局拉起看全轨
                   </button>
                 </div>
                 <p className={styles.note}>
-                  预览固定种子 20261229。访问满七星后自动拉起（G14–G19 垂直长轴抬高 42°，全轨张开；G15/G16 图案无尖角、G17 大角度 S 弯、G18 星旋图案，G16–G19 全景只见节点路线一根线；G18/G19 抵达最后一颗星后先停留 2.2s 再拉起）；全景停留时点星辰返回（先拉回停靠位、再沿八字线走回）。
+                  预览固定种子 20261229。访问满七星后自动拉起（G14–G20 垂直长轴抬高 42°，全轨张开；G15/G16 图案无尖角、G17 大角度 S 弯、G18 星旋图案，G16–G20 全景只见节点路线一根线；G18–G20 抵达最后一颗星后先停留 2.2s 再拉起）；G20 全景停留时点星辰直接转过去直飞，前/后一个普通沿线；旧候选先拉回停靠位再沿八字线走回。
                 </p>
+                {(() => {
+                  const info = stage.getG13Info();
+                  const aes = info.aesthetics;
+                  return aes ? (
+                    <p className={styles.note} data-testid="pattern-aesthetics">
+                      G20 图案美学：{aes.family} · 评分 {aes.score.toFixed(1)}/100
+                      （{aes.candidates} 个候选择优）· 间距 {(aes.parts.spacing * 100).toFixed(0)}
+                      / 节奏 {(aes.parts.rhythm * 100).toFixed(0)}
+                      / 构图 {(aes.parts.composition * 100).toFixed(0)}
+                      / 平衡 {(aes.parts.balance * 100).toFixed(0)}
+                      / 净空 {(aes.parts.clearance * 100).toFixed(0)}
+                      / 高低 {(aes.parts.elevation * 100).toFixed(0)}
+                      · 长宽比 {aes.aspectRatio.toFixed(2)}。点「随机新图案」换一组择优。
+                    </p>
+                  ) : (
+                    <p className={styles.note}>切到 G20 看图案美学评分（多家族多候选择优）。</p>
+                  );
+                })()}
                 {g13Report ? <p className={styles.note}>{g13Report}</p> : null}
               </div>
               <div className={styles.group} data-testid="camera-lab-debug">
-                <span className={styles.groupTitle}>开发者调试视图（G12–G19 常驻）</span>
+                <span className={styles.groupTitle}>开发者调试视图（G12–G20 常驻）</span>
                 <div className={styles.buttons}>
                   <button
                     type="button"
@@ -602,7 +624,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                     onClick={() => {
                       const text = stage.getCameraDebugSnapshotJson();
                       if (!text) {
-                        setDebugReport('先切到 G12–G19 再导出调试快照。');
+                        setDebugReport('先切到 G12–G20 再导出调试快照。');
                         return;
                       }
                       const blob = new Blob([text], { type: 'application/json' });
@@ -624,7 +646,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                     onClick={() => {
                       const text = stage.getCameraDebugSnapshotJson();
                       if (!text) {
-                        setDebugReport('先切到 G12–G19 再复制调试快照。');
+                        setDebugReport('先切到 G12–G20 再复制调试快照。');
                         return;
                       }
                       void navigator.clipboard?.writeText(text).then(
@@ -637,11 +659,11 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                   </button>
                 </div>
                 <p className={styles.note}>
-                  开启后主画布显示主线（香槟）/去程车道（粉）/回程车道（绿）/观察方向（青）/速度向量（黄）/停靠节点；正式画面仍只有一根主线。非 G12–G19 时不显示多线。
+                  开启后主画布显示主线（香槟）/去程车道（粉）/回程车道（绿）/观察方向（青）/速度向量（黄）/停靠节点；正式画面仍只有一根主线。非 G12–G20 时不显示多线。
                 </p>
                 {debugReport ? <p className={styles.note}>{debugReport}</p> : null}
-                {pathId !== 'G12' && pathId !== 'G13' && pathId !== 'G14' && pathId !== 'G15' && pathId !== 'G16' && pathId !== 'G17' && pathId !== 'G18' && pathId !== 'G19' ? (
-                  <p className={styles.note}>当前不是 G12–G19：切到新核心候选后这里显示实时数据。</p>
+                {pathId !== 'G12' && pathId !== 'G13' && pathId !== 'G14' && pathId !== 'G15' && pathId !== 'G16' && pathId !== 'G17' && pathId !== 'G18' && pathId !== 'G19' && pathId !== 'G20' ? (
+                  <p className={styles.note}>当前不是 G12–G20：切到新核心候选后这里显示实时数据。</p>
                 ) : debugSnapshot ? (
                   <div className={styles.readout} data-testid="camera-lab-debug-readout">
                     <span className={styles.rowLabel}>状态 / 车道</span>
@@ -675,7 +697,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
               </div>
               <div className={styles.group} data-testid="camera-lab-g17">
                 <span className={styles.groupTitle}>
-                  G17/G18/G19 贝塞尔变速与速度感（当前 {pathId}）
+                  G17–G20 贝塞尔变速与速度感（当前 {pathId}）
                 </span>
                 <div className={styles.buttons}>
                   {([
@@ -826,7 +848,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                   </svg>
                 ) : (
                   <p className={styles.note}>
-                    切到 G17/G18/G19 飞一段后，这里显示速度-时间曲线（每两个节点一次完整贝塞尔变速）。
+                    切到 G17–G20 飞一段后，这里显示速度-时间曲线（每两个节点一次完整贝塞尔变速）。
                   </p>
                 )}
                 <p className={styles.note}>
@@ -835,7 +857,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
               </div>
               <div className={styles.group} data-testid="camera-lab-g19">
                 <span className={styles.groupTitle}>
-                  G19 空星空入场与星空后退（当前 {pathId}）
+                  G19/G20 空星空入场与星空后退（当前 {pathId}）
                 </span>
                 <div className={styles.row}>
                   <span className={styles.rowLabel}>入场时长（秒）</span>
@@ -904,9 +926,10 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                   </div>
                 ))}
                 <p className={styles.note}>
-                  切 G19 回到空星空（七星/主线隐藏）；点「开始探索」镜头前移、
-                  首星渐入、主线逐段生长。后退默认克制（强度 0.35），
-                  拉满看强穿梭感；入场时长改动在空星空时立即重置机位。
+                  切 G19/G20 回到空星空（七星/主线隐藏）；点「开始探索」镜头前移、
+                  首星渐入、主线逐段生长。G19 后退默认克制（强度 0.35）；
+                  G20 入场明确向前（积分后退+首星迎面变大+FOV 微收窄，
+                  后退默认 0.62）。入场时长改动在空星空时立即重置机位。
                 </p>
               </div>
               {metrics ? (

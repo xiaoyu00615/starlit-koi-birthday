@@ -12,7 +12,7 @@ export type ParticleField = {
   /** G19 星空后退（近层增益最高，见 starRecession.ts）。 */
   setRecession: (input: {
     cameraPosition: Vector3;
-    gain: number;
+    offset: Vector3;
     wrapBox: number;
     streak: number;
   }) => void;

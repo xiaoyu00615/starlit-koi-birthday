@@ -1,4 +1,4 @@
-import { Color, Scene, type Vector3 } from 'three';
+import { Color, Scene, Vector3 } from 'three';
 
 import { StarNodeRenderer } from '../nodes/StarNodeRenderer';
 import type { StarNodeSpec } from '../nodes/StarNodeConfig';
@@ -150,7 +150,18 @@ export class StarfieldScene {
     cameraPosition: Vector3;
     settings: StarRecessionSettings;
     speedNorm: number;
+    /**
+     * G20 积分后退偏移（每层）；缺省时按 G19 公式
+     * 相机位置×增益计算，G19 画面逐位不变。
+     */
+    offsets?: Record<string, { x: number; y: number; z: number }>;
   }): void {
+    const offsetFor = (layer: 'far' | 'bright' | 'mid' | 'dust'): Vector3 => {
+      const integral = input.offsets?.[layer];
+      if (integral) return new Vector3(integral.x, integral.y, integral.z);
+      return input.cameraPosition.clone()
+        .multiplyScalar(recessionGainFor(layer, input.settings, input.speedNorm));
+    };
     const layers = [
       ['far', this.farStars],
       ['bright', this.brightStars],
@@ -159,17 +170,22 @@ export class StarfieldScene {
     for (const [layer, cloud] of layers) {
       cloud.setRecession({
         cameraPosition: input.cameraPosition,
-        gain: recessionGainFor(layer, input.settings, input.speedNorm),
+        offset: offsetFor(layer),
         wrapBox: input.settings.enabled ? RECESSION_LAYER_WRAP[layer] : 0,
         streak: recessionStreakFor(layer, input.settings, input.speedNorm),
       });
     }
     this.dust?.setRecession({
       cameraPosition: input.cameraPosition,
-      gain: recessionGainFor('dust', input.settings, input.speedNorm),
+      offset: offsetFor('dust'),
       wrapBox: input.settings.enabled ? RECESSION_LAYER_WRAP.dust : 0,
       streak: recessionStreakFor('dust', input.settings, input.speedNorm),
     });
+  }
+
+  /** G20 入场首星迎面变大（approach-grow 节点 id，null 关闭）。 */
+  setApproachGrow(nodeId: string | null): void {
+    this.nodeRenderer.setApproachGrow(nodeId);
   }
 
   /** G19 主线生长显现 0–1。 */
@@ -243,7 +259,7 @@ export class StarfieldScene {
   }
 
   /** 轨道模式（G10/G11 双轨 / G12/G13 单主线）：常显淡入，抑制金轨高亮/入场线跳变。 */
-  setTrackMode(mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | 'G19' | null): void {
+  setTrackMode(mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | 'G19' | 'G20' | null): void {
     this.orbit.setTrackMode(mode);
   }
 

@@ -22,7 +22,16 @@ export type JourneyContextValue = {
   begin: () => void;
   arrive: (nodeId: StarNodeId) => void;
   advance: () => void;
-  focusNode: (nodeId: StarNodeId) => void;
+  /**
+   * 前往节点。intent='line' = 普通沿线飞行（前一个/后一个按钮）；
+   * 缺省点击节点在 G20 完成旅程后为直飞，第一遍仍沿线。
+   */
+  focusNode: (nodeId: StarNodeId, intent?: 'direct' | 'line') => void;
+  /** 最近一次飞行意图（装配层读后传给舞台）。 */
+  travelIntentRef: { current: 'direct' | 'line' | null };
+  /** G20「看全景」请求计数（装配层监听后触发终局拉起）。 */
+  overviewRequest: number;
+  requestOverview: () => void;
   pause: () => void;
   resume: () => void;
   complete: () => void;
