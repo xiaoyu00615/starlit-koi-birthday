@@ -43,6 +43,10 @@ function initJourney() {
 export function JourneyProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(journeyReducer, undefined, initJourney);
   const [labCandidate, setLabCandidateState] = useState('G7');
+  const [hoveredNodeId, setHoveredNodeIdState] = useState<StarNodeId | null>(null);
+  const setHoveredNodeId = useCallback((nodeId: StarNodeId | null) => {
+    setHoveredNodeIdState((current) => (current === nodeId ? current : nodeId));
+  }, []);
   const setLabCandidate = useCallback((candidate: string) => {
     setLabCandidateState(candidate);
   }, []);
@@ -129,6 +133,8 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       resetJourney,
       labCandidate,
       setLabCandidate,
+      hoveredNodeId,
+      setHoveredNodeId,
       travelIntentRef,
       overviewRequest,
       requestOverview,
@@ -148,6 +154,8 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
     resetJourney,
     labCandidate,
     setLabCandidate,
+    hoveredNodeId,
+    setHoveredNodeId,
     overviewRequest,
     requestOverview,
   ]);

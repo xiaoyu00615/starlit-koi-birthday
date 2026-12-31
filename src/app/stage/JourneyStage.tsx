@@ -63,7 +63,7 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
   const stageRef = useRef<StarfieldStage | null>(null);
   const hoverRef = useRef<string | null>(null);
 
-  const { state, arrive, focusNode, resetJourney, setLabCandidate, complete, travelIntentRef, overviewRequest } = useJourney();
+  const { state, arrive, focusNode, resetJourney, setLabCandidate, complete, travelIntentRef, overviewRequest, setHoveredNodeId } = useJourney();
   const [status, setStatus] = useState<StageStatus>('ready');
   const [attempt, setAttempt] = useState(0);
   // Camera Lab 只在开发 / 证据构建里挂载（门在模块作用域，见文件顶部 `labEnabled`）。
@@ -132,9 +132,10 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
       },
       onStatusChange: setStatus,
       onFinaleStateChange: (finaleState) => {
-        // G20：终局完全拉起来停稳（overview）后才展示完成/
-        // 重来选项——抵达最后一颗时不早弹。拉起中介绍常显。
-        if (finaleState === 'overview' && lastCandidateRef.current === 'G20') {
+        // G20/G21：终局完全拉起来停稳（overview）后才展示
+        // 完成选项——抵达最后一颗时不早弹。拉起中介绍常显。
+        if (finaleState === 'overview'
+          && (lastCandidateRef.current === 'G20' || lastCandidateRef.current === 'G21')) {
           const current = stateRef.current;
           if (current.visited.length >= 7
             && (current.phase === 'arrived' || current.phase === 'completed')) {
@@ -153,7 +154,8 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
         // begin 消费、第一颗已 visited，继续探索自然去第二颗）。
         if ((candidate === 'G18' && previous !== 'G18')
           || (candidate === 'G19' && previous !== 'G19')
-          || (candidate === 'G20' && previous !== 'G20')) {
+          || (candidate === 'G20' && previous !== 'G20')
+          || (candidate === 'G21' && previous !== 'G21')) {
           resetJourneyRef.current();
         }
       },
@@ -370,6 +372,12 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
     if (hit !== hoverRef.current) {
       hoverRef.current = hit;
       stage.setHovered(hit);
+      // G21：hover 哪个节点就展示哪个节点信息（终局面板读
+      // context）；只展示、不飞行。离开星点不清除，信息常留
+      // 到 hover 下一颗为止（移动端点按同理，见 handleClick）。
+      if (hit && isStarNodeId(hit)) {
+        setHoveredNodeId(hit);
+      }
       event.currentTarget.style.cursor = hit ? 'pointer' : '';
     }
   };
@@ -397,6 +405,17 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
       event.clientX - rect.left,
       event.clientY - rect.top,
     );
+
+    // G21 简化流程：点星不飞行（无自由探索/直飞/回程），
+    // 点按只展示该节点信息（移动端无 hover 的等价操作）。
+    if (lastCandidateRef.current === 'G21') {
+      if (isStarNodeId(hit)) {
+        hoverRef.current = hit;
+        stage.setHovered(hit);
+        setHoveredNodeId(hit);
+      }
+      return;
+    }
 
     const current = stateRef.current;
     const interactive =

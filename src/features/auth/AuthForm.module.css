@@ -1,0 +1,207 @@
+.panel {
+  gap: var(--space-4);
+}
+
+.tag {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border: 1px solid rgba(216, 165, 74, 0.45);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.18em;
+  color: var(--memoria-gold-bright);
+  background: rgba(216, 165, 74, 0.08);
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--memoria-ink);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-base);
+  color: var(--memoria-ink-muted);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: var(--text-sm);
+  letter-spacing: 0.08em;
+  color: var(--memoria-ink-soft);
+}
+
+.input {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--memoria-border);
+  border-radius: var(--radius-sm);
+  background: rgba(5, 7, 14, 0.55);
+  color: var(--memoria-ink);
+  font: inherit;
+  font-size: var(--text-base);
+  outline: none;
+  transition: border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.input::placeholder {
+  color: var(--memoria-ink-faint);
+}
+
+.input:focus {
+  border-color: rgba(216, 165, 74, 0.65);
+  box-shadow: 0 0 0 3px rgba(216, 165, 74, 0.16);
+}
+
+.input[aria-invalid='true'] {
+  border-color: rgba(232, 130, 110, 0.75);
+}
+
+.input:disabled {
+  opacity: 0.55;
+}
+
+.passwordRow {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.passwordRow .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.toggle {
+  flex: none;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--memoria-border);
+  border-radius: var(--radius-sm);
+  background: var(--memoria-surface);
+  color: var(--memoria-ink-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.toggle:hover {
+  color: var(--memoria-champagne);
+  border-color: var(--memoria-border-strong);
+}
+
+.strength {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--memoria-ink-muted);
+}
+
+.strengthBar {
+  display: inline-block;
+  width: 72px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--memoria-border);
+  position: relative;
+  overflow: hidden;
+}
+
+.strengthBar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--memoria-gold);
+  transition: width var(--dur-base) var(--ease-out);
+}
+
+.strengthBar[data-level='0']::after {
+  width: 33%;
+  background: rgba(232, 130, 110, 0.9);
+}
+
+.strengthBar[data-level='1']::after {
+  width: 66%;
+}
+
+.strengthBar[data-level='2']::after {
+  width: 100%;
+  background: var(--memoria-gold-bright);
+}
+
+.fieldError {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  color: rgba(240, 160, 140, 0.95);
+}
+
+.remember {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--memoria-ink-muted);
+  cursor: pointer;
+}
+
+.remember input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--memoria-gold);
+}
+
+.formError {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid rgba(232, 130, 110, 0.45);
+  border-radius: var(--radius-sm);
+  background: rgba(232, 130, 110, 0.08);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: rgba(246, 200, 185, 0.98);
+}
+
+.formSuccess {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid rgba(216, 165, 74, 0.5);
+  border-radius: var(--radius-sm);
+  background: rgba(216, 165, 74, 0.1);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--memoria-champagne);
+}
+
+.switch {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--memoria-ink-muted);
+}
+
+.switch a {
+  color: var(--memoria-gold-bright);
+  text-underline-offset: 4px;
+}

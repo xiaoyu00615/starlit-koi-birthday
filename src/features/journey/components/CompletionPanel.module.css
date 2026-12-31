@@ -129,3 +129,91 @@
     padding: var(--space-6) var(--space-5);
   }
 }
+
+/* G21 终局：节点条（hover/点按看信息）+ 信息卡 */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 12px;
+  border: 1px solid var(--memoria-border);
+  border-radius: 999px;
+  background: rgba(5, 7, 14, 0.35);
+  color: var(--memoria-ink-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+
+.chip:hover,
+.chip:focus-visible {
+  color: var(--memoria-champagne);
+  border-color: var(--memoria-border-strong);
+}
+
+.chipActive {
+  color: var(--memoria-ink);
+  border-color: rgba(216, 165, 74, 0.65);
+  background: rgba(216, 165, 74, 0.12);
+}
+
+.nodeInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--memoria-border);
+  border-radius: var(--radius-md, 12px);
+  background: rgba(5, 7, 14, 0.42);
+}
+
+.nodeInfoMeta {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.22em;
+  color: var(--memoria-gold);
+}
+
+.nodeInfoTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: var(--memoria-ink);
+}
+
+.nodeInfoBlessing {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-base);
+  color: var(--memoria-champagne);
+}
+
+/*
+ * G21 终局面板不挡 hover：面板背景指针穿透，鼠标移到
+ * 面板后面的星上也能展示信息；只有节点条与按钮可点。
+ */
+.panelG21 .inner {
+  pointer-events: none;
+  width: min(36rem, 100%);
+}
+
+.panelG21 .chip,
+.panelG21 .actions button,
+.panelG21 .actions a {
+  pointer-events: auto;
+}

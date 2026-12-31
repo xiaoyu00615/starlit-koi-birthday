@@ -43,3 +43,9 @@
     align-items: flex-start;
   }
 }
+
+.sessionMeta {
+  font-size: var(--text-sm);
+  color: var(--memoria-ink-muted);
+  letter-spacing: 0.04em;
+}

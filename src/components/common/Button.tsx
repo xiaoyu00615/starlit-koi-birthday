@@ -18,6 +18,9 @@ export type ButtonProps = {
   onClick?: () => void;
   disabled?: boolean;
   'aria-label'?: string;
+  'data-testid'?: string;
+  /** 表单提交按钮传 'submit'；缺省 'button' 不触发表单提交。 */
+  type?: 'button' | 'submit';
 };
 
 /**
@@ -33,12 +36,14 @@ export function Button({
   onClick,
   disabled,
   'aria-label': ariaLabel,
+  'data-testid': dataTestId,
+  type = 'button',
 }: ButtonProps) {
   const classes = cx(styles.button, styles[variant], styles[size], className);
 
   if (to) {
     return (
-      <Link to={to} className={classes} onClick={onClick} aria-label={ariaLabel}>
+      <Link to={to} className={classes} onClick={onClick} aria-label={ariaLabel} data-testid={dataTestId}>
         {children}
       </Link>
     );
@@ -46,11 +51,12 @@ export function Button({
 
   return (
     <button
-      type="button"
+      type={type}
       className={classes}
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
+      data-testid={dataTestId}
     >
       {children}
     </button>

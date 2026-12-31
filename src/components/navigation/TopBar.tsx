@@ -1,6 +1,8 @@
+import { useContext } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 
 import { paths } from '@/app/router/paths';
+import { JourneyContext } from '@/features/journey/state/journey-context';
 import { cx } from '@/shared/utils/cx';
 
 import { BrandMark } from './BrandMark';
@@ -20,8 +22,20 @@ const NAV_ITEMS: NavItem[] = [
   { to: paths.explore, label: '探索' },
 ];
 
+/**
+ * G21 简化流程导航：不自由探索——隐藏银河入口/探索，
+ * 只留星轨与登录（终局「进入登录」是正式入口，顶栏同步）。
+ */
+const G21_NAV_ITEMS: NavItem[] = [
+  { to: paths.journey, label: '星轨' },
+  { to: paths.login, label: '登录' },
+];
+
 /** 全站顶栏：品牌 + 一级导航。二级导航后续由各页自行承担。 */
 export function TopBar() {
+  // 可选读取：无 Provider 的孤立渲染（测试/故事）不抛错。
+  const journey = useContext(JourneyContext);
+  const navItems = journey?.labCandidate === 'G21' ? G21_NAV_ITEMS : NAV_ITEMS;
   return (
     <header className={styles.bar}>
       <div className={styles.inner}>
@@ -34,7 +48,7 @@ export function TopBar() {
 
         <nav className={styles.nav} aria-label="主导航">
           <ul className={styles.navList}>
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <li key={item.to}>
                 <NavLink
                   to={item.to}

@@ -24,7 +24,7 @@ import { createTrackNetwork, type TrackNetwork } from './network';
 export const G13_DEFAULT_SEED = 20261229;
 
 /** 图案变体：g13 = 旧交替左右图案（G13/G14 对照保留）；g15 = 无尖角图案。 */
-export type StarPatternVariant = 'g13' | 'g15' | 'g17' | 'g18' | 'g20';
+export type StarPatternVariant = 'g13' | 'g15' | 'g17' | 'g18' | 'g20' | 'g21';
 
 /**
  * G18 星旋图案（用户 2026-12-30 真机反馈 G17：「弯曲弯度太小了，
@@ -132,6 +132,8 @@ export type StarPattern = {
   network: TrackNetwork;
   /** G20 美学评分（多候选择优结果；旧变体无此字段）。 */
   aesthetics?: PatternAesthetics;
+  /** G21 图案方案 id（仅 g21 变体）。 */
+  patternStyle?: G21PatternStyle;
   metrics: {
     minSeparation: number;
     totalCurvature: number;
@@ -477,7 +479,7 @@ function sampleSpiralPositions(
  * - 对数螺旋星系旋臂（G18 已引，Bernoulli 等角螺线）。
  */
 
-export type PatternFamily = 'golden-spiral' | 'galaxy-arm' | 'crescent' | 'constellation' | 'spiral';
+export type PatternFamily = 'golden-spiral' | 'galaxy-arm' | 'crescent' | 'constellation' | 'spiral' | G21PatternStyle;
 
 export type PatternAesthetics = {
   /** 总分 0–100。 */
@@ -771,8 +773,12 @@ export function generateStarPattern(
   orderedIds: readonly string[],
   tuning: CameraTuning = CAMERA_TUNING,
   variant: StarPatternVariant = 'g13',
+  g21Style: G21PatternStyle = G21_DEFAULT_PATTERN_STYLE,
 ): StarPattern {
   const random = createSeededRandom(seed >>> 0);
+  if (variant === 'g21') {
+    return generateG21Pattern(seed, orderedIds, tuning, random, g21Style);
+  }
   if (variant === 'g20') {
     return generateG20Pattern(seed, orderedIds, tuning, random);
   }
@@ -1065,4 +1071,236 @@ function generateG20Pattern(
   if (fallback) return fallback;
   // 候选池为空（极端种子）：退回 G18 星旋生成，保证可用。
   return generateStarPattern(seed, orderedIds, tuning, 'g18');
+}
+
+/**
+ * G21 图案多方案探索（用户 2027-01-01 00:57 CST：「图案还是
+ * 太简单了，没有设计感，你实在不会就找参考，要不就不确定我
+ * 哪天有思路再跟你说」）。
+ *
+ * 不再随机采样择优（G20 评分高但形态仍是「一条螺旋线」），
+ * 改为**有出处的设计语言 + 手工参数化形态**，四个方案 Lab
+ * 可切换对比，默认先用相对最好的一版，**未定版**，等用户
+ * 有思路再定。种子只做小幅旋转/缩放/抖动，保形态可辨识。
+ *
+ * 参考与借鉴（只借设计语言，坐标为本项目手工参数化）：
+ * - 圆相 ensō：禅宗一笔未闭合圆，开口象征未完成与生长
+ *   https://en.wikipedia.org/wiki/Ens%C5%8D
+ * - 北斗七星：四星成斗、三星成柄的勺形星群（asterism），
+ *   七颗星最经典的辨识形态 https://astrobackyard.com/the-big-dipper/
+ * - 锦鲤双弧：太极 S 脊线/锦鲤摆尾的双半圆对位，呼应
+ *   品牌「星光锦鲤」意象；两段反向大弧、中间收腰。
+ * - 星系旋臂：对数螺旋螺距角实测双峰约 12°/23°，黄金
+ *   螺旋 17.03°；本方案取紧卷入旋心的涡旋读法
+ *   https://www.freeastroscience.com/what-is-golden-spiral/
+ *
+ * 硬约束（单向飞行可走）：最小内角 ≥102°（北斗斗口转角
+ * 天然较大，实测约 108°）、俯视内角 ≥100°、最小间距
+ * ≥7.6u（北斗柄部星距较近，如实放宽并记录）、金轨
+ * 2u 转角 ≤36°、金轨最小半径 ≥3.2u；不达标换抖动重抽。
+ */
+export type G21PatternStyle = 'enso' | 'dipper' | 'koi' | 'vortex';
+
+export const G21_PATTERN_STYLES: readonly {
+  id: G21PatternStyle;
+  label: string;
+  description: string;
+}[] = [
+  {
+    id: 'enso',
+    label: '圆相 · 一笔',
+    description: '一笔未闭合的大圆：七星沿圆相走完大半圈，开口留给登录之后的故事。',
+  },
+  {
+    id: 'dipper',
+    label: '北斗 · 勺形',
+    description: '四星成斗、三星成柄：从柄端一路走进斗口，终点落在勺心。',
+  },
+  {
+    id: 'koi',
+    label: '锦鲤 · 双弧',
+    description: '两段反向大弧收腰成 S：像锦鲤摆尾划过星空，呼应星光锦鲤。',
+  },
+  {
+    id: 'vortex',
+    label: '旋涡 · 星系臂',
+    description: '紧卷的对数螺旋：从旋臂外缘一路旋入旋心，终点最亮也最静。',
+  },
+];
+
+/** G21 默认图案方案（未定版：相对最好的一版先上线，Lab 可换）。 */
+export const G21_DEFAULT_PATTERN_STYLE: G21PatternStyle = 'enso';
+
+export const G21_PATTERN_LIMITS = {
+  minInteriorDeg: 102,
+  minTopInteriorDeg: 100,
+  minSeparation: 7.6,
+  goldMaxTurn2uDeg: 36,
+  goldMinRadius: 3.2,
+} as const;
+
+/** 四个方案的基准形态（俯视 XZ + y 高低，手工参数化）。 */
+function g21BasePoints(style: G21PatternStyle): Vector3[] {
+  const points: Vector3[] = [];
+  if (style === 'enso') {
+    // 圆相：288° 未闭合圆弧，半径 21→16.5 缓收 + 中段呼吸，
+    // 椭圆压扁 0.86 成盘面倾角；开口在左上，01 与 07 隔口相望。
+    for (let index = 0; index < 7; index += 1) {
+      const t = index / 6;
+      const theta = ((125 - 288 * t) * Math.PI) / 180;
+      const radius = 21 - 4.5 * t + 1.2 * Math.sin(t * Math.PI);
+      points.push(new Vector3(
+        radius * Math.cos(theta),
+        -3.6 + 7.2 * t + 1.8 * Math.sin(t * Math.PI),
+        radius * 0.86 * Math.sin(theta),
+      ));
+    }
+  } else if (style === 'dipper') {
+    // 北斗：柄部三星缓弧（01→03），斗部四星开敞梯形弧
+    // （04 斗柄交界 → 07 斗口内侧），整体放大 1.12 保星距。
+    const raw: [number, number][] = [
+      [-26, 15], [-18, 8.5], [-11, 3.5], [-4, 1],
+      [6, -4.5], [15, 1.5], [12, 12],
+    ];
+    raw.forEach(([x, z], index) => {
+      points.push(new Vector3(
+        x * 1.12,
+        -3.5 + 7 * (index / 6) + (index >= 4 ? 0.8 : 0),
+        z * 1.12,
+      ));
+    });
+  } else if (style === 'koi') {
+    // 锦鲤双弧：沿 32° 对角推进，侧向正弦双半圆收腰，
+    // y 随摆尾起伏；两端一低一高，像跃出水面。
+    for (let index = 0; index < 7; index += 1) {
+      const t = index / 6;
+      const along = -28 + 56 * t;
+      const side = 12 * Math.sin(t * Math.PI * 2 - 0.2);
+      const rot = (32 * Math.PI) / 180;
+      points.push(new Vector3(
+        along * Math.cos(rot) - side * Math.sin(rot),
+        -3.5 + 7 * t + 1.6 * Math.sin(t * Math.PI * 2),
+        along * Math.sin(rot) + side * Math.cos(rot),
+      ));
+    }
+  } else {
+    // 旋涡：52°/星紧卷对数螺旋（全程 312°），半径
+    // 26·0.875^i 收至约 11.6 入旋心，椭圆 0.82。
+    for (let index = 0; index < 7; index += 1) {
+      const theta = ((140 - 52 * index) * Math.PI) / 180;
+      const radius = 26 * 0.875 ** index;
+      points.push(new Vector3(
+        radius * Math.cos(theta),
+        -3 + 6 * (index / 6) + 1.2 * Math.sin((index / 6) * Math.PI),
+        radius * 0.82 * Math.sin(theta),
+      ));
+    }
+  }
+  const centroid = points.reduce(
+    (sum, point) => sum.add(point.clone()), new Vector3(),
+  ).divideScalar(points.length);
+  for (const point of points) {
+    point.x -= centroid.x;
+    point.z -= centroid.z;
+  }
+  return points;
+}
+
+function generateG21Pattern(
+  seed: number,
+  orderedIds: readonly string[],
+  tuning: CameraTuning,
+  random: () => number,
+  style: G21PatternStyle,
+): StarPattern {
+  if (orderedIds.length !== 7) {
+    // 方案形态按七星设计；非七星退回 G20 择优保证可用。
+    return generateG20Pattern(seed, orderedIds, tuning, random);
+  }
+  const base = g21BasePoints(style);
+  let fallback: StarPattern | null = null;
+  for (let attempt = 1; attempt <= 80; attempt += 1) {
+    // 种子小幅变换：旋转 ±7°、缩放 0.96–1.04、逐点抖动
+    // ±0.45u——形态可辨识不变，换种子仍有细微差别。
+    const rot = (random() - 0.5) * 0.24;
+    const scale = 0.96 + random() * 0.08;
+    const cos = Math.cos(rot);
+    const sin = Math.sin(rot);
+    const sampled = base.map((point) => new Vector3(
+      (point.x * cos - point.z * sin) * scale + (random() - 0.5) * 0.9,
+      point.y + (random() - 0.5) * 0.6,
+      (point.x * sin + point.z * cos) * scale + (random() - 0.5) * 0.9,
+    ));
+    const sharp = patternSharpness(sampled);
+    if (
+      sharp.minInteriorDeg < G21_PATTERN_LIMITS.minInteriorDeg
+      || sharp.minTopInteriorDeg < G21_PATTERN_LIMITS.minTopInteriorDeg
+      || sharp.minSeparation < G21_PATTERN_LIMITS.minSeparation
+    ) {
+      continue;
+    }
+    const positions = new Map(orderedIds.map((id, i) => [id, sampled[i]!]));
+    const plan = createOrbitPlan(
+      orderedIds.map((id) => ({
+        id,
+        position: positions.get(id)!.toArray() as [number, number, number],
+      })),
+      tuning,
+    );
+    const network = createTrackNetwork(plan, tuning);
+    const bending = createG11Track(plan, tuning).bending;
+    const impact = patternImpact(sampled);
+    const dockDistances = network.nodes.flatMap((node) => [
+      node.outbound.dockDistance,
+      node.return.dockDistance,
+    ]);
+    const scored = patternAestheticScore(sampled);
+    const result: StarPattern = {
+      seed,
+      attempts: attempt,
+      positions,
+      plan,
+      network,
+      patternStyle: style,
+      aesthetics: {
+        score: scored.score,
+        family: style,
+        candidates: attempt,
+        parts: scored.parts,
+        chordCv: scored.chordCv,
+        turnMeanDeg: scored.turnMeanDeg,
+        turnCv: scored.turnCv,
+        aspectRatio: scored.aspectRatio,
+        segmentClearance: scored.segmentClearance,
+      },
+      metrics: {
+        minSeparation: sharp.minSeparation,
+        totalCurvature: bending.totalCurvature,
+        directionReversals: bending.directionReversals,
+        minRadius: network.minRadius,
+        selfClearance: Math.min(
+          network.selfClearance.main,
+          network.selfClearance.outbound,
+          network.selfClearance.return,
+        ),
+        dockDistanceMin: Math.min(...dockDistances),
+        dockDistanceMax: Math.max(...dockDistances),
+        mainlineLength: network.totalLength,
+        minInteriorDeg: sharp.minInteriorDeg,
+        minTopInteriorDeg: sharp.minTopInteriorDeg,
+        maxChordTurnDeg: sharp.maxChordTurnDeg,
+        ...goldTrailSharpness(plan),
+        ...impact,
+      },
+    };
+    if (!fallback) fallback = result;
+    if (
+      result.metrics.goldMaxTurn2uDeg <= G21_PATTERN_LIMITS.goldMaxTurn2uDeg
+      && result.metrics.goldMinRadius >= G21_PATTERN_LIMITS.goldMinRadius
+    ) {
+      return result;
+    }
+  }
+  if (fallback) return fallback;
+  return generateG20Pattern(seed, orderedIds, tuning, random);
 }

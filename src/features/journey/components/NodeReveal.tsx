@@ -28,6 +28,15 @@ type NodeRevealProps = {
     /** 最后一颗且终局将拉起：提示等待，不展示选项。 */
     finalePending: boolean;
   };
+  /**
+   * G21 简化流程导航：只能向前——只有「下一个」，
+   * 无上一个/自由探索/看全景；介绍常显（同 G20）。
+   * 最后一颗只提示镜头拉起，终局面板随后展示。
+   */
+  g21Nav?: {
+    onNext: (() => void) | null;
+    finalePending: boolean;
+  };
   /** 星图打开时让出左侧栏位：目录与揭晓同占一列，同时出现会盖住节点标题。 */
   obscured?: boolean;
 };
@@ -47,9 +56,10 @@ export function NodeReveal({
   onOpenMap,
   obscured = false,
   g20Nav,
+  g21Nav,
 }: NodeRevealProps) {
-  // G20 介绍常显：星图打开不遮介绍（直到离开节点才消失）。
-  const effectiveObscured = g20Nav ? false : obscured;
+  // G20/G21 介绍常显：星图打开不遮介绍（直到离开节点才消失）。
+  const effectiveObscured = g20Nav || g21Nav ? false : obscured;
   const index = String(node.routeMetadata.step).padStart(2, '0');
 
   // 「揭晓渲染」是第 8 个时刻：DOM 提交完成、浏览器即将绘制。
@@ -66,7 +76,7 @@ export function NodeReveal({
       data-node-id={node.id}
       aria-hidden={effectiveObscured || undefined}
       inert={effectiveObscured || undefined}
-      data-persistent={g20Nav ? 'true' : undefined}
+      data-persistent={g20Nav || g21Nav ? 'true' : undefined}
     >
       <div className={styles.inner}>
         <p className={styles.meta}>
@@ -90,7 +100,20 @@ export function NodeReveal({
 
         <p className={styles.description}>{node.description}</p>
 
-        {g20Nav ? (
+        {g21Nav ? (
+          <div className={styles.actions}>
+            {g21Nav.onNext ? (
+              <Button onClick={g21Nav.onNext} data-testid="node-next">
+                下一个 →
+              </Button>
+            ) : null}
+            {g21Nav.finalePending ? (
+              <span className={styles.finaleHint} data-testid="finale-pending">
+                镜头正在拉起看全图…
+              </span>
+            ) : null}
+          </div>
+        ) : g20Nav ? (
           <div className={styles.actions}>
             <button
               type="button"

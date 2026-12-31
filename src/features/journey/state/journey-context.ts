@@ -58,6 +58,12 @@ export type JourneyContextValue = {
    */
   labCandidate: string;
   setLabCandidate: (candidate: string) => void;
+  /**
+   * G21 终局 hover/点按的节点（场景拾取写入，终局面板读）。
+   * 只展示信息、不触发飞行（不自由探索）。
+   */
+  hoveredNodeId: StarNodeId | null;
+  setHoveredNodeId: (nodeId: StarNodeId | null) => void;
 };
 
 /**

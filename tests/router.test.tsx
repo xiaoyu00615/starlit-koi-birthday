@@ -22,7 +22,7 @@ const ROUTE_CASES = [
   { path: '/entry', heading: '从这里，进入你的星域', stage: 'M00' },
   { path: '/login', heading: '回到你的星域', stage: 'M04' },
   { path: '/register', heading: '认领一颗属于你的星', stage: 'M04' },
-  { path: '/app', heading: '你的星域，正在成形', stage: 'M06' },
+  { path: '/app', heading: '先登录，再进入你的星域', stage: 'M06' },
   { path: '/explore', heading: '先看看别人的星', stage: 'M07' },
   { path: '/gift/STAR-0421', heading: '一封来自星空的礼物', stage: 'M08' },
 ];

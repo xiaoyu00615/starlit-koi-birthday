@@ -43,8 +43,8 @@ function defaultNetwork() {
 describe('G16 身份与几何（无外圈、八字环、交叉）', () => {
   it('默认仍 G7，G16 只进 Lab（G17 后最新为 G17），构建标识可见', () => {
     expect(DEFAULT_PATH_CANDIDATE_ID).toBe('G7');
-    expect(PATH_CANDIDATE_IDS[PATH_CANDIDATE_IDS.length - 1]).toBe('G20');
-    expect(CAMERA_BUILD_TAG).toContain('G20');
+    expect(PATH_CANDIDATE_IDS[PATH_CANDIDATE_IDS.length - 1]).toBe('G21');
+    expect(CAMERA_BUILD_TAG).toContain('G21');
   });
 
   it('脊线穿七星、无外圈、八字环量化指标达标', () => {

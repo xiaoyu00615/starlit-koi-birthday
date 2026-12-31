@@ -22,7 +22,7 @@ type JourneyHudProps = {
  * 刻意做得很轻——沉浸页上任何"面板感"都会破坏星空。
  */
 export function JourneyHud({ mapOpen, onToggleMap, onCloseMap }: JourneyHudProps) {
-  const { state, progressLabel, arrivedCount, narrativeNodes, focusNode, pause, resume, skip } =
+  const { state, progressLabel, arrivedCount, narrativeNodes, focusNode, pause, resume, skip, labCandidate } =
     useJourney();
 
   const traveling = state.phase === 'traveling';
@@ -137,6 +137,8 @@ export function JourneyHud({ mapOpen, onToggleMap, onCloseMap }: JourneyHudProps
         ) : null}
 
         <AudioToggle />
+        {/* G21 简化流程：无星图自由探索入口（只能向前）。 */}
+        {labCandidate === 'G21' ? null : (
         <button
           type="button"
           className={cx(styles.mapButton, mapOpen && styles.mapButtonActive)}
@@ -147,8 +149,10 @@ export function JourneyHud({ mapOpen, onToggleMap, onCloseMap }: JourneyHudProps
         >
           星图
         </button>
+        )}
 
-        {state.phase === 'traveling' || state.phase === 'arrived' ? (
+        {labCandidate !== 'G21'
+          && (state.phase === 'traveling' || state.phase === 'arrived') ? (
           <button
             type="button"
             className={styles.skipButton}

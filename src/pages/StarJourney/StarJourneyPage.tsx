@@ -23,6 +23,7 @@ export function StarJourneyPage() {
     begin, advance, complete, labCandidate, focusNode, requestOverview,
   } = useJourney();
   const isG20 = labCandidate === 'G20';
+  const isG21 = labCandidate === 'G21';
   // G20：是否已完成过一遍（终局拉起停稳展示过选项）。
   // 完成前抵达最后一颗只提示拉起、不早弹完成/重来；
   // 完成后自由探索介绍里提供「看全景」再回选项。
@@ -40,15 +41,15 @@ export function StarJourneyPage() {
   // 点击「开始探索」才飞第一颗星（修复入场缺失/直飞第二颗）。
   // G19 入场是空星空：七星与主线隐藏，点击后镜头前移、
   // 首星渐渐进入视野。其它候选（含正式默认 G7）保持原行为。
-  const entryGate = (labCandidate === 'G18' || labCandidate === 'G19' || isG20)
+  const entryGate = (labCandidate === 'G18' || labCandidate === 'G19' || isG20 || isG21)
     && state.phase === 'idle';
-  const isG19 = labCandidate === 'G19' || isG20;
+  const isG19 = labCandidate === 'G19' || isG20 || isG21;
   // G19 点击开始后入场文案淡出（不硬切）：入场飞行期间
   // 保留面板做 CSS 淡出动画，指针穿透不挡画面。
   const entryFading = isG19 && state.phase === 'traveling'
     && state.visited.length === 0;
   useEffect(() => {
-    if (state.phase === 'idle' && labCandidate !== 'G18' && labCandidate !== 'G19' && labCandidate !== 'G20') {
+    if (state.phase === 'idle' && labCandidate !== 'G18' && labCandidate !== 'G19' && labCandidate !== 'G20' && labCandidate !== 'G21') {
       begin();
     }
   }, [state.phase, begin, labCandidate]);
@@ -101,6 +102,12 @@ export function StarJourneyPage() {
           }}
           onOpenMap={() => setMapRequested(true)}
           obscured={mapOpen}
+          g21Nav={isG21 ? {
+            // G21 只能向前：下一个 = advance（下一颗未访问星，
+            // 普通沿线飞行）；最后一颗无下一个，只等终局拉起。
+            onNext: canComplete ? null : () => { setMapRequested(false); advance(); },
+            finalePending: canComplete && !completedOnce,
+          } : undefined}
           g20Nav={isG20 ? (() => {
             const index = state.order.indexOf(currentNode.id);
             const prevId = index > 0 ? state.order[index - 1] : undefined;
@@ -134,7 +141,9 @@ export function StarJourneyPage() {
           {entryGate ? <Button onClick={begin}>开始探索</Button> : null}
           <p className={styles.entryHint}>
             {isG19
-              ? (isG20 ? '镜头向前穿梭，星尘向后退去，第一颗星迎面变大。' : '这段入场会走得慢一些，看星尘向后退去。')
+              ? (isG21
+                ? '沿星轨一直向前，逐颗走完七颗星，最后看完整星图。'
+                : isG20 ? '镜头向前穿梭，星尘向后退去，第一颗星迎面变大。' : '这段入场会走得慢一些，看星尘向后退去。')
               : '点击开始，镜头会平滑飞向第一颗星。'}
           </p>
         </div>
