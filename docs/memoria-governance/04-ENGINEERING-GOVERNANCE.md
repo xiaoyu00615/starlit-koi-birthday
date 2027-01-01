@@ -48,6 +48,8 @@ FINAL：固定 SHA、归档、更新文档、批准下一阶段
 
 用户讨论产品方向不等于开发授权；PRE 完成也不自动授权实现。
 
+Documentation-First（制度全文见 06 号文件）：任何工作项先更新对应权威文档与注册表、再写代码；文档与代码同一 PR 或明确关联；无文档更新的实现不进入 REVIEW。执行留痕遵循 Audit Trail 制度（13 号文件）：Work/DOC/TEST/AUDIT ID、UTC 时间、完整 SHA、失败追加不覆盖。
+
 ## 4. RED / GREEN 规则
 
 RED：

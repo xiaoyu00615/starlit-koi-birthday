@@ -207,3 +207,18 @@ docs/
 
 已有源码交接记录 React 19、TypeScript 5.9、Vite 8、React Router 7、Three.js 0.187。该技术基线属于现有 Web/星轨工程，不代表最终大型游戏引擎已选定。
 先在现有工程上做小型 3D 垂直切片，测量目标设备的帧率、内存、包体、渲染和交互能力。只有当证据显示现有路线无法达到目标，才比较其他引擎。不得因为“高画质”直接假定 UE5 是唯一方案。
+
+## 11. 现状映射（G00 审计，2027-01-01）
+
+目标分层与现有源码的对应关系（现状登记，不代表已达标）：
+
+| 目标层 | 现有对应 | 差距 |
+|---|---|---|
+| Presentation / Shell | `src/pages`、`src/components`、`src/app` | 生日页/游客身份/大厅为规划或骨架（见 12 号文件 §4） |
+| Application / Composition Root | `src/app/router`、`src/app/providers`、`JourneyProvider` | 无模块注册表/生命周期管理，装配靠静态 import |
+| Headless World Core | 不存在 | 世界/时间/事件/存档内核未建，属 G05 |
+| Domain Modules | `src/features`（auth/gift/journey） | 无 manifest/契约版本，模块边界靠目录约定 |
+| Adapters | `AuthService` 接口（本地模拟实现）、journey-storage | 仅 auth 有接口边界；存储直连 localStorage/sessionStorage |
+| Renderer | `src/engine`（Three.js 星轨/相机/行星） | 与 journey 状态耦合在 Stage 层；超大文件待拆（只登记） |
+
+插件规范以 §4–§6 与 05 号文件 manifest 草案为准，G02 冻结前不得按草案宣称已实现插件系统。

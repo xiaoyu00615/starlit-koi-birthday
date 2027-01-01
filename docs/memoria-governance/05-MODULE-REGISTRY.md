@@ -95,3 +95,17 @@ DISCOVERED → VALIDATED → INITIALIZED → ACTIVE
 - API/schema 采用显式版本；不兼容升级需迁移和兼容策略。
 - 旧存档在升级后仍可读取；未知字段保留或安全拒绝，不静默丢弃。
 - 模块缺失时，核心数据仍可读；相关功能显示不可用，而非伪造成功。
+
+## 7. 现状登记（G00 审计，2027-01-01）
+
+以下为现有源码真实模块，状态按实测登记；与 §2 目标清单同名者以本节状态为准，目标清单其余项仍为 PLANNED。
+
+| 现有模块 | 位置 | 状态 | 说明 |
+|---|---|---|---|
+| 路由与页面骨架 | `src/app/router`、`src/pages` | IMPLEMENTED | 9 条路由；Dashboard/Explore 为骨架/占位 |
+| identity.access（部分） | `src/features/auth` | IMPLEMENTED（本地模拟） | AuthService 接口可复用；无真实后端、无游客身份 |
+| 星轨旅程状态机 | `src/features/journey/state` | VERIFIED（线上 G22） | 只向前七星、终局悬停、进入登录 |
+| 摄影机候选体系 | `src/engine/camera`、`camera-core` | VERIFIED（Lab） | 默认 G7；G4/G5 对照；G6 在独立分支未验收 |
+| 行星节点内容 | `src/engine/planets` | IMPLEMENTED | 18 预设节点池，内容数据与渲染分离 |
+| 礼物卡码 | `src/features/gift` | IMPLEMENTED | 卡码解析；NFC 领取未实现 |
+| 世界内核/存档/DB | — | NOT_STARTED | 无数据库，仅浏览器本地存储 |

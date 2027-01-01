@@ -4,11 +4,12 @@
 
 ## 当前状态
 
-- 文档版本：V1.1 governance baseline
+- 文档版本：V1.2（G00 工程接管修订，2027-01-01）
 - 日期：2027-01-01
 - 文档基线分支：`docs/memoria-modular-governance-v1`
 - 文档基线父提交：`1515ff3cea5171ede2ed28e8dbb57765fd137a9c`（`feat/memoria-rebuild`）
-- 当前默认分支 `main`：`424809ef609389bda4058d8d81b7f359ea912c71`，该提交是 G21 静态部署产物，不等同于完整源代码开发基线。
+- 当前默认分支 `main`：`8a2ad360cbac92fcf948967f8f46b9772cdb513e`（2027-01-01 G00 核验），该提交是 G22 静态部署产物，不等同于完整源代码开发基线。真实最新源码在 `exp/m01-camera-g7`（`7457cd3e4d834466292c2028c6e0edf4f0b87311`），未合并。完整核验见 [12-BASELINE-AUDIT.md](12-BASELINE-AUDIT.md)。
+- 路径口径：用户总指令曾写 `docs/memoria/`，真实目录为 `docs/memoria-governance/`，以真实为准，不建第二套。
 - 当前 G6 实验分支历史锚点：`37dea4c8af0b5695bc267aed426dea78b061ece3`；G6 不得被描述为已验收或正式默认。
 - 当前文档 PR 只提议进入 `feat/memoria-rebuild`，不自动合并 `main`、不部署、不发布。
 
@@ -23,7 +24,11 @@
 7. [决策记录](07-DECISION-LOG.md)
 8. [对话来源与历史记录索引](08-CONVERSATION-LEDGER.md)
 9. [验收矩阵](09-ACCEPTANCE-MATRIX.md)
-10. [Muse 首轮接手说明](10-MUSE-START.md)
+10. [Muse 长期执行手册](10-MUSE-START.md)
+11. [工作项注册表](11-WORK-REGISTRY.md)
+12. [真实状态核验与源码审计](12-BASELINE-AUDIT.md)
+13. [Audit Trail 制度与审计日志](13-AUDIT-TRAIL.md)
+14. [未决清单与下一阶段方案](14-OPEN-QUESTIONS-NEXT.md)
 
 ## 单一事实源
 
@@ -38,7 +43,11 @@
 | 已确认决定及变更 | `07-DECISION-LOG.md` |
 | 对话来源、时间线、证据 | `08-CONVERSATION-LEDGER.md` |
 | 测试与验收标准 | `09-ACCEPTANCE-MATRIX.md` |
-| 接手入口和首轮任务 | `10-MUSE-START.md` |
+| 接手入口和长期执行规则 | `10-MUSE-START.md` |
+| 工作项 ID 与状态 | `11-WORK-REGISTRY.md` |
+| 真实状态核验快照 | `12-BASELINE-AUDIT.md` |
+| 执行留痕与审计日志 | `13-AUDIT-TRAIL.md` |
+| 未决问题与下一阶段 | `14-OPEN-QUESTIONS-NEXT.md` |
 
 不要在多个文件复制一整套规则。其他文件只引用权威章节。
 
