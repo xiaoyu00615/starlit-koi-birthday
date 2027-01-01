@@ -1,0 +1,47 @@
+# 07 · 决策记录（Decision Log）
+
+状态定义：CONFIRMED（用户明确确认） / PROPOSED（建议） / OPEN（待确认） / REJECTED（已否决） / SUPERSEDED（被新决定替代）。
+
+| ID | 日期/来源 | 决策 | 状态 | 影响 |
+|---|---|---|---|---|
+| D-001 | 早期 PRODUCT.md | Memoria 以星域隐喻承载记忆、星星、可见性和 NFC 礼物 | 历史已确认，当前定位待重新裁决 | 既有产品/资产兼容 |
+| D-002 | 用户后续游戏方向讨论 | 扩展为可持续演化的 3D 世界体验，玩家是世界参与者 | CONFIRMED（方向） | 产品、架构、路线图 |
+| D-003 | 最新入口要求 2027-01-01 | 登录入口首先显示生日快乐页，随后进入游戏身份入口；保留游客、登录、注册 | CONFIRMED | G01/G03 |
+| D-004 | 入口讨论 | 游客不强制注册，游客与正式用户进入同一游戏系统 | CONFIRMED | Identity、Save、Migration |
+| D-005 | 产品方向 | 探索与生活 balanced；玩家为世界参与者 | CONFIRMED | 产品和玩法 |
+| D-006 | 产品方向 | 世界持续自主发展；玩家可推翻王朝但不能永久控制世界 | CONFIRMED | World Core、NPC、Civilization |
+| D-007 | 世界规模 | gradual：先小规模可验证，再扩张 | CONFIRMED | Roadmap |
+| D-008 | 跨世界身份 | personal：个人身份和个人资产跨世界关联；世界专属权力受世界规则约束 | CONFIRMED | Identity、World |
+| D-009 | 世界旅行 | story：跨世界旅行由剧情/入口/世界规则驱动 | CONFIRMED | Timeline、Travel |
+| D-010 | NPC 自主性 | independent；基础行为程序驱动，AI 后续增强 | CONFIRMED | Character、AI |
+| D-011 | 离线运行 | Hybrid：事件重放 + 数值推演 + 关键节点详细模拟 | CONFIRMED | Simulation |
+| D-012 | 时间基础 | 世界时间默认现实 1:1，特殊世界可配置 | CONFIRMED（方向） | Time |
+| D-013 | 现实天气 | 仅作为参考上下文，不直接成为世界事实 | CONFIRMED | Weather Adapter |
+| D-014 | 世界规模/人口 | adaptive，不预设固定人口硬上限，按资源预算动态精度 | CONFIRMED（方向） | Simulation/Performance |
+| D-015 | 历史可逆性 | C：支持历史分支/改写并保留原始历史 | CONFIRMED（标签） | Timeline |
+| D-016 | 历史回溯 | Hybrid：普通世界偏平行分支，特殊世界可直接改写 | CONFIRMED（方向） | Timeline |
+| D-017 | 历史改变权限 | world：每个世界独立决定 | CONFIRMED | World Rules |
+| D-018 | 历史发现 | C：固定 + 动态线索，动态线索必须有真实历史来源 | CONFIRMED | History/Discovery |
+| D-019 | AI 权限 | limited；AI 提议/分析，正式写入需规则验证和授权 | CONFIRMED | AI Services |
+| D-020 | 技术路线 | 先在现有 Three.js 工程做小型垂直切片，按证据决定是否换引擎 | PROPOSED（推荐） | G04 |
+| D-021 | 模块化 | 借鉴 WeaveSpace：稳定宿主/核心提供通用能力，模块/插件提供业务能力 | CONFIRMED（治理方向） | Architecture |
+| D-022 | 研发流程 | PRE→RED→最小 GREEN→集成→验证→独立复审→FINAL | CONFIRMED（治理方向） | Engineering Governance |
+| D-023 | Git 纪律 | 固定父 SHA、独立分支、保留首败、证据化交付；未经批准不合并/发布 | CONFIRMED（治理方向） | Engineering Governance |
+| D-024 | 任务粒度 | 一次一个明确工作项；相邻可验收项可合并，禁止大而全连续任务 | CONFIRMED（治理方向） | Roadmap |
+| D-025 | 文档维护 | 单一事实源；按职责拆文件；代码、测试、报告、证据相互关联 | CONFIRMED（治理方向） | Documentation |
+
+## 待裁决事项
+
+- O-001：Memoria 当前最终定位是完全转为游戏，还是保留“记忆/礼物/NFC”作为世界内独立产品能力？早期 PRODUCT 与后续游戏方向尚未形成完整的明确取代决议。
+- O-002：生日页出现频率、生日信息来源、收件人和最终文案。
+- O-003：游客身份在设备清理/跨设备时的恢复策略和云同步策略。
+- O-004：登录方式、身份 Provider 和服务端部署方案。
+- O-005：首个世界的故事、场景、角色和玩法由用户后续提供。
+- O-006：经济、职业、政治等历史选项标签 C 的完整语义和数值模型。
+- O-007：目标设备、性能指标、首个世界地图范围和 NPC 数量。
+- O-008：最终渲染引擎与运行平台。
+- O-009：多人联机、世界托管、内容包和第三方插件的安全模型。
+
+## 决策变更规则
+
+用户新决定不得覆盖旧记录。旧决定标记 SUPERSEDED，并新增决策 ID，写明新旧差异、来源和受影响文档/模块。
