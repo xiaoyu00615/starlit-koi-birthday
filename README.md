@@ -63,6 +63,9 @@ src/
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — M00–M09 阶段计划与进度
 - [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) — 本机环境与命令
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — GitHub / Vercel 部署流程
+- [`docs/memoria-governance/README.md`](docs/memoria-governance/README.md) — **新治理文档入口：产品方向、模块化架构、完整排期、研发门禁、决策与对话追溯**
+
+> 注意：旧文档描述的是其编写时的阶段与实现状态。新治理目录明确标记产品方向演进、当前待核验状态和后续文档迁移方法；完成只读审计前，不要把旧状态文字当作实时事实。
 
 ## 分支
 
