@@ -23,9 +23,11 @@ Muse 首轮不是直接开发生日页或游戏，而是完成 G00-02：只读�
 - 默认分支：`main`
 - main 核验 HEAD：`8a2ad360cbac92fcf948967f8f46b9772cdb513e`（G00 于 2027-01-01 核验，G22 部署产物；旧记 G21 `424809e` 已过期）
 - main 对应 G22 GitHub Pages 静态部署产物（G00 核验）；本次递归树看到的是 `index.html`、`assets/*`、`player.js`、`styles.css`、媒体等，不应据此认为源码目录已包含在 main。
-- 源码开发分支历史主线：`feat/memoria-rebuild`，本次文档分支父 SHA：`1515ff3cea5171ede2ed28e8dbb57765fd137a9c`。
+- 源码开发分支历史主线：`feat/memoria-rebuild`（旧基线保留），文档分支父 SHA：`1515ff3cea5171ede2ed28e8dbb57765fd137a9c`。真实最新源码在 `exp/m01-camera-g7` @ `7457cd3e4d834466292c2028c6e0edf4f0b87311`（G22，历史基线保留）；正式开发候选 `develop/memoria` 待用户批准后以该固定 SHA 创建（MIG-01，本次未创建）。
+- 治理文档 PR #4：Draft、未合并、用户决定不合并到 feat；head `1976c87d9de7e9907e8f2a58f8b6262716dd6533`，16 文件、1483 行新增，CI run 53092516080 两项 success（收口修订推送后以新 head 为准）。治理文档将迁移到 develop 基线形成干净文档 PR（MIG-02）。
+- G00 状态：G00-01..04 全 REVIEW，FINAL 条件批准，FINAL 候选报告待用户确认；唯一下一工作项见 03 号文件 §14。
 - G6 实验分支记录 SHA：`37dea4c8af0b5695bc267aed426dea78b061ece3`。
-- 历史 M01 FINAL-CLOSURE PR #3 目标为 `feat/memoria-rebuild`，当时为 open；需重新核验 PR 当前状态。
+- 历史 PR #2/#3 目标为 `feat/memoria-rebuild`，均 open 未合并；其实测为 PR #2⊂PR #3⊂G22 线性包含，代码已在 G22 中，不盲目合并，关闭/保留待用户裁决（12 号文件 §6）。
 - 现有技术交接文档记录 React 19、TypeScript 5.9、Vite 8、React Router 7、Three.js 0.187；必须读取当前源码分支的 package.json 和锁文件确认。
 - 旧 PRODUCT/ROADMAP 的“记忆与礼物平台”定位与后续游戏世界方向存在演进关系，需向用户确认是否保留 NFC/礼物作为兼容能力。
 

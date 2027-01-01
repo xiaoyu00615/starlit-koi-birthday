@@ -4,14 +4,16 @@
 
 ## 当前状态
 
-- 文档版本：V1.2（G00 工程接管修订，2027-01-01）
+- 文档版本：V1.3（G00 审计收口修订，2027-01-01）
 - 日期：2027-01-01
 - 文档基线分支：`docs/memoria-modular-governance-v1`
 - 文档基线父提交：`1515ff3cea5171ede2ed28e8dbb57765fd137a9c`（`feat/memoria-rebuild`）
 - 当前默认分支 `main`：`8a2ad360cbac92fcf948967f8f46b9772cdb513e`（2027-01-01 G00 核验），该提交是 G22 静态部署产物，不等同于完整源代码开发基线。真实最新源码在 `exp/m01-camera-g7`（`7457cd3e4d834466292c2028c6e0edf4f0b87311`），未合并。完整核验见 [12-BASELINE-AUDIT.md](12-BASELINE-AUDIT.md)。
 - 路径口径：用户总指令曾写 `docs/memoria/`，真实目录为 `docs/memoria-governance/`，以真实为准，不建第二套。
 - 当前 G6 实验分支历史锚点：`37dea4c8af0b5695bc267aed426dea78b061ece3`；G6 不得被描述为已验收或正式默认。
-- 当前文档 PR 只提议进入 `feat/memoria-rebuild`，不自动合并 `main`、不部署、不发布。
+- 当前文档 PR #4（Draft，head `1976c87d9de7e9907e8f2a58f8b6262716dd6533`，16 文件、1483 行新增）**不合并到 `feat/memoria-rebuild`**（用户审查决定）；治理文档将随源码主线迁移到 develop 基线形成干净文档 PR（12 号文件 §6、11 号注册表 MIG-01..03）。不自动合并 `main`、不部署、不发布。
+- 主线角色：`main` 保留部署产物；`develop/memoria` 为正式开发候选（待批准创建，基线 G22 固定 SHA `7457cd3e4d834466292c2028c6e0edf4f0b87311`）；`exp/m01-camera-g7` 历史基线保留；`feat/memoria-rebuild` 旧基线保留；旧分支不删。
+- G00 状态：G00-01..04 全 REVIEW，FINAL 条件批准，FINAL 候选报告待用户确认。唯一下一工作项见 03 号文件 §14。
 
 ## 阅读顺序
 

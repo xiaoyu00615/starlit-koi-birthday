@@ -11,9 +11,11 @@
 | G00-01 | 对话与决策归档：决策矩阵、历史对话档案（摘要，非逐字）、冲突与缺失清单 | REVIEW | 无 | 07-DECISION-LOG.md、08-CONVERSATION-LEDGER.md |
 | G00-02 | GitHub 基线核验：main/分支/PR/CI/Pages/源码真实状态矩阵 | REVIEW | 无 | 12-BASELINE-AUDIT.md |
 | G00-03 | 文档架构冻结：单一事实源、Documentation-First、Audit Trail、验收与证据规范 | REVIEW | G00-01、G00-02 | README.md、04、06、09、13 |
-| G00-04 | 交付与交接：Draft PR 更新、工作项注册表、未决清单、下一阶段方案、Muse 长期执行手册 | IMPLEMENTING | G00-01..03 | PR #4、本文件、14-OPEN-QUESTIONS-NEXT.md、10-MUSE-START.md |
+| G00-04 | 交付与交接：Draft PR 更新、工作项注册表、未决清单、下一阶段方案、Muse 长期执行手册 | REVIEW | G00-01..03 | PR #4、本文件、14-OPEN-QUESTIONS-NEXT.md、10-MUSE-START.md |
 
 G00 边界（用户总指令）：只做文档治理；不开发游戏功能、不修改生产代码、不删除旧功能、不合并 main、不部署、不发布、不迁移生产数据、不伪造历史。G00 全部工作项进入 REVIEW 后，须经用户确认才可标 FINAL 并启动 G01。
+
+G00 收口（2027-01-01，用户审查决定）：G00 FINAL 条件批准；G00-01..04 全 REVIEW，形成 G00 FINAL 候选报告，待用户确认 FINAL。PR #4 不合并到 `feat/memoria-rebuild`；源码主线迁移只完成研究（12 号文件 §6），本次不创建分支。
 
 ## G01–G18 · 后续阶段（未授权实施）
 
@@ -40,6 +42,23 @@ G00 边界（用户总指令）：只做文档治理；不开发游戏功能、�
 | G17 | 世界编辑器与创作生态 | DEFERRED | G02、G14 |
 | G18 | 性能与发布候选 | NOT_STARTED | G03、G04 及目标切片 |
 
+## 源码主线迁移（研究完成，执行待批准）
+
+| ID | 工作项 | 状态 | 依赖 | 证据 / 交付 |
+|---|---|---|---|---|
+| MIG-01 | 以 G22 固定 SHA `7457cd3e4d834466292c2028c6e0edf4f0b87311` 为基线创建 `develop/memoria` 正式开发候选分支（本次不创建） | NOT_STARTED | 用户确认 G00 FINAL 并批准迁移执行 | 12-BASELINE-AUDIT.md §6 |
+| MIG-02 | 治理文档迁移到 develop 基线，形成干净文档 PR（替代 PR #4 的合并路径；PR #4 保持 Draft 不合并） | NOT_STARTED | MIG-01 | 12-BASELINE-AUDIT.md §6 |
+| MIG-03 | PR #2/#3 收尾处置（已被 G22 线性包含，见 12 号文件 §6；关闭/保留由用户裁决，不盲目合并） | NOT_STARTED | MIG-01 | 12-BASELINE-AUDIT.md §6 |
+
+主线角色（用户决定）：`main` 保留部署产物；`develop/memoria` 为正式开发候选；`exp/m01-camera-g7` 为历史基线保留；`feat/memoria-rebuild` 为旧基线保留。旧分支不删。
+
+## G01 PRE 待办（规格批准，G00 FINAL 后启动，本次不写生产代码）
+
+| ID | 工作项 | 状态 | 依赖 | 规格须明确（待办清单见 14 号文件 §3） |
+|---|---|---|---|---|
+| G01-01 | 生日页行为规格 PRE | NOT_STARTED | G00 FINAL、MIG-02 | 展示顺序、入口、跳过/返回、状态恢复、刷新/退出/异常恢复、移动/桌面体验 |
+| G01-02 | 身份流程规格 PRE（游客/登录/注册） | NOT_STARTED | G00 FINAL、MIG-02 | 游客与正式用户同系统、存档迁移接口、状态恢复、异常恢复、移动/桌面体验 |
+
 ## 历史工作线（非 G 系列，不得混淆）
 
 - M00 工程底座、M01 七星旅程与摄影机 G2–G22 候选迭代是既有历史工作线，状态见 12-BASELINE-AUDIT.md §4；其编号（M01、G7 摄影机候选等）与本表 G00–G18 阶段编号是两套体系，引用时必须注明所属体系，避免「G22 摄影机候选」与「G22 阶段（不存在）」混淆。
@@ -50,3 +69,4 @@ G00 边界（用户总指令）：只做文档治理；不开发游戏功能、�
 | 日期（UTC） | 版本 | 变更 | 来源 |
 |---|---|---|---|
 | 2027-01-01 | 1.0 | G00 建立注册表，登记 G00-01..04 与 G01–G18 | 用户 G00 总指令 |
+| 2027-01-01 | 1.1 | G00 收口：G00-04 IMPLEMENTING→REVIEW（四项全 REVIEW，FINAL 候选）；登记 MIG-01..03 迁移研究与 G01-01/G01-02 PRE 待办 | 用户审查决定（G00 FINAL 条件批准） |
