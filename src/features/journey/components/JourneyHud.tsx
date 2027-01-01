@@ -138,7 +138,7 @@ export function JourneyHud({ mapOpen, onToggleMap, onCloseMap }: JourneyHudProps
 
         <AudioToggle />
         {/* G21 简化流程：无星图自由探索入口（只能向前）。 */}
-        {labCandidate === 'G21' ? null : (
+        {labCandidate === 'G21' || labCandidate === 'G22' ? null : (
         <button
           type="button"
           className={cx(styles.mapButton, mapOpen && styles.mapButtonActive)}
@@ -151,7 +151,7 @@ export function JourneyHud({ mapOpen, onToggleMap, onCloseMap }: JourneyHudProps
         </button>
         )}
 
-        {labCandidate !== 'G21'
+        {labCandidate !== 'G21' && labCandidate !== 'G22'
           && (state.phase === 'traveling' || state.phase === 'arrived') ? (
           <button
             type="button"

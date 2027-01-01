@@ -12,9 +12,13 @@ import styles from './CompletionPanel.module.css';
 export function CompletionPanel() {
   const {
     arrivedCount, orderedNodes, restart, labCandidate,
-    hoveredNodeId, setHoveredNodeId, state,
+    hoveredNodeId, setHoveredNodeId, state, g22Info,
   } = useJourney();
-  const isG21 = labCandidate === 'G21';
+  const isG21 = labCandidate === 'G21' || labCandidate === 'G22';
+  const isG22 = labCandidate === 'G22';
+  const planetOf = (nodeId: string) => (isG22
+    ? g22Info?.planets.find((p) => p.nodeId === nodeId)
+    : undefined);
   // G21 终局：hover/点按哪个节点展示哪个节点信息；未 hover
   // 时默认展示最后一颗（旅程终点），信息区不空。
   // 节点条按叙事序号 01→07 排（旅程顺序是随机的，终局
@@ -66,7 +70,7 @@ export function CompletionPanel() {
                     onClick={() => setHoveredNodeId(node.id)}
                   >
                     <span className={styles.starDot} aria-hidden="true" />
-                    {String(node.routeMetadata.step).padStart(2, '0')} {node.title}
+                    {String(node.routeMetadata.step).padStart(2, '0')} {planetOf(node.id)?.name ?? node.title}
                   </button>
                 </li>
               ))}
@@ -77,12 +81,14 @@ export function CompletionPanel() {
                 <p className={styles.nodeInfoMeta}>
                   {String(infoNode.routeMetadata.step).padStart(2, '0')}
                   {' · '}
-                  {infoNode.routeMetadata.caption}
+                  {planetOf(infoNode.id)?.typeLabel ?? infoNode.routeMetadata.caption}
                   {' · '}
-                  {infoNode.essence}
+                  {planetOf(infoNode.id)?.epithet ?? infoNode.essence}
                 </p>
-                <h3 className={styles.nodeInfoTitle}>{infoNode.title}</h3>
-                <p className={styles.body}>{infoNode.description}</p>
+                <h3 className={styles.nodeInfoTitle} data-planet-name={planetOf(infoNode.id)?.name}>
+                  {planetOf(infoNode.id)?.name ?? infoNode.title}
+                </h3>
+                <p className={styles.body}>{planetOf(infoNode.id)?.intro ?? infoNode.description}</p>
                 {infoBlessing ? (
                   <p className={styles.nodeInfoBlessing}>{infoBlessing}</p>
                 ) : null}
@@ -115,7 +121,7 @@ export function CompletionPanel() {
             <Button to={paths.entry}>进入银河入口</Button>
           )}
           <button type="button" className={styles.again} onClick={restart}>
-            {isG21 ? '重新走一遍' : '换一条路线再走一次'}
+            {isG22 ? '换一条新线路再走' : isG21 ? '重新走一遍' : '换一条路线再走一次'}
           </button>
         </div>
       </div>

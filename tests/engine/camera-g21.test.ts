@@ -32,11 +32,11 @@ const ORDER = [
 describe('G21 身份', () => {
   it('默认仍 G7，G21 为 Lab 最新，G20 与旧候选保留', () => {
     expect(DEFAULT_PATH_CANDIDATE_ID).toBe('G7');
-    expect(PATH_CANDIDATE_IDS[PATH_CANDIDATE_IDS.length - 1]).toBe('G21');
+    expect(PATH_CANDIDATE_IDS[PATH_CANDIDATE_IDS.length - 1]).toBe('G22');
     expect(PATH_CANDIDATE_IDS).toContain('G20');
     expect(PATH_CANDIDATE_IDS).toContain('G19');
     expect(PATH_CANDIDATE_IDS).toContain('G2');
-    expect(CAMERA_BUILD_TAG).toContain('G21');
+    expect(CAMERA_BUILD_TAG).toContain('G22');
   });
 
   it('图案四方案齐全且各有一句话说明，默认方案在列', () => {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 
 import { createSeed } from '@/shared/utils/random';
+import type { G22RouteInfo } from '@/shared/types/g22';
 
 import { getStarNode } from '../data/nodes';
 import type { StarNodeId } from '../types';
@@ -44,6 +45,10 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(journeyReducer, undefined, initJourney);
   const [labCandidate, setLabCandidateState] = useState('G7');
   const [hoveredNodeId, setHoveredNodeIdState] = useState<StarNodeId | null>(null);
+  const [g22Info, setG22InfoState] = useState<G22RouteInfo | null>(null);
+  const setG22Info = useCallback((info: G22RouteInfo | null) => {
+    setG22InfoState(info);
+  }, []);
   const setHoveredNodeId = useCallback((nodeId: StarNodeId | null) => {
     setHoveredNodeIdState((current) => (current === nodeId ? current : nodeId));
   }, []);
@@ -135,6 +140,8 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       setLabCandidate,
       hoveredNodeId,
       setHoveredNodeId,
+      g22Info,
+      setG22Info,
       travelIntentRef,
       overviewRequest,
       requestOverview,
@@ -156,6 +163,8 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
     setLabCandidate,
     hoveredNodeId,
     setHoveredNodeId,
+    g22Info,
+    setG22Info,
     overviewRequest,
     requestOverview,
   ]);

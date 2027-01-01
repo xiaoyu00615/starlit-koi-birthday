@@ -8,7 +8,16 @@ import type { StarNode } from '../types';
 
 import styles from './NodeReveal.module.css';
 
+export type PlanetRevealInfo = {
+  name: string;
+  epithet: string;
+  intro: string;
+  typeLabel: string;
+};
+
 type NodeRevealProps = {
+  /** G22 行星档案：传入时标题/介绍展示行星而非固定节点文案。 */
+  planet?: PlanetRevealInfo;
   node: StarNode;
   blessing: string;
   progressLabel: string;
@@ -57,6 +66,7 @@ export function NodeReveal({
   obscured = false,
   g20Nav,
   g21Nav,
+  planet,
 }: NodeRevealProps) {
   // G20/G21 介绍常显：星图打开不遮介绍（直到离开节点才消失）。
   const effectiveObscured = g20Nav || g21Nav ? false : obscured;
@@ -84,21 +94,21 @@ export function NodeReveal({
           <span className={styles.metaDivider} aria-hidden="true" />
           <span className={styles.progress}>{progressLabel}</span>
           <span className={styles.metaDivider} aria-hidden="true" />
-          <span className={styles.caption}>{node.routeMetadata.caption}</span>
+          <span className={styles.caption}>{planet ? planet.typeLabel : node.routeMetadata.caption}</span>
         </p>
 
         {/* 页面级 h1 是「星轨穿梭」（视觉隐藏）；节点标题作为二级标题，避免一页两个 h1。 */}
-        <h2 className={styles.title} id="node-reveal-title">
-          {node.title}
+        <h2 className={styles.title} id="node-reveal-title" data-planet-name={planet?.name}>
+          {planet ? planet.name : node.title}
         </h2>
 
-        <p className={styles.essence}>{node.essence}</p>
+        <p className={styles.essence}>{planet ? planet.epithet : node.essence}</p>
 
         <blockquote className={styles.blessing}>
           <p className={styles.blessingText}>{blessing}</p>
         </blockquote>
 
-        <p className={styles.description}>{node.description}</p>
+        <p className={styles.description}>{planet ? planet.intro : node.description}</p>
 
         {g21Nav ? (
           <div className={styles.actions}>

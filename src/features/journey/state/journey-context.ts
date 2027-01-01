@@ -1,6 +1,10 @@
 import { createContext } from 'react';
 
+import type { G22RouteInfo } from '@/shared/types/g22';
+
 import type { JourneyState, StarNode, StarNodeId } from '../types';
+
+export type { G22RouteInfo };
 
 export type JourneyContextValue = {
   state: JourneyState;
@@ -64,6 +68,12 @@ export type JourneyContextValue = {
    */
   hoveredNodeId: StarNodeId | null;
   setHoveredNodeId: (nodeId: StarNodeId | null) => void;
+  /**
+   * G22 当前随机线路 + 行星组合（舞台抽取后写入）：
+   * 节点介绍/终局悬停按 nodeId 查行星档案展示。
+   */
+  g22Info: G22RouteInfo | null;
+  setG22Info: (info: G22RouteInfo | null) => void;
 };
 
 /**

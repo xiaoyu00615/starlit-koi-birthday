@@ -59,8 +59,8 @@ function defaultNetwork() {
 describe('G17 身份与贝塞尔形状', () => {
   it('默认仍 G7，G17 只进 Lab 且为最新，构建标识可见', () => {
     expect(DEFAULT_PATH_CANDIDATE_ID).toBe('G7');
-    expect(PATH_CANDIDATE_IDS[PATH_CANDIDATE_IDS.length - 1]).toBe('G21');
-    expect(CAMERA_BUILD_TAG).toContain('G21');
+    expect(PATH_CANDIDATE_IDS[PATH_CANDIDATE_IDS.length - 1]).toBe('G22');
+    expect(CAMERA_BUILD_TAG).toContain('G22');
   });
 
   it('cubic-bezier 钟形：两端速度为零、中段达峰、峰值比与系数量化', () => {

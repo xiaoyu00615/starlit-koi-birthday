@@ -46,10 +46,10 @@ function g20Pattern(seed = G13_DEFAULT_SEED) {
 describe('G20 身份', () => {
   it('默认仍 G7，G20 只进 Lab 且为最新，旧候选保留', () => {
     expect(DEFAULT_PATH_CANDIDATE_ID).toBe('G7');
-    expect(PATH_CANDIDATE_IDS[PATH_CANDIDATE_IDS.length - 1]).toBe('G21');
+    expect(PATH_CANDIDATE_IDS[PATH_CANDIDATE_IDS.length - 1]).toBe('G22');
     expect(PATH_CANDIDATE_IDS).toContain('G19');
     expect(PATH_CANDIDATE_IDS).toContain('G2');
-    expect(CAMERA_BUILD_TAG).toContain('G21');
+    expect(CAMERA_BUILD_TAG).toContain('G22');
   });
 });
 

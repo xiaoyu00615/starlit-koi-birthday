@@ -1,6 +1,9 @@
 import { Color, Scene, Vector3 } from 'three';
 
 import { StarNodeRenderer } from '../nodes/StarNodeRenderer';
+import { PlanetNodeRenderer } from '../planets/PlanetNodeRenderer';
+import type { PlanetAssignment } from '../planets/planetTypes';
+import type { TrackMode } from '../orbit/OrbitRenderer';
 import type { StarNodeSpec } from '../nodes/StarNodeConfig';
 import { createOrbitRenderer, type OrbitRenderer } from '../orbit/OrbitRenderer';
 import { createTrackNetwork, type TrackNetwork } from '../camera-core/network';
@@ -46,7 +49,11 @@ export type StarfieldSceneInput = {
  */
 export class StarfieldScene {
   readonly root = new Scene();
-  nodeRenderer: StarNodeRenderer;
+  nodeRenderer: StarNodeRenderer | PlanetNodeRenderer;
+  /** G22 行星分配（null = 星点渲染，旧候选不变）。 */
+  private planetAssignment: PlanetAssignment | null = null;
+  private planetSeed = 0;
+  private nodeSpecs: readonly StarNodeSpec[];
   private readonly palette: StarfieldPalette;
 
   private readonly farStars: StarCloud;
@@ -128,6 +135,7 @@ export class StarfieldScene {
     this.orbit = createOrbitRenderer(input.plan, palette);
     this.root.add(this.orbit.group);
 
+    this.nodeSpecs = input.nodes;
     this.nodeRenderer = new StarNodeRenderer(input.nodes);
     this.root.add(this.nodeRenderer.group);
 
@@ -259,7 +267,7 @@ export class StarfieldScene {
   }
 
   /** 轨道模式（G10/G11 双轨 / G12/G13 单主线）：常显淡入，抑制金轨高亮/入场线跳变。 */
-  setTrackMode(mode: 'G10' | 'G11' | 'G12' | 'G13' | 'G14' | 'G15' | 'G16' | 'G17' | 'G18' | 'G19' | 'G20' | 'G21' | null): void {
+  setTrackMode(mode: TrackMode | null): void {
     this.orbit.setTrackMode(mode);
   }
 
@@ -267,6 +275,25 @@ export class StarfieldScene {
   setFinaleBoost(enabled: boolean): void {
     this.finaleBoost = enabled;
     this.orbit.setFinaleBoost(enabled);
+  }
+
+  /**
+   * G22 行星节点开关：assignment 非 null 时节点渲染为多样行星，
+   * null 恢复星点（旧候选画面逐位不变）。几何重建后自动重放。
+   */
+  setPlanets(assignment: PlanetAssignment | null, seed = 0): void {
+    const changed = (assignment === null) !== (this.planetAssignment === null)
+      || (assignment !== null && assignment !== this.planetAssignment);
+    this.planetAssignment = assignment;
+    this.planetSeed = seed;
+    if (!changed) return;
+    this.root.remove(this.nodeRenderer.group);
+    this.nodeRenderer.dispose();
+    this.nodeRenderer = assignment
+      ? new PlanetNodeRenderer(this.nodeSpecs, assignment, seed)
+      : new StarNodeRenderer(this.nodeSpecs);
+    if (this.nodeReveal) this.nodeRenderer.setReveal(this.nodeReveal);
+    this.root.add(this.nodeRenderer.group);
   }
 
   /**
@@ -283,9 +310,12 @@ export class StarfieldScene {
     this.orbit.setSpineReveal(this.spineReveal);
     if (this.viewportPx) this.orbit.setViewport(this.viewportPx[0], this.viewportPx[1]);
     this.root.add(this.orbit.group);
+    this.nodeSpecs = nodes;
     this.root.remove(this.nodeRenderer.group);
     this.nodeRenderer.dispose();
-    this.nodeRenderer = new StarNodeRenderer(nodes);
+    this.nodeRenderer = this.planetAssignment
+      ? new PlanetNodeRenderer(nodes, this.planetAssignment, this.planetSeed)
+      : new StarNodeRenderer(nodes);
     if (this.nodeReveal) this.nodeRenderer.setReveal(this.nodeReveal);
     this.root.add(this.nodeRenderer.group);
     if (this.debugRenderer) {

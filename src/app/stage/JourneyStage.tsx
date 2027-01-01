@@ -63,7 +63,7 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
   const stageRef = useRef<StarfieldStage | null>(null);
   const hoverRef = useRef<string | null>(null);
 
-  const { state, arrive, focusNode, resetJourney, setLabCandidate, complete, travelIntentRef, overviewRequest, setHoveredNodeId } = useJourney();
+  const { state, arrive, focusNode, resetJourney, setLabCandidate, complete, travelIntentRef, overviewRequest, setHoveredNodeId, setG22Info } = useJourney();
   const [status, setStatus] = useState<StageStatus>('ready');
   const [attempt, setAttempt] = useState(0);
   // Camera Lab 只在开发 / 证据构建里挂载（门在模块作用域，见文件顶部 `labEnabled`）。
@@ -90,6 +90,12 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
   // 中途进度不丢。resetJourney 经 ref 调用，避免 effect 依赖抖动。
   const lastCandidateRef = useRef<string>('G7');
   const resetJourneyRef = useRef(resetJourney);
+  const setG22InfoRef = useRef(setG22Info);
+  useEffect(() => { setG22InfoRef.current = setG22Info; }, [setG22Info]);
+  // G22 重开换线：记录重开前的 orderKey 与阶段，区分
+  // 「order 变化重建舞台已换线」与「order 不变需手动换线」。
+  const prevPhaseRef = useRef(state.phase);
+  const prevOrderKeyRef = useRef('');
   const setLabCandidateRef = useRef(setLabCandidate);
   const completeRef = useRef(complete);
   useEffect(() => {
@@ -135,7 +141,7 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
         // G20/G21：终局完全拉起来停稳（overview）后才展示
         // 完成选项——抵达最后一颗时不早弹。拉起中介绍常显。
         if (finaleState === 'overview'
-          && (lastCandidateRef.current === 'G20' || lastCandidateRef.current === 'G21')) {
+          && (lastCandidateRef.current === 'G20' || lastCandidateRef.current === 'G21' || lastCandidateRef.current === 'G22')) {
           const current = stateRef.current;
           if (current.visited.length >= 7
             && (current.phase === 'arrived' || current.phase === 'completed')) {
@@ -155,9 +161,13 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
         if ((candidate === 'G18' && previous !== 'G18')
           || (candidate === 'G19' && previous !== 'G19')
           || (candidate === 'G20' && previous !== 'G20')
-          || (candidate === 'G21' && previous !== 'G21')) {
+          || (candidate === 'G21' && previous !== 'G21')
+          || (candidate === 'G22' && previous !== 'G22')) {
           resetJourneyRef.current();
         }
+      },
+      onG22RouteChange: (info) => {
+        setG22InfoRef.current(info);
       },
     });
 
@@ -236,6 +246,24 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
       stage.showOverview();
     }
   }, [state.phase, state.focusId, travelIntentRef]);
+
+  // G22 重开（终局「重新走一遍」/重置）换一条新线路+行星组合：
+  // order 变化时舞台重建已自动抽新线，不重复抽；order 不变时
+  // 在此手动 regenerate，保证每次重开都与上次不同。
+  useEffect(() => {
+    const prevPhase = prevPhaseRef.current;
+    const prevOrderKey = prevOrderKeyRef.current;
+    prevPhaseRef.current = state.phase;
+    prevOrderKeyRef.current = orderKey;
+    if (
+      state.phase === 'idle'
+      && (prevPhase === 'completed' || prevPhase === 'arrived')
+      && lastCandidateRef.current === 'G22'
+      && prevOrderKey === orderKey
+    ) {
+      stageRef.current?.regenerateG22Route();
+    }
+  }, [state.phase, orderKey]);
 
   /**
    * 暂停 / 恢复只调用引擎的冻结接口：
@@ -408,7 +436,7 @@ export function JourneyStage({ reducedMotion }: JourneyStageProps) {
 
     // G21 简化流程：点星不飞行（无自由探索/直飞/回程），
     // 点按只展示该节点信息（移动端无 hover 的等价操作）。
-    if (lastCandidateRef.current === 'G21') {
+    if (lastCandidateRef.current === 'G21' || lastCandidateRef.current === 'G22') {
       if (isStarNodeId(hit)) {
         hoverRef.current = hit;
         stage.setHovered(hit);

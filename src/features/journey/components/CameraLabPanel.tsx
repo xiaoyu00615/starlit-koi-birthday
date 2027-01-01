@@ -2,7 +2,6 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { createPortal } from 'react-dom';
 
 import {
-  CAMERA_TUNING,
   CAMERA_TUNING_BOUNDS,
   readTuningNumber,
   withTuningNumber,
@@ -11,7 +10,6 @@ import {
 import {
   buildCameraDebug,
   buildCameraReadout,
-  type CameraDebugInput,
 } from '../../../engine/camera/CameraDebugGeometry';
 import {
   CAMERA_LAB_STORAGE_KEY,
@@ -21,6 +19,7 @@ import {
   resetLabTuning,
   serializeLabTuning,
 } from '../../../engine/camera/CameraLab';
+import { isCoreCandidate } from '../../../engine/camera/candidate';
 import {
   CAMERA_BUILD_TAG,
   type PathCandidateId,
@@ -28,7 +27,6 @@ import {
 import type { CameraSnapshot, StarfieldStage } from '../../../engine/starfield/StarfieldStage';
 import type { DebugSnapshot } from '../../../engine/camera-core/debug';
 import {
-  G17_BEZIER_PRESETS,
   type BezierSpeedShape,
 } from '../../../engine/camera-core/bezier';
 import type { SpeedFeelSettings } from '../../../engine/camera-core/speedFeel';
@@ -41,6 +39,18 @@ import {
 import { useJourney } from '../state/useJourney';
 
 import styles from './CameraLabPanel.module.css';
+import { drawPlanInset, TONE_COLORS } from './lab/planInset';
+import { G22RouteSection } from './lab/G22RouteSection';
+import { SpeedFeelSection } from './lab/SpeedFeelSection';
+import { EntrySection } from './lab/EntrySection';
+import {
+  GROUPS,
+  PATH_CHOICES,
+  readStoredTuning,
+  toDebugInput,
+  type LabMetrics,
+  type Tone,
+} from './lab/labShared';
 
 /**
  * 开发模式摄像机工作台（Camera Lab）。
@@ -56,190 +66,6 @@ import styles from './CameraLabPanel.module.css';
  *    并写进本地存储，下次创建舞台时生效——不会假装已经生效。
  * 3. 本地参数只存在 `memoria.camera-lab.tuning.v1`，不进用户旅程存档。
  */
-
-type Tone = 'overlay' | 'path' | 'travel' | 'look' | 'plan';
-
-type LabMetrics = ReturnType<StarfieldStage['getLabMetrics']>;
-type PlanView = ReturnType<StarfieldStage['getPlanView']>;
-
-const PATH_CHOICES: Array<{ id: PathCandidateId; label: string }> = [
-  { id: 'G2', label: 'G2 连续伴轨（对照）' },
-  { id: 'G4', label: 'G4 等弧长样条' },
-  { id: 'G5', label: 'G5 样条+前视弦' },
-  { id: 'G7', label: 'G7 电影式独立路径（正式默认）' },
-  { id: 'G8', label: 'G8 外圈变速（实验）' },
-  { id: 'G9', label: 'G9 全程外圈·边飞边转（实验）' },
-  { id: 'G10', label: 'G10 轨道过山车（实验）' },
-  { id: 'G11', label: 'G11 少弯折轨道（实验）' },
-  { id: 'G12', label: 'G12 新摄影机核心（实验）' },
-  { id: 'G13', label: 'G13 随机图案·边飞边转（实验）' },
-  { id: 'G14', label: 'G14 终局拉起·出发即动（实验）' },
-  { id: 'G15', label: 'G15 无尖角图案·终局拉起（实验）' },
-  { id: 'G16', label: 'G16 八字回程·沿节点路线（实验）' },
-  { id: 'G17', label: 'G17 贝塞尔变速·大角度速度感（实验）' },
-  { id: 'G18', label: 'G18 关键逻辑修复·星旋入场（实验）' },
-  { id: 'G19', label: 'G19 空星空入场·首星渐入（实验）' },
-  { id: 'G20', label: 'G20 完成后直飞·入场前移·图案美学（实验）' },
-  { id: 'G21', label: 'G21 单向前行·终局展示·进入登录·图案四方案（实验·最新）' },
-];
-
-const GROUPS: { title: string; keys: string[] }[] = [
-  { title: '镜头', keys: ['fov'] },
-  // speedShaping = 方案 A 曲率自适应速度（0 = 关闭）。放在「速度」组里，
-  // 因为它的效果就是「急弯降速、直道不变」。
-  { title: '速度 / 时长', keys: ['cruiseSpeed', 'speedShaping', 'minDuration', 'maxDuration'] },
-  { title: '前视', keys: ['lookAhead.base', 'lookAhead.speedGain', 'lookAhead.min', 'lookAhead.max', 'lookAhead.maxChord'] },
-  { title: '朝向', keys: ['orientation.maxTurnRate', 'orientation.damping'] },
-  { title: '伴轨', keys: ['companion.midPullBack', 'companion.midRise', 'companion.midLateral', 'companion.edge'] },
-  { title: '抵达几何（刷新后生效）', keys: ['arrivalDistance', 'arrivalRise'] },
-];
-
-function readStoredTuning(): CameraTuning {
-  if (typeof localStorage === 'undefined') {
-    return CAMERA_TUNING;
-  }
-  const stored = localStorage.getItem(CAMERA_LAB_STORAGE_KEY);
-  if (!stored) {
-    return CAMERA_TUNING;
-  }
-  const parsed = parseLabTuning(stored);
-  return parsed.rejected.length === 0 ? parsed.tuning : CAMERA_TUNING;
-}
-
-function toDebugInput(snapshot: CameraSnapshot): CameraDebugInput {
-  return {
-    position: snapshot.position,
-    forward: snapshot.forward,
-    lookTarget: snapshot.lookTarget,
-    pathForward: snapshot.pathForward,
-    travelDirection: snapshot.travelDirection,
-    lookErrorDeg: snapshot.lookErrorDeg,
-    headingErrorDeg: snapshot.headingErrorDeg,
-    angularSpeedDeg: snapshot.angularSpeedDeg,
-    speed: snapshot.speed,
-    phase: snapshot.paused ? 'paused' : snapshot.phase,
-    progress: snapshot.progress,
-  };
-}
-
-const TONE_COLORS: Record<string, string> = {
-  camera: '#ffffff',
-  forward: '#7ff0ff',
-  path: '#8d9bff',
-  travel: '#ffcf70',
-  look: '#ff8fd0',
-};
-
-/**
- * 俯视轨迹图（内嵌小图）。
- *
- * 主画布本来就是**真实场景里的摄像机视角**，这一块补的是「镜头在轨道上的
- * 哪个位置、朝哪看」。两张图并排，才不会被一次俯视图骗过去——俯视图看不出
- * 姿态迟滞，真实视角看不出全局位置。
- */
-function drawPlanInset(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  view: PlanView,
-  pathId: PathCandidateId,
-): void {
-  const size = Math.min(260, Math.max(180, Math.round(Math.min(width, height) * 0.3)));
-  const pad = 16;
-  // 放**左下角**：右侧 280px 是面板本体，放右下会被它整块盖住
-  // （第一版就是这样，截图里只剩一条边）。
-  const left = pad;
-  const top = height - size - pad;
-
-  ctx.save();
-  ctx.fillStyle = 'rgba(6, 10, 22, 0.86)';
-  ctx.fillRect(left, top, size, size);
-  ctx.strokeStyle = 'rgba(140, 170, 255, 0.35)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(left + 0.5, top + 0.5, size - 1, size - 1);
-
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (const [x, y] of view.rail) {
-    xs.push(x);
-    ys.push(y);
-  }
-  if (view.path) {
-    for (const [x, y] of view.path) {
-      xs.push(x);
-      ys.push(y);
-    }
-  }
-  for (const star of view.stars) {
-    xs.push(star.x);
-    ys.push(star.y);
-  }
-  xs.push(view.camera.x);
-  ys.push(view.camera.y);
-
-  const minX = Math.min(...xs);
-  const maxX = Math.max(...xs);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
-  const scale = Math.min((size - 26) / Math.max(1e-3, maxX - minX), (size - 26) / Math.max(1e-3, maxY - minY));
-  const cx = left + size / 2;
-  const cy = top + size / 2;
-  const worldCx = (minX + maxX) / 2;
-  const worldCy = (minY + maxY) / 2;
-  const project = (x: number, y: number): [number, number] => [cx + (x - worldCx) * scale, cy + (y - worldCy) * scale];
-
-  const stroke = (points: Array<[number, number]>, color: string, lineWidth: number): void => {
-    if (points.length < 2) return;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lineWidth;
-    ctx.beginPath();
-    const first = project(points[0]![0], points[0]![1]);
-    ctx.moveTo(first[0], first[1]);
-    for (let index = 1; index < points.length; index += 1) {
-      const point = project(points[index]![0], points[index]![1]);
-      ctx.lineTo(point[0], point[1]);
-    }
-    ctx.stroke();
-  };
-
-  stroke(view.rail, 'rgba(120, 160, 255, 0.45)', 1);
-  if (view.path) stroke(view.path, pathId === 'G5' ? '#ffd166' : '#7ff0ff', 1.6);
-
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-  for (const star of view.stars) {
-    const projected = project(star.x, star.y);
-    ctx.beginPath();
-    ctx.arc(projected[0], projected[1], 2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  const [cameraX, cameraY] = project(view.camera.x, view.camera.y);
-  const heading = Math.atan2(view.camera.fy, view.camera.fx);
-  ctx.save();
-  ctx.translate(cameraX, cameraY);
-  ctx.rotate(-heading);
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.moveTo(6, 0);
-  ctx.lineTo(-4, 3.4);
-  ctx.lineTo(-4, -3.4);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-
-  ctx.strokeStyle = '#ff8fd0';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(cameraX, cameraY);
-  ctx.lineTo(cameraX + Math.cos(heading) * 16, cameraY + Math.sin(heading) * 16);
-  ctx.stroke();
-
-  ctx.fillStyle = 'rgba(180, 200, 255, 0.85)';
-  ctx.font = '10px ui-monospace, monospace';
-  ctx.fillText(`TOP VIEW · 当前 ${pathId}`, left + 8, top + 14);
-  ctx.fillText(CAMERA_BUILD_TAG, left + 8, top + 26);
-  ctx.restore();
-}
 
 export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
   const [tuning, setTuning] = useState<CameraTuning>(readStoredTuning);
@@ -527,11 +353,11 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                 ))}
               </div>
               <p className={styles.note}>
-                切换只影响**下一段**航段；除 G13–G21 外可见星轨、星辰坐标与访问顺序一个点都不改。G7 是正式默认，G21 为最新实验候选（简化流程：只能向前逐星走、无上一个/自由探索/直飞，终局拉起完整展示+hover 节点信息+进入登录，图案四方案探索未定版；切 G21 回到空星空入场），G20 为完成后直飞对照（点节点直飞、前/后一个普通沿线、图案美学择优），G19 为空星空入场对照，G18 为星旋入场对照（入场界面+星旋图案+终点真抵达+回程前视），G17 为贝塞尔变速对照，G16 为八字回程对照（无外圈，唯一主线=连接01–07的节点路线），G15 为无尖角图案对照，G14 为终局拉起对照（旧交替图案），G13 为随机图案对照（边飞边转、近距离短时不冲刺、终局拉远全景后沿线返回），G12 为新摄影机核心对照（单主线常显、返回走回程车道），G11 为少弯折轨道对照，G10 为轨道过山车对照，G9 为全程外圈·边飞边转，G8 为外圈变速对照，G2/G4/G5 为历史对照。
+                切换只影响**下一段**航段；除 G13–G22 外可见星轨、星辰坐标与访问顺序一个点都不改。G7 是正式默认，G22 为最新实验候选（每次打开随机不重复线路+多样行星节点，继承 G21 简化流程）；G21 为简化流程对照（简化流程：只能向前逐星走、无上一个/自由探索/直飞，终局拉起完整展示+hover 节点信息+进入登录，图案四方案探索未定版；切 G21 回到空星空入场），G20 为完成后直飞对照（点节点直飞、前/后一个普通沿线、图案美学择优），G19 为空星空入场对照，G18 为星旋入场对照（入场界面+星旋图案+终点真抵达+回程前视），G17 为贝塞尔变速对照，G16 为八字回程对照（无外圈，唯一主线=连接01–07的节点路线），G15 为无尖角图案对照，G14 为终局拉起对照（旧交替图案），G13 为随机图案对照（边飞边转、近距离短时不冲刺、终局拉远全景后沿线返回），G12 为新摄影机核心对照（单主线常显、返回走回程车道），G11 为少弯折轨道对照，G10 为轨道过山车对照，G9 为全程外圈·边飞边转，G8 为外圈变速对照，G2/G4/G5 为历史对照。
                 主画布是真实场景里的摄像机视角，右下角是俯视轨迹（只作补充）。
               </p>
               <div className={styles.group} data-testid="camera-lab-g13">
-                <span className={styles.groupTitle}>G13–G21 随机图案与终局拉起（当前 {pathId}）</span>
+                <span className={styles.groupTitle}>G13–G22 随机图案与终局拉起（当前 {pathId}）</span>
                 <div className={styles.buttons}>
                   <input
                     className={styles.field}
@@ -551,7 +377,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                         return;
                       }
                       stage.setG13Seed(Math.trunc(seed));
-                      setG13Report(`已用种子 ${Math.trunc(seed)} 生成图案（切到 G13–G21 生效）。`);
+                      setG13Report(`已用种子 ${Math.trunc(seed)} 生成图案（切到 G13–G22 生效）。`);
                     }}
                   >
                     应用图案种子
@@ -577,7 +403,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                       const ok = stage.playFinale();
                       setG13Report(ok
                         ? '终局拉起中：看全部星轨张开；之后点任意星辰，先拉回视角再沿线返回。'
-                        : '先切到 G13–G21 并停靠静止，再触发终局拉起。');
+                        : '先切到 G13–G22 并停靠静止，再触发终局拉起。');
                     }}
                   >
                     终局拉起看全轨
@@ -607,6 +433,12 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                     </button>
                   ))}
                 </div>
+                <G22RouteSection
+                  stage={stage}
+                  pathId={pathId}
+                  onReport={setG13Report}
+                  resetJourney={journey.resetJourney}
+                />
                 <p className={styles.note}>
                   G21 图案四方案探索（未定版，等用户思路再定）：圆相一笔 / 北斗勺形 /
                   锦鲤双弧 / 旋涡星系臂，Lab 切换后回空星空重飞对比，TOP VIEW 看形态。
@@ -635,7 +467,7 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                 {g13Report ? <p className={styles.note}>{g13Report}</p> : null}
               </div>
               <div className={styles.group} data-testid="camera-lab-debug">
-                <span className={styles.groupTitle}>开发者调试视图（G12–G21 常驻）</span>
+                <span className={styles.groupTitle}>开发者调试视图（G12–G22 常驻）</span>
                 <div className={styles.buttons}>
                   <button
                     type="button"
@@ -695,8 +527,8 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                   开启后主画布显示主线（香槟）/去程车道（粉）/回程车道（绿）/观察方向（青）/速度向量（黄）/停靠节点；正式画面仍只有一根主线。非 G12–G21 时不显示多线。
                 </p>
                 {debugReport ? <p className={styles.note}>{debugReport}</p> : null}
-                {pathId !== 'G12' && pathId !== 'G13' && pathId !== 'G14' && pathId !== 'G15' && pathId !== 'G16' && pathId !== 'G17' && pathId !== 'G18' && pathId !== 'G19' && pathId !== 'G20' && pathId !== 'G21' ? (
-                  <p className={styles.note}>当前不是 G12–G21：切到新核心候选后这里显示实时数据。</p>
+                {!isCoreCandidate(pathId) ? (
+                  <p className={styles.note}>当前不是 G12–G22：切到新核心候选后这里显示实时数据。</p>
                 ) : debugSnapshot ? (
                   <div className={styles.readout} data-testid="camera-lab-debug-readout">
                     <span className={styles.rowLabel}>状态 / 车道</span>
@@ -728,243 +560,23 @@ export function CameraLabPanel({ stage }: { stage: StarfieldStage }) {
                   <p className={styles.note}>等待 G12 调试数据…</p>
                 )}
               </div>
-              <div className={styles.group} data-testid="camera-lab-g17">
-                <span className={styles.groupTitle}>
-                  G17–G21 贝塞尔变速与速度感（当前 {pathId}）
-                </span>
-                <div className={styles.buttons}>
-                  {([
-                    ['gentle', '柔和'],
-                    ['shuttle', '穿梭（默认）'],
-                    ['sharp', '凌厉'],
-                  ] as const).map(([preset, label]) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      className={styles.button}
-                      data-lab-bezier-preset={preset}
-                      onClick={() => {
-                        const shape = { ...G17_BEZIER_PRESETS[preset] };
-                        setBezierShapeState(shape);
-                        stage.setBezierShape(shape);
-                      }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                {([
-                  ['x1', '出发控制点 x1', 0.2, 0.7, 0.01],
-                  ['x2', '抵达控制点 x2', 0.3, 0.8, 0.01],
-                  ['gateFraction', '过站速度门比例', 0.25, 0.7, 0.01],
-                  ['peakScale', '峰值速度缩放', 0.7, 1.3, 0.01],
-                ] as const).map(([key, label, min, max, step]) => (
-                  <div key={key} className={styles.row}>
-                    <span className={styles.rowLabel}>{label}</span>
-                    <input
-                      type="range"
-                      className={styles.slider}
-                      data-lab-bezier={key}
-                      min={min}
-                      max={max}
-                      step={step}
-                      value={bezierShape[key]}
-                      onChange={(event) => {
-                        const shape = {
-                          ...bezierShape,
-                          [key]: Number(event.target.value),
-                        };
-                        setBezierShapeState(shape);
-                        stage.setBezierShape(shape);
-                      }}
-                    />
-                    <span className={styles.rowValue}>
-                      {bezierShape[key].toFixed(2)}
-                    </span>
-                  </div>
-                ))}
-                <div className={styles.toggles}>
-                  {([
-                    ['fov', 'FOV 呼吸（≤+6°）'],
-                    ['banking', 'banking 压弯（≤5.5°）'],
-                    ['dust', '星尘流速（≤2.2 倍）'],
-                  ] as const).map(([key, label]) => (
-                    <label key={key} className={styles.toggle}>
-                      <input
-                        type="checkbox"
-                        data-lab-speedfeel={key}
-                        checked={speedFeel[key]}
-                        onChange={(event) => {
-                          const settings = {
-                            ...speedFeel,
-                            [key]: event.target.checked,
-                          };
-                          setSpeedFeelState(settings);
-                          stage.setSpeedFeelSettings(settings);
-                        }}
-                      />
-                      {label}
-                    </label>
-                  ))}
-                </div>
-                {debugSnapshot?.speedFeel ? (
-                  <div className={styles.readout} data-testid="camera-lab-g17-readout">
-                    <span className={styles.rowLabel}>FOV / 增宽</span>
-                    <span className={styles.rowValue} data-lab-g17="fov">
-                      {debugSnapshot.speedFeel.fovDeg.toFixed(1)}°（+
-                      {debugSnapshot.speedFeel.fovDeltaDeg.toFixed(1)}°）
-                    </span>
-                    <span className={styles.rowLabel}>banking / 星尘</span>
-                    <span className={styles.rowValue} data-lab-g17="banking">
-                      {debugSnapshot.speedFeel.bankDeg.toFixed(1)}° ·{' '}
-                      {debugSnapshot.speedFeel.dustFlow.toFixed(2)} 倍
-                    </span>
-                    <span className={styles.rowLabel}>贝塞尔峰值比</span>
-                    <span className={styles.rowValue} data-lab-g17="peak-ratio">
-                      {debugSnapshot.bezier
-                        ? debugSnapshot.bezier.peakRatio.toFixed(2)
-                        : '—（切到 G17/G18/G19 并飞一段）'}
-                    </span>
-                  </div>
-                ) : null}
-                {debugSnapshot?.speedCurve && debugSnapshot.speedCurve.length > 1 ? (
-                  <svg
-                    data-testid="camera-lab-speed-curve"
-                    viewBox="0 0 260 84"
-                    width="100%"
-                    height="84"
-                    role="img"
-                    aria-label="速度-时间曲线：交付速度与贝塞尔目标"
-                  >
-                    <rect x="0" y="0" width="260" height="84" fill="rgba(6,10,22,0.86)" />
-                    {(() => {
-                      const curve = debugSnapshot.speedCurve;
-                      const tMax = Math.max(0.1, curve[curve.length - 1]!.t);
-                      const vMax = Math.max(
-                        1,
-                        ...curve.map((point) => Math.max(point.speed, point.targetSpeed)),
-                      );
-                      const toPoints = (pick: (point: (typeof curve)[number]) => number) =>
-                        curve
-                          .map(
-                            (point) =>
-                              `${((point.t / tMax) * 248 + 6).toFixed(1)},${(76 - (pick(point) / vMax) * 66).toFixed(1)}`,
-                          )
-                          .join(' ');
-                      return (
-                        <>
-                          <polyline
-                            points={toPoints((point) => point.targetSpeed)}
-                            fill="none"
-                            stroke="#ff8fd0"
-                            strokeWidth="1.2"
-                            strokeDasharray="4 3"
-                          />
-                          <polyline
-                            points={toPoints((point) => point.speed)}
-                            fill="none"
-                            stroke="#ffcf70"
-                            strokeWidth="1.8"
-                          />
-                          <text x="8" y="14" fill="#ffcf70" fontSize="9">
-                            交付速度
-                          </text>
-                          <text x="62" y="14" fill="#ff8fd0" fontSize="9">
-                            贝塞尔目标（虚线）
-                          </text>
-                          <text x="196" y="14" fill="rgba(180,200,255,0.85)" fontSize="9">
-                            {`峰 ${vMax.toFixed(1)}u/s`}
-                          </text>
-                        </>
-                      );
-                    })()}
-                  </svg>
-                ) : (
-                  <p className={styles.note}>
-                    切到 G17–G21 飞一段后，这里显示速度-时间曲线（每两个节点一次完整贝塞尔变速）。
-                  </p>
-                )}
-                <p className={styles.note}>
-                  形状滑杆下一段生效；效果开关实时生效可对比。正式画面仍只有一根主线，调试多线在上方开关。
-                </p>
-              </div>
-              <div className={styles.group} data-testid="camera-lab-g19">
-                <span className={styles.groupTitle}>
-                  G19/G20/G21 空星空入场与星空后退（当前 {pathId}）
-                </span>
-                <div className={styles.row}>
-                  <span className={styles.rowLabel}>入场时长（秒）</span>
-                  <input
-                    type="range"
-                    className={styles.slider}
-                    data-lab-entry="duration"
-                    min={6}
-                    max={9}
-                    step={0.1}
-                    value={entrySettings.durationSeconds}
-                    onChange={(event) => {
-                      const settings = {
-                        ...entrySettings,
-                        durationSeconds: Number(event.target.value),
-                      };
-                      setEntrySettingsState(settings);
-                      stage.setEntrySettings(settings);
-                    }}
-                  />
-                  <span className={styles.rowValue}>
-                    {entrySettings.durationSeconds.toFixed(1)}s
-                  </span>
-                </div>
-                <div className={styles.toggles}>
-                  <label className={styles.toggle}>
-                    <input
-                      type="checkbox"
-                      data-lab-recession="enabled"
-                      checked={recession.enabled}
-                      onChange={(event) => {
-                        const settings = { ...recession, enabled: event.target.checked };
-                        setRecessionState(settings);
-                        stage.setRecessionSettings(settings);
-                      }}
-                    />
-                    星空后退（四层视差+拖尾）
-                  </label>
-                </div>
-                {([
-                  ['intensity', '后退强度', 0, 1, 0.05],
-                  ['streak', '拖尾强度', 0, 1, 0.05],
-                ] as const).map(([key, label, min, max, step]) => (
-                  <div key={key} className={styles.row}>
-                    <span className={styles.rowLabel}>{label}</span>
-                    <input
-                      type="range"
-                      className={styles.slider}
-                      data-lab-recession={key}
-                      min={min}
-                      max={max}
-                      step={step}
-                      value={recession[key]}
-                      onChange={(event) => {
-                        const settings = {
-                          ...recession,
-                          [key]: Number(event.target.value),
-                        };
-                        setRecessionState(settings);
-                        stage.setRecessionSettings(settings);
-                      }}
-                    />
-                    <span className={styles.rowValue}>
-                      {recession[key].toFixed(2)}
-                    </span>
-                  </div>
-                ))}
-                <p className={styles.note}>
-                  切 G19/G20/G21 回到空星空（七星/主线隐藏）；点「开始探索」镜头前移、
-                  首星渐入、主线逐段生长。G19 后退默认克制（强度 0.35）；
-                  G20 入场明确向前（积分后退+首星迎面变大+FOV 微收窄，
-                  后退默认 0.62）。入场时长改动在空星空时立即重置机位。
-                </p>
-              </div>
+              <SpeedFeelSection
+                stage={stage}
+                pathId={pathId}
+                bezierShape={bezierShape}
+                setBezierShapeState={setBezierShapeState}
+                speedFeel={speedFeel}
+                setSpeedFeelState={setSpeedFeelState}
+                debugSnapshot={debugSnapshot}
+              />
+              <EntrySection
+                stage={stage}
+                pathId={pathId}
+                entrySettings={entrySettings}
+                setEntrySettingsState={setEntrySettingsState}
+                recession={recession}
+                setRecessionState={setRecessionState}
+              />
               {metrics ? (
                 <>
                   <div className={styles.readout} data-testid="camera-lab-metrics">

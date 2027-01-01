@@ -35,7 +35,7 @@ const G21_NAV_ITEMS: NavItem[] = [
 export function TopBar() {
   // 可选读取：无 Provider 的孤立渲染（测试/故事）不抛错。
   const journey = useContext(JourneyContext);
-  const navItems = journey?.labCandidate === 'G21' ? G21_NAV_ITEMS : NAV_ITEMS;
+  const navItems = journey?.labCandidate === 'G21' || journey?.labCandidate === 'G22' ? G21_NAV_ITEMS : NAV_ITEMS;
   return (
     <header className={styles.bar}>
       <div className={styles.inner}>
