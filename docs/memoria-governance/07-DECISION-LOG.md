@@ -36,6 +36,7 @@
 | D-030 | 用户审查决定 2027-01-01 | G00 FINAL 条件批准并收口：G00-01..04 全 REVIEW，形成 FINAL 候选报告待确认；不合并 PR #4/#2/#3、不改 main、不部署、不开始 G01 生产代码 | CONFIRMED | G00 全部工作项 |
 | D-031 | 用户审查决定 2027-01-01 | PR #4 不合并到 feat；主线角色：main=部署、develop/memoria=正式开发候选（G22 固定 SHA `7457cd3e4d834466292c2028c6e0edf4f0b87311` 为基线候选）、exp=历史基线、feat=旧基线保留，旧分支不删，不盲目合并约 114 个提交 | CONFIRMED（迁移执行待批准） | MIG-01..03、Q-01 |
 | D-032 | 用户审查决定 2027-01-01 | G01 规格 PRE（G01-01 生日页、G01-02 身份流程）批准，G00 FINAL 后启动；规格须明确展示顺序/入口/跳过返回/状态恢复/游客同系统/存档迁移接口/刷新退出异常恢复/移动桌面体验 | CONFIRMED（待 FINAL 后启动） | G01、14 号文件 §3 |
+| D-034 | 用户独立复审批准 2027-01-01 | G00 FINAL 生效：G00-01..04 标 FINAL；被批准完整 SHA `bf51831146db65d9045e2eaa5f76c94b37150161`，CI run 53101990959 两项 success；批准执行 MIG-01..03（develop/memoria 以 G22 固定 SHA `7457cd3e4d834466292c2028c6e0edf4f0b87311` 建立、治理文档迁移干净 PR、PR #2/#3 条件式关闭）；PR #4 保持 Draft 作历史记录；G01 本次不启动，启动条件为 MIG 完成 + 独立审查 + 治理文档正式合并后仅做 G01-01/G01-02 规格 PRE | CONFIRMED | G00、MIG-01..03、G01 |
 | D-033 | 用户审查决定 2027-01-01 | 研发流程定版：PRE→DOC→DOC REVIEW→CONTRACT FREEZE→RED→GREEN→VERIFY→INDEPENDENT REVIEW→FINAL；完整 UTC/SHA/测试/首败/修复/审查记录；文档直接提交 GitHub。替代 D-022 的旧流程表述 | CONFIRMED | Engineering Governance |
 
 ## 待裁决事项
